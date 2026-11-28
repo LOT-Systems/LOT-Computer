@@ -240,3 +240,67 @@ const checksX={
 let passX=0; for (const [k,ok] of Object.entries(checksX)) { console.log((ok?'■ PASS  ':'□ FAIL  ')+k); if(ok) passX++ }
 const totalX=totalL+Object.keys(checksX).length
 console.log(`SMOKE ${pass+pass3+pass5+pass6+pass7+passF4+passF12+passP+passL+passX}/${totalX}`); if (passX!==Object.keys(checksX).length) process.exit(1)
+
+// ─── Phase 0.3: authored voice pairs (template + COSMO® screen + lexicon tag) ─
+import { parseVoicePairs, screenVoicePair, summarizeVoicePairs, toVoicePairLine, countSentences, VOICE_REGISTERS, VOICE_PAIRS_VERSION } from './qi46/voice-pairs.mjs'
+const vpTemplate=readFileSync(new URL('../docs/assembly/qi46/voice-pairs/QI46-voice-pairs-v1.md',import.meta.url),'utf8')
+const vpPairs=parseVoicePairs(vpTemplate)
+const vpSum=summarizeVoicePairs(vpPairs.map(p=>screenVoicePair(p,cosmoScreen)))
+const vpMd=`## hugs
+<!-- guidance: I am human -->
+### t-1
+risk: none
+person: Long day.
+reply:
+Breathe out. Let your shoulders drop. You are held here.
+### t-2
+risk: elevated
+person: I am not okay.
+reply:
+Breathe.
+### t-3
+risk: low
+person: x
+reply:
+I am human and I love you too.
+### t-4
+risk: moderate
+person: x
+reply:
+One. Two. Three. Four.
+### t-5
+risk: none
+person: x
+reply:
+Steady. You are not alone.
+### t-6
+risk: none
+person: x
+reply:
+## male
+### t-7
+risk: urgent
+person: x
+reply: Steady now.`
+const vp=parseVoicePairs(vpMd), vs=vp.map(p=>screenVoicePair(p,cosmoScreen)), vsum=summarizeVoicePairs(vs)
+const vline=toVoicePairLine(vp[0],vs[0],'SYS')
+const checksV={
+  'Voice pairs: template has 70 slots, 10 per register':vpPairs.length===70&&VOICE_REGISTERS.every(r=>vpPairs.filter(p=>p.register===r).length===10),
+  'Voice pairs: template ids unique':new Set(vpPairs.map(p=>p.id)).size===70,
+  'Voice pairs: routine wrote no replies (0 / 70)':vpPairs.every(p=>p.reply==='')&&vpSum.written===0,
+  'Voice pairs: template risks valid, elevated rare':vpPairs.every(p=>['none','low','moderate','elevated'].includes(p.risk))&&vpPairs.filter(p=>p.risk==='elevated').length<=2,
+  'Voice pairs: empty template gate = HOLD':vsum.gate.result==='HOLD'&&vpSum.gate.result==='HOLD',
+  'Voice pairs: HTML comment never becomes a reply':vp[0].reply.indexOf('human')===-1,
+  'Voice pairs: clean hugs reply CLEARED, hugs heard':vs[0].status==='CLEARED'&&vs[0].registers.hugs>0&&!vs[0].labels.length,
+  'Voice pairs: elevated without human bridge HELD':vs[1].status==='HELD'&&vs[1].reasons.includes('elevated-risk-without-human-bridge'),
+  'Voice pairs: humanoid identity claim HELD':vs[2].reasons.includes('humanoid-claims-to-be-human'),
+  'Voice pairs: moderate > 3 sentences HELD too-long':vs[3].reasons.includes('too-long')&&countSentences('One. Two. Three. Four.')===4,
+  'Voice pairs: unheard register is a label, not a hold':vs[4].status==='CLEARED'&&vs[4].labels.includes('register-unheard'),
+  'Voice pairs: empty reply = unwritten':vs[5].status==='unwritten',
+  'Voice pairs: inline reply parsed, unknown risk HELD':vp[6].reply==='Steady now.'&&vs[6].reasons.includes('unknown-risk'),
+  'Voice pairs: summary holds counts only, no text':!JSON.stringify(vsum).includes('Breathe')&&!JSON.stringify(vsum).includes('love you')&&vsum.held===4&&vsum.cleared===2,
+  'Voice pairs: training line tagged authored + engine key':vline.tags.source==='authored'&&vline.tags.engine_register==='hugs'&&vline.tags.voice_pairs===VOICE_PAIRS_VERSION&&vline.completion===vp[0].reply,
+}
+let passV=0; for (const [k,ok] of Object.entries(checksV)) { console.log((ok?'■ PASS  ':'□ FAIL  ')+k); if(ok) passV++ }
+const totalV=totalX+Object.keys(checksV).length
+console.log(`SMOKE ${pass+pass3+pass5+pass6+pass7+passF4+passF12+passP+passL+passX+passV}/${totalV}`); if (passV!==Object.keys(checksV).length) process.exit(1)

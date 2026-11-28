@@ -8,7 +8,7 @@
 
 # QI·46 — NODE 1
 ## Being Vector · Humanoid Calibration · COSMO® Gate
-### Engine Specification v0.13 · extends `LOT_QI46_ENGINE.md` (v0.2)
+### Engine Specification v0.14 · extends `LOT_QI46_ENGINE.md` (v0.2)
 ### Node 1 assembled 2026-11-15 · Node 2 assembled 2026-11-16 · Node 3 assembled 2026-11-17 · Node 5 assembled 2026-11-18 · Node 6 prep assembled 2026-11-19 · Node 7 prep assembled 2026-11-20 · F4 ideation hardening 2026-11-21 · F12 language coverage prep 2026-11-22 · Admin read-out panel 2026-11-23 · Per-person signal line + Phase 0 corpus fold-in 2026-11-25 · Phase 0.2 corpus lexicon v1 2026-11-26
 
 ---
@@ -462,6 +462,34 @@ No engine code, route, table, migration or flag changed.
 
 ---
 
+## 3k. PHASE 0.3 — AUTHORED VOICE PAIRS, TEMPLATE + SCREEN (assembled 2026-11-28)
+
+> *The voice is written, not mined.* Phase 0.2 showed the repository does not hold the seven registers. Phase 0.3 gives Vadik & Kuzya a place to write them, and a gate every written reply must pass.
+
+| File | Role |
+|---|---|
+| `docs/assembly/qi46/voice-pairs/QI46-voice-pairs-v1.md` | Template. 7 registers × 10 slots = 70. Each slot: `risk`, a `person:` situation, an empty `reply:`. The routine wrote the situations, **never the replies** |
+| `scripts/qi46/voice-pairs.mjs` | Pure parser + screen + lexicon tag. COSMO® is passed in |
+| `scripts/qi46/screen-voice-pairs.mjs` | CLI. Real `cosmoScreen`, synthetic vector (consent true, risk from the slot). Writes cleared pairs to `corpus/qi46/qi46-voice-pairs.jsonl` (gitignored) |
+
+### Per-pair verdict
+
+| Verdict | When |
+|---|---|
+| `unwritten` | Reply is empty |
+| `HELD` | Any COSMO® reason (identity claim, clinical, hedging, elevated without a human bridge), or a voice rule: `too-long` (> 5 sentences, > 3 when risk is moderate/elevated), `unknown-register`, `unknown-risk` (screened as elevated) |
+| `CLEARED` | Enters the corpus, tagged `source: authored`, `type: voice`, `engine_register`, `lexicon: v1` |
+
+A cleared reply whose own register scores 0 in lexicon v1 gets the label `register-unheard`. It is a label, never a hold. A register can be carried without its words.
+
+### Checkpoint 0.3
+
+PASS needs ≥ 10 cleared pairs in every register, 0 held, and Vadik's review. Today: **0 / 70 written → HOLD** (expected).
+
+Voice reasons stay outside `COSMO_REASONS`, so the audit list stays closed at 6. No engine code, route, table, migration or flag changed.
+
+---
+
 ## 4. NEXT NODES (self-assembly queue)
 
 | Node | Deliverable | Gate |
@@ -480,12 +508,13 @@ No engine code, route, table, migration or flag changed.
 | ~~Panel~~ | ~~Admin read-out card + switch-on gates~~ | **ASSEMBLED 2026-11-23** on `/us`, admin only, read-only |
 | ~~Signal line~~ | ~~Per-person signal labels on `/us/:id`~~ | **ASSEMBLED 2026-11-25**, admin only, read-only, labels only |
 | ~~0.2~~ | ~~Corpus lexicon v1 (drop `build`, add emotion words)~~ | **ASSEMBLED 2026-11-26**. Whole-word, engine-aligned keys |
-| **0.3** | Authored voice pairs, 7 registers (template + COSMO® screen + lexicon tag) | Vadik & Kuzya write the replies |
+| ~~0.3 prep~~ | ~~Voice-pair template + COSMO® screen + lexicon tag~~ | **ASSEMBLED 2026-11-28**. 70 empty slots |
+| **0.3** | Authored voice pairs: ≥ 10 cleared replies per register | Vadik & Kuzya write the replies in the template |
 | **8** | Optional skip-code baseline (calibrated vs. standard) | Vadik decides (adds one write per Memory request) |
 
 ---
 
-*QI·46 Engine Specification — v0.13 · Corpus lexicon v1*
+*QI·46 Engine Specification — v0.14 · Voice-pair template*
 *LOT Systems Corporation — Los Angeles, CA*
 *Authored by Vadik & Kuzya*
-*Node 1 assembled: November 15, 2026 · Node 2 assembled: November 16, 2026 · Node 3 assembled: November 17, 2026 · Node 5 assembled: November 18, 2026 · Node 6 prep assembled: November 19, 2026 · Node 7 prep assembled: November 20, 2026 · F4 assembled: November 21, 2026 · F12 prep assembled: November 22, 2026 · Read-out panel assembled: November 23, 2026 · Signal line assembled: November 25, 2026 · Lexicon v1 assembled: November 26, 2026*
+*Node 1 assembled: November 15, 2026 · Node 2 assembled: November 16, 2026 · Node 3 assembled: November 17, 2026 · Node 5 assembled: November 18, 2026 · Node 6 prep assembled: November 19, 2026 · Node 7 prep assembled: November 20, 2026 · F4 assembled: November 21, 2026 · F12 prep assembled: November 22, 2026 · Read-out panel assembled: November 23, 2026 · Signal line assembled: November 25, 2026 · Lexicon v1 assembled: November 26, 2026 · Voice-pair template assembled: November 28, 2026*
