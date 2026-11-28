@@ -41,6 +41,7 @@ export type LogTrigger =
   | 'system-help'       // /system — list all available slash commands
   | 'story-mode'        // /story — generate contextual story from recent data
   | 'how-checkin'       // /how — open LOT AI check-in (navigates to System tab)
+  | 'arcade-status'     // /arcade — Arcade evolution: XP, level, rank, streak
 
 interface TriggerRule {
   trigger: LogTrigger
@@ -67,7 +68,66 @@ const RULES: TriggerRule[] = [
   { trigger: 'system-help',    emojis: [],        keywords: ['system', 'commands'] },
   { trigger: 'story-mode',     emojis: ['📖'],    keywords: ['story'] },
   { trigger: 'how-checkin',    emojis: [],        keywords: ['how'] },
+  { trigger: 'arcade-status',  emojis: [],        keywords: ['arcade', 'xp', 'level'] },
 ]
+
+// ─── Command registry ────────────────────────────────────────────────────────
+// Single source of truth for the /system help screen. Every LogTrigger with a
+// slash keyword MUST appear here — enforced by scripts/tests/test-log-commands.ts.
+
+export type CommandGroup = 'NARRATIVE' | 'INTELLIGENCE' | 'SELF-CARE' | 'ENVIRONMENT'
+
+export interface LogCommand {
+  trigger: LogTrigger
+  usage: string
+  description: string
+  group: CommandGroup
+}
+
+export const LOG_COMMANDS: LogCommand[] = [
+  { trigger: 'story-mode',     usage: '/story [day|week|month|year]', description: 'Compressed story of your period (default week)', group: 'NARRATIVE' },
+  { trigger: 'arcade-status',  usage: '/arcade',      description: 'Arcade evolution — XP, level, rank, streak', group: 'NARRATIVE' },
+  { trigger: 'prayer-mode',    usage: '/prayer',      description: 'Contextual scripture', group: 'NARRATIVE' },
+  { trigger: 'qi-rfi',         usage: '/qi [query]',  description: 'Ask the Quantum Intelligence engine', group: 'INTELLIGENCE' },
+  { trigger: 'ai-scan',        usage: '/scan',        description: 'System status overview', group: 'INTELLIGENCE' },
+  { trigger: 'assembly-check', usage: '/assembly',    description: 'Self-assembly module status', group: 'INTELLIGENCE' },
+  { trigger: 'qos-report',     usage: '/qos',         description: 'Quantum OS state analysis', group: 'INTELLIGENCE' },
+  { trigger: 'phys-report',    usage: '/phys',        description: 'Physiological cohort report', group: 'INTELLIGENCE' },
+  { trigger: 'sil-check',      usage: '/sil',         description: 'Signal silence pattern check', group: 'INTELLIGENCE' },
+  { trigger: 'how-checkin',    usage: '/how',         description: 'Open LOT AI check-in (System tab)', group: 'SELF-CARE' },
+  { trigger: 'breathe',        usage: '/breathe',     description: '4-2-6 breathing exercise', group: 'SELF-CARE' },
+  { trigger: 'freeze-widgets', usage: '/freeze',      description: 'Pause and reflect protocol', group: 'SELF-CARE' },
+  { trigger: 'silent-mode',    usage: '/silent',      description: 'Signal silence acknowledgement', group: 'SELF-CARE' },
+  { trigger: 'force-fast',     usage: '/fast',        description: 'Orthodox fasting calendar', group: 'SELF-CARE' },
+  { trigger: 'toggle-synth',   usage: '/synth',       description: 'Toggle keyboard sound', group: 'ENVIRONMENT' },
+  { trigger: 'radio-toggle',   usage: '/radio',       description: 'Toggle radio', group: 'ENVIRONMENT' },
+  { trigger: 'night-mode',     usage: '/night',       description: 'Dark mode', group: 'ENVIRONMENT' },
+  { trigger: 'system-help',    usage: '/system',      description: 'This command index', group: 'ENVIRONMENT' },
+]
+
+export const COMMAND_GROUPS: CommandGroup[] = ['NARRATIVE', 'INTELLIGENCE', 'SELF-CARE', 'ENVIRONMENT']
+
+/** Exposed for registry-coverage tests. */
+export function getTriggerRules(): ReadonlyArray<Readonly<TriggerRule>> {
+  return RULES
+}
+
+/** Builds the /system help screen from LOG_COMMANDS. */
+export function formatSystemHelp(): string {
+  const width = Math.max(...LOG_COMMANDS.map(c => c.usage.length)) + 2
+  const lines: string[] = ['LOT® LOG — COMMAND INDEX', '']
+  for (const group of COMMAND_GROUPS) {
+    const cmds = LOG_COMMANDS.filter(c => c.group === group)
+    if (!cmds.length) continue
+    lines.push(group)
+    for (const c of cmds) lines.push(`${c.usage.padEnd(width)}${c.description}`)
+    lines.push('')
+  }
+  lines.push('EMOJI', '🎹 synth · 🎧 radio · 🌙 night · 🕯️ prayer · 🧊 freeze · 📖 story · ❗ cohort support', '')
+  lines.push('SHORTCUTS', 'Ctrl+Enter'.padEnd(width) + 'Save log immediately', '')
+  lines.push('Every entry is stamped with its context: time, weather, place, sky.')
+  return lines.join('\n')
+}
 
 /**
  * Returns every trigger present in `text`. An empty array means the

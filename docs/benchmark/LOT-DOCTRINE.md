@@ -226,3 +226,12 @@ automatically. No code change needed to switch keys.
 
 (SR-20260630-01: plannerContext minted; plan_set + emotional_checkin added
 to formatLog(); Together AI restored as primary.)
+
+### Self-Feed Guard (clause, SR-20261128-01)
+
+Any compression step that feeds an AI vendor must exclude the vendor's own
+prior output: drop `generated_*` rows at the query AND in the pure
+compressor, and strip machine-appended blocks (📖 story, 🕯️ scripture) from
+operator text. Send a bounded packet (counts, peaks, sampled excerpts), never
+raw history — prompt size stays O(1) as the journal grows. Close the loop
+with a question the operator answers in their next entry, not a conclusion.

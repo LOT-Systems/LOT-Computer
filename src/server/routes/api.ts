@@ -19,6 +19,14 @@ import {
 import config from '#server/config'
 import { fp } from '#shared/utils'
 import {
+  STORY_SCOPES,
+  DEFAULT_STORY_SCOPE,
+  compressLogs,
+  formatPacketForPrompt,
+  formatPacketSummary,
+  type StoryScope,
+} from '#shared/utils/logCompression'
+import {
   COUNTRY_BY_ALPHA3,
   DATE_FORMAT,
   DATE_TIME_FORMAT,
@@ -5479,9 +5487,11 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
   )
 
   // ============================================================================
-  // STORY — Contextual AI Story
-  // Generates a 1-2 paragraph story based on recent logs, self-care events,
-  // and widget data. The story reflects the operator's recent journey.
+  // STORY — Compressed Narrative (day / week / month / year)
+  // Pipeline: user logs in scope window → Log Compression Engine packet
+  //   (counts, moods, high/low peaks, excerpts) → Together AI → stored as a
+  //   `generated_story` log. Generated stories are excluded from future
+  //   packets so the loop never feeds on its own output.
   // ============================================================================
   fastify.post(
     '/story',
@@ -5490,6 +5500,7 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
       req: FastifyRequest<{
         Body: {
           logText: string
+          scope?: StoryScope
           quantumState?: {
             energy?: string
             clarity?: string
@@ -5514,30 +5525,34 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
       }
 
       const { logText, quantumState, userIndex } = req.body
+      const scope: StoryScope =
+        req.body.scope && req.body.scope in STORY_SCOPES ? req.body.scope : DEFAULT_STORY_SCOPE
+      const spec = STORY_SCOPES[scope]
+      const now = new Date()
 
       const logs = await fastify.models.Log.findAll({
-        where: { userId: req.user.id },
+        where: {
+          userId: req.user.id,
+          createdAt: { [Op.gte]: new Date(now.getTime() - spec.windowMs) },
+          event: { [Op.ne]: 'generated_story' },
+        },
+        attributes: ['id', 'text', 'event', 'metadata', 'context', 'createdAt'],
         order: [['createdAt', 'DESC']],
-        limit: 200,
+        limit: spec.fetchLimit,
       })
 
-      const recentEntries = logs
-        .filter(l => l.event === 'log_entry' || l.event === 'journal')
-        .slice(0, 10)
-        .map(l => (l.text || '').substring(0, 200))
-        .filter(Boolean)
-
-      const moodLogs = logs.filter(l => l.event === 'emotional_checkin').slice(0, 10)
-      const recentMoods = moodLogs.map(l => (l.metadata?.emotionalState as string || '').toUpperCase()).filter(Boolean)
-
-      const selfCareLogs = logs.filter(l =>
-        l.event === 'memory_answer' || l.event === 'self_care_checkin' || l.event === 'energy_checkin'
-      ).slice(0, 10)
-      const selfCareNotes = selfCareLogs.map(l => {
-        const q = (l.metadata?.question as string || '')
-        const a = (l.metadata?.option as string || l.metadata?.answer as string || '')
-        return q && a ? `${q}: ${a}` : ''
-      }).filter(Boolean)
+      const packet = compressLogs(
+        logs.map(l => ({
+          id: l.id,
+          text: l.text,
+          event: l.event,
+          metadata: l.metadata,
+          context: l.context,
+          createdAt: l.createdAt,
+        })),
+        scope,
+        now
+      )
 
       let stateBlock = ''
       if (quantumState && quantumState.energy) {
@@ -5547,43 +5562,39 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
         stateBlock += `\nUSER INDEX: ${userIndex.overall}/100 (trend: ${userIndex.trend || '—'})`
       }
 
-      const systemPrompt = `You are the Story module of LOT Systems — a personal operating system that weaves the operator's recent data into a short narrative.
+      const [minW, maxW] = spec.words
+      const systemPrompt = `You are the Story module of LOT Systems — a personal operating system that compresses the operator's ${scope} into a short narrative.
 
-The operator typed a log entry and invoked /story. Your task: write 1-2 paragraphs (100-200 words) that reflect their recent journey, mood trajectory, and self-care patterns. The story should feel personal, grounded, and real — not generic motivational writing.
+The operator invoked /story ${scope}. Below is a COMPRESSION PACKET of their last ${spec.label.toLowerCase()}: activity counts, mood distribution, the highest and lowest emotional peaks, and journal excerpts. Write ${minW}-${maxW} words that compress this ${scope} into a story they will recognise as theirs.
 
 RULES:
 - Write in second person ("You...")
-- Draw from their actual log entries, moods, and self-care answers below
-- Reference specific details from their data — make it feel like THEIR story
-- If they've been consistent with check-ins, acknowledge the discipline
-- If there are gaps or struggle, acknowledge that with compassion
-- The tone should match their current energy: reflective if low, energized if high
-- End with a single forward-looking sentence — not a pep talk, just a quiet truth
-- Return ONLY the story paragraphs. No title. No commentary. No preamble.
-- Keep it under 200 words.`
+- Use only facts in the packet — never invent events, people or places
+- Name the HIGH and LOW peaks if present, with compassion, not judgement
+- Reference specific journal details so it feels like THEIR ${scope}
+- If coverage is low, say so gently — absence is also part of the story
+- Tone follows the mood trend: quiet if falling, warm if rising
+- End with ONE short question the operator can answer in their next Log entry
+- Return ONLY the story. No title. No commentary. No preamble.`
 
       const dataBlock = `
-OPERATOR LOG ENTRY: "${logText || '(no text)'}"
+OPERATOR NOTE WITH COMMAND: "${(logText || '(none)').substring(0, 300)}"
 
 ${stateBlock ? stateBlock : 'STATE: unknown'}
 
-RECENT MOODS: ${recentMoods.slice(0, 5).join(', ') || 'NO DATA'}
-
-RECENT LOG ENTRIES:
-${recentEntries.slice(0, 5).map(e => `- ${e}`).join('\n') || '- (none)'}
-
-SELF-CARE DATA:
-${selfCareNotes.slice(0, 5).map(n => `- ${n}`).join('\n') || '- (none)'}`
+COMPRESSION PACKET
+${formatPacketForPrompt(packet)}`
 
       const fullPrompt = `${systemPrompt}\n\n${dataBlock}`
+      const summary = formatPacketSummary(packet)
 
       try {
         const { aiEngineManager } = await import('#server/utils/ai-engines.js')
         const engine = aiEngineManager.getEngine('together')
 
-        console.log(`📖 Story generation for ${req.user.email}: "${(logText || '').substring(0, 80)}"`)
+        console.log(`📖 Story generation [${scope}] for user ${req.user.id}: ${packet.journalEntries} entries, ${packet.checkins} check-ins`)
 
-        const story = await engine.generateCompletion(fullPrompt, 512)
+        const story = await engine.generateCompletion(fullPrompt, Math.ceil(maxW * 2.2))
 
         const cleaned = story.trim().replace(/^["']|["']$/g, '')
 
@@ -5595,6 +5606,8 @@ ${selfCareNotes.slice(0, 5).map(n => `- ${n}`).join('\n') || '- (none)'}`
           context,
           metadata: {
             story: cleaned,
+            scope,
+            packet,
             logText: (logText || '').substring(0, 500),
             quantumState: quantumState || null,
             timestamp: new Date().toISOString(),
@@ -5604,12 +5617,16 @@ ${selfCareNotes.slice(0, 5).map(n => `- ${n}`).join('\n') || '- (none)'}`
         return {
           story: cleaned,
           logId: storyLog.id,
+          summary,
+          scope,
         }
       } catch (error: any) {
         console.error('Story generation failed:', error)
         return {
           story: 'The system holds your data quietly. When the engine returns, your story will be here.',
           logId: null,
+          summary,
+          scope,
         }
       }
     }
