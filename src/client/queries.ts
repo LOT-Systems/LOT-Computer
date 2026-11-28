@@ -136,6 +136,16 @@ export const useLogs = createQuery<Log[]>('/api/logs', {
   staleTime: 5 * 60 * 1000, // Cache for 5 minutes — /api/logs has no LIMIT so keep fetches infrequent
 })
 
+// Calendar ledger — calendar_entry / calendar_status / recent calendar_alert logs.
+// Independent of the 500-row /api/logs window so far-future entries stay visible.
+export const useCalendar = createQuery<
+  { id: string; event: string; text: string | null; metadata: Record<string, any>; createdAt: string }[]
+>('/api/calendar', {
+  staleTime: 60 * 1000,
+  refetchInterval: 5 * 60 * 1000,
+  refetchOnWindowFocus: true,
+})
+
 export const useCreateLog = createMutation<{ text: string; event?: string; metadata?: Record<string, any> }, Log>(
   'post',
   '/api/logs'

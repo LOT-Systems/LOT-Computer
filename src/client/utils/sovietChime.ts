@@ -114,3 +114,32 @@ export async function playSovietChime(hour: number) {
     playCooCoo(chimeTime, i)
   }
 }
+
+/**
+ * Calendar alert tone — two short square-wave pulses (T-15 / D-DAY) or three
+ * (T-0 EXECUTE). Deliberately terse: a field-radio "break" signal, not a melody.
+ */
+export async function playCalendarAlertTone(pulses: 2 | 3 = 2) {
+  try {
+    const ctx = getAudioContext()
+    if (ctx.state === 'suspended') await ctx.resume()
+    const start = ctx.currentTime + 0.02
+    for (let i = 0; i < pulses; i++) {
+      const t = start + i * 0.18
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.type = 'square'
+      osc.frequency.setValueAtTime(i === pulses - 1 ? 1320 : 880, t)
+      gain.gain.setValueAtTime(0, t)
+      gain.gain.linearRampToValueAtTime(0.06, t + 0.008)
+      gain.gain.setValueAtTime(0.06, t + 0.09)
+      gain.gain.linearRampToValueAtTime(0, t + 0.11)
+      osc.connect(gain)
+      gain.connect(ctx.destination)
+      osc.start(t)
+      osc.stop(t + 0.12)
+    }
+  } catch (_) {
+    // Audio unavailable or blocked by autoplay policy — visual alert still shows.
+  }
+}

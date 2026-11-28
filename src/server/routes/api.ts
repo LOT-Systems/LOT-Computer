@@ -1084,7 +1084,7 @@ export default async (fastify: FastifyInstance) => {
     const displayableEvents = [
       'note', 'answer', 'chat_message', 'chat_message_like',
       'emotional_checkin', 'settings_change', 'system_snapshot',
-      'weekly_summary_response', 'calendar_entry', 'qi_rfi',
+      'weekly_summary_response', 'calendar_entry', 'calendar_alert', 'calendar_status', 'qi_rfi',
       'assembly_directive', 'prayer_scripture',
       // Physiological + archetype events (background job outputs)
       'physiological_cohort', 'archetype_shift', 'scheduled_job',
@@ -1571,6 +1571,11 @@ export default async (fastify: FastifyInstance) => {
       const text = (req.body.text || '').trim().slice(0, MAX_LOG_TEXT_LENGTH)
       if (!text) return reply.throw.badParams('Log text is required')
 
+      // Calendar ledger events must carry a well-formed payload — the calendar
+      // state is replayed from these logs, so malformed rows are rejected here.
+      const calErr = validateCalendarPayload(req.body.event, req.body.metadata)
+      if (calErr) return reply.throw.badParams(calErr)
+
       // Get context before creating log to ensure consistency
       const context = await getLogContext(req.user)
 
@@ -1585,6 +1590,29 @@ export default async (fastify: FastifyInstance) => {
       return log
     }
   )
+
+  // ============================================================================
+  // CALENDAR LEDGER
+  // Returns the full calendar ledger (entries + status transitions) independent
+  // of the 500-row /logs window, so far-future entries never fall out of view.
+  // Alerts are only needed for de-duplication, so only recent ones are sent.
+  // ============================================================================
+  fastify.get('/calendar', async (req: FastifyRequest) => {
+    const alertSince = dayjs().subtract(3, 'day').toDate()
+    const rows = await fastify.models.Log.findAll({
+      where: {
+        userId: req.user.id,
+        [Op.or]: [
+          { event: { [Op.in]: ['calendar_entry', 'calendar_status'] } },
+          { event: 'calendar_alert', createdAt: { [Op.gte]: alertSince } },
+        ],
+      },
+      attributes: ['id', 'event', 'text', 'metadata', 'createdAt'],
+      order: [['createdAt', 'ASC']],
+      limit: 5000,
+    })
+    return rows
+  })
 
   fastify.put(
     '/logs/:id',
@@ -5614,4 +5642,33 @@ ${selfCareNotes.slice(0, 5).map(n => `- ${n}`).join('\n') || '- (none)'}`
       }
     }
   )
+}
+
+const CAL_DATE_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
+const CAL_TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/
+
+function validateCalendarPayload(
+  event: string | undefined,
+  metadata: Record<string, any> | undefined
+): string | null {
+  if (!event || !event.startsWith('calendar_')) return null
+  const md = metadata || {}
+  if (event === 'calendar_entry') {
+    if (!CAL_DATE_RE.test(String(md.date || ''))) return 'Calendar entry requires date YYYY-MM-DD'
+    if (md.time != null && !CAL_TIME_RE.test(String(md.time))) return 'Calendar entry time must be HH:mm'
+    if (!String(md.text || '').trim()) return 'Calendar entry requires text'
+    if (md.entryType && !['note', 'task', 'call'].includes(md.entryType)) return 'Invalid calendar entry type'
+    return null
+  }
+  if (event === 'calendar_status') {
+    if (!md.entryId) return 'Calendar status requires entryId'
+    if (!['open', 'done', 'cancelled'].includes(md.status)) return 'Invalid calendar status'
+    return null
+  }
+  if (event === 'calendar_alert') {
+    if (!md.entryId) return 'Calendar alert requires entryId'
+    if (!['T-15', 'T-0', 'D-DAY'].includes(md.stage)) return 'Invalid calendar alert stage'
+    return null
+  }
+  return null
 }

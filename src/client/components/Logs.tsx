@@ -2079,11 +2079,54 @@ export const Logs: React.FC = React.memo(function LogsInner() {
         } else if (log.event === 'calendar_entry') {
           const entryType = log.metadata?.entryType as string | undefined
           const date = log.metadata?.date as string | undefined
+          const time = log.metadata?.time as string | undefined
+          const text = log.metadata?.text as string | undefined
           return (
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
               <Block label="CAL:" blockView>
                 <div className="uppercase tracking-widest">{entryType || 'ENTRY'}</div>
-                {date && <div className="opacity-40 mt-8">{date}</div>}
+                {text && <div className="mt-8">{text}</div>}
+                {date && (
+                  <div className="opacity-40 mt-8 tabular-nums">
+                    {date}{time ? ` ${time}` : ' · ALL DAY'}
+                  </div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'calendar_alert') {
+          const stage = log.metadata?.stage as string | undefined
+          const entryType = log.metadata?.entryType as string | undefined
+          const text = log.metadata?.text as string | undefined
+          const date = log.metadata?.date as string | undefined
+          const time = log.metadata?.time as string | undefined
+          const dtg = log.metadata?.dtg as string | undefined
+          const stageLabel = stage === 'T-15' ? 'T-MINUS 15' : stage === 'T-0' ? 'EXECUTE' : stage || 'ALERT'
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="CAL/ALRT:" blockView>
+                <div className="flex justify-between items-baseline gap-16 uppercase tracking-widest">
+                  <span>{stageLabel}</span>
+                  {dtg && <span className="opacity-40 tabular-nums">{dtg}</span>}
+                </div>
+                {text && (
+                  <div className="mt-8">
+                    {entryType && <span className="uppercase tracking-widest opacity-40">{entryType} · </span>}
+                    {text}
+                  </div>
+                )}
+                {date && <div className="opacity-40 mt-8 tabular-nums">{date}{time ? ` ${time}` : ''}</div>}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'calendar_status') {
+          const status = log.metadata?.status as string | undefined
+          const text = log.metadata?.text as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="CAL:" blockView>
+                <div className="uppercase tracking-widest">{status === 'done' ? 'COMPLETE' : status === 'cancelled' ? 'SCRUBBED' : 'REOPENED'}</div>
+                {text && <div className="opacity-40 mt-8">{text}</div>}
               </Block>
             </LogContainer>
           )
