@@ -1901,6 +1901,11 @@ export async function checkAndRunScheduledJobs(): Promise<void> {
   if (shouldRunDailySixthCycleDeepeningCheck()) {
     await executeDailySixthCycleDeepeningCheck()
   }
+
+  // Check daily sixth cycle integration check (00:30 UTC every day) — J81
+  if (shouldRunDailySixthCycleIntegrationCheck()) {
+    await executeDailySixthCycleIntegrationCheck()
+  }
 }
 
 // ─── Daily Morning Coherence Check (Job 38 — 06:00 UTC every day) ────────────
@@ -7625,6 +7630,119 @@ async function executeDailySixthCycleDeepeningCheck(): Promise<JobResult> {
   }
 }
 
+// ─── Daily Sixth Cycle Integration Check (Job 81 — 00:30 UTC every day) ──────
+// Checks 28-day density (21+ journal / 12+ memory / 10+ badge) + cohort 7d >= 3
+// + all 6 dims >= 87 + overall >= 96. When all met → writes sixth_cycle_integration.
+// Level 30 — SCINT. The deepening does not remain at depth — it weaves.
+
+let isDailySixthCycleIntegrationRunning = false
+let lastDailySixthCycleIntegrationRun: Date | null = null
+
+function shouldRunDailySixthCycleIntegrationCheck(): boolean {
+  const now = dayjs()
+  if (isDailySixthCycleIntegrationRunning) return false
+  if (lastDailySixthCycleIntegrationRun) {
+    const lastRun = dayjs(lastDailySixthCycleIntegrationRun)
+    if (lastRun.isSame(now, 'day')) return false
+  }
+  return now.hour() === 0 && now.minute() >= 30 // 00:30 UTC daily (30-min after J80)
+}
+
+async function executeDailySixthCycleIntegrationCheck(): Promise<JobResult> {
+  const jobName = 'daily-sixth-cycle-integration-check'
+  const executedAt = new Date().toISOString()
+  if (isDailySixthCycleIntegrationRunning) return { jobName, executedAt, success: false, error: 'Already running' }
+  isDailySixthCycleIntegrationRunning = true
+
+  console.log('─'.repeat(60))
+  console.log('SCHEDULED JOB: Daily Sixth Cycle Integration Check (J81)')
+  console.log(`   Started: ${executedAt}`)
+  console.log('─'.repeat(60))
+
+  try {
+    const { User } = await import('#server/models/user.js')
+    const { Log }  = await import('#server/models/log.js')
+    const { Op }   = await import('sequelize')
+    const now      = new Date()
+    const todayStart = new Date(now)
+    todayStart.setHours(0, 0, 0, 0)
+
+    const activeUsers = await (User as any).findAll({
+      where: { lastActiveAt: { [Op.gte]: new Date(Date.now() - 48 * 60 * 60 * 1000) } },
+    })
+
+    let written = 0
+
+    for (const user of activeUsers) {
+      try {
+        // Require sixth_cycle_deepening in last 21 days
+        const twentyOneDaysAgo = new Date(Date.now() - 21 * 24 * 60 * 60 * 1000)
+        const deepeningLogs = await (Log as any).findAll({
+          where: { userId: (user as any).id, event: 'sixth_cycle_deepening', createdAt: { [Op.gte]: twentyOneDaysAgo } },
+          order: [['createdAt', 'DESC']],
+          limit: 1,
+        })
+        if (!deepeningLogs.length) continue
+
+        const twentyEightDaysAgo = new Date(Date.now() - 28 * 24 * 60 * 60 * 1000)
+        const sevenDaysAgo       = new Date(Date.now() - 7  * 24 * 60 * 60 * 1000)
+
+        const journalLogs = await (Log as any).findAll({
+          where: { userId: (user as any).id, event: 'journal', createdAt: { [Op.gte]: twentyEightDaysAgo } },
+        })
+        const memoryLogs = await (Log as any).findAll({
+          where: { userId: (user as any).id, event: 'memory', createdAt: { [Op.gte]: twentyEightDaysAgo } },
+        })
+        const badgeLogs = await (Log as any).findAll({
+          where: { userId: (user as any).id, event: { [Op.in]: ['badge_unlock', 'badge'] }, createdAt: { [Op.gte]: twentyEightDaysAgo } },
+        })
+        const cohortLogs7d = await (Log as any).findAll({
+          where: { userId: (user as any).id, event: 'cohort', createdAt: { [Op.gte]: sevenDaysAgo } },
+        })
+
+        if (journalLogs.length < 21 || memoryLogs.length < 12 || badgeLogs.length < 10 || cohortLogs7d.length < 3) continue
+
+        // Check not already written today
+        const alreadyWritten = await (Log as any).findOne({
+          where: { userId: (user as any).id, event: 'sixth_cycle_integration', createdAt: { [Op.gte]: todayStart } },
+        })
+        if (alreadyWritten) continue
+
+        const deepeningConf = (deepeningLogs[0] as any).metadata?.deepeningConf ?? (deepeningLogs[0] as any).metadata?.resonanceConf ?? 86
+        await (Log as any).create({
+          userId: (user as any).id,
+          event: 'sixth_cycle_integration',
+          text: `Sixth cycle integration: the deepening does not remain at depth — it weaves. ${journalLogs.length} journal signals 28d · ${memoryLogs.length} memory signals 28d · ${badgeLogs.length} badge signals 28d · ${cohortLogs7d.length} cohort signals 7d · all conditions met. SIXTH CYCLE INTEGRATION. L30-SCINT.`,
+          metadata: {
+            deepeningConf,
+            journalCount: journalLogs.length,
+            memoryCount: memoryLogs.length,
+            badgeCount: badgeLogs.length,
+            cohortCount: cohortLogs7d.length,
+            integrationStatus: 'INTEGRATION',
+            level: 'L30-SCINT',
+            field: 'SIXTH-CYCLE-DEEPENING→SIXTH-CYCLE-INTEGRATION',
+          },
+        })
+        written++
+        console.log(`  User ${(user as any).id}: sixth_cycle_integration written (J${journalLogs.length} M${memoryLogs.length} B${badgeLogs.length} C${cohortLogs7d.length} L30-SCINT)`)
+      } catch (userErr: any) {
+        console.error(`  User ${(user as any).id} sixth cycle integration check failed:`, userErr.message)
+      }
+    }
+
+    console.log(`  Sixth cycle integration events written: ${written}`)
+    lastDailySixthCycleIntegrationRun = new Date()
+    isDailySixthCycleIntegrationRunning = false
+    return { jobName, executedAt, success: true, signalsCreated: written }
+  } catch (error: any) {
+    console.error('Daily sixth cycle integration check failed:', error.message)
+    isDailySixthCycleIntegrationRunning = false
+    lastDailySixthCycleIntegrationRun = new Date()
+    return { jobName, executedAt, success: false, error: error.message }
+  }
+}
+
 // ─── Daily OS Snapshot ───────────────────────────────────────────────────────
 
 let isDailyOSSnapshotRunning = false
@@ -9722,6 +9840,7 @@ export function initializeScheduledJobs(): void {
   console.log('   - Daily fifth cycle ignition check: 8:30 PM UTC every day (J73)')
   console.log('   - Daily sixth cycle resonance check: 11:30 PM UTC every day (J79)')
   console.log('   - Daily sixth cycle deepening check: 12:00 AM UTC every day (J80)')
+  console.log('   - Daily sixth cycle integration check: 12:30 AM UTC every day (J81)')
   console.log('')
 
   // Check every hour for scheduled jobs
@@ -9731,7 +9850,7 @@ export function initializeScheduledJobs(): void {
     const now = dayjs()
     const hour = now.hour()
 
-    // Jobs by hour: 0=OS snapshot+sixth-cycle-deepening(J80:00:00), 1=systemic-readiness, 2=intent-gap-pulse, 3=QIE, 4=QOS digest, 5=archetype stability, 6=cohort+intention+cognitive-depth, 7=source diversity+circadian-lock, 8=biofield+peak-window, 9=monthly email+badge scan+longitudinal-drift+archetype-directive-pulse, 10=archetype shift+presence-momentum(J49)+second-cycle(J60), 11=morning-intention-launch+sustained-coherence(J50)+second-cycle-deepening(J61), 12=vitality-peak+relational-expansion(J51)+second-cycle-integration(J62), 13=QOS sig pulse+relational-field-check(J52)+second-cycle-sovereign(J63), 14=knowledge-crystallization-check(J53)+QOS mode watch, 15=knowledge-distribution-check(J54)+QOS convergence audit+third-cycle-ignition(J64), 16=coherence index+focus-depth-check, 17=cohort-broadcast+quantum-field-check+knowledge-broadcast-check(J55), 18=LOT AI story (Sun)+generative-field-check(J56), 19=cross-domain-pulse+field-sustenance-check(J57), 20=intention completion+signal-momentum+action-memory+field-reception-check(J58), 21=presence-arc+physiological-presence+field-amplification(J59)+fifth-cycle-chain(J72–J75), 22=evening-coherence-close+evening-reflection+fifth-cycle-sovereign(J76)+sixth-cycle-progenitor(J77:22:30), 23=pattern coverage+coherence-seal+sixth-cycle-ignition(J78:23:00)+sixth-cycle-resonance(J79:23:30)
+    // Jobs by hour: 0=OS snapshot+sixth-cycle-deepening(J80:00:00)+sixth-cycle-integration(J81:00:30), 1=systemic-readiness, 2=intent-gap-pulse, 3=QIE, 4=QOS digest, 5=archetype stability, 6=cohort+intention+cognitive-depth, 7=source diversity+circadian-lock, 8=biofield+peak-window, 9=monthly email+badge scan+longitudinal-drift+archetype-directive-pulse, 10=archetype shift+presence-momentum(J49)+second-cycle(J60), 11=morning-intention-launch+sustained-coherence(J50)+second-cycle-deepening(J61), 12=vitality-peak+relational-expansion(J51)+second-cycle-integration(J62), 13=QOS sig pulse+relational-field-check(J52)+second-cycle-sovereign(J63), 14=knowledge-crystallization-check(J53)+QOS mode watch, 15=knowledge-distribution-check(J54)+QOS convergence audit+third-cycle-ignition(J64), 16=coherence index+focus-depth-check, 17=cohort-broadcast+quantum-field-check+knowledge-broadcast-check(J55), 18=LOT AI story (Sun)+generative-field-check(J56), 19=cross-domain-pulse+field-sustenance-check(J57), 20=intention completion+signal-momentum+action-memory+field-reception-check(J58), 21=presence-arc+physiological-presence+field-amplification(J59)+fifth-cycle-chain(J72–J75), 22=evening-coherence-close+evening-reflection+fifth-cycle-sovereign(J76)+sixth-cycle-progenitor(J77:22:30), 23=pattern coverage+coherence-seal+sixth-cycle-ignition(J78:23:00)+sixth-cycle-resonance(J79:23:30)
     if (hour === 9 || hour === 8 || hour === 7 || hour === 6 || hour === 5 || hour === 4 || hour === 3 || hour === 2 || hour === 1 || hour === 0 || hour === 17 || hour === 18 || hour === 19 || hour === 20 || hour === 21 || hour === 22 || hour === 23 || hour === 10 || hour === 11 || hour === 12 || hour === 13 || hour === 14 || hour === 15 || hour === 16) {
       try {
         await checkAndRunScheduledJobs()

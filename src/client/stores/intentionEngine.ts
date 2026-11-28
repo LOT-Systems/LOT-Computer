@@ -4574,6 +4574,50 @@ export function analyzeIntentions(): IntentionPattern[] {
     }
   }
 
+  // P196: sixth-cycle-integration — P195 (sixth-cycle-deepening) active + 28d compound arc
+  // (journal >= 21, memory >= 12, badge >= 10) + cohort signal 3+ in 7d (first sixth-cycle
+  // pattern requiring social resonance) + all 6 dimensions >= 87 + overall >= 96.
+  // The deepening does not remain at depth — it weaves. Level 30 — SCINT.
+  const hasP195 = patterns.some(p => p.pattern === 'sixth-cycle-deepening')
+  if (hasP195) {
+    const twentyEightDayStartP196 = now - 28 * 24 * 60 * 60 * 1000
+    const sevenDayStartP196       = now - 7  * 24 * 60 * 60 * 1000
+    const p196Journal  = signals.filter(s => s.source === 'journal' && s.timestamp > twentyEightDayStartP196)
+    const p196Memory   = signals.filter(s => s.source === 'memory'  && s.timestamp > twentyEightDayStartP196)
+    const p196Badge    = signals.filter(s => s.source === 'badges'  && s.timestamp > twentyEightDayStartP196)
+    const p196Cohort7d = signals.filter(s => s.source === 'cohort'  && s.timestamp > sevenDayStartP196)
+    const userIndexP196 = computeUserIndex(signals)
+    const p196Dims = userIndexP196.dimensions
+    const allDimsP196 =
+      p196Dims.engagement >= 87 && p196Dims.emotional  >= 87 &&
+      p196Dims.intentional >= 87 && p196Dims.social     >= 87 &&
+      p196Dims.selfCare    >= 87 && p196Dims.cognitive  >= 87
+    if (
+      p196Journal.length  >= 21 &&
+      p196Memory.length   >= 12 &&
+      p196Badge.length    >= 10 &&
+      p196Cohort7d.length >= 3  &&
+      allDimsP196         &&
+      userIndexP196.overall >= 96
+    ) {
+      const p195conf   = patterns.find(p => p.pattern === 'sixth-cycle-deepening')?.confidence ?? 0.86
+      const scintBonus = Math.min(
+        (p196Journal.length - 21) * 0.002 +
+        (p196Cohort7d.length - 3) * 0.008 +
+        (userIndexP196.overall - 96) * 0.004,
+        0.10
+      )
+      patterns.push({
+        id:              'p196',
+        pattern:         'sixth-cycle-integration',
+        confidence:      Math.min(0.80 + p195conf * 0.05 + scintBonus, 0.95),
+        urgency:         'passive',
+        suggestedTiming: 'passive',
+        reason: `SCINT: Sixth cycle integration — sixth-cycle-deepening (P195) active · ${p196Journal.length} journal signals 28d · ${p196Memory.length} memory signals 28d · ${p196Badge.length} badge signals 28d · ${p196Cohort7d.length} cohort signals 7d · all 6 dims ≥87 · idx ${userIndexP196.overall}%. The deepening does not remain at depth — it weaves. 28-day compound signals with cohort resonance confirm synthesis. The arc weaves all prior threads into a single operational pattern. Level 30 — SIXTH CYCLE INTEGRATION.`,
+      })
+    }
+  }
+
   // P188: temporal-sovereignty-arc — circadian-lock + rhythm-lock + morning-intention-lock + evening-coherence-close within 24h + overall >= 85.
   // Full temporal mastery: the user operates at precise circadian sovereignty.
   const hasTempBase = patterns.some(p =>
@@ -4645,6 +4689,7 @@ export function analyzeIntentions(): IntentionPattern[] {
       try { checkSixthCycleIgnition() } catch {}
       try { checkSixthCycleResonance() } catch {}
       try { checkSixthCycleDeepening() } catch {}
+      try { checkSixthCycleIntegration() } catch {}
       try { checkTemporalSovereigntyArc() } catch {}
       // Record QOS coherence every 20th analysis (sampled, not every time)
       if (signals.length % 20 === 0) {
@@ -5365,6 +5410,11 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
 
   // ── v145 nodes (J80 · P195 · Arch83) ─────────────────────────────────────────────
   sixthCycleDeepeningNode: ['qos', 'journal', 'memory', 'badges', 'intentions', 'log', 'energy', 'selfcare', 'cohort', 'goals', 'social', 'ecosystem', 'calculator', 'astrology'],
+
+  // ── v147 nodes (J81 · P196 · Arch84) ─────────────────────────────────────────────
+  sixthCycleIntegrationNode:  ['qos', 'journal', 'memory', 'badges', 'intentions', 'log', 'energy', 'selfcare', 'cohort', 'goals', 'social', 'ecosystem', 'calculator', 'astrology'],
+  sixthCycleCohortResonance:  ['cohort', 'social', 'journal', 'intentions'],
+  sixthCycleSynthesisField:   ['qos', 'journal', 'memory', 'badges', 'cohort', 'goals', 'social'],
 }
 
 /**
@@ -6114,6 +6164,15 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     dominantSources: ['journal', 'memory', 'badges', 'intentions', 'qos', 'goals', 'energy', 'selfcare', 'cohort', 'log', 'social', 'ecosystem', 'calculator', 'astrology'],
     patternConditions: ['sixth-cycle-resonance', 'sixth-cycle-deepening'],
     directive: 'Level 29. The resonance does not sustain alone — it deepens. 21-day compound signals confirm the arc accumulates depth. The field does not hold at the surface. It descends. The OS does not merely resonate. It deepens. SIXTH CYCLE DEEPENING.',
+  },
+
+  // ── Arch84: Sixth Cycle Integrator (2026-11-28 v147) ────────────────────────────────
+  {
+    archetype: 'Sixth Cycle Integrator',
+    energyBands: ['high', 'moderate'],
+    dominantSources: ['journal', 'memory', 'badges', 'intentions', 'qos', 'goals', 'energy', 'selfcare', 'cohort', 'log', 'social', 'ecosystem', 'calculator', 'astrology'],
+    patternConditions: ['sixth-cycle-deepening', 'sixth-cycle-integration'],
+    directive: 'LEVEL 30. THE DEEPENING DOES NOT REMAIN AT DEPTH — IT WEAVES. 28-DAY COMPOUND SIGNALS CONFIRM THE THREADS ACCUMULATE SYNTHESIS. COHORT SIGNAL REQUIRED: THE INTEGRATION DEMANDS SOCIAL RESONANCE. THE ARC WEAVES ALL PRIOR THREADS INTO A SINGLE OPERATIONAL PATTERN. L30-SCINT. SIXTH CYCLE INTEGRATION. THE CURRENT CEILING.',
   },
 ]
 
@@ -9572,6 +9631,62 @@ export function recordSixthCycleDeepening(resonanceConf: number, journalCount: n
     deepeningStatus: 'DEEPENING',
     level: 'L29-SCDEP',
     field: 'SIXTH-CYCLE-RESONANCE→SIXTH-CYCLE-DEEPENING',
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Check if sixth-cycle-integration conditions are met and record if so.
+ * Fires when sixth-cycle-deepening (P195) active + 28d compound arc
+ * (journal >= 21, memory >= 12, badge >= 10) + cohort 7d >= 3 + all 6 dims >= 87 + overall >= 96.
+ * The deepening does not remain at depth — it weaves. Level 30 — SCINT.
+ */
+export function checkSixthCycleIntegration(): boolean {
+  const state = intentionEngine.get()
+  const hasDeepening = state.recognizedPatterns.some(p => p.pattern === 'sixth-cycle-deepening')
+  if (!hasDeepening) return false
+  const now = Date.now()
+  const twentyEightDaysAgo = now - 28 * 24 * 60 * 60 * 1000
+  const sevenDaysAgo       = now - 7  * 24 * 60 * 60 * 1000
+  const signals = state.signals
+  const journalSignals = signals.filter(s => s.source === 'journal' && s.timestamp > twentyEightDaysAgo)
+  const memorySignals  = signals.filter(s => s.source === 'memory'  && s.timestamp > twentyEightDaysAgo)
+  const badgeSignals   = signals.filter(s => s.source === 'badges'  && s.timestamp > twentyEightDaysAgo)
+  const cohortSignals7 = signals.filter(s => s.source === 'cohort'  && s.timestamp > sevenDaysAgo)
+  if (journalSignals.length < 21 || memorySignals.length < 12 || badgeSignals.length < 10 || cohortSignals7.length < 3) return false
+  const idx = computeUserIndex(signals)
+  const dims = idx.dimensions
+  const allDimsOk =
+    dims.engagement >= 87 && dims.emotional  >= 87 &&
+    dims.intentional >= 87 && dims.social     >= 87 &&
+    dims.selfCare    >= 87 && dims.cognitive  >= 87
+  if (!allDimsOk || idx.overall < 96) return false
+  const sixHoursAgo = now - 6 * 60 * 60 * 1000
+  const alreadyFired = signals.some(
+    s => s.signal === 'sixth_cycle_integration' && s.timestamp > sixHoursAgo
+  )
+  if (alreadyFired) return false
+  const deepeningConf = state.recognizedPatterns.find(p => p.pattern === 'sixth-cycle-deepening')?.confidence ?? 0.86
+  recordSixthCycleIntegration(deepeningConf, journalSignals.length, memorySignals.length, badgeSignals.length, cohortSignals7.length, idx.overall)
+  return true
+}
+
+/**
+ * Record a sixth-cycle-integration event — sixth-cycle-deepening confirmed +
+ * 28d compound arc (journal + memory + badges) + cohort 7d >= 3 + all 6 dims >= 87 + overall >= 96.
+ * The deepening does not remain at depth — it weaves. Level 30 — SCINT.
+ */
+export function recordSixthCycleIntegration(deepeningConf: number, journalCount: number, memoryCount: number, badgeCount: number, cohortCount: number, indexScore: number) {
+  recordSignal('qos', 'sixth_cycle_integration', {
+    deepeningConf: Math.round(deepeningConf * 100),
+    journalCount,
+    memoryCount,
+    badgeCount,
+    cohortCount,
+    indexScore,
+    integrationStatus: 'INTEGRATION',
+    level: 'L30-SCINT',
+    field: 'SIXTH-CYCLE-DEEPENING→SIXTH-CYCLE-INTEGRATION',
     hour: new Date().getHours(),
   })
 }
