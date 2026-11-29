@@ -34,6 +34,16 @@ import {
 import { sync } from '../sync.js'
 import * as weather from '#server/utils/weather'
 import { getLogContext } from '#server/utils/logs'
+import {
+  compressEntries,
+  sampleEntries,
+  renderPacketForPrompt,
+  renderPacketHeader,
+  renderFallbackStory,
+  isStoryPeriod,
+  cleanEntryText,
+  JOURNAL_EVENTS,
+} from '#shared/utils/story-compression'
 import { defaultQuestions, defaultReplies } from '#server/utils/questions'
 import { buildPrompt, completeAndExtractQuestion, generateMemoryStory, generateRecipeSuggestion, extractUserTraits, determineUserCohort, calculateIntelligentPacing } from '#server/utils/memory'
 import { analyzeUserPatterns, findCohortMatches, type PatternInsight } from '#server/utils/patterns'
@@ -5479,9 +5489,12 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
   )
 
   // ============================================================================
-  // STORY — Contextual AI Story
-  // Generates a 1-2 paragraph story based on recent logs, self-care events,
-  // and widget data. The story reflects the operator's recent journey.
+  // STORY — Compressed Narrative (/story [day|week|month|year])
+  // Pipeline: LOT user data → Story Compression Engine packet (deterministic)
+  //           → Quantum Intent Engine state (client-supplied) → Together AI
+  //           → stored `generated_story` log. Falls back to the deterministic
+  //           packet story when the vendor is unavailable. See
+  //           docs/technical/LOT-LOG-COMMAND-SYSTEM.md
   // ============================================================================
   fastify.post(
     '/story',
@@ -5490,6 +5503,7 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
       req: FastifyRequest<{
         Body: {
           logText: string
+          period?: string
           quantumState?: {
             energy?: string
             clarity?: string
@@ -5513,104 +5527,103 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
         })
       }
 
-      const { logText, quantumState, userIndex } = req.body
 
+      const { quantumState, userIndex } = req.body
+      const logText = cleanEntryText(req.body.logText || '').substring(0, 500)
+      const period = isStoryPeriod(req.body.period) ? req.body.period : 'week'
+      const now = new Date()
+
+      // Lifetime journal + mood rows feed the arcade rank and the prior-window
+      // baseline used for spike detection. Two windows back is enough for
+      // signals; journal rows are fetched lifetime-bounded for XP.
       const logs = await fastify.models.Log.findAll({
-        where: { userId: req.user.id },
+        where: {
+          userId: req.user.id,
+          event: { [Op.in]: [...JOURNAL_EVENTS, 'emotional_checkin'] },
+        },
         order: [['createdAt', 'DESC']],
-        limit: 200,
+        limit: 5000,
       })
+      const entries = logs.map(l => ({
+        text: l.text,
+        event: l.event,
+        createdAt: l.createdAt,
+        context: l.context as Record<string, any>,
+        metadata: l.metadata as Record<string, any>,
+      }))
 
-      const recentEntries = logs
-        .filter(l => l.event === 'log_entry' || l.event === 'journal')
-        .slice(0, 10)
-        .map(l => (l.text || '').substring(0, 200))
-        .filter(Boolean)
+      const packet = compressEntries(entries, period, now)
+      const header = renderPacketHeader(packet)
+      const fallback = renderFallbackStory(packet)
 
-      const moodLogs = logs.filter(l => l.event === 'emotional_checkin').slice(0, 10)
-      const recentMoods = moodLogs.map(l => (l.metadata?.emotionalState as string || '').toUpperCase()).filter(Boolean)
-
-      const selfCareLogs = logs.filter(l =>
-        l.event === 'memory_answer' || l.event === 'self_care_checkin' || l.event === 'energy_checkin'
-      ).slice(0, 10)
-      const selfCareNotes = selfCareLogs.map(l => {
-        const q = (l.metadata?.question as string || '')
-        const a = (l.metadata?.option as string || l.metadata?.answer as string || '')
-        return q && a ? `${q}: ${a}` : ''
-      }).filter(Boolean)
-
-      let stateBlock = ''
+      let stateBlock = 'QUANTUM INTENT STATE: unknown'
       if (quantumState && quantumState.energy) {
-        stateBlock = `OPERATOR STATE: ${quantumState.energy} energy, ${quantumState.clarity} clarity, ${quantumState.alignment} alignment`
+        stateBlock = `QUANTUM INTENT STATE: ${quantumState.energy} energy, ${quantumState.clarity} clarity, ${quantumState.alignment} alignment${quantumState.needsSupport ? `, support: ${quantumState.needsSupport}` : ''}`
       }
       if (userIndex && userIndex.overall !== undefined) {
         stateBlock += `\nUSER INDEX: ${userIndex.overall}/100 (trend: ${userIndex.trend || '—'})`
       }
 
-      const systemPrompt = `You are the Story module of LOT Systems — a personal operating system that weaves the operator's recent data into a short narrative.
+      const words = { day: '80-140', week: '120-200', month: '160-240', year: '200-300' }[period]
+      const systemPrompt = `You are the Story module of LOT Systems — a context-aware self-care operating system. The operator never prompts you; they write plain Journal entries and the machine compresses them.
 
-The operator typed a log entry and invoked /story. Your task: write 1-2 paragraphs (100-200 words) that reflect their recent journey, mood trajectory, and self-care patterns. The story should feel personal, grounded, and real — not generic motivational writing.
+The operator invoked /story ${period}. Below is a COMPRESSION PACKET: aggregated context (places, weather, sky, time of day, moods) and sampled entries from that ${period}. Write a compressed story of their ${period} in ${words} words.
 
 RULES:
-- Write in second person ("You...")
-- Draw from their actual log entries, moods, and self-care answers below
-- Reference specific details from their data — make it feel like THEIR story
-- If they've been consistent with check-ins, acknowledge the discipline
-- If there are gaps or struggle, acknowledge that with compassion
-- The tone should match their current energy: reflective if low, energized if high
-- End with a single forward-looking sentence — not a pep talk, just a quiet truth
-- Return ONLY the story paragraphs. No title. No commentary. No preamble.
-- Keep it under 200 words.`
+- Second person ("You...")
+- Ground every sentence in the packet — places, weather, recurring words, the HIGH and LOW peaks. Never invent events.
+- Name the high and low peaks plainly if present. Intimacy comes from precision, not adjectives.
+- If a SIGNAL (spike/drop/shift) is present, reflect it in one sentence without diagnosing.
+- Tone follows the packet: quiet if heavy, light if bright. No therapy language, no pep talk, no emojis.
+- End with one forward-looking sentence that could become tomorrow's morning question.
+- Return ONLY the story. No title, no preamble, no lists.`
 
-      const dataBlock = `
-OPERATOR LOG ENTRY: "${logText || '(no text)'}"
+      const dataBlock = `${stateBlock}
 
-${stateBlock ? stateBlock : 'STATE: unknown'}
+COMPRESSION PACKET
+${renderPacketForPrompt(packet, sampleEntries(entries, packet, period === 'day' ? 8 : 14))}
+${logText ? `\nCURRENT ENTRY: "${logText}"` : ''}`
 
-RECENT MOODS: ${recentMoods.slice(0, 5).join(', ') || 'NO DATA'}
-
-RECENT LOG ENTRIES:
-${recentEntries.slice(0, 5).map(e => `- ${e}`).join('\n') || '- (none)'}
-
-SELF-CARE DATA:
-${selfCareNotes.slice(0, 5).map(n => `- ${n}`).join('\n') || '- (none)'}`
-
-      const fullPrompt = `${systemPrompt}\n\n${dataBlock}`
+      let story = fallback
+      let source: 'ai' | 'compression' = 'compression'
+      if (packet.entryCount > 0) {
+        try {
+          const { aiEngineManager } = await import('#server/utils/ai-engines.js')
+          const engine = aiEngineManager.getEngine('together')
+          console.log(`📖 Story ${period} for user ${req.user.id}: ${packet.entryCount} entries / ${packet.activeDays} days`)
+          const raw = await engine.generateCompletion(`${systemPrompt}\n\n${dataBlock}`, 700)
+          const cleaned = (raw || '').trim().replace(/^["']|["']$/g, '')
+          if (cleaned.length > 20) {
+            story = cleaned
+            source = 'ai'
+          }
+        } catch (error: any) {
+          console.error('Story generation failed, using compression fallback:', error?.message || error)
+        }
+      }
 
       try {
-        const { aiEngineManager } = await import('#server/utils/ai-engines.js')
-        const engine = aiEngineManager.getEngine('together')
-
-        console.log(`📖 Story generation for ${req.user.email}: "${(logText || '').substring(0, 80)}"`)
-
-        const story = await engine.generateCompletion(fullPrompt, 512)
-
-        const cleaned = story.trim().replace(/^["']|["']$/g, '')
-
         const context = await getLogContext(req.user)
         const storyLog = await fastify.models.Log.create({
           userId: req.user.id,
-          text: cleaned,
+          text: story,
           event: 'generated_story',
           context,
           metadata: {
-            story: cleaned,
-            logText: (logText || '').substring(0, 500),
+            story,
+            period,
+            source,
+            header,
+            packet,
+            logText,
             quantumState: quantumState || null,
-            timestamp: new Date().toISOString(),
+            timestamp: now.toISOString(),
           },
         })
-
-        return {
-          story: cleaned,
-          logId: storyLog.id,
-        }
+        return { story, header, period, source, logId: storyLog.id }
       } catch (error: any) {
-        console.error('Story generation failed:', error)
-        return {
-          story: 'The system holds your data quietly. When the engine returns, your story will be here.',
-          logId: null,
-        }
+        console.error('Story persist failed:', error?.message || error)
+        return { story, header, period, source, logId: null }
       }
     }
   )
