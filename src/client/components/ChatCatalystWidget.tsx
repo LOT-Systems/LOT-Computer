@@ -56,13 +56,35 @@ export function ChatCatalystWidget() {
 
     // Navigate to specific user profile or community chat
     if (catalyst.action.cohortMember) {
-      // Navigate to user profile (using same pattern as Sync.tsx)
       const userId = catalyst.action.cohortMember.id
       window.location.href = canAccessUserProfiles ? `/us/u/${userId}` : `/u/${userId}`
     } else {
-      // Navigate to community chat
       stores.goTo('sync')
     }
+  }
+
+  const handleEmail = () => {
+    if (!catalyst.action.cohortMember) return
+    recordSignal('journal', 'connection_accepted', {
+      type: 'email',
+      cohortMember: catalyst.action.cohortMember.name,
+      hour: new Date().getHours()
+    })
+    stores.goTo('logs')
+    // Pre-populate the Log with an email compose command
+    setTimeout(() => {
+      const ta = document.querySelector<HTMLTextAreaElement>('textarea')
+      if (ta) {
+        const name = catalyst.action.cohortMember!.name
+        // Use the native setter so React's controlled input picks up the change
+        const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set
+        const firstName = name.split(/\s+/)[0]
+        setter ? setter.call(ta, `/email to ${firstName} `) : (ta.value = `/email to ${firstName} `)
+        ta.dispatchEvent(new Event('input', { bubbles: true }))
+        ta.focus()
+        ta.setSelectionRange(ta.value.length, ta.value.length)
+      }
+    }, 300)
   }
 
   return (
@@ -88,10 +110,15 @@ export function ChatCatalystWidget() {
         </div>
 
         {/* Action button */}
-        <div className="mb-8">
+        <div className="mb-8 flex gap-x-8">
           <Button onClick={handleAction}>
             {catalyst.action.label}
           </Button>
+          {catalyst.action.cohortMember && (
+            <Button kind="secondary" onClick={handleEmail}>
+              ✉ Mail
+            </Button>
+          )}
         </div>
 
         {/* Conversation starters if available */}

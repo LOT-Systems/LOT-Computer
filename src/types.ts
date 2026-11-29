@@ -174,6 +174,15 @@ export type SyncEvents = {
   chat_message: PublicChatMessage
   chat_message_like: ChatMessageLikeEventPayload
   live_message: { message: string }
+  lot_mail: {
+    id: string
+    fromUserId: string
+    toUserId: string
+    fromName: string
+    subject: string | null
+    preview: string
+    createdAt: Date
+  }
 }
 
 export type PublicChatMessage = {
