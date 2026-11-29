@@ -36,6 +36,7 @@ import { getEarnedBadges, BADGES } from '#client/utils/badges'
 import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration } from '#client/queries'
 import { useBreathe } from '#client/utils/breathe'
 import { getFastingState } from '#client/utils/fasting'
+import { toDTG as calToDTG, designator as calDesignator, isValidDate as isValidCalDate, isValidTime as isValidCalTime } from '#client/utils/calendar'
 
 const localStore = {
   logById: map<Record<string, Log>>({}),
@@ -2076,14 +2077,44 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
-        } else if (log.event === 'calendar_entry') {
-          const entryType = log.metadata?.entryType as string | undefined
-          const date = log.metadata?.date as string | undefined
+        } else if (
+          log.event === 'calendar_entry' ||
+          log.event === 'calendar_alert' ||
+          log.event === 'calendar_done' ||
+          log.event === 'calendar_cancel'
+        ) {
+          const m = log.metadata || {}
+          const entryType = (m.entryType as string | undefined) || 'entry'
+          const calText = (m.text as string | undefined) || ''
+          const hasDate = isValidCalDate(m.date)
+          const dtg = hasDate ? calToDTG({ date: m.date, time: isValidCalTime(m.time) ? m.time : null }) : null
+          const ref = calDesignator(log.event === 'calendar_entry' ? log.id : String(m.entryId || log.id))
+          const label =
+            log.event === 'calendar_alert' ? 'CAL-ALERT:'
+            : log.event === 'calendar_done' ? (m.reopen ? 'CAL-REOPEN:' : 'CAL-DONE:')
+            : log.event === 'calendar_cancel' ? 'CAL-SCRUB:'
+            : 'CAL:'
+          const status =
+            log.event === 'calendar_alert' ? String(m.kind || 'ALERT')
+            : log.event === 'calendar_entry' ? 'SCHEDULED'
+            : log.event === 'calendar_cancel' ? 'SCRUBBED'
+            : m.reopen ? 'REOPENED' : 'COMPLETE'
           return (
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
-              <Block label="CAL:" blockView>
-                <div className="uppercase tracking-widest">{entryType || 'ENTRY'}</div>
-                {date && <div className="opacity-40 mt-8">{date}</div>}
+              <Block label={label} blockView>
+                <div className="flex justify-between items-baseline uppercase tracking-widest mb-8">
+                  <span>{log.event === 'calendar_alert' && <span className="opacity-60">▲ </span>}{ref} · {entryType}</span>
+                  <span className="opacity-40">{status}</span>
+                </div>
+                {calText && (
+                  <div className={cn('mb-8', log.event === 'calendar_cancel' && 'line-through opacity-40')}>{calText}</div>
+                )}
+                {dtg && (
+                  <div className="flex justify-between items-baseline">
+                    <span className="opacity-30">DTG</span>
+                    <span className="opacity-60 tabular-nums">{dtg}</span>
+                  </div>
+                )}
               </Block>
             </LogContainer>
           )

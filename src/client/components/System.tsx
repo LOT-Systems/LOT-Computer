@@ -24,7 +24,8 @@ import { getUserTagByIdCaseInsensitive } from '#shared/constants'
 import { toCelsius, toFahrenheit } from '#shared/utils'
 import { getHourlyZodiac, getWesternZodiac, getMoonPhase, getRokuyo } from '#shared/utils/astrology'
 import { useBreathe } from '#client/utils/breathe'
-import { useProfile, useLogs, useCommunityEmotion } from '#client/queries'
+import { useProfile, useLogs, useCommunityEmotion, useCalendarLogs } from '#client/queries'
+import { buildEntries as buildCalendarEntries, isUpcoming as isCalendarUpcoming, type CalendarLog } from '#client/utils/calendar'
 import { useEvolutionSync } from '#client/hooks/useEvolutionSync'
 import { UserTag } from '#shared/types'
 import { TimeWidget } from './TimeWidget'
@@ -381,17 +382,13 @@ export const System = React.memo(function SystemInner() {
   const ambientIntensity = React.useMemo(() => getAmbientIntensity(), [])
 
   // Temporal Planner — next scheduled calendar entry, from QIE signal pipeline
+  const { data: calendarLogs } = useCalendarLogs()
   const upcomingCalendar = React.useMemo(() => {
-    const today = dayjs().format('YYYY-MM-DD')
-    const entries = logs
-      .filter(log => log.event === 'calendar_entry' && log.metadata?.date && (log.metadata.date as string) >= today)
-      .map(log => ({
-        date: log.metadata!.date as string,
-        text: (log.metadata!.text as string) || log.text || '',
-      }))
-      .sort((a, b) => a.date.localeCompare(b.date))
+    const now = dayjs()
+    const entries = buildCalendarEntries((calendarLogs || []) as unknown as CalendarLog[])
+      .filter(e => isCalendarUpcoming(e, now))
     return { next: entries[0] ?? null, count: entries.length }
-  }, [logs])
+  }, [calendarLogs])
 
   // Check for recipe and planner suggestions when component mounts
   React.useEffect(() => {
@@ -725,6 +722,7 @@ export const System = React.memo(function SystemInner() {
         <div>
           <Block label="Next:">
             {dayjs(upcomingCalendar.next.date).format('ddd, MMMM D')}
+            {upcomingCalendar.next.time && ` ${upcomingCalendar.next.time}`}
             {' — '}
             {upcomingCalendar.next.text}
             {upcomingCalendar.count > 1 && ` (+${upcomingCalendar.count - 1} more)`}

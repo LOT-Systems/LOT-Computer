@@ -1085,6 +1085,8 @@ export default async (fastify: FastifyInstance) => {
       'note', 'answer', 'chat_message', 'chat_message_like',
       'emotional_checkin', 'settings_change', 'system_snapshot',
       'weekly_summary_response', 'calendar_entry', 'qi_rfi',
+      // Calendar widget lifecycle — status changes + fired alerts
+      'calendar_done', 'calendar_cancel', 'calendar_alert',
       'assembly_directive', 'prayer_scripture',
       // Physiological + archetype events (background job outputs)
       'physiological_cohort', 'archetype_shift', 'scheduled_job',
@@ -1246,6 +1248,22 @@ export default async (fastify: FastifyInstance) => {
     }
 
     // Already have an empty log at top, just return existing logs
+    return logs
+  })
+
+  // Calendar — full event-sourced calendar stream for the Calendar widget.
+  // Not subject to the 500-row /logs window, so entries created long ago for
+  // a future date never drop out of the schedule.
+  fastify.get('/calendar', async (req: FastifyRequest) => {
+    const logs = await fastify.models.Log.findAll({
+      where: {
+        userId: req.user.id,
+        event: { [Op.in]: ['calendar_entry', 'calendar_done', 'calendar_cancel', 'calendar_alert'] },
+      },
+      attributes: ['id', 'event', 'text', 'metadata', 'createdAt'],
+      order: [['createdAt', 'ASC']],
+      limit: 5000,
+    })
     return logs
   })
 
