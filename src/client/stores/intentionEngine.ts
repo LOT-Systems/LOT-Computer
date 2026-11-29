@@ -266,9 +266,12 @@ export function analyzeIntentions(): IntentionPattern[] {
 
   const patterns: IntentionPattern[] = []
   const signals = state.signals
+  // Used by P147 (quantum-presence-field). It was referenced but never declared
+  // in this scope, so every scan threw a ReferenceError before committing state.
+  const dayMs = 24 * 60 * 60 * 1000
 
   // Get recent signals (last 24 hours for immediate patterns)
-  const dayAgo = now - 24 * 60 * 60 * 1000
+  const dayAgo = now - dayMs
   const recentSignals = signals.filter(s => s.timestamp > dayAgo)
 
   // Pattern 1: Repeated anxious/overwhelmed moods → Need self-care
