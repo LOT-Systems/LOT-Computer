@@ -1969,8 +1969,22 @@ FULL BIO DAY-ARC     P140 physiological-presence-arc. PHYARC:. FM v110.
                      Morning mood + selfcare + evening mood same calendar day.
                      Loop closed: DAWN → DUSK.
 
+GILGAMESH_WORD       Secret Boss v19 · Ring & Bow. "gilgamesh" or "enkidu" or
+                     "flood myth" in journal. MYTHIC.
+                     The oldest recorded hero. The question he asked still stands.
+
+GRIMOIRE_OPEN        Word Turn v23 · Arcane Terminal. Badge: grimoire_open. RARE.
+                     Triggers on: "grimoire" / "spell book" / "book of shadows" in journal.
+
 GREEN GATE           TypeScript check before every push. No exceptions.
                      Broken code never reaches GitHub.
+
+HERO'S JOURNEY       Badge Engine v32. THE HERO'S JOURNEY. Deployed August 5, 2026.
+                     12 Word Turn v22 monomyth vocabulary words. The Campbell pattern
+                     embedded in the journal detection engine. 812 total badges.
+
+HERALD_CALL          Word Turn v22 · Hero's Journey. Badge: herald_call. UNCOMMON.
+                     Triggers on: "herald" / "the signal came" / "announcement" in journal.
 
 IDLOCK:              Identity Momentum Lock. P148 trigger. FM v112.
                      Format: ID-HARD [CONFIRMED/—] · LONG-SIG N DAYS ·
@@ -1991,6 +2005,12 @@ IDENTITY MOMENTUM LOCK P148. IDLOCK:. P145 + P80 (signal-momentum-lock)
 
 INCEP:               Signal Inception. P115 trigger.
                      The system detecting its own detection history.
+
+INNERMOST_CAVE       Word Turn v22 · Hero's Journey. Badge: innermost_cave. EPIC.
+                     Triggers on: "innermost cave" / "the depths" / "the cave" in journal.
+
+INCANTATION_CAST     Word Turn v23 · Arcane Terminal. Badge: incantation_cast. UNCOMMON.
+                     Triggers on: "incantation" / "sacred words" / "spoken into being".
 
 INTARC:              Integrated Signal Arc. P134 trigger.
                      Format: THREE INTEGRATION LAYERS LIVE ·
@@ -2022,8 +2042,20 @@ LOT                  Layers of Time. Personal behavioral operating system.
 LOT-DOCTRINE         10-clause operational doctrine + 11 engineering doctrines.
                      Current: Revision K.
 
+LONG_QUEST           Behavioral v19 · Hero's Journey. Badge: long_quest. EPIC.
+                     Journal entry >= 500 characters with hero/monomyth vocabulary.
+
+LONG_SPELL           Behavioral v20 · Arcane Terminal. Badge: long_spell. EPIC.
+                     Journal entry >= 666 characters. 666 is the magic square of the sun.
+
 MCOHERE:             Morning Coherence Arc. J38 output. P119 trigger.
                      Format: ENERGY: N · PLAN: N · INTENT: N · all before 10:00.
+
+MIDNIGHT_RITUAL      Behavioral v20 · Arcane Terminal. Badge: midnight_ritual. RARE.
+                     Check in between 00:01–00:59 local time — the midnight hour.
+
+MONOMYTH_ARC         Achievement RPG v20 · Hero's Journey. Badge: monomyth_arc. LEGENDARY.
+                     quest_complete + all 3 Calendar v20 badges earned.
 
 MEMORY ENGINE        AI-powered self-care companion. Builds Memory Story.
                      Questions compound. The story grows richer over time.
@@ -2053,6 +2085,20 @@ OPERATOR             The human using the LOT system. Not a "user."
 OS SIGNATURE STABLE  P145 quantum-identity-crystallization. QIDCRYST:. FM v111.
                      Cohort signals 5+ in 7d + index >= 40 + 8+ active patterns.
                      The OS knows who it is running for.
+
+NEXUS_ACTIVATED      Word Turn v23 · Arcane Terminal. Badge: nexus_activated. EPIC.
+                     Triggers on: "nexus" / "power nexus" / "convergence point" in journal.
+
+NEWTON_STONE         Calendar Easter Egg v21. January 4 — Isaac Newton born 1643.
+                     Newton spent more time on alchemy than on physics.
+                     The Principia was the side project.
+
+ODYSSEUS_BOW         Secret Boss v19 · Ring & Bow. "odysseus" or "odyssey" or
+                     "ithaca" in journal. EPIC.
+
+PARACELSUS_KEY       Secret Boss v20 · Hidden Codex. "paracelsus" or "quinta essentia"
+                     or "sulfur mercury" in journal. RARE.
+                     He was the first to name zinc. The dose makes the poison.
 
 PATTERN CODE         3–8 character log identifier for a QIE pattern.
                      Examples: QFIELD: CIRC-LK: QIDCRYST: SIG-CASC: IDLOCK:
@@ -2192,8 +2238,26 @@ TEMPORAL OS          P132 quantum-rhythm-lock. Weekly behavioral architecture.
                      Journal after 18:00 + mood 3x + energy 2x + weekly
                      check-in all within 7 days.
 
+THRESHOLD_CROSSED    Word Turn v22 · Hero's Journey. Badge: threshold_crossed. RARE.
+                     Triggers on: "threshold" / "crossed the line" / "point of no return".
+
 THREE-ARC COVERAGE   P143 circadian-signal-lock. Full-day biological arc
                      confirmed. Dawn + meridian + dusk all present.
+
+TOLKIEN_RING         Secret Boss v19 · Ring & Bow. "tolkien" or "one ring" or
+                     "lord of the rings" in journal. RARE.
+
+TOTAL FIELD COHERENCE (see TOTCOH:)
+
+TRANSMUTE_ACTIVE     Word Turn v23 · Arcane Terminal. Badge: transmute_active. RARE.
+                     Triggers on: "transmute" / "transmutation" / "base into gold".
+
+TWENTY_THREE_REGISTERS COSMIC-tier mastery badge. Mastery Tier v23. Badge.
+                     Requires 1 badge from each of all 23 Word Turn engines.
+                     The first badge to span all 23 vocabulary systems.
+
+TWENTY_TWO_REGISTERS COSMIC-tier mastery badge. Mastery Tier v22. Badge.
+                     Requires 1 badge from each of the first 22 Word Turn engines.
 
 TRIPLE INTEGRATION   P134 integrated-signal-arc. All three seal gates active:
                      daily-coherence-seal + temporal-OS + biofield.
