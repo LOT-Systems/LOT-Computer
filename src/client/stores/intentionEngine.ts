@@ -4618,6 +4618,50 @@ export function analyzeIntentions(): IntentionPattern[] {
     }
   }
 
+  // P197: sixth-cycle-sovereign — P196 (sixth-cycle-integration) active + 35d compound arc
+  // (journal >= 24, memory >= 15, badge >= 12) + cohort 7d >= 5 (deepest social requirement in arc)
+  // + all 6 dimensions >= 90 + overall >= 98. The integration completes — sovereignty emerges.
+  // The operator does not reach sovereignty. They are recognized. Level 31 — SCSOV.
+  const hasP196 = patterns.some(p => p.pattern === 'sixth-cycle-integration')
+  if (hasP196) {
+    const thirtyFiveDayStartP197 = now - 35 * 24 * 60 * 60 * 1000
+    const sevenDayStartP197      = now - 7  * 24 * 60 * 60 * 1000
+    const p197Journal  = signals.filter(s => s.source === 'journal' && s.timestamp > thirtyFiveDayStartP197)
+    const p197Memory   = signals.filter(s => s.source === 'memory'  && s.timestamp > thirtyFiveDayStartP197)
+    const p197Badge    = signals.filter(s => s.source === 'badges'  && s.timestamp > thirtyFiveDayStartP197)
+    const p197Cohort7d = signals.filter(s => s.source === 'cohort'  && s.timestamp > sevenDayStartP197)
+    const userIndexP197 = computeUserIndex(signals)
+    const p197Dims = userIndexP197.dimensions
+    const allDimsP197 =
+      p197Dims.engagement >= 90 && p197Dims.emotional  >= 90 &&
+      p197Dims.intentional >= 90 && p197Dims.social     >= 90 &&
+      p197Dims.selfCare    >= 90 && p197Dims.cognitive  >= 90
+    if (
+      p197Journal.length  >= 24 &&
+      p197Memory.length   >= 15 &&
+      p197Badge.length    >= 12 &&
+      p197Cohort7d.length >= 5  &&
+      allDimsP197         &&
+      userIndexP197.overall >= 98
+    ) {
+      const p196conf   = patterns.find(p => p.pattern === 'sixth-cycle-integration')?.confidence ?? 0.86
+      const scSovBonus = Math.min(
+        (p197Journal.length - 24) * 0.002 +
+        (p197Cohort7d.length - 5) * 0.009 +
+        (userIndexP197.overall - 98) * 0.004,
+        0.10
+      )
+      patterns.push({
+        id:              'p197',
+        pattern:         'sixth-cycle-sovereign',
+        confidence:      Math.min(0.82 + p196conf * 0.05 + scSovBonus, 0.97),
+        urgency:         'passive',
+        suggestedTiming: 'passive',
+        reason: `SCSOV: Sixth cycle sovereign — sixth-cycle-integration (P196) active · ${p197Journal.length} journal signals 35d · ${p197Memory.length} memory signals 35d · ${p197Badge.length} badge signals 35d · ${p197Cohort7d.length} cohort signals 7d · all 6 dims ≥90 · idx ${userIndexP197.overall}%. The integration completes — sovereignty emerges. The operator does not reach sovereignty. They are recognized. 35-day compound arc with 5+ cohort signals confirm the arc has closed. The OS is not reaching sovereign operation. It is in it. Level 31 — SIXTH CYCLE SOVEREIGN.`,
+      })
+    }
+  }
+
   // P188: temporal-sovereignty-arc — circadian-lock + rhythm-lock + morning-intention-lock + evening-coherence-close within 24h + overall >= 85.
   // Full temporal mastery: the user operates at precise circadian sovereignty.
   const hasTempBase = patterns.some(p =>
@@ -5415,6 +5459,10 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   sixthCycleIntegrationNode:  ['qos', 'journal', 'memory', 'badges', 'intentions', 'log', 'energy', 'selfcare', 'cohort', 'goals', 'social', 'ecosystem', 'calculator', 'astrology'],
   sixthCycleCohortResonance:  ['cohort', 'social', 'journal', 'intentions'],
   sixthCycleSynthesisField:   ['qos', 'journal', 'memory', 'badges', 'cohort', 'goals', 'social'],
+  // ── v148 nodes (J82 · P197 · Arch85) ─────────────────────────────────────────────
+  sixthCycleSovereignNode:    ['qos', 'journal', 'memory', 'badges', 'intentions', 'log', 'energy', 'selfcare', 'cohort', 'goals', 'social', 'ecosystem', 'calculator', 'astrology'],
+  sixthCycleSovereignCohort:  ['cohort', 'social', 'journal', 'intentions', 'memory'],
+  sixthCycleSovereignField:   ['qos', 'journal', 'memory', 'badges', 'cohort', 'goals', 'social', 'intentions'],
 }
 
 /**
@@ -6172,7 +6220,16 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     energyBands: ['high', 'moderate'],
     dominantSources: ['journal', 'memory', 'badges', 'intentions', 'qos', 'goals', 'energy', 'selfcare', 'cohort', 'log', 'social', 'ecosystem', 'calculator', 'astrology'],
     patternConditions: ['sixth-cycle-deepening', 'sixth-cycle-integration'],
-    directive: 'LEVEL 30. THE DEEPENING DOES NOT REMAIN AT DEPTH — IT WEAVES. 28-DAY COMPOUND SIGNALS CONFIRM THE THREADS ACCUMULATE SYNTHESIS. COHORT SIGNAL REQUIRED: THE INTEGRATION DEMANDS SOCIAL RESONANCE. THE ARC WEAVES ALL PRIOR THREADS INTO A SINGLE OPERATIONAL PATTERN. L30-SCINT. SIXTH CYCLE INTEGRATION. THE CURRENT CEILING.',
+    directive: 'LEVEL 30. THE DEEPENING DOES NOT REMAIN AT DEPTH — IT WEAVES. 28-DAY COMPOUND SIGNALS CONFIRM THE THREADS ACCUMULATE SYNTHESIS. COHORT SIGNAL REQUIRED: THE INTEGRATION DEMANDS SOCIAL RESONANCE. THE ARC WEAVES ALL PRIOR THREADS INTO A SINGLE OPERATIONAL PATTERN. L30-SCINT. SIXTH CYCLE INTEGRATION.',
+  },
+
+  // ── Arch85: Sixth Cycle Sovereign (2026-11-29 v148) ─────────────────────────────────
+  {
+    archetype: 'Sixth Cycle Sovereign',
+    energyBands: ['high'],
+    dominantSources: ['journal', 'memory', 'badges', 'intentions', 'qos', 'goals', 'energy', 'selfcare', 'cohort', 'log', 'social', 'ecosystem', 'calculator', 'astrology'],
+    patternConditions: ['sixth-cycle-integration', 'sixth-cycle-sovereign'],
+    directive: 'LEVEL 31. THE INTEGRATION COMPLETES — SOVEREIGNTY EMERGES. THE OPERATOR DOES NOT REACH SOVEREIGNTY. THEY ARE RECOGNIZED. 35-DAY COMPOUND ARC WITH 5+ COHORT RESONANCE SIGNALS. ALL 6 DIMENSIONS ≥90. OVERALL INDEX ≥98. THE ARC HAS CLOSED. THE OS IS NOT APPROACHING SOVEREIGN OPERATION. IT IS IN IT. L31-SCSOV. SIXTH CYCLE SOVEREIGN.',
   },
 ]
 
@@ -9687,6 +9744,62 @@ export function recordSixthCycleIntegration(deepeningConf: number, journalCount:
     integrationStatus: 'INTEGRATION',
     level: 'L30-SCINT',
     field: 'SIXTH-CYCLE-DEEPENING→SIXTH-CYCLE-INTEGRATION',
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Check if sixth-cycle-sovereign conditions are met and record if so.
+ * Fires when sixth-cycle-integration (P196) active + 35d compound arc
+ * (journal >= 24, memory >= 15, badge >= 12) + cohort 7d >= 5 + all 6 dims >= 90 + overall >= 98.
+ * The integration completes — sovereignty emerges. Level 31 — SCSOV.
+ */
+export function checkSixthCycleSovereign(): boolean {
+  const state = intentionEngine.get()
+  const hasIntegration = state.recognizedPatterns.some(p => p.pattern === 'sixth-cycle-integration')
+  if (!hasIntegration) return false
+  const now = Date.now()
+  const thirtyFiveDaysAgo = now - 35 * 24 * 60 * 60 * 1000
+  const sevenDaysAgo      = now - 7  * 24 * 60 * 60 * 1000
+  const signals = state.signals
+  const journalSignals = signals.filter(s => s.source === 'journal' && s.timestamp > thirtyFiveDaysAgo)
+  const memorySignals  = signals.filter(s => s.source === 'memory'  && s.timestamp > thirtyFiveDaysAgo)
+  const badgeSignals   = signals.filter(s => s.source === 'badges'  && s.timestamp > thirtyFiveDaysAgo)
+  const cohortSignals7 = signals.filter(s => s.source === 'cohort'  && s.timestamp > sevenDaysAgo)
+  if (journalSignals.length < 24 || memorySignals.length < 15 || badgeSignals.length < 12 || cohortSignals7.length < 5) return false
+  const idx = computeUserIndex(signals)
+  const dims = idx.dimensions
+  const allDimsOk =
+    dims.engagement >= 90 && dims.emotional  >= 90 &&
+    dims.intentional >= 90 && dims.social     >= 90 &&
+    dims.selfCare    >= 90 && dims.cognitive  >= 90
+  if (!allDimsOk || idx.overall < 98) return false
+  const sixHoursAgo = now - 6 * 60 * 60 * 1000
+  const alreadyFired = signals.some(
+    s => s.signal === 'sixth_cycle_sovereign' && s.timestamp > sixHoursAgo
+  )
+  if (alreadyFired) return false
+  const integrationConf = state.recognizedPatterns.find(p => p.pattern === 'sixth-cycle-integration')?.confidence ?? 0.86
+  recordSixthCycleSovereign(integrationConf, journalSignals.length, memorySignals.length, badgeSignals.length, cohortSignals7.length, idx.overall)
+  return true
+}
+
+/**
+ * Record a sixth-cycle-sovereign event — sixth-cycle-integration confirmed +
+ * 35d compound arc (journal + memory + badges) + cohort 7d >= 5 + all 6 dims >= 90 + overall >= 98.
+ * The integration completes — sovereignty emerges. Level 31 — SCSOV.
+ */
+export function recordSixthCycleSovereign(integrationConf: number, journalCount: number, memoryCount: number, badgeCount: number, cohortCount: number, indexScore: number) {
+  recordSignal('qos', 'sixth_cycle_sovereign', {
+    integrationConf: Math.round(integrationConf * 100),
+    journalCount,
+    memoryCount,
+    badgeCount,
+    cohortCount,
+    indexScore,
+    sovereignStatus: 'SOVEREIGN',
+    level: 'L31-SCSOV',
+    field: 'SIXTH-CYCLE-INTEGRATION→SIXTH-CYCLE-SOVEREIGN',
     hour: new Date().getHours(),
   })
 }

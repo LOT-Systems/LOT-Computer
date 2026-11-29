@@ -1291,6 +1291,8 @@ export default async (fastify: FastifyInstance) => {
       'sixth_cycle_deepening',
       // v147: sixth cycle integration (P196)
       'sixth_cycle_integration',
+      // v148: sixth cycle sovereign (P197)
+      'sixth_cycle_sovereign',
     ]
     const logs = await fastify.models.Log.findAll({
       where: {
