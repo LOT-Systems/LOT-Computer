@@ -13,10 +13,10 @@ LOT·01 · Wireless charging pad · USB-C cable · This card (scan the QR for th
 Lay LOT·01 **screen-down** on the pad. When you lift it, the screen shows the battery level. A full charge takes about 1 hour and lasts about 2 weeks.
 
 ## 2. Connect to Wi-Fi
-Press **Copy** once. The screen shows `Set up`. Open **lot-systems.com → Settings → Devices → Add LOT·01** on your phone and follow the steps (Bluetooth). Only 2.4 GHz Wi-Fi is supported.
+Press **Copy** once. The screen shows `Set up`. On your phone, open Espressif's **ESP BLE Provisioning** app and pick `LOT-01-XXXX`. If Bluetooth isn't available, join the Wi-Fi network `LOT-01-XXXX` instead, and a setup page opens. Choose your home network. Only 2.4 GHz Wi-Fi is supported.
 
 ## 3. Pair with your LOT account
-The screen shows a code such as `LOT-7K2Q`. Enter it in **Settings → Devices**. You'll feel one short buzz and see `Paired.`
+The screen shows a code such as `LOT-7K2Q`. On lot-systems.com, open **Settings → Devices**, type the code (upper or lower case, with or without `LOT-`) and press **Pair**. Within 5 seconds you'll feel one short buzz and see `Paired.` Settings then lists the device with its battery, temperature and signal. **Send test** sends "Coffee time!" to the device, and **Unpair** disconnects it at once.
 
 ## 4. Everyday use
 | You see / feel | What it means | What you can do |

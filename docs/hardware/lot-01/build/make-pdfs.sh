@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 OUT=pdf; TMP=$(mktemp -d)
 build() { # name title files...
   local name=$1 title=$2; shift 2
-  { echo "<div class=\"cover\"><div class=\"sq\"></div><div class=\"t\">LOT·01</div><p><b>$title</b><br>Rev B · $(date +%Y-%m-%d)<br>LOT Systems · COSMO® CIA</p></div>"
+  { echo "<div class=\"cover\"><div class=\"sq\"></div><div class=\"t\">LOT·01</div><p><b>$title</b><br>Rev C · $(date +%Y-%m-%d)<br>LOT Systems · COSMO® CIA</p></div>"
     for f in "$@"; do pandoc -f gfm -t html "$f"; done; } > "$TMP/$name.body.html"
   pandoc -s -f html -t html -c "file://$PWD/build/manual.css" \
     --variable pagetitle="LOT·01 $title" "$TMP/$name.body.html" -o "$TMP/$name.html"

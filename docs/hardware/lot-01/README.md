@@ -24,6 +24,7 @@ A **40 × 40 × 5 mm two-part stainless-steel square**. One side is a polished m
 | `src/server/routes/device-api.ts` (repo) | **Live server routes** behind `LOT_DEVICES_ENABLED` | ✅ tsc + server build green · ✅ 27/27 `connector/device-api.itest.mjs` on Postgres 16 |
 | `src/server/utils/device-nudges.ts` (repo) | Hourly AI "Coffee time!" job | ✅ in the itest (caps, gap, quiet hours, AI-down fallback) |
 | `migrations/20261123120000_add-lot-devices.cjs` (repo) | Device tables | ✅ applied with all repo migrations on Postgres 16 |
+| `src/client/components/DevicesSettings.tsx` (repo) | **Settings → Devices**: pair code, device list, Send test, Unpair. Hidden when the flag is off | ✅ client build · ✅ Playwright run against a stubbed API (bad code → error, pair, list, test, unpair, 0 page errors) |
 | `firmware/` | PlatformIO project (ESP32-S3) | ✅ `lot_api.cpp` 12/12 native test against the real routes · ❌ full `pio run` blocked (no toolchain network) |
 | `firmware/test/native/` | Host shims + test driver | `run.sh` |
 | `connector/lot-device-sim.mjs` | Zero-dependency mock + simulator | ✅ selftest |

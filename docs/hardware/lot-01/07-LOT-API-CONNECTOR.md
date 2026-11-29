@@ -70,7 +70,10 @@ Example output: `"Coffee time!"`, `"Rain at 16:00 — take the umbrella."`, `"Lo
 - The device never receives other users' data; inbox scope is `device.userId`.
 
 
-## Session endpoints for Settings → Devices (S02)
+## Session endpoints for Settings → Devices (S02; UI added in S03)
+
+UI: `src/client/components/DevicesSettings.tsx`, mounted in `Settings.tsx` under the Investment switch. It calls `GET /api/devices` on mount and **renders nothing on 404** (flag off), so merging it is safe before the flag is on. Controls: code box + **Pair**, a device row (serial · fw · last seen · battery · °C · RH · IAQ · dBm) with **Unpair**, **Send test**. Screenshot: `img/settings-devices-s03.png`.
+
 | Method | Path | Body | Returns |
 |---|---|---|---|
 | POST | `/api/devices/claim` | `{user_code}` (`LOT-` prefix and case optional) | `{ok, serial}` or 404 |

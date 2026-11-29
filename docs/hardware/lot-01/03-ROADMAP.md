@@ -8,7 +8,7 @@ Starting week **W0 = 2026-11-23**. Durations assume one hardware engineer plus a
 |---|---|---|---|
 | **P0 Plan** | W0 | This document set, BOM rev A, API spec | ✅ S01 |
 | **P1 Proof (breadboard)** | W1–W3 | ESP32-S3 devkit + LS013B7DH03 breakout + BME688 + LSM6DSOX + Qi RX eval kit. Firmware polls the **mock** connector, Copy creates a Log on staging | **G0:** end-to-end "Coffee time!" → buzz → Copy → Log tab, on staging |
-| **P2 Server** (runs alongside P1) | W1–W4 | `/device-api/v1` live on staging: pairing, inbox, copy, telemetry; AI message job; "Devices" panel in Settings | Connector simulator passes against staging · **S02: routes, migration and AI job built behind a flag, 27 + 12 tests green locally. Settings UI and staging deploy still open** |
+| **P2 Server** (runs alongside P1) | W1–W4 | `/device-api/v1` live on staging: pairing, inbox, copy, telemetry; AI message job; "Devices" panel in Settings | Connector simulator passes against staging · **S02: routes, migration and AI job built behind a flag, 27 + 12 tests green locally. S03: Settings → Devices UI built and browser-tested. Only the staging deploy is still open (needs D-6)** |
 | **P3 EVT** | W3–W9 | Schematic, 4-layer 0.4 mm layout, 15 PCBA (PCBWay), 15 CNC enclosures, glass samples | **G1:** Z ≤ 5.0 mm (or approve 5.5) · Qi charges through glass+LCD at ≥ 2.5 W, coil ΔT < 10 °C · Wi-Fi RSSI ≥ −75 dBm at 10 m in the closed case |
 | **P4 DVT** | W9–W15 | Rev B fixes, 30 units, drop (1 m × 6 faces), IP54 spray, 72 h battery soak, pre-scan EMC | **G2:** pre-scan passes with ≥ 3 dB margin · BSEC readings within ±1 °C / ±5 %RH of a reference after case-heat compensation |
 | **P5 Certification** | W14–W20 | FCC 15B/15C, ISED, CE RED, UN38.3 | **G3:** grants issued |

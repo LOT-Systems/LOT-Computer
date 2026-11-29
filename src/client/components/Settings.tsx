@@ -22,6 +22,7 @@ import { warmAudioContext } from '#client/utils/sovietChime'
 import { GrowthMilestones, BadgeUnlockFeed } from './stats'
 import { InvestmentSwitch } from './InvestmentSwitch'
 import { ProfileQRCode } from './ProfileQRCode'
+import { DevicesSettings } from './DevicesSettings'
 
 export const Settings = React.memo(function SettingsInner() {
   const me = useStore(stores.me)
@@ -535,6 +536,9 @@ export const Settings = React.memo(function SettingsInner() {
 
         {/* Investment Switch */}
         <InvestmentSwitch />
+
+        {/* LOT·01 hardware pager — hidden unless LOT_DEVICES_ENABLED */}
+        <DevicesSettings />
 
         <div>
           <Block label="Memory Engine:">
