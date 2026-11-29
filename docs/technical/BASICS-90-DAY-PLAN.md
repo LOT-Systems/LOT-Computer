@@ -2,9 +2,9 @@
 
 Envelope: USD 100/MO · margin ≥ 60% · landed ≤ USD 40 · 23-line load.
 
-| MONTH | BUILD | EXIT | STATE (2026-11-25) |
+| MONTH | BUILD | EXIT | STATE (2026-11-29) |
 |-------|-------|------|--------------------|
-| 1 | OPEN TAB: 23-line ledger, doctrine, price, status line, public JSON `GET /api/public/basics` | stranger reads what LOT issues, on what terms | DONE in-app + public page `/open-tab` (2026-10-06) |
+| 1 | OPEN TAB: 23-line ledger, doctrine, price, status line, public JSON `GET /api/public/basics` | stranger reads what LOT issues, on what terms | DONE in-app + public page `/open-tab` (2026-10-06). `/basics` direct-load route restored + browser smoke `npm run basics:smoke` (2026-11-29) |
 | 2 | UPGRADE state machine, roster intake, additive billing record, STAND DOWN, issue log | Usership member goes ON STRENGTH and back OFF | DONE (billing LEDGERED only — no processor) |
 | 3 | load engine (monthly + quarterly), supplier quotes vs ceiling, printed manifest card, first dispatch, NEXT ISSUE advance | first real ration ships; margin verified ≥ 60% | ENGINE BUILT (card, load, dispatch queue, quote intake). Dispatch envelope-gated 2026-11-25. No real shipment — blockers below |
 
@@ -19,6 +19,7 @@ Envelope: USD 100/MO · margin ≥ 60% · landed ≤ USD 40 · 23-line load.
 - Admin: `GET /api/basics/admin/queue`, `POST /api/basics/admin/dispatch {userId,tracking}`, `GET /api/basics/admin/envelope`.
 - `src/server/basics/quotes.ts` + `quotes-csv.ts` + `quotes.data.ts` — supplier quote intake (data empty), CSV parser/validator; live quotes override estimates; QUOTED only at 23/23. `npm run basics:rfq` writes `docs/technical/BASICS-RFQ.md`.
 - `scripts/tests/basics-engine.test.ts` — `npm run basics:test`.
+- `scripts/tests/basics-open-tab.smoke.cjs` — `npm run basics:smoke` (after `client:build`): headless Chromium, desktop + phone, 23 rows, price line, no COGS leak, no h-scroll, no errors, `/basics` in KNOWN_CLIENT_ROUTES.
 
 ## State machine
 USERSHIP → (UPGRADE) PENDING → (ROSTER_COMPLETE) ON STRENGTH → (ISSUE_DISPATCHED) STEADY STATE.
