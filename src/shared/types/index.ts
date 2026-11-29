@@ -71,6 +71,9 @@ export type UserProfile = {
   tags: string[];
   hideActivityLogs: boolean;
   timeChime?: boolean;
+  // Drives MonthlyPulseWidget (month-to-month reveal). Previously absent from
+  // /api/me, so monthNumber was always 0 and the pulse never surfaced.
+  joinedAt?: string | Date | null;
   memoryEngine?: 'ai' | 'standard';
   isAdmin?: boolean;
 };

@@ -136,6 +136,7 @@ export const System = React.memo(function SystemInner() {
   const [isSoundToggling, setIsSoundToggling] = React.useState(false)
   const [showSharedEmotion, setShowSharedEmotion] = React.useState(false)
   const [selectedQuantumCell, setSelectedQuantumCell] = React.useState(0)
+  const intentionsShownRef = React.useRef(false)
 
   // Compute whether to show sunset or sunrise based on current time
   // Show sunset during daytime (between sunrise and sunset)
@@ -621,7 +622,7 @@ export const System = React.memo(function SystemInner() {
             <Block label="Humidity:">
               <span
                 className={cn(
-                  !isMirrorOn && !isCustomThemeEnabled && weather?.humidity >= 50 && 'text-blue-500'
+                  !isMirrorOn && !isCustomThemeEnabled && (weather?.humidity ?? 0) >= 50 && 'text-blue-500'
                 )}
               >
                 {weather?.humidity}%
@@ -880,6 +881,11 @@ export const System = React.memo(function SystemInner() {
       {/* Intentions - Show if user has intention OR when intention engine detects seeking-direction pattern */}
       <WidgetErrorBoundary name="Intentions">
         {(() => {
+          // Latch: once shown this session, stay shown. Without it the
+          // widget wrote intentions-last-shown=now on first render, so the
+          // very next System re-render (any logs/store change) read the
+          // cooldown as not-passed and unmounted it mid-interaction.
+          if (intentionsShownRef.current) return <div><IntentionsWidget /></div>
           const hasIntention = !!localStorage.getItem('current-intention')
 
           // Check cooldown (2-3 days since last shown)
@@ -910,6 +916,7 @@ export const System = React.memo(function SystemInner() {
               localStorage.removeItem('intentions-quantum-reason')
             }
 
+            intentionsShownRef.current = true
             return <div><IntentionsWidget /></div>
           }
 
