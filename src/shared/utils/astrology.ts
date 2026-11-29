@@ -80,16 +80,15 @@ export function getHourlyZodiac(date: Date): string {
  * Simplified calculation based on Gregorian calendar
  */
 export function getRokuyo(date: Date): string {
-  // Known starting point: January 1, 2000 was Sensho (index 0)
-  const knownDate = new Date('2000-01-01')
-  const knownRokuyoIndex = 0
-
-  // Calculate days since known date
-  const daysDiff = Math.floor((date.getTime() - knownDate.getTime()) / (1000 * 60 * 60 * 24))
-
-  // Calculate Rokuyo index (6-day cycle)
-  const rokuyoIndex = (knownRokuyoIndex + daysDiff) % 6
-
+  // Known starting point: January 1, 2000 was Sensho (index 0).
+  // Count whole *calendar* days from the date's own wall-clock fields
+  // (2026-11-29 fix): the previous getTime() diff against a UTC-midnight
+  // anchor rolled the rokuyo over at UTC midnight instead of local
+  // midnight, so users west/east of UTC saw the wrong day for part of it.
+  const anchor = Date.UTC(2000, 0, 1)
+  const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())
+  const daysDiff = Math.round((day - anchor) / 86400000)
+  const rokuyoIndex = ((daysDiff % 6) + 6) % 6
   return ROKUYO[rokuyoIndex]
 }
 
@@ -176,4 +175,142 @@ export function getMoonEmoji(phaseName: string): string {
     'Waning Crescent': '🌘',
   }
   return emojiMap[phaseName] || '🌑'
+}
+
+// ─── Ambient reading v2 (2026-11-29) ─────────────────────────────────────
+// One isomorphic entry point shared by the dashboard (System.tsx) and the
+// Logs snapshot (server/utils/logs.ts), so both always agree on what the
+// "ambient conditions" were. Still ambient-only — no natal chart.
+
+/** Short guidance for each rokuyo day, from the traditional meanings. */
+export const ROKUYO_GUIDANCE: Record<string, string> = {
+  Sensho: 'Morning favored',
+  Tomobiki: 'Shared plans favored',
+  Senpu: 'Afternoon favored',
+  Butsumetsu: 'Rest, go gently',
+  Taian: 'Auspicious all day',
+  Shakku: 'Midday only, take care',
+}
+
+/** Animals of the 2-hour zodiac clock, in order starting at 23:00 (Rat). */
+const HOURLY_ZODIAC_ORDER = [
+  'Rat', 'Ox', 'Tiger', 'Rabbit', 'Dragon', 'Snake',
+  'Horse', 'Goat', 'Monkey', 'Rooster', 'Dog', 'Pig',
+] as const
+
+/**
+ * Rebuild a Date whose *local* getters (getHours/getDate/...) return the
+ * wall-clock time in `timeZone`. Uses Intl only, so it runs on both client
+ * and server with no dayjs plugin. Falls back to the input date when the
+ * timeZone is missing or invalid.
+ */
+export function toZonedWallClock(date: Date, timeZone?: string | null): Date {
+  if (!timeZone) return date
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit',
+    }).formatToParts(date)
+    const get = (t: string) => Number(parts.find(p => p.type === t)?.value)
+    return new Date(get('year'), get('month') - 1, get('day'), get('hour') % 24, get('minute'), get('second'))
+  } catch {
+    return date
+  }
+}
+
+export type AmbientReading = {
+  hourlyZodiac: string
+  westernZodiac: string
+  rokuyo: string
+  rokuyoGuidance: string
+  auspicious: boolean
+  moonPhase: string
+  moonIllumination: number
+  /** Next 2-hour zodiac animal and the wall-clock hour (0–23) it begins */
+  nextHourlyZodiac: string
+  nextHourlyZodiacAt: number
+  /** IANA timeZone the calendar fields were read in, or null = device-local */
+  timeZone: string | null
+}
+
+/**
+ * Full ambient reading for an instant, read in the user's saved timeZone.
+ * Calendar-bound fields (zodiac hour, sign, rokuyo) use the zoned wall
+ * clock; the moon is a global phenomenon, so it uses the true instant.
+ */
+export function getAmbientReading(date: Date = new Date(), timeZone?: string | null): AmbientReading {
+  const local = toZonedWallClock(date, timeZone)
+  const hourlyZodiac = getHourlyZodiac(local)
+  const idx = HOURLY_ZODIAC_ORDER.indexOf(hourlyZodiac as typeof HOURLY_ZODIAC_ORDER[number])
+  const nextIdx = (idx + 1) % 12
+  const rokuyo = getRokuyo(local)
+  const moon = getMoonPhase(date)
+  return {
+    hourlyZodiac,
+    westernZodiac: getWesternZodiac(local),
+    rokuyo,
+    rokuyoGuidance: ROKUYO_GUIDANCE[rokuyo] || '',
+    auspicious: rokuyo === 'Taian',
+    moonPhase: moon.phase,
+    moonIllumination: moon.illumination,
+    nextHourlyZodiac: HOURLY_ZODIAC_ORDER[nextIdx],
+    nextHourlyZodiacAt: (23 + nextIdx * 2) % 24,
+    // toZonedWallClock returns the input itself only on missing/invalid zones
+    timeZone: timeZone && local !== date ? timeZone : null,
+  }
+}
+
+/** Log events written by the user themself (not system noise). */
+const RESONANCE_EVENTS = new Set(['note', 'answer', 'emotional_checkin'])
+
+export type AstroResonance = {
+  /** User-authored logs that carry an ambient astrology snapshot */
+  tagged: number
+  /** Of those, how many were written under the current moon phase / rokuyo */
+  samePhase: number
+  sameRokuyo: number
+  /** The moon phase / rokuyo the user has logged under most often */
+  topPhase: string | null
+  topRokuyo: string | null
+  /** True when today's moon phase is the user's most-logged phase */
+  inPersonalPhase: boolean
+}
+
+type LogLike = { event: string; context?: Record<string, any> | null }
+
+/**
+ * Personalization from Logs: every log since 2026-07-27 snapshots the
+ * ambient reading into `context.astro*`. Tallying them shows under which
+ * moon phases / rokuyo days this user actually writes — a behavioral,
+ * opt-out-free, ambient form of personalization (no birth data needed).
+ */
+export function computeAstroResonance(logs: LogLike[], reading: Pick<AmbientReading, 'moonPhase' | 'rokuyo'>): AstroResonance {
+  const phaseCounts: Record<string, number> = {}
+  const rokuyoCounts: Record<string, number> = {}
+  let tagged = 0
+  for (const log of logs) {
+    if (!RESONANCE_EVENTS.has(log.event)) continue
+    const phase = log.context?.astroMoonPhase
+    const rokuyo = log.context?.astroRokuyo
+    if (!phase && !rokuyo) continue
+    tagged++
+    if (phase) phaseCounts[phase] = (phaseCounts[phase] || 0) + 1
+    if (rokuyo) rokuyoCounts[rokuyo] = (rokuyoCounts[rokuyo] || 0) + 1
+  }
+  const top = (m: Record<string, number>) => {
+    let best: string | null = null
+    for (const k of Object.keys(m)) if (best === null || m[k] > m[best]) best = k
+    return best
+  }
+  const topPhase = top(phaseCounts)
+  return {
+    tagged,
+    samePhase: phaseCounts[reading.moonPhase] || 0,
+    sameRokuyo: rokuyoCounts[reading.rokuyo] || 0,
+    topPhase,
+    topRokuyo: top(rokuyoCounts),
+    inPersonalPhase: topPhase !== null && topPhase === reading.moonPhase,
+  }
 }

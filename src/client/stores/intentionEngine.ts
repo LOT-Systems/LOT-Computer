@@ -3797,7 +3797,7 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   log:               [],
   time:              [],
   quantum_random:    [],
-  astrology:         [], // (2026-07-27 audit) ambient rokuyo/moon-phase/zodiac-hour reading, no upstream deps
+  astrology:         [], // (2026-07-27 audit) ambient rokuyo/moon-phase/zodiac-hour reading; (2026-11-29) resonance reads Logs context snapshots directly, not via QIE, so stays Tier 0
 
   // ── Tier 1: single-source consumers
   selfcare:          ['mood'],
@@ -3810,7 +3810,7 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   // ── Tier 2: cross-source consumers
   memory:            ['mood', 'journal'],
   intentions:        ['mood', 'memory'],
-  journal:           ['mood', 'planner'],
+  journal:           ['mood', 'planner', 'astrology'], // (2026-11-29) every log/journal entry snapshots the ambient astrology reading
   goals:             ['planner', 'intentions', 'memory', 'journal'],
   chakra:            ['mood', 'energy', 'selfcare', 'journal'],
   cohort:            ['mood', 'memory', 'journal', 'selfcare', 'intentions'],
@@ -4880,7 +4880,17 @@ export function recordAstrologySignal(
   moonPhase: string,
   moonIllumination: number,
   hourlyZodiac: string,
-  westernZodiac: string
+  westernZodiac: string,
+  // v2 (2026-11-29): Logs-derived personal resonance — under which moon
+  // phase / rokuyo this user most often writes. Lets downstream widgets
+  // tell "an ambient full moon" from "the user's own phase".
+  resonance?: {
+    tagged: number
+    inPersonalPhase: boolean
+    topPhase: string | null
+    topRokuyo: string | null
+    timeZone: string | null
+  }
 ) {
   recordSignal('astrology', 'ambient_reading', {
     rokuyo,
@@ -4889,6 +4899,13 @@ export function recordAstrologySignal(
     hourlyZodiac,
     westernZodiac,
     auspicious: rokuyo === 'Taian',
+    ...(resonance ? {
+      resonanceTagged: resonance.tagged,
+      inPersonalPhase: resonance.inPersonalPhase,
+      personalPhase: resonance.topPhase,
+      personalRokuyo: resonance.topRokuyo,
+      timeZone: resonance.timeZone,
+    } : {}),
   })
 }
 
