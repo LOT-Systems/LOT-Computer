@@ -505,6 +505,26 @@ entry — never editing or removing a prior one.
   on the next flight, and that backing down should be cheap. Full
   narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R12.md, Section 08.
 
+  USE CASE 13 — THE PROOFING SHELF                          2026-11-29
+  ─────────────────────────────────────────────────────────────────
+  Operator profile: Usership tier, 34, runs a cottage micro-bakery from
+  a home kitchen. The day starts at 04:00 with floury hands, and the
+  phone is unusable in an apron pocket. The cube is a v.0 on its home pad
+  on a granite counter beside the stand mixer. The cohort is six market
+  bakers. At 04:12 the Memory question NUDGEs inside quiet hours. While
+  the mixer runs, a cohort ping and a badge are DEFERRED (G9). The ping's
+  15-minute TTL ends under the hum and it expires, so it is never
+  replayed. The badge HOPs once the counter is still. A logged bake
+  unlocks three codex entries at once. R04's rules as written would give
+  the epic the smallest gesture. The R13 loop gathers the burst, orders
+  it by worth, LEAPs for the epic, HOPs 5 s later for one common badge
+  and coalesces the other (R13 F104-F106). Nine market-morning pings
+  become one SETTLE, and BLE re-sends near the oven door are duplicates
+  that cannot move the cube. Proves that a notification object needs a
+  policy for many signals, not one rule per signal; that waiting beats
+  shrinking; and that a moment gets one gesture. Full narrative:
+  LOT-CUBIQ-QUANTUM-CUBE-v0-R13.md, Section 09.
+
 --------------------------------------------------------------------------------
 08 // BRAND
 --------------------------------------------------------------------------------

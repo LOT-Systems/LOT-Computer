@@ -41,6 +41,14 @@ cubiq_decision cubiq_decide(cubiq_version v, const cj_arena *a, int32_t sig, int
 /* Profile YYYY-MM-DDTHH:MM[:SS[.ffffff]](Z|+-HH:MM) + calendar checks. 1 on success. */
 int cubiq_parse_ts(const char *s, int32_t len, int64_t *us_out);
 
+/* Runway (mm) the contract requires ahead for gesture g, with or without the home-pad credit (R08 §04).
+ * Exposed in R13 so the main loop builds its FSM plan from the SAME table decide() used. */
+int32_t cubiq_runway_mm(int pad_credit, cubiq_gesture g);
+
+/* The class's default ceiling (R06 F39), or SETTLE for an unknown class: what a signal is WORTH, as opposed
+ * to its intent, which the encoder sets to default + 1 rung (R09 D44). Exposed in R13 for queue order. */
+cubiq_gesture cubiq_class_default(const cj_arena *a, int32_t cls_idx);
+
 const char *cubiq_event_name(cubiq_event e);
 const char *cubiq_gesture_name(cubiq_gesture g);
 

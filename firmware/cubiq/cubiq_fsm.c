@@ -112,6 +112,16 @@ int cubiq_fsm_start(cubiq_fsm *f, const cubiq_plan *p, const cubiq_inputs *in) {
     f->plan = *p;
     f->reason = NULL;
     f->downgraded = 0;
+    /* v0.4.1 (R13 F103): per-gesture flags start clean. v0.4 only ever ran one gesture per FSM in its
+     * tests; in the main loop, qi_handled stayed set after the first pad loss, so a later gesture that
+     * relied on the pad credit FIRED after the pad was gone. abort_to_idle could also survive a fall. */
+    f->qi_handled = 0;
+    f->abort_to_idle = 0;
+    f->fired = 0;
+    f->first_motion = -1;
+    f->downgrade = G_NONE;
+    f->pending = G_NONE;
+    f->waiting = 0;
     f->recover_n = 0;
     f->range_mm = p->range_mm;
     cubiq_gesture g = p->gesture;

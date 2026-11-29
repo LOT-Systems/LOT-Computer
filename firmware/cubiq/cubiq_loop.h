@@ -1,0 +1,160 @@
+/*
+ * CUBIQ(tm) Quantum Cube — main loop, firmware reference (C99).
+ * Spec: docs/corporate/LOT-CUBIQ-QUANTUM-CUBE-v0-R13.md §02-§04 (F103-F112).
+ *
+ * R12 §10 asked for "decide() + G12 + FSM + the TTL queue as one cubiq_tick(): everything the cube
+ * does except the drivers". This is that file. It owns:
+ *   - the signal queue (fixed slots, wire bytes stored verbatim, decided again every time it matters)
+ *   - the device clock (wall = last sync + monotonic elapsed; no sync, no decision: R11 F86)
+ *   - the environment the sensors report (pad, surface, quiet hours, HUSH, vibration, ToF, level)
+ *   - G4b cadence (R04): <= 1 ballistic gesture / 5 s, <= 12 LEAP / h, <= 1 gesture per class / TTL
+ *   - the FSM v0.4 and the G12 record, and the re-decide the FSM asks for when the pad is lost
+ *   - an uplink outbox (R09 F74: performed / downgraded / expired / ... to the operator's app only)
+ *
+ * decide() stays the single authority on what a signal earns (R09 F64). The loop never edits a
+ * decision; it only chooses WHICH signal is decided WHEN, and what state it is decided against.
+ *
+ * Event-driven: a decision pass runs only when something changed (a signal arrived, the env or the
+ * clock changed, the FSM came to rest) or a known deadline passed (a not_before, an expiry, a
+ * cadence window). Between those, the tick costs one FSM poll.
+ *
+ * No malloc, no recursion, no floating point. Host builds use the same file.
+ */
+#ifndef CUBIQ_LOOP_H
+#define CUBIQ_LOOP_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include "cubiq_contract.h"
+#include "cubiq_fsm.h"
+#include "cubiq_g12.h"
+#include "cubiq_json.h"
+
+#define CUBIQ_Q_N 16                        /* queue slots */
+#define CUBIQ_WIRE_MAX 384                  /* longest wire signal accepted, bytes */
+#define CUBIQ_ID_MAX 47
+#define CUBIQ_OUT_N 64                      /* uplink outbox ring */
+#define CUBIQ_HOLD_MAX_US (86400LL * 1000000) /* F107: not_before at most 24 h past the device clock */
+#define CUBIQ_GAP_BALLISTIC_US 5000000LL    /* R04 G4b */
+#define CUBIQ_LEAP_PER_H 12                 /* R04 G4b */
+#define CUBIQ_N_CLASS 5
+#define CUBIQ_GATHER_US 200000LL           /* F104b: a BLE burst lands within ~4 connection intervals */
+
+/* Policies under study in R13. The DEFAULT is what R13 proposes (D67-D70); the others are kept so the
+ * script can show what each alternative does on the same scenario. */
+typedef enum { ORDER_FIFO = 0, ORDER_INTENT = 1, ORDER_RANK = 2 } cubiq_order; /* F104 */
+typedef enum { PACE_CAP = 0, PACE_WAIT = 1 } cubiq_pace;       /* F105: the 5 s gap */
+typedef enum { CLASS_CAP = 0, CLASS_COALESCE = 1 } cubiq_class_rule; /* F106 */
+
+typedef struct {
+    cubiq_order order;
+    cubiq_pace pace;
+    cubiq_class_rule class_rule;
+    uint8_t hold_limit;   /* F107 admission rule on/off */
+    uint8_t dedupe;       /* F108 duplicate-id rule on/off */
+    uint8_t gather;       /* F104b: no BALLISTIC start until CUBIQ_GATHER_US after that signal arrived */
+} cubiq_policy;
+
+/* What the sensors and the operator's settings say now. Booleans are 0/1. */
+typedef struct {
+    uint8_t v1;
+    uint8_t pad_model_ok, pad_home_spot, pad_edge_seen;
+    uint8_t surface_damped, unplaced, tof_dirty;
+    uint8_t quiet_hours, hush, machine_vibration, call_live_opt_in;
+    int32_t free_ahead_mm;
+    int32_t level_cdeg;   /* 0.01 deg, >= 0 */
+} cubiq_env;
+
+typedef enum {
+    OUT_PERFORMED,   /* a gesture started for this signal (gesture = what decide() gave) */
+    OUT_REJECTED, OUT_EXPIRED,
+    OUT_HELD, OUT_DEFERRED, OUT_SAFE_HOLD, /* still queued; reported once per change */
+    OUT_FAULT,       /* decide() said the STATE was malformed: a loop bug */
+    OUT_EVICTED,     /* queue full: this signal lost its slot (F109) */
+    OUT_DUPLICATE,   /* same id already queued or performed (F108) */
+    OUT_COALESCED,   /* same class already moved the cube inside its TTL (F106) */
+    OUT_UNSYNCED,    /* queued while the clock is unsynced; reported once */
+    OUT_DONE,        /* the FSM came to rest; gesture = what it actually did, reason = why it differed */
+    OUT_N_KINDS
+} cubiq_out_kind;
+
+typedef struct {
+    uint8_t kind, gesture;
+    const char *reason;
+    int64_t mono;
+    char id[CUBIQ_ID_MAX + 1];
+} cubiq_out;
+
+typedef struct {
+    uint8_t used, last_kind, cls; /* cls: class index, or CUBIQ_N_CLASS if unknown */
+    int8_t priority, intent, worth; /* worth: class default ceiling (F104) */
+    uint16_t len;
+    uint32_t seq;
+    int64_t nb_us, exp_us;
+    int64_t rx_mono;     /* when it was queued (F104b gather counts from here) */
+    char id[CUBIQ_ID_MAX + 1];
+    char wire[CUBIQ_WIRE_MAX];
+} cubiq_slot;
+
+#ifndef CUBIQ_SEEN_N
+#define CUBIQ_SEEN_N 64 /* ids remembered after they leave the queue, with their expiry (F108) */
+#endif
+
+typedef struct {
+    cubiq_version ver;
+    cubiq_policy pol;
+    cubiq_env env;
+    uint8_t clock_ok;
+    int64_t wall_at_sync, mono_at_sync;
+    int64_t mono;                      /* time of the last tick */
+
+    cubiq_slot q[CUBIQ_Q_N];
+    uint32_t seq;
+    char seen[CUBIQ_SEEN_N][CUBIQ_ID_MAX + 1];
+    int64_t seen_exp[CUBIQ_SEEN_N];   /* an id is forgotten earliest-expiry first */
+    uint32_t seen_displaced;          /* entries dropped while still unexpired (F108 bound) */
+
+    cubiq_fsm fsm;
+    cubiq_g12 g12;
+    cubiq_slot active;                 /* the signal the FSM is performing (for the re-decide) */
+    uint8_t has_active, was_rest, moved; /* moved: what the FSM last actually did */
+
+    int64_t last_ballistic;            /* monotonic; -1 never */
+    int64_t leap_t[CUBIQ_LEAP_PER_H];  /* monotonic times of the last 12 LEAP+ starts */
+    int leap_head, leap_n;
+    int64_t class_last_wall[CUBIQ_N_CLASS]; /* wall time of the last gesture per class; INT64_MIN none */
+
+    uint8_t dirty;
+    int64_t wake;                      /* next monotonic deadline; -1 none */
+
+    cubiq_out out[CUBIQ_OUT_N];
+    int out_head, out_n;
+    uint32_t out_dropped;
+
+    uint32_t decides, passes, faults;  /* cost counters */
+
+    cj_node nodes[160];
+    char pool[1024];
+    char buf[CUBIQ_WIRE_MAX + 448];
+} cubiq_loop;
+
+cubiq_policy cubiq_policy_default(void);
+void cubiq_loop_init(cubiq_loop *L, cubiq_version v, cubiq_policy pol, const cubiq_env *env);
+void cubiq_loop_set_env(cubiq_loop *L, const cubiq_env *env);
+void cubiq_loop_set_clock(cubiq_loop *L, int64_t wall_us, int64_t mono);
+void cubiq_loop_clock_lost(cubiq_loop *L);
+/* A wire line from the phone. Returns 0 queued, 1 answered at once (rejected / duplicate / evicted). */
+int cubiq_loop_rx(cubiq_loop *L, const char *wire, size_t len, int64_t mono);
+/* One pass of the main loop at monotonic time mono, with the IMU/ToF inputs as they are now. */
+void cubiq_loop_tick(cubiq_loop *L, const cubiq_inputs *in, int64_t mono);
+int cubiq_loop_self_test(cubiq_loop *L);
+int cubiq_loop_pop(cubiq_loop *L, cubiq_out *o);
+int cubiq_loop_queued(const cubiq_loop *L);
+int64_t cubiq_loop_wall(const cubiq_loop *L, int64_t mono); /* INT64_MIN if unsynced */
+
+/* "YYYY-MM-DDTHH:MM:SS.ffffffZ" (27 bytes + NUL). 0 if out of the 0001-9999 profile. */
+int cubiq_format_ts(int64_t us, char out[28]);
+const char *cubiq_out_name(cubiq_out_kind k);
+
+#endif

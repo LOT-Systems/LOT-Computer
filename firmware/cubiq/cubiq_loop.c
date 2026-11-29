@@ -1,0 +1,535 @@
+/* CUBIQ(tm) — main loop, firmware reference. Spec in cubiq_loop.h and R13 §02-§04. */
+#include "cubiq_loop.h"
+
+#include <string.h>
+
+static const char *const CLASS_NAME[CUBIQ_N_CLASS] = {"memory_ready", "badge_common", "badge_rare",
+                                                      "assembly_phase", "cohort_ping"};
+static const char *const OUT_NAME[OUT_N_KINDS] = {"performed", "rejected", "expired", "held", "deferred",
+                                                  "safe_hold", "fault", "evicted", "duplicate",
+                                                  "coalesced", "unsynced", "done"};
+
+const char *cubiq_out_name(cubiq_out_kind k) { return (k >= 0 && k < OUT_N_KINDS) ? OUT_NAME[k] : "?"; }
+
+cubiq_policy cubiq_policy_default(void) {
+    cubiq_policy p = {ORDER_RANK, PACE_WAIT, CLASS_COALESCE, 1, 1, 1};
+    return p;
+}
+
+/* ------------------------------------------------------------------------- time */
+
+static void civil_from_days(int64_t z, int *y, int *m, int *d) { /* H. Hinnant */
+    z += 719468;
+    const int64_t era = (z >= 0 ? z : z - 146096) / 146097;
+    const int64_t doe = z - era * 146097;
+    const int64_t yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    const int64_t doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    const int64_t mp = (5 * doy + 2) / 153;
+    *d = (int)(doy - (153 * mp + 2) / 5 + 1);
+    *m = (int)(mp < 10 ? mp + 3 : mp - 9);
+    *y = (int)(yoe + era * 400 + (*m <= 2));
+}
+
+static void put(char *o, int v, int n) {
+    for (int i = n - 1; i >= 0; i--) { o[i] = (char)('0' + v % 10); v /= 10; }
+}
+
+int cubiq_format_ts(int64_t us, char out[28]) {
+    /* 0001-01-01T00:00:00Z .. 9999-12-31T23:59:59.999999Z */
+    if (us < -62135596800LL * 1000000 || us > 253402300799LL * 1000000 + 999999) return 0;
+    int64_t s = us >= 0 ? us / 1000000 : -((-us + 999999) / 1000000);
+    int frac = (int)(us - s * 1000000);
+    int64_t days = s >= 0 ? s / 86400 : -((-s + 86399) / 86400);
+    int sod = (int)(s - days * 86400);
+    int y, m, d;
+    civil_from_days(days, &y, &m, &d);
+    put(out, y, 4); out[4] = '-'; put(out + 5, m, 2); out[7] = '-'; put(out + 8, d, 2); out[10] = 'T';
+    put(out + 11, sod / 3600, 2); out[13] = ':'; put(out + 14, sod / 60 % 60, 2); out[16] = ':';
+    put(out + 17, sod % 60, 2); out[19] = '.'; put(out + 20, frac, 6); out[26] = 'Z'; out[27] = 0;
+    return 1;
+}
+
+int64_t cubiq_loop_wall(const cubiq_loop *L, int64_t mono) {
+    return L->clock_ok ? L->wall_at_sync + (mono - L->mono_at_sync) : INT64_MIN;
+}
+
+/* ------------------------------------------------------------------------- outbox */
+
+static void emit(cubiq_loop *L, cubiq_out_kind k, const char *id, cubiq_gesture g, const char *why) {
+    if (L->out_n == CUBIQ_OUT_N) { /* oldest report is dropped and counted; the cube never blocks on BLE */
+        L->out_head = (L->out_head + 1) % CUBIQ_OUT_N;
+        L->out_n--;
+        L->out_dropped++;
+    }
+    cubiq_out *o = &L->out[(L->out_head + L->out_n) % CUBIQ_OUT_N];
+    L->out_n++;
+    o->kind = (uint8_t)k;
+    o->gesture = (uint8_t)g;
+    o->reason = why;
+    o->mono = L->mono;
+    size_t n = id ? strlen(id) : 0;
+    if (n > CUBIQ_ID_MAX) n = CUBIQ_ID_MAX;
+    if (n) memcpy(o->id, id, n);
+    o->id[n] = 0;
+}
+
+int cubiq_loop_pop(cubiq_loop *L, cubiq_out *o) {
+    if (!L->out_n) return 0;
+    *o = L->out[L->out_head];
+    L->out_head = (L->out_head + 1) % CUBIQ_OUT_N;
+    L->out_n--;
+    return 1;
+}
+
+/* ------------------------------------------------------------------------- state -> decide() */
+
+static int pad_credit(const cubiq_loop *L) {
+    const cubiq_env *e = &L->env;
+    if (L->ver == CUBIQ_V06_DRAFT) return e->pad_model_ok && e->pad_home_spot && e->pad_edge_seen;
+    return e->pad_model_ok && e->pad_home_spot;
+}
+
+static size_t cat(char *b, size_t at, size_t cap, const char *s) {
+    size_t n = strlen(s);
+    if (at + n >= cap) return cap; /* overflow marker: the caller treats at == cap as a fault */
+    memcpy(b + at, s, n);
+    b[at + n] = 0;
+    return at + n;
+}
+
+static size_t cat_int(char *b, size_t at, size_t cap, int64_t v) {
+    char t[24];
+    int i = 23, neg = v < 0;
+    uint64_t u = neg ? (uint64_t)(-(v + 1)) + 1 : (uint64_t)v;
+    t[i] = 0;
+    do { t[--i] = (char)('0' + u % 10); u /= 10; } while (u);
+    if (neg) t[--i] = '-';
+    return cat(b, at, cap, t + i);
+}
+
+#define TF(x) ((x) ? "true" : "false")
+
+/* Build "[<wire>,<state>]" and decide. The wire bytes are the phone's, verbatim: the loop never
+ * re-encodes a signal, so decide() sees exactly what the platform sent (R09 F64, R11 F84). */
+static cubiq_decision decide_wire(cubiq_loop *L, const char *wire, size_t len, int64_t wall, int cadence_ok) {
+    char ts[28];
+    size_t cap = sizeof L->buf, at = 0;
+    cubiq_decision fault = {EV_FAULT, G_NONE, "loop_state"};
+    L->decides++;
+    if (wall == INT64_MIN || !cubiq_format_ts(wall, ts)) {
+        fault.reason = "state_now"; /* R11 F86: no readable clock, no decision */
+        return fault;
+    }
+    if (len + 2 >= cap) return fault;
+    L->buf[at++] = '[';
+    memcpy(L->buf + at, wire, len);
+    at += len;
+    L->buf[at] = 0;
+    const cubiq_env *e = &L->env;
+    at = cat(L->buf, at, cap, ",{\"now\":\"");
+    at = cat(L->buf, at, cap, ts);
+    at = cat(L->buf, at, cap, "\",\"device\":\"");
+    at = cat(L->buf, at, cap, e->v1 ? "v1" : "v0");
+    at = cat(L->buf, at, cap, "\",\"pad\":{\"model_ok\":");
+    at = cat(L->buf, at, cap, TF(e->pad_model_ok));
+    at = cat(L->buf, at, cap, ",\"home_spot\":");
+    at = cat(L->buf, at, cap, TF(e->pad_home_spot));
+    at = cat(L->buf, at, cap, ",\"edge_seen\":");
+    at = cat(L->buf, at, cap, TF(e->pad_edge_seen));
+    at = cat(L->buf, at, cap, "},\"surface\":\"");
+    at = cat(L->buf, at, cap, e->surface_damped ? "damped" : "resonant");
+    at = cat(L->buf, at, cap, "\",\"tof_window_dirty\":");
+    at = cat(L->buf, at, cap, TF(e->tof_dirty));
+    at = cat(L->buf, at, cap, ",\"unplaced\":");
+    at = cat(L->buf, at, cap, TF(e->unplaced));
+    at = cat(L->buf, at, cap, ",\"quiet_hours\":");
+    at = cat(L->buf, at, cap, TF(e->quiet_hours));
+    at = cat(L->buf, at, cap, ",\"hush\":");
+    at = cat(L->buf, at, cap, TF(e->hush));
+    at = cat(L->buf, at, cap, ",\"machine_vibration\":");
+    at = cat(L->buf, at, cap, TF(e->machine_vibration));
+    at = cat(L->buf, at, cap, ",\"fall_recent\":");
+    at = cat(L->buf, at, cap, TF(L->fsm.fall_latch));
+    at = cat(L->buf, at, cap, ",\"call_live_opt_in\":");
+    at = cat(L->buf, at, cap, TF(e->call_live_opt_in));
+    at = cat(L->buf, at, cap, ",\"cadence_ok\":");
+    at = cat(L->buf, at, cap, TF(cadence_ok));
+    at = cat(L->buf, at, cap, ",\"free_ahead_mm\":");
+    at = cat_int(L->buf, at, cap, e->free_ahead_mm);
+    at = cat(L->buf, at, cap, ",\"level_deg\":");
+    {
+        int32_t c = e->level_cdeg < 0 ? 0 : e->level_cdeg;
+        at = cat_int(L->buf, at, cap, c / 100);
+        char fr[4] = {'.', (char)('0' + c % 100 / 10), (char)('0' + c % 10), 0};
+        at = cat(L->buf, at, cap, fr);
+    }
+    at = cat(L->buf, at, cap, "}]");
+    if (at >= cap) return fault;
+
+    cj_arena a = {L->nodes, (int32_t)(sizeof L->nodes / sizeof L->nodes[0]), 0, L->pool, (int32_t)sizeof L->pool, 0, 0};
+    int32_t root = cj_parse(&a, L->buf, at);
+    if (root < 0) return fault; /* the wire part parsed at admission, so this is arena exhaustion */
+    int32_t sig = cj_at(&a, root)->child;
+    int32_t st = cj_at(&a, sig)->next;
+    return cubiq_decide(L->ver, &a, sig, st);
+}
+
+/* ------------------------------------------------------------------------- queue */
+
+static int class_of(const cj_arena *a, int32_t idx) {
+    for (int k = 0; k < CUBIQ_N_CLASS; k++)
+        if (cj_str_eq(a, idx, CLASS_NAME[k])) return k;
+    return CUBIQ_N_CLASS;
+}
+
+static int gesture_rank(const cj_arena *a, int32_t idx) {
+    for (int g = G_NONE; g <= G_JUMP; g++)
+        if (cj_str_eq(a, idx, cubiq_gesture_name((cubiq_gesture)g))) return g;
+    return 0;
+}
+
+static int seen_has(const cubiq_loop *L, const char *id) {
+    for (int i = 0; i < CUBIQ_SEEN_N; i++)
+        if (L->seen[i][0] && strcmp(L->seen[i], id) == 0) return 1;
+    return 0;
+}
+
+static void seen_add(cubiq_loop *L, const char *id, int64_t exp) {
+    int v = 0;
+    for (int i = 0; i < CUBIQ_SEEN_N; i++) {
+        if (!L->seen[i][0]) { v = i; break; }
+        if (L->seen_exp[i] < L->seen_exp[v]) v = i;
+    }
+    int64_t wall = cubiq_loop_wall(L, L->mono);
+    if (L->seen[v][0] && (wall == INT64_MIN || L->seen_exp[v] >= wall)) L->seen_displaced++;
+    memcpy(L->seen[v], id, strlen(id) + 1);
+    L->seen_exp[v] = exp;
+}
+
+/* Retire a slot with a terminal outcome. Its id is remembered so a BLE re-send cannot perform it twice. */
+static void retire(cubiq_loop *L, cubiq_slot *s, cubiq_out_kind k, cubiq_gesture g, const char *why) {
+    emit(L, k, s->id, g, why);
+    seen_add(L, s->id, s->exp_us);
+    s->used = 0;
+}
+
+/* a is a better keeper than b (higher = keep). Used for ordering and, inverted, for eviction. */
+static int better(const cubiq_loop *L, const cubiq_slot *a, const cubiq_slot *b) {
+    if (L->pol.order == ORDER_FIFO) return a->priority != b->priority ? a->priority > b->priority : a->seq < b->seq;
+    if (a->priority != b->priority) return a->priority > b->priority;
+    if (L->pol.order == ORDER_RANK && a->worth != b->worth) return a->worth > b->worth;
+    if (a->intent != b->intent) return a->intent > b->intent;
+    if (a->nb_us != b->nb_us) return a->nb_us < b->nb_us;
+    return a->seq < b->seq;
+}
+
+/* eviction: the slot most worth dropping. FIFO = tail drop (the newcomer). RANK (F109): an expired slot,
+ * then the lowest priority, then the lowest intent, then the one that expires first. */
+static int evict_worse(const cubiq_slot *a, const cubiq_slot *b, int64_t wall) {
+    int ae = wall != INT64_MIN && wall > a->exp_us, be = wall != INT64_MIN && wall > b->exp_us;
+    if (ae != be) return ae;
+    if (a->priority != b->priority) return a->priority < b->priority;
+    if (a->worth != b->worth) return a->worth < b->worth;
+    if (a->exp_us != b->exp_us) return a->exp_us < b->exp_us;
+    return a->seq < b->seq;
+}
+
+int cubiq_loop_queued(const cubiq_loop *L) {
+    int n = 0;
+    for (int i = 0; i < CUBIQ_Q_N; i++) n += L->q[i].used;
+    return n;
+}
+
+int cubiq_loop_rx(cubiq_loop *L, const char *wire, size_t len, int64_t mono) {
+    if (mono > L->mono) L->mono = mono;
+    if (len >= CUBIQ_WIRE_MAX) { emit(L, OUT_REJECTED, "", G_NONE, "loop_too_long"); return 1; }
+
+    cj_arena a = {L->nodes, (int32_t)(sizeof L->nodes / sizeof L->nodes[0]), 0, L->pool, (int32_t)sizeof L->pool, 0, 0};
+    int32_t sig = cj_parse(&a, wire, len);
+    if (sig < 0) { emit(L, OUT_REJECTED, "", G_NONE, "decode_error"); return 1; }
+
+    /* Validation is decide()'s, not the loop's: decide against an empty state. A valid signal reaches the
+     * clock check and faults with state_now; an invalid one is rejected with the contract's own reason. */
+    {
+        /* decide needs sig and state in one arena: re-parse "[wire,{}]" */
+        if (len + 6 >= sizeof L->buf) { emit(L, OUT_REJECTED, "", G_NONE, "loop_too_long"); return 1; }
+        L->buf[0] = '[';
+        memcpy(L->buf + 1, wire, len);
+        memcpy(L->buf + 1 + len, ",{}]", 4);
+        int32_t root = cj_parse(&a, L->buf, len + 5);
+        if (root < 0) { emit(L, OUT_REJECTED, "", G_NONE, "decode_error"); return 1; }
+        sig = cj_at(&a, root)->child;
+        cubiq_decision d = cubiq_decide(L->ver, &a, sig, cj_at(&a, sig)->next);
+        L->decides++;
+        if (d.event == EV_REJECTED) {
+            int32_t idf = cj_get(&a, sig, "id");
+            char id[CUBIQ_ID_MAX + 1] = {0};
+            if (idf >= 0 && cj_at(&a, idf)->type == CJ_STR) {
+                int32_t n = cj_at(&a, idf)->u.s.len;
+                if (n > CUBIQ_ID_MAX) n = CUBIQ_ID_MAX;
+                memcpy(id, a.pool + cj_at(&a, idf)->u.s.off, (size_t)n);
+            }
+            emit(L, OUT_REJECTED, id, G_NONE, d.reason);
+            return 1;
+        }
+    }
+
+    cubiq_slot n;
+    memset(&n, 0, sizeof n);
+    const cj_node *idn = cj_at(&a, cj_get(&a, sig, "id"));
+    if (idn->u.s.len < 1 || idn->u.s.len > CUBIQ_ID_MAX || memchr(a.pool + idn->u.s.off, 0, (size_t)idn->u.s.len)) {
+        emit(L, OUT_REJECTED, "", G_NONE, "loop_bad_id"); /* storage rule: ULIDs are 30 bytes */
+        return 1;
+    }
+    memcpy(n.id, a.pool + idn->u.s.off, (size_t)idn->u.s.len);
+    n.id[idn->u.s.len] = 0;
+
+    if (L->pol.dedupe) { /* F108: a BLE re-send after a reconnect is the same signal, not a second one */
+        int dup = seen_has(L, n.id) || (L->has_active && strcmp(L->active.id, n.id) == 0);
+        for (int i = 0; i < CUBIQ_Q_N && !dup; i++) dup = L->q[i].used && strcmp(L->q[i].id, n.id) == 0;
+        if (dup) { emit(L, OUT_DUPLICATE, n.id, G_NONE, NULL); return 1; }
+    }
+
+    int32_t nbf = cj_get(&a, sig, "not_before");
+    cubiq_parse_ts(a.pool + cj_at(&a, nbf)->u.s.off, cj_at(&a, nbf)->u.s.len, &n.nb_us);
+    n.exp_us = n.nb_us + cj_at(&a, cj_get(&a, sig, "ttl_s"))->u.i * 1000000;
+    n.priority = (int8_t)cj_at(&a, cj_get(&a, sig, "priority"))->u.i;
+    n.intent = (int8_t)gesture_rank(&a, cj_get(&a, sig, "intent"));
+    n.cls = (uint8_t)class_of(&a, cj_get(&a, sig, "class"));
+    n.worth = (int8_t)cubiq_class_default(&a, cj_get(&a, sig, "class"));
+    n.len = (uint16_t)len;
+    memcpy(n.wire, wire, len);
+    n.used = 1;
+    n.last_kind = 255;
+    n.seq = ++L->seq;
+
+    int64_t wall = cubiq_loop_wall(L, L->mono);
+    if (L->pol.hold_limit && wall != INT64_MIN && n.nb_us > wall + CUBIQ_HOLD_MAX_US) {
+        emit(L, OUT_REJECTED, n.id, G_NONE, "loop_hold_too_far"); /* F107 */
+        return 1;
+    }
+
+    int free_i = -1;
+    for (int i = 0; i < CUBIQ_Q_N && free_i < 0; i++)
+        if (!L->q[i].used) free_i = i;
+    if (free_i < 0) {
+        if (L->pol.order == ORDER_FIFO) { emit(L, OUT_EVICTED, n.id, G_NONE, "queue_full"); return 1; }
+        int v = -1;
+        for (int i = 0; i < CUBIQ_Q_N; i++)
+            if (v < 0 || evict_worse(&L->q[i], &L->q[v], wall)) v = i;
+        if (!evict_worse(&L->q[v], &n, wall)) { emit(L, OUT_EVICTED, n.id, G_NONE, "queue_full"); return 1; }
+        retire(L, &L->q[v], OUT_EVICTED, G_NONE, "queue_full");
+        free_i = v;
+    }
+    n.rx_mono = L->mono;
+    L->q[free_i] = n;
+    L->dirty = 1;
+    return 0;
+}
+
+/* ------------------------------------------------------------------------- cadence (R04 G4b) */
+
+static int gap_ok(const cubiq_loop *L) {
+    return L->last_ballistic < 0 || L->mono - L->last_ballistic >= CUBIQ_GAP_BALLISTIC_US;
+}
+
+static int leap_ok(const cubiq_loop *L) {
+    if (L->leap_n < CUBIQ_LEAP_PER_H) return 1;
+    return L->mono - L->leap_t[L->leap_head] >= 3600LL * 1000000; /* oldest of the last 12 */
+}
+
+static int class_hit(const cubiq_loop *L, const cubiq_slot *s, int64_t wall) {
+    if (s->cls >= CUBIQ_N_CLASS || L->class_last_wall[s->cls] == INT64_MIN) return 0;
+    return wall < L->class_last_wall[s->cls] + (s->exp_us - s->nb_us);
+}
+
+static void wake_at(cubiq_loop *L, int64_t t) {
+    if (t <= L->mono) t = L->mono + 1;
+    if (L->wake < 0 || t < L->wake) L->wake = t;
+}
+
+static void start(cubiq_loop *L, cubiq_slot *s, cubiq_decision d, int64_t wall) {
+    int credit = pad_credit(L);
+    cubiq_plan p;
+    memset(&p, 0, sizeof p);
+    p.gesture = d.gesture;
+    p.range_mm = 200;
+    p.v1 = L->env.v1;
+    p.pad_credit = (uint8_t)credit;
+    p.runway_hop_mm = cubiq_runway_mm(credit, G_HOP);
+    p.runway_leap_mm = cubiq_runway_mm(credit, G_LEAP);
+    p.runway_jump_mm = cubiq_runway_mm(credit, G_JUMP);
+    cubiq_inputs none;
+    memset(&none, 0, sizeof none);
+    L->moved = G_NONE;
+    if (cubiq_fsm_start(&L->fsm, &p, &none) != 0) { /* the pass checked IDLE: this is a loop bug */
+        L->faults++;
+        emit(L, OUT_FAULT, s->id, G_NONE, "loop_fsm_busy");
+        return;
+    }
+    if (d.gesture >= G_HOP) L->last_ballistic = L->mono;
+    if (d.gesture >= G_LEAP) {
+        L->leap_t[(L->leap_head + L->leap_n) % CUBIQ_LEAP_PER_H] = L->mono;
+        if (L->leap_n < CUBIQ_LEAP_PER_H) L->leap_n++;
+        else L->leap_head = (L->leap_head + 1) % CUBIQ_LEAP_PER_H;
+    }
+    if (s->cls < CUBIQ_N_CLASS) L->class_last_wall[s->cls] = wall;
+    L->active = *s;
+    L->has_active = 1;
+    L->was_rest = 0;
+    retire(L, s, OUT_PERFORMED, d.gesture, d.reason);
+}
+
+static void report_wait(cubiq_loop *L, cubiq_slot *s, cubiq_out_kind k, const char *why) {
+    if (s->last_kind == k) return; /* once per change: a held signal does not spam the uplink */
+    s->last_kind = (uint8_t)k;
+    emit(L, k, s->id, G_NONE, why);
+}
+
+static void pass(cubiq_loop *L) {
+    L->passes++;
+    L->dirty = 0;
+    L->wake = -1;
+    int64_t wall = cubiq_loop_wall(L, L->mono);
+    if (wall == INT64_MIN) { /* R11 F86: nothing is decided; everything waits for the phone */
+        for (int i = 0; i < CUBIQ_Q_N; i++)
+            if (L->q[i].used) report_wait(L, &L->q[i], OUT_UNSYNCED, "clock_unsynced");
+        return;
+    }
+    const cubiq_fsm *f = &L->fsm;
+    int idle = f->state == S_IDLE && f->end < 0 && !f->redecide && !f->fall_latch && !L->has_active;
+    int started = 0;
+    int64_t wait_end = -1; /* when the best waiting signal becomes ready */
+    uint32_t done = 0; /* bitmask of visited slots */
+    for (;;) {
+        int b = -1;
+        for (int i = 0; i < CUBIQ_Q_N; i++)
+            if (L->q[i].used && !(done >> i & 1u) && (b < 0 || better(L, &L->q[i], &L->q[b]))) b = i;
+        if (b < 0) break;
+        done |= 1u << b;
+        cubiq_slot *s = &L->q[b];
+        if (L->pol.hold_limit && s->nb_us > wall + CUBIQ_HOLD_MAX_US) { /* admitted while unsynced */
+            retire(L, s, OUT_REJECTED, G_NONE, "loop_hold_too_far");
+            continue;
+        }
+        int hit = class_hit(L, s, wall);
+        int cad = leap_ok(L) && (L->pol.pace == PACE_CAP ? gap_ok(L) : 1) &&
+                  (L->pol.class_rule == CLASS_CAP ? !hit : 1);
+        cubiq_decision d = decide_wire(L, s->wire, s->len, wall, cad);
+        switch (d.event) {
+        case EV_EXPIRED:
+        case EV_REJECTED: retire(L, s, d.event == EV_EXPIRED ? OUT_EXPIRED : OUT_REJECTED, G_NONE, d.reason); break;
+        case EV_HELD: report_wait(L, s, OUT_HELD, NULL); wake_at(L, L->mono + (s->nb_us - wall)); break;
+        case EV_DEFERRED: report_wait(L, s, OUT_DEFERRED, d.reason); wake_at(L, L->mono + (s->exp_us - wall) + 1); break;
+        case EV_SAFE_HOLD: report_wait(L, s, OUT_SAFE_HOLD, d.reason); wake_at(L, L->mono + (s->exp_us - wall) + 1); break;
+        case EV_FAULT:
+            if (s->last_kind != OUT_FAULT) L->faults++;
+            report_wait(L, s, OUT_FAULT, d.reason);
+            break;
+        case EV_PERFORMED:
+            wake_at(L, L->mono + (s->exp_us - wall) + 1);
+            if (!idle || started) break;
+            if (L->pol.class_rule == CLASS_COALESCE && hit) { /* F106 */
+                retire(L, s, OUT_COALESCED, G_NONE, "G4b_class_ttl");
+                break;
+            }
+            {
+                int ballistic = d.gesture >= G_HOP;
+                int64_t ready = L->mono;
+                if (L->pol.gather && ballistic && s->rx_mono + CUBIQ_GATHER_US > ready)
+                    ready = s->rx_mono + CUBIQ_GATHER_US;                         /* F104b */
+                if (L->pol.pace == PACE_WAIT && ballistic && !gap_ok(L) && L->last_ballistic + CUBIQ_GAP_BALLISTIC_US > ready)
+                    ready = L->last_ballistic + CUBIQ_GAP_BALLISTIC_US;           /* F105 */
+                if (wait_end >= 0) { /* a better signal is waiting: overtake only if done before it is ready */
+                    int64_t dur = d.gesture == G_SETTLE ? T_SETTLE_US : T_NUDGE_US;
+                    if (ballistic || L->mono + dur > wait_end) break;
+                }
+                if (ready > L->mono) {
+                    wake_at(L, ready);
+                    if (wait_end < 0) wait_end = ready;
+                    break;
+                }
+            }
+            start(L, s, d, wall);
+            started = 1;
+            break;
+        }
+    }
+    /* cadence windows that may lift a cap */
+    if (L->leap_n == CUBIQ_LEAP_PER_H) wake_at(L, L->leap_t[L->leap_head] + 3600LL * 1000000);
+}
+
+/* ------------------------------------------------------------------------- the loop */
+
+static void on_enter(void *ctx, cubiq_fsm *f, cubiq_state s) {
+    cubiq_loop *L = (cubiq_loop *)ctx;
+    if (s == S_SETTLE) L->moved = G_SETTLE;
+    else if (s == S_NUDGE) L->moved = G_NUDGE;
+    else if (s == S_HOP_STROKE) L->moved = G_HOP;
+    else if (s == S_FIRE) L->moved = f->gesture;
+}
+
+void cubiq_loop_init(cubiq_loop *L, cubiq_version v, cubiq_policy pol, const cubiq_env *env) {
+    memset(L, 0, sizeof *L);
+    L->ver = v;
+    L->pol = pol;
+    L->env = *env;
+    L->last_ballistic = -1;
+    for (int k = 0; k < CUBIQ_N_CLASS; k++) L->class_last_wall[k] = INT64_MIN;
+    L->wake = -1;
+    L->was_rest = 1;
+    cubiq_g12_reset(&L->g12);
+    cubiq_fsm_init(&L->fsm, env->v1 ? &L->g12 : NULL, on_enter, L);
+}
+
+void cubiq_loop_set_env(cubiq_loop *L, const cubiq_env *env) {
+    if (memcmp(&L->env, env, sizeof *env) != 0) L->dirty = 1;
+    L->env = *env;
+}
+
+void cubiq_loop_set_clock(cubiq_loop *L, int64_t wall_us, int64_t mono) {
+    if (mono > L->mono) L->mono = mono;
+    L->clock_ok = 1;
+    L->wall_at_sync = wall_us;
+    L->mono_at_sync = L->mono;
+    L->dirty = 1;
+}
+
+void cubiq_loop_clock_lost(cubiq_loop *L) {
+    L->clock_ok = 0;
+    L->dirty = 1;
+}
+
+int cubiq_loop_self_test(cubiq_loop *L) {
+    int r = cubiq_fsm_self_test(&L->fsm);
+    if (r == 0) L->dirty = 1;
+    return r;
+}
+
+void cubiq_loop_tick(cubiq_loop *L, const cubiq_inputs *in, int64_t mono) {
+    if (mono < L->mono) mono = L->mono; /* monotonic by contract */
+    L->mono = mono;
+    cubiq_fsm_poll(&L->fsm, in, mono);
+    if (L->fsm.redecide && L->has_active) {
+        /* the pad credit went away mid-gesture: decide the SAME signal again against the state as it is now.
+         * A substitute never re-arms (R08 F57): anything above HOP becomes HOP (F110). */
+        int64_t wall = cubiq_loop_wall(L, mono);
+        cubiq_decision d = decide_wire(L, L->active.wire, L->active.len, wall, 1);
+        cubiq_gesture g = d.event == EV_PERFORMED ? d.gesture : G_NONE;
+        if (g > G_HOP) g = G_HOP;
+        cubiq_fsm_redirect(&L->fsm, g);
+        cubiq_fsm_poll(&L->fsm, in, mono);
+    }
+    int rest = cubiq_fsm_at_rest(&L->fsm);
+    if (rest && !L->was_rest && L->has_active) {
+        emit(L, OUT_DONE, L->active.id, (cubiq_gesture)L->moved, L->fsm.reason);
+        L->has_active = 0;
+        L->dirty = 1;
+    }
+    L->was_rest = rest;
+    if (L->dirty || (L->wake >= 0 && mono >= L->wake)) {
+        pass(L);
+        cubiq_fsm_poll(&L->fsm, in, mono);
+        L->was_rest = cubiq_fsm_at_rest(&L->fsm);
+    }
+}

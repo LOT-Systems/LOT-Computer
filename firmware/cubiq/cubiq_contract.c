@@ -28,6 +28,18 @@ static const struct { const char *cls; cubiq_gesture ceiling; } CLASS_CEILING[] 
 static const int FREE_AHEAD_MM[6] = {0, 0, 0, 85, 125, 201};
 static const int PAD_FREE_AHEAD_MM[6] = {0, 0, 0, 20, 60, 201};
 
+int32_t cubiq_runway_mm(int pad_credit, cubiq_gesture g) {
+    if (g < G_NONE || g > G_JUMP) return 0;
+    return (pad_credit ? PAD_FREE_AHEAD_MM : FREE_AHEAD_MM)[g];
+}
+
+cubiq_gesture cubiq_class_default(const cj_arena *a, int32_t cls_idx) {
+    cubiq_gesture def = G_SETTLE;
+    for (size_t k = 0; k < sizeof CLASS_CEILING / sizeof CLASS_CEILING[0]; k++)
+        if (cj_str_eq(a, cls_idx, CLASS_CEILING[k].cls)) def = CLASS_CEILING[k].ceiling;
+    return def;
+}
+
 /* ------------------------------------------------------------------------- timestamps */
 
 static int digits(const char *s, int n, int *out) {
