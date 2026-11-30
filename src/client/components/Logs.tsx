@@ -28,7 +28,8 @@ import {
   playSynthActivationChime,
   playSynthDeactivationChime,
 } from '#client/utils/sovietKeyboard'
-import { detectNewTriggers, type LogTrigger } from '#client/utils/logTriggers'
+import { detectNewTriggers, renderSystemHelp, type LogTrigger } from '#client/utils/logTriggers'
+import { parseStoryPeriod, stripStoryCommand } from '#shared/utils/story-compression'
 import { runJournalEasterEggs } from '#client/utils/easter-eggs'
 import { recordLogSignal, recordJournalSignal, recordBadgeSignal, analyzeIntentions, getUserState, getUserIndex, intentionEngine } from '#client/stores/intentionEngine'
 import { getAssemblyState } from '#client/stores/selfAssembly'
@@ -3706,6 +3707,12 @@ const NoteEditor = ({
   const [prayerLoading, setPrayerLoading] = React.useState(false)
   const [storyResponse, setStoryResponse] = React.useState<string | null>(null)
   const [storyLoading, setStoryLoading] = React.useState(false)
+  const [storyGrid, setStoryGrid] = React.useState<string | null>(null)
+  const [storyFollowUp, setStoryFollowUp] = React.useState<string | null>(null)
+  const storyTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+  React.useEffect(() => () => {
+    if (storyTimerRef.current) clearTimeout(storyTimerRef.current)
+  }, [])
   const [systemHelp, setSystemHelp] = React.useState<string | null>(null)
   const [breatheEnabled, setBreatheEnabled] = React.useState(false)
   const breatheState = useBreathe(breatheEnabled)
@@ -3742,10 +3749,13 @@ const NoteEditor = ({
   const { mutate: submitStory } = useStoryGeneration({
     onSuccess: (data) => {
       setStoryResponse(data.story)
+      setStoryGrid(data.grid || null)
+      setStoryFollowUp(data.followUp || null)
       setStoryLoading(false)
       const current = valueRef.current
       const separator = current.trim() ? '\n\n' : ''
-      const updated = current + separator + '📖 ' + data.story
+      const header = data.period ? `STORY · ${data.period.toUpperCase()}\n` : ''
+      const updated = current + separator + '📖 ' + header + data.story
       setValue(updated)
       valueRef.current = updated
       onChangeRef.current(updated)
@@ -4121,48 +4131,34 @@ const NoteEditor = ({
           setPhysResult('PHYS STATE UNAVAILABLE')
         }
       } else if (trigger === 'system-help') {
-        const lines = [
-          'AVAILABLE COMMANDS',
-          '',
-          '/prayer       Generate contextual scripture',
-          '/story        Generate a personal story from recent data',
-          '/scan         System status overview',
-          '/qi [query]   Ask the Quantum Intelligence engine',
-          '/assembly     Self-assembly module status',
-          '/phys         Physiological cohort report',
-          '/qos          Quantum OS state analysis',
-          '/fast         Orthodox fasting calendar',
-          '/breathe      4-2-6 breathing exercise',
-          '/freeze       Pause and reflect protocol',
-          '/silent       Signal silence check',
-          '/synth        Toggle keyboard sound',
-          '/radio        Toggle radio',
-          '/night        Dark mode',
-          '/how          Open LOT AI check-in (System tab)',
-          '/system       This help screen',
-          '',
-          'SHORTCUTS',
-          'Ctrl+Enter    Save log immediately',
-        ]
-        setSystemHelp(lines.join('\n'))
+        setSystemHelp(renderSystemHelp())
       } else if (trigger === 'how-checkin') {
         stores.goTo('system')
       } else if (trigger === 'story-mode') {
         if (!storyLoading) {
           setStoryLoading(true)
           setStoryResponse(null)
-          try {
-            const logText = value.replace(/\/story/i, '').replace(/📖/g, '').trim()
-            const state = getUserState()
-            const index = getUserIndex()
-            submitStory({
-              logText,
-              quantumState: state,
-              userIndex: index,
-            })
-          } catch {
-            submitStory({ logText: value })
-          }
+          setStoryGrid(null)
+          setStoryFollowUp(null)
+          // The trigger fires the moment "/story" is typed. Wait briefly so
+          // the period argument ("/story month") can be read from the
+          // latest editor value before the request goes out.
+          if (storyTimerRef.current) clearTimeout(storyTimerRef.current)
+          storyTimerRef.current = setTimeout(() => {
+            const latest = valueRef.current || ''
+            const period = parseStoryPeriod(latest)
+            const logText = stripStoryCommand(latest)
+            try {
+              submitStory({
+                logText,
+                period,
+                quantumState: getUserState(),
+                userIndex: getUserIndex(),
+              })
+            } catch {
+              submitStory({ logText, period })
+            }
+          }, 1500)
         }
       }
     }
@@ -4393,14 +4389,22 @@ const NoteEditor = ({
               <div className="opacity-80" style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}>
                 {systemHelp.split('\n').map((line, idx) => {
                   if (!line.trim()) return <div key={idx} style={{ height: '0.75rem' }} />
-                  if (line.startsWith('/')) {
-                    const spaceIdx = line.search(/\s{2,}/)
-                    const cmd = spaceIdx > -1 ? line.slice(0, spaceIdx) : line
-                    const desc = spaceIdx > -1 ? line.slice(spaceIdx).trim() : ''
+                  const trimmed = line.trimStart()
+                  if (trimmed.startsWith('/') || trimmed.startsWith('Ctrl')) {
+                    const spaceIdx = trimmed.search(/\s{2,}/)
+                    const cmd = spaceIdx > -1 ? trimmed.slice(0, spaceIdx) : trimmed
+                    const desc = spaceIdx > -1 ? trimmed.slice(spaceIdx).trim() : ''
                     return (
                       <div key={idx} style={{ display: 'flex', gap: '1.5rem', padding: '3px 0', fontSize: '14px', lineHeight: '1.5' }}>
                         <span style={{ minWidth: '100px', opacity: 1 }}>{cmd}</span>
                         <span style={{ opacity: 0.6 }}>{desc}</span>
+                      </div>
+                    )
+                  }
+                  if (line.startsWith('  ') || !/^[A-Z0-9®\-— ]+$/.test(line)) {
+                    return (
+                      <div key={idx} style={{ fontSize: '13px', lineHeight: '1.5', opacity: 0.5, padding: '3px 0' }}>
+                        {trimmed}
                       </div>
                     )
                   }
@@ -4420,12 +4424,23 @@ const NoteEditor = ({
               {storyLoading && !storyResponse && (
                 <div className="opacity-40 tracking-widest">...</div>
               )}
+              {storyGrid && (
+                <div
+                  className="opacity-40 mb-4"
+                  style={{ fontFamily: 'monospace', fontSize: '12px', lineHeight: '1.5', whiteSpace: 'pre-wrap' }}
+                >
+                  {storyGrid}
+                </div>
+              )}
               {storyResponse && (
                 <div className="opacity-60">
                   {storyResponse.split('\n').map((line, idx) => (
                     <div key={idx}>{line || <br />}</div>
                   ))}
                 </div>
+              )}
+              {storyFollowUp && (
+                <div className="opacity-40 mt-4">↳ {storyFollowUp}</div>
               )}
             </Block>
           </div>

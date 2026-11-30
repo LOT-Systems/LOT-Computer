@@ -895,6 +895,7 @@ export const usePrayerScripture = createMutation<
 export const useStoryGeneration = createMutation<
   {
     logText: string
+    period?: 'day' | 'week' | 'month' | 'year'
     quantumState?: {
       energy?: string
       clarity?: string
@@ -910,5 +911,10 @@ export const useStoryGeneration = createMutation<
   {
     story: string
     logId: string | null
+    period?: 'day' | 'week' | 'month' | 'year'
+    grid?: string
+    followUp?: string | null
+    arcade?: { xp: number; level: number; rank: string; nextLevelXp: number; progress: number }
+    source?: 'together' | 'deterministic'
   }
 >('post', '/api/story')

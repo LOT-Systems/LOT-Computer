@@ -115,3 +115,58 @@ export function detectNewTriggers(
   current.forEach(t => { if (!prior.has(t)) fresh.push(t) })
   return fresh
 }
+
+// ─────────────────────────────────────────────────────────────────────────
+// Command registry — single source of truth for /system
+// ─────────────────────────────────────────────────────────────────────────
+// Every LogTrigger that has a slash keyword MUST appear here exactly once.
+// /system renders from this table, so help can never drift from the
+// detector rules above (verified by scripts/tests/test-log-commands.ts).
+
+export type CommandGroup = 'NARRATIVE' | 'INTELLIGENCE' | 'SELF-CARE' | 'ENVIRONMENT' | 'SYSTEM'
+
+export interface LogCommand {
+  trigger: LogTrigger
+  usage: string
+  description: string
+  group: CommandGroup
+}
+
+export const LOG_COMMANDS: LogCommand[] = [
+  { trigger: 'story-mode',     usage: '/story [day|week|month|year]', description: 'Compressed story of your period · default week', group: 'NARRATIVE' },
+  { trigger: 'prayer-mode',    usage: '/prayer',      description: 'Contextual scripture',                  group: 'NARRATIVE' },
+  { trigger: 'qi-rfi',         usage: '/qi [query]',  description: 'Ask the Quantum Intelligence engine',   group: 'INTELLIGENCE' },
+  { trigger: 'ai-scan',        usage: '/scan',        description: 'System status overview',                group: 'INTELLIGENCE' },
+  { trigger: 'qos-report',     usage: '/qos',         description: 'Quantum OS state analysis',             group: 'INTELLIGENCE' },
+  { trigger: 'assembly-check', usage: '/assembly',    description: 'Self-assembly module status',           group: 'INTELLIGENCE' },
+  { trigger: 'phys-report',    usage: '/phys',        description: 'Physiological cohort report',           group: 'INTELLIGENCE' },
+  { trigger: 'breathe',        usage: '/breathe',     description: '4-2-6 breathing exercise',              group: 'SELF-CARE' },
+  { trigger: 'freeze-widgets', usage: '/freeze',      description: 'Pause and reflect protocol',            group: 'SELF-CARE' },
+  { trigger: 'silent-mode',    usage: '/silent',      description: 'Signal silence acknowledgement',        group: 'SELF-CARE' },
+  { trigger: 'sil-check',      usage: '/sil',         description: 'Signal silence check',                  group: 'SELF-CARE' },
+  { trigger: 'force-fast',     usage: '/fast',        description: 'Orthodox fasting calendar',             group: 'SELF-CARE' },
+  { trigger: 'how-checkin',    usage: '/how',         description: 'LOT AI check-in (System tab)',          group: 'SELF-CARE' },
+  { trigger: 'toggle-synth',   usage: '/synth',       description: 'Toggle keyboard sound',                 group: 'ENVIRONMENT' },
+  { trigger: 'radio-toggle',   usage: '/radio',       description: 'Toggle radio',                          group: 'ENVIRONMENT' },
+  { trigger: 'night-mode',     usage: '/night',       description: 'Dark mode',                             group: 'ENVIRONMENT' },
+  { trigger: 'system-help',    usage: '/system',      description: 'This command index',                    group: 'SYSTEM' },
+]
+
+const GROUP_ORDER: CommandGroup[] = ['NARRATIVE', 'INTELLIGENCE', 'SELF-CARE', 'ENVIRONMENT', 'SYSTEM']
+
+/** Text block rendered under the Log entry when the user types /system. */
+export function renderSystemHelp(): string {
+  const width = Math.max(...LOG_COMMANDS.map(c => c.usage.length)) + 2
+  const lines: string[] = ['LOT® LOG — COMMAND INDEX', '']
+  for (const group of GROUP_ORDER) {
+    const cmds = LOG_COMMANDS.filter(c => c.group === group)
+    if (!cmds.length) continue
+    lines.push(group)
+    for (const c of cmds) lines.push(`  ${c.usage.padEnd(width)}${c.description}`)
+    lines.push('')
+  }
+  lines.push('EMOJI', '  🎹 synth · 🎧 radio · 🌙 night · 🕯️ prayer · 🧊 freeze · 📖 story · ❗ cohort support', '')
+  lines.push('SHORTCUTS', '  Ctrl+Enter  Save log immediately')
+  lines.push('', 'Every entry is stored with its moment: time, weather, place, moon.')
+  return lines.join('\n')
+}

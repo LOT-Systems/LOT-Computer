@@ -98,3 +98,4 @@ audit-logs/
 __pycache__/
 *.pyc
 *.pyo
+.tmp/
