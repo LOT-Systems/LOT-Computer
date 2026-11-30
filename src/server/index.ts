@@ -37,6 +37,7 @@ import authRoutes from './routes/auth.js'
 import apiRoutes from './routes/api.js'
 import adminApiRoutes from './routes/admin-api.js'
 import publicApiRoutes from './routes/public-api.js'
+import { basicsApiRoutes, basicsAdminRoutes } from './routes/basics-api.js'
 
 const CWD = process.cwd()
 
@@ -48,7 +49,7 @@ const fastify = Fastify({
   bodyLimit: 1_048_576,
 })
 
-const KNOWN_CLIENT_ROUTES = ['/', '/settings', '/sync', '/log']
+const KNOWN_CLIENT_ROUTES = ['/', '/settings', '/sync', '/log', '/basics']
 
 // ==============================================================================
 // SECURITY PLUGINS
@@ -320,6 +321,7 @@ fastify.register(async (fastify: FastifyInstance) => {
         }
       })
       fastify.register(apiRoutes, { prefix: '/api' })
+      fastify.register(basicsApiRoutes, { prefix: '/api/basics' })
     })
 
     // Admin API (accessible by Usership members only)
@@ -341,6 +343,7 @@ fastify.register(async (fastify: FastifyInstance) => {
         })
       })
       fastify.register(adminApiRoutes, { prefix: '/admin-api' })
+      fastify.register(basicsAdminRoutes, { prefix: '/admin-api/basics' })
     })
 
     // Client app / index page
@@ -355,7 +358,8 @@ fastify.register(async (fastify: FastifyInstance) => {
             })
           }
           return reply.view('generic-spa', {
-            scriptName: 'login',
+            // OPEN TAB: /basics is public. Strangers read the ledger.
+            scriptName: route === '/basics' ? 'basics' : 'login',
             scriptNonce: reply.cspNonce.script,
             styleNonce: reply.cspNonce.style,
           })

@@ -17,6 +17,7 @@ async function buildClient() {
         './src/client/entries/ui-lib.tsx',
         './src/client/entries/us.tsx',
         './src/client/entries/status.tsx',
+        './src/client/entries/basics.tsx',
         './src/client/entries/public-profile.tsx',
         './src/client/entries/about.tsx'
       ],

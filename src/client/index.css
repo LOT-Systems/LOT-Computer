@@ -419,3 +419,97 @@ td:last-child {
   content: 'built different since day one';
   display: none;
 }
+
+/* ==========================================================================
+   LOT-FM-001 — BASIC (RATION) TERMINAL TOKENS
+   White ground / black ink. Inversion-only hierarchy. 2px rules. Square
+   corners. Fixed character grid. IBM 3270 register. No color. No radius.
+   ========================================================================== */
+.lot-basic {
+  --lb-ground: #fff;
+  --lb-ink: #000;
+  --lb-rule: 2px solid var(--lb-ink);
+  --lb-ch: 1ch;
+  font-family: 'Liberation Mono', 'LiberationMono-Bold', 'Courier New', Courier, monospace;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  background: var(--lb-ground);
+  color: var(--lb-ink);
+  border: var(--lb-rule);
+  border-radius: 0;
+  max-width: 96ch;
+  margin-bottom: 96px;
+  overflow-wrap: anywhere;
+}
+.lot-basic * { border-radius: 0 !important; box-shadow: none !important; }
+.lot-basic.lb-public { margin: 16px auto; max-width: min(96ch, calc(100vw - 32px)); }
+.lb-status {
+  display: flex; justify-content: space-between; gap: 2ch; flex-wrap: wrap;
+  background: var(--lb-ink); color: var(--lb-ground);
+  padding: 0 1ch;
+}
+.lb-head { padding: 20px 2ch; border-bottom: var(--lb-rule); }
+.lb-head h1 { font-size: 28px; line-height: 40px; font-weight: 700; }
+.lb-section { padding: 20px 2ch; border-bottom: var(--lb-rule); }
+.lb-section:last-child { border-bottom: 0; }
+.lb-h { display: inline-block; background: var(--lb-ink); color: var(--lb-ground); padding: 0 1ch; margin-bottom: 20px; font-weight: 700; }
+.lb-doctrine li { padding-left: 4ch; text-indent: -4ch; }
+.lb-price {
+  display: grid; grid-template-columns: 1fr auto; gap: 0 2ch;
+  padding: 20px 2ch; border-bottom: var(--lb-rule);
+}
+.lb-price > :nth-child(3) { grid-column: 1 / -1; }
+.lb-ledger { width: 100%; border-collapse: collapse; table-layout: auto; }
+.lb-ledger th { text-align: left; border-bottom: var(--lb-rule); padding: 0 1ch 0 0; font-weight: 700; }
+.lb-ledger td { padding: 0 1ch 0 0; vertical-align: top; }
+.lb-ledger tbody tr:hover { background: var(--lb-ink); color: var(--lb-ground); }
+.lb-ledger th, .lb-ledger td { white-space: nowrap; overflow-wrap: normal; }
+.lb-ledger td.lb-nom { white-space: normal; overflow-wrap: anywhere; width: 100%; }
+.lb-r { text-align: right; }
+.lb-section.lb-actions { margin-top: 0; }
+.lb-note { margin-top: 20px; }
+.lb-pipe { display: flex; flex-wrap: wrap; gap: 0; margin-bottom: 20px; border: var(--lb-rule); }
+.lb-pipe > span { padding: 0 1ch; border-right: var(--lb-rule); }
+.lb-pipe > span:last-child { border-right: 0; }
+.lb-inv { background: var(--lb-ink); color: var(--lb-ground); }
+.lb-pad { padding: 0 1ch; margin: 20px 0; }
+.lb-actions { display: flex; flex-wrap: wrap; gap: 1ch 2ch; align-items: center; margin-top: 20px; }
+.lb-btn {
+  display: inline-block; font: inherit; text-transform: uppercase;
+  background: var(--lb-ground); color: var(--lb-ink);
+  border: var(--lb-rule); padding: 0 2ch; line-height: 36px; cursor: pointer;
+  text-decoration: none;
+}
+.lb-btn:hover, .lb-btn:focus-visible, .lb-btn-inv { background: var(--lb-ink); color: var(--lb-ground); outline: none; }
+.lb-btn-inv:hover { background: var(--lb-ground); color: var(--lb-ink); }
+.lb-btn:disabled { cursor: wait; }
+.lb-form { display: grid; gap: 8px; max-width: 60ch; }
+.lb-field { display: grid; grid-template-columns: 14ch 1fr; align-items: center; gap: 1ch; }
+.lb-field input, .lb-field select {
+  font: inherit; text-transform: uppercase; background: var(--lb-ground); color: var(--lb-ink);
+  border: var(--lb-rule); padding: 0 1ch; line-height: 32px; height: 36px; min-width: 0;
+  appearance: none;
+}
+.lb-field input:focus, .lb-field select:focus { background: var(--lb-ink); color: var(--lb-ground); outline: none; }
+.lb-kv > div:not(.lb-actions) { display: grid; grid-template-columns: 10ch 1fr; gap: 1ch; }
+.lb-card { display: none; }
+@media (max-width: 640px) {
+  .lot-basic { font-size: 12px; line-height: 18px; }
+  .lb-hide-sm { display: none; }
+  .lb-field { grid-template-columns: 1fr; }
+  .lb-head, .lb-section, .lb-price { padding-left: 1ch; padding-right: 1ch; }
+}
+@media print {
+  body * { visibility: hidden !important; }
+  .lb-card, .lb-card * { visibility: visible !important; }
+  .lb-card {
+    display: block; position: absolute; inset: 0 auto auto 0; width: 100%;
+    font-family: 'Liberation Mono', 'Courier New', monospace; font-weight: 700;
+    color: #000; background: #fff; border: 2px solid #000; padding: 0 0 12px;
+  }
+  .lb-card p { padding: 8px 1ch; }
+  .lb-card .lb-status { background: #000 !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

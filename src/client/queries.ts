@@ -912,3 +912,12 @@ export const useStoryGeneration = createMutation<
     logId: string | null
   }
 >('post', '/api/story')
+
+// LOT-FM-001 — BASIC (RATION)
+export const useBasic = createQuery<import('#shared/basics').BasicView>('/api/basics')
+export const useBasicUpgrade = createMutation<void, import('#shared/basics').BasicView>('post', '/api/basics/upgrade')
+export const useBasicRoster = createMutation<
+  Partial<import('#shared/basics').BasicRoster>,
+  import('#shared/basics').BasicView
+>('post', '/api/basics/roster')
+export const useBasicStandDown = createMutation<void, import('#shared/basics').BasicView>('post', '/api/basics/stand-down')
