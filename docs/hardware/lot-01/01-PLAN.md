@@ -107,4 +107,5 @@ Adaptive polling (hourly at night) pushes this toward 3 weeks.
 | D-2 | Qi through front glass (face-down charging) **vs** NCVM mirror-glass back insert | **Front-glass Qi** for EVT; keep the insert as fallback |
 | D-3 | Camera role in v1: what does the photo do? | v1: long-press Copy = photo attached to the Log entry. Needs image storage on the server (Phase 2) |
 | D-4 | Haptic (pager buzz) – not in the brief, but "pager-like" needs it | **Include** 8 mm coin LRA |
+| D-8 | How the memory LCD gets its 1 Hz VCOM clock while the ESP32 deep-sleeps (S04) | **RV-3028-C7 RTC CLKOUT → EXTCOMIN** (+$1.70, ≈45 nA, and gives a real clock). Firmware and tests done: see 06-FIRMWARE.md §3b |
 | D-5 | Who is the 100-unit audience (members, gifts, sale)? | Drives certification path: a sale needs FCC/CE; gifts to staff under FCC §2.803 exemptions are limited |

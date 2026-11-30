@@ -6,6 +6,7 @@
 #include "config.h"
 #include "lot_api.h"
 #include "hw.h"
+#include "imu.h"
 
 static Preferences nvs;
 RTC_DATA_ATTR static uint32_t g_bootCount = 0;
@@ -79,8 +80,8 @@ static void goToSleep() {
   hw::powerDownPeripherals();
   esp_sleep_enable_timer_wakeup((uint64_t)g_nextPollS * 1000000ULL);
   esp_sleep_enable_ext1_wakeup((1ULL << PIN_KEY_COPY), ESP_EXT1_WAKEUP_ANY_LOW);
-  // IMU wake on a second ext source (ext0) — active high double-tap.
-  esp_sleep_enable_ext0_wakeup((gpio_num_t)PIN_IMU_INT1, 1);
+  // IMU wake on a second ext source (ext0): LSM6DSOX INT1, latched, active high double-tap.
+  if (hw::imuOk()) esp_sleep_enable_ext0_wakeup((gpio_num_t)PIN_IMU_INT1, 1);
   esp_deep_sleep_start();
 }
 
@@ -89,7 +90,7 @@ void setup() {
   Serial.begin(115200);
   pinMode(PIN_KEY_COPY, INPUT_PULLUP);
   nvs.begin("lot01", false);
-  hw::begin();
+  hw::begin(esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_UNDEFINED);
 
   String token = nvs.getString("token", "");
   if (!token.length()) { doPairing(); goToSleep(); }
@@ -104,6 +105,7 @@ void setup() {
       break;
     }
     case ESP_SLEEP_WAKEUP_EXT0:               // double-tap: redraw last message
+      if (!imu::wasDoubleTap(hw::wakeTapSource())) break;  // spurious edge: clear + sleep
       hw::showText(nvs.getString("last_text", "LOT"), String(hw::batteryPct()) + "%");
       break;
     default:                                  // timer or cold boot

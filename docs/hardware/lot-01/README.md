@@ -25,8 +25,8 @@ A **40 × 40 × 5 mm two-part stainless-steel square**. One side is a polished m
 | `src/server/utils/device-nudges.ts` (repo) | Hourly AI "Coffee time!" job | ✅ in the itest (caps, gap, quiet hours, AI-down fallback) |
 | `migrations/20261123120000_add-lot-devices.cjs` (repo) | Device tables | ✅ applied with all repo migrations on Postgres 16 |
 | `src/client/components/DevicesSettings.tsx` (repo) | **Settings → Devices**: pair code, device list, Send test, Unpair. Hidden when the flag is off | ✅ client build · ✅ Playwright run against a stubbed API (bad code → error, pair, list, test, unpair, 0 page errors) |
-| `firmware/` | PlatformIO project (ESP32-S3) | ✅ `lot_api.cpp` 12/12 native test against the real routes · ❌ full `pio run` blocked (no toolchain network) |
-| `firmware/test/native/` | Host shims + test driver | `run.sh` |
+| `firmware/` | ESP32-S3 firmware (PlatformIO project + `build-esp32.sh`) | ✅ **compiles for ESP32-S3** (S04: 0 warnings, 964 KB = 49 % OTA slot) · ✅ `lot_api.cpp` 12/12 against the real routes · ✅ `imu.cpp` + `vcom.cpp` 26/26 on a fake I²C bus · ⏳ not yet flashed (no board) |
+| `firmware/test/native/` | Host shims + test drivers | `run.sh` (protocol) · `test_drivers.cpp` (IMU double-tap, RTC VCOM clock) |
 | `connector/lot-device-sim.mjs` | Zero-dependency mock + simulator | ✅ selftest |
 
 ## PDF manuals → [`pdf/`](pdf/)

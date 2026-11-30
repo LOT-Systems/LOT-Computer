@@ -26,7 +26,8 @@ Prices are **estimates in USD per unit at 100–250 qty**, taken from distributo
 | E18 | Passives | 0201/0402 R/C/L ≈ 60 pcs ✔ | 1 set | 1.50 | — | |
 | E19 | PCB | 4-layer, 0.4 mm, ENIG, 1 oz/0.5 oz, 0.1 mm via, ~36×36 mm with camera cut-out | 1 | 3.00 | [PCBWay capabilities](https://www.pcbway.com/capabilities.html) | Panelised 4-up |
 | E20 | SMT assembly | PCBWay turnkey, two-sided avoided (single-sided back) | 1 | 8.00 | [PCBWay assembly](https://www.pcbway.com/assembly-capabilities.html) | Includes AOI + X-ray (QFN/DSBGA) |
-| | **Electronics subtotal** | | | **≈ 62–66** | | |
+| E21 | RTC + LCD VCOM clock | **Micro Crystal RV-3028-C7** (3.2×1.5×0.8 mm, ≈45 nA) ✔ | 1 | 1.70 | [DigiKey search](https://www.digikey.com/en/products/result?keywords=RV-3028-C7) · [LCSC search](https://www.lcsc.com/search?q=RV-3028-C7) | **Added S04 (D-8).** CLKOUT 1 Hz → LCD EXTCOMIN through deep sleep; also a real clock. EOL must program CLKOUT (factory default 32 kHz) |
+| | **Electronics subtotal** | | | **≈ 64–68** | | |
 
 ## B. Enclosure & mechanics
 
@@ -70,7 +71,7 @@ Prices are **estimates in USD per unit at 100–250 qty**, taken from distributo
 
 | | Low | High |
 |---|---|---|
-| BOM + assembly + mechanics + charger/box per unit | $117 | $148 |
+| BOM + assembly + mechanics + charger/box per unit | $119 | $150 |
 | × 110 built | $12.9k | $16.3k |
 | NRE | $23k | $33k |
 | **Program total for 100 sellable units** | **≈ $36k** | **≈ $49k** |

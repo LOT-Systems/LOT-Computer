@@ -18,6 +18,7 @@
 | B9 | **Seeed XIAO ESP32S3 Sense** | Fastest camera bring-up on an S3 (OV2640/OV3660 + PSRAM) | [Seeed](https://www.seeedstudio.com/XIAO-ESP32S3-Sense-p-5639.html) | ~14 | Camera only, until D-3 is decided. Link not re-verified |
 | B10 | 100 mAh 2.2 mm LiPo (e.g. 402020 class) with PCM | Real Z-stack cell, for the power soak | Shenzhen cell vendor via PCBWay sourcing or AliExpress | ~3 | Ask for the UN38.3 report up front: it is needed for shipping in P6 |
 | B11 | Glass coupons: 40×40×0.4 mm aluminosilicate, chem-strengthened, 2 ink-mask samples | Qi and RF through-glass tests | PCBWay / glass vendor (§2 Q3) | ~5 | |
+| B13 | **RV-3028-C7 breakout** (SparkFun Qwiic RTC) | D-8: CLKOUT → LCD EXTCOMIN on the bench, before EVT | [SparkFun search](https://www.sparkfun.com/search/results?term=RV-3028) | ~20 | Added S04. Cut the board's CLKOUT pad jumper if one exists, then wire CLKOUT → breakout EXTIN and pull EXTMODE high |
 | B12 | Bench: Nordic PPK2 (µA power profiler) | Validates the ~25 µA sleep / 16-day claim | [Nordic PPK2](https://www.nordicsemi.com/Products/Development-hardware/Power-Profiler-Kit-2) | ~100 | One for the team |
 
 **Kit total ≈ $160–200 each → ~$400 for two kits + $100 PPK2 ≈ $500.**

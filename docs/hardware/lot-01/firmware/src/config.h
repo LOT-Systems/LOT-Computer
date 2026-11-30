@@ -24,7 +24,7 @@
 #define PIN_LCD_SCS 10
 #define PIN_LCD_SI 11
 #define PIN_LCD_SCK 12
-#define PIN_LCD_EXTCOMIN 13
+#define PIN_LCD_EXTCOMIN 13  // INPUT only: RV-3028 CLKOUT drives EXTCOMIN; this pin listens for self-test
 #define PIN_HAPTIC_EN 14
 #define PIN_CAM_PWR_EN 21
 

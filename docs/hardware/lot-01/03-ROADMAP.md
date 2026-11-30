@@ -29,6 +29,8 @@ Starting week **W0 = 2026-11-23**. Durations assume one hardware engineer plus a
 | R5 | BME688 reads case heat, not the weather | High | Low | Thermal slot in PCB, sample after 10 min of sleep, BSEC offset; server also has API weather (`/api/weather`) as the ground truth |
 | R6 | Certification cost > parts cost | Certain | Medium | Decide D-1/D-5 now; one lab, combined FCC+CE package |
 | R7 | Mirror finish scratched in assembly | Medium | Medium | Polish last, peel-film on Part A until boxing |
+| R9 (S04) | IMU double-tap needs ODR ≥ 208 Hz. Accelerometer current at that rate may be tens of µA, the same size as the whole 25 µA sleep budget, which would cut battery life from ~16 to ~10–12 days | Medium | Medium | Measure on the PPK2 at P1 (both profiles in `imu.cpp`). Fallback: two-stage wake (12.5 Hz wake-on-motion arms the tap engine), or drop double-tap and use the Copy key only |
+| R10 (S04) | RV-3028 ships with CLKOUT = 32.768 kHz, which is out of spec for EXTCOMIN | Certain if skipped | Medium (burn-in / flicker on the first units) | EOL step programs 1 Hz + counts edges on GPIO13 (`vcom::edgesLookRight`). LCD FPC is connected after the RTC is programmed |
 | R8 | Battery shipping (Li-ion) | Low | Medium | UN38.3 report, ship as "batteries contained in equipment" (UN3481, PI 967) |
 
 ## Analysis — is this the right product shape?
