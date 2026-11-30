@@ -276,6 +276,11 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               <Block label={`BIO [${sector}]:`} blockView>
                 <div className="mb-8 uppercase tracking-widest">{emotionalState}</div>
                 {note && <div className="mb-8">{note}</div>}
+                {log.context?.astroMoonPhase && (
+                  <div className="mb-8 opacity-60">
+                    {log.context.astroMoonPhase} · {log.context.astroRokuyo}
+                  </div>
+                )}
                 {insights && insights.length > 0 && (
                   <div>
                     {insights.map((insight, idx) => (
@@ -363,7 +368,11 @@ export const Logs: React.FC = React.memo(function LogsInner() {
                   <div>HUM: {log.context.humidity}%</div>
                 )}
                 {log.context?.astroRokuyo && (
-                  <div>ASTRO: {log.context.astroRokuyo} · {log.context.astroMoonPhase}</div>
+                  <div>
+                    ASTRO: {log.context.astroRokuyo} · {log.context.astroMoonPhase}
+                    {typeof log.context.astroMoonIllumination === 'number' && ` ${log.context.astroMoonIllumination}%`}
+                    {log.context.astroHourlyZodiac && ` · ${log.context.astroHourlyZodiac} hr`}
+                  </div>
                 )}
                 {log.metadata?.sound && (
                   <div>SND: {log.metadata.sound}</div>

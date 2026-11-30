@@ -170,6 +170,7 @@ export type LogContext = {
   astroMoonIllumination?: number | null;
   astroHourlyZodiac?: string | null;
   astroWesternZodiac?: string | null;
+  astroAuspicious?: boolean | null; // v2 (2026-11-30): Taian-day flag
   [key: string]: any;
 };
 

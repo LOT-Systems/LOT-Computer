@@ -4880,7 +4880,14 @@ export function recordAstrologySignal(
   moonPhase: string,
   moonIllumination: number,
   hourlyZodiac: string,
-  westernZodiac: string
+  westernZodiac: string,
+  // v2 (2026-11-30): timeZone-aware day key + personal echo from Logs history
+  personal?: {
+    dateKey?: string
+    echoMoonEntries?: number
+    echoMoonMood?: string | null
+    echoRokuyoMood?: string | null
+  }
 ) {
   recordSignal('astrology', 'ambient_reading', {
     rokuyo,
@@ -4889,6 +4896,7 @@ export function recordAstrologySignal(
     hourlyZodiac,
     westernZodiac,
     auspicious: rokuyo === 'Taian',
+    ...(personal ?? {}),
   })
 }
 
