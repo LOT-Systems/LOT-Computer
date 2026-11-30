@@ -321,6 +321,22 @@ entry — never editing or removing a prior one.
   presence without spectacle, felt before it is seen, physical before it
   is digital.
 
+  USE CASE 02 — THE BEDSIDE                                 2026-11-30
+  ─────────────────────────────────────────────────────────────────
+  Full text: docs/corporate/LOT-CUBIQ-DEV-20261130.md, Section 09.
+  A Legacy-tier parent keeps the phone out of the bedroom. The CUBIQ pad
+  sits on the nightstand in NIGHT mode. A silent SETTLE signals that the
+  evening close (P79) is pending. The operator rests a hand on the cube,
+  and that HOLD is the first input gesture: it closes the day with no
+  screen. MUTE engages automatically while the child's house sleeps.
+  A morning NUDGE ×2 relays the LOT® Station CO₂ alert. Requirement
+  derived from it: R-NOISE, a ≤ 30 dB(A) landing in NIGHT mode.
+
+  NOTE — Cycle 02 (LOT-CUBIQ-DEV-20261130) revises §03 of this document:
+  the reaction mass now launches UP into a hard stop (impulse-stop). The
+  LEAP uses a latched spring. Edge safety uses four down-angled cliff
+  sensors instead of one forward-facing ToF sensor.
+
 --------------------------------------------------------------------------------
 08 // BRAND
 --------------------------------------------------------------------------------
