@@ -446,15 +446,14 @@ export function useSound(enabled: boolean) {
           stores.soundDescription.set(soundDesc)
 
           // Save sound description to user metadata for public profile
-          try {
-            await fetch('/api/update-current-sound', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ soundDescription: soundDesc })
-            })
-          } catch (error) {
+          // Fire-and-forget: never block audio start on a network round trip
+          fetch('/api/update-current-sound', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ soundDescription: soundDesc })
+          }).catch((error) => {
             console.error('Failed to update current sound:', error)
-          }
+          })
 
           if (isCancelled) return
 

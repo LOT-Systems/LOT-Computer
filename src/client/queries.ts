@@ -215,7 +215,7 @@ export const useCreateMemory = createMutation<
     question?: string
     options?: string[]
   },
-  { response: string }
+  { response: string; insight?: string | null; answerCount?: number }
 >('post', '/api/memory/answer')
 
 // Admin API
@@ -600,6 +600,8 @@ export const useCollectiveStats = () =>
   }>('/api/stats/collective', {
     refetchInterval: 120000, // Refetch every 2 minutes
     refetchIntervalInBackground: false,
+    staleTime: 110000, // survive System remounts + tab focus without refetch
+    refetchOnWindowFocus: false,
   })()
 
 export const useGrowthStats = () =>
@@ -620,6 +622,8 @@ export const useGrowthStats = () =>
   }>('/api/stats/growth', {
     refetchInterval: 120000, // Refetch every 2 minutes
     refetchIntervalInBackground: false,
+    staleTime: 110000, // survive System remounts + tab focus without refetch
+    refetchOnWindowFocus: false,
   })()
 
 export const usePatternStats = () =>
@@ -630,6 +634,8 @@ export const usePatternStats = () =>
   }>('/api/stats/patterns', {
     refetchInterval: 120000, // Refetch every 2 minutes
     refetchIntervalInBackground: false,
+    staleTime: 110000, // survive System remounts + tab focus without refetch
+    refetchOnWindowFocus: false,
   })()
 
 export const useWellnessStats = () =>
@@ -644,6 +650,8 @@ export const useWellnessStats = () =>
   }>('/api/stats/wellness', {
     refetchInterval: 120000, // Refetch every 2 minutes
     refetchIntervalInBackground: false,
+    staleTime: 110000, // survive System remounts + tab focus without refetch
+    refetchOnWindowFocus: false,
   })()
 
 export const useBadgeStats = () =>
@@ -658,6 +666,8 @@ export const useBadgeStats = () =>
   }>('/api/stats/badges', {
     refetchInterval: 120000, // Refetch every 2 minutes
     refetchIntervalInBackground: false,
+    staleTime: 110000, // survive System remounts + tab focus without refetch
+    refetchOnWindowFocus: false,
   })()
 
 export const useMemoryEngineStats = () =>
@@ -671,6 +681,8 @@ export const useMemoryEngineStats = () =>
   }>('/api/stats/memory-engine', {
     refetchInterval: 120000, // Refetch every 2 minutes
     refetchIntervalInBackground: false,
+    staleTime: 110000, // survive System remounts + tab focus without refetch
+    refetchOnWindowFocus: false,
     retry: false, // Don't retry if user doesn't have access
   })()
 
@@ -692,6 +704,8 @@ export const useAIUsageStats = () =>
   }>('/api/stats/ai-usage', {
     refetchInterval: 120000, // Refetch every 2 minutes
     refetchIntervalInBackground: false,
+    staleTime: 110000, // survive System remounts + tab focus without refetch
+    refetchOnWindowFocus: false,
     retry: false,
   })()
 
