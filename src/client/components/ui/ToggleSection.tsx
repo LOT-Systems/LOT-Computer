@@ -42,7 +42,9 @@ export function ToggleSection({
     <div className={cn('w-full', className)}>
       {/* Header */}
       <button
+        type="button"
         onClick={handleToggle}
+        aria-expanded={isOpen}
         className={cn(
           'w-full text-left flex items-center gap-8 py-8 transition-opacity hover:opacity-30',
           indent > 0 && 'pl-' + (indent * 16)
