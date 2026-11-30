@@ -2083,7 +2083,41 @@ export const Logs: React.FC = React.memo(function LogsInner() {
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
               <Block label="CAL:" blockView>
                 <div className="uppercase tracking-widest">{entryType || 'ENTRY'}</div>
-                {date && <div className="opacity-40 mt-8">{date}</div>}
+                {log.metadata?.text && <div className="mt-8">{log.metadata.text as string}</div>}
+                {date && (
+                  <div className="opacity-40 mt-8 tabular-nums">
+                    {date}{log.metadata?.time ? ` · ${(log.metadata.time as string).replace(':', '')}` : ''}
+                  </div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'calendar_alert') {
+          const precedence = (log.metadata?.precedence as string) || 'ROUTINE'
+          const stage = log.metadata?.stage as string | undefined
+          const time = log.metadata?.time as string | null | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="CAL-ALRT:" blockView>
+                <div className="flex justify-between items-baseline uppercase tracking-widest">
+                  <span>{precedence}</span>
+                  <span className="opacity-40 tabular-nums">{stage}</span>
+                </div>
+                {log.metadata?.text && <div className="mt-8">{log.metadata.text as string}</div>}
+                <div className="opacity-40 mt-8 tabular-nums uppercase">
+                  {(log.metadata?.entryType as string) || 'entry'} · {log.metadata?.date as string}
+                  {' · '}{time ? time.replace(':', '') : 'ALL-DAY'}
+                </div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'calendar_status') {
+          const status = (log.metadata?.status as string) || 'done'
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="CAL:" blockView>
+                <div className="uppercase tracking-widest">{status}</div>
+                {log.text && <div className="opacity-40 mt-8">{log.text.replace(/^\[SCHEDULE\]\s*\w+:\s*/, '')}</div>}
               </Block>
             </LogContainer>
           )

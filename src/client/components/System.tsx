@@ -76,6 +76,11 @@ import { CosmicUpdateWidget } from './CosmicUpdateWidget'
 import { QuantumEngineWidgets } from './QuantumEngineWidgets'
 import { ChakraErgonomicsWidget } from './ChakraErgonomicsWidget'
 import { CalendarWidget } from './CalendarWidget'
+import {
+  buildEntries as buildCalendarEntries,
+  nextEntry as nextCalendarEntry,
+  formatClock as formatCalendarClock,
+} from '#client/utils/calendar'
 import { BenchmarkWidget } from './BenchmarkWidget'
 import { ArchitectWidget } from './ArchitectWidget'
 import { IntegrityWidget } from './IntegrityWidget'
@@ -382,15 +387,11 @@ export const System = React.memo(function SystemInner() {
 
   // Temporal Planner — next scheduled calendar entry, from QIE signal pipeline
   const upcomingCalendar = React.useMemo(() => {
-    const today = dayjs().format('YYYY-MM-DD')
-    const entries = logs
-      .filter(log => log.event === 'calendar_entry' && log.metadata?.date && (log.metadata.date as string) >= today)
-      .map(log => ({
-        date: log.metadata!.date as string,
-        text: (log.metadata!.text as string) || log.text || '',
-      }))
-      .sort((a, b) => a.date.localeCompare(b.date))
-    return { next: entries[0] ?? null, count: entries.length }
+    // Shared LOT·CAL core: honours DONE / CANCELLED status and entry time.
+    const now = Date.now()
+    const today = dayjs(now).format('YYYY-MM-DD')
+    const open = buildCalendarEntries(logs).filter(e => e.status === 'open' && e.date >= today)
+    return { next: nextCalendarEntry(open, now), count: open.length }
   }, [logs])
 
   // Check for recipe and planner suggestions when component mounts
@@ -725,6 +726,7 @@ export const System = React.memo(function SystemInner() {
         <div>
           <Block label="Next:">
             {dayjs(upcomingCalendar.next.date).format('ddd, MMMM D')}
+            {upcomingCalendar.next.time ? ` ${formatCalendarClock(upcomingCalendar.next.time)}` : ''}
             {' — '}
             {upcomingCalendar.next.text}
             {upcomingCalendar.count > 1 && ` (+${upcomingCalendar.count - 1} more)`}
