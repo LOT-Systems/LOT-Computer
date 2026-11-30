@@ -307,10 +307,11 @@ export const System = React.memo(function SystemInner() {
     return null
   }, [quantumState])
 
-  // Cycle arc status — derived from recognized patterns (FM v132–v148)
+  // Cycle arc status — derived from recognized patterns (FM v132–v149)
   const fourthCycleStatus = React.useMemo(() => {
     const eng = intentionEngine.get()
     const patterns = eng.recognizedPatterns ?? []
+    const has7CProg  = patterns.some(p => p.pattern === 'seventh-cycle-progenitor')
     const hasSCSov   = patterns.some(p => p.pattern === 'sixth-cycle-sovereign')
     const hasSCInt   = patterns.some(p => p.pattern === 'sixth-cycle-integration')
     const hasSCDep   = patterns.some(p => p.pattern === 'sixth-cycle-deepening')
@@ -328,6 +329,7 @@ export const System = React.memo(function SystemInner() {
     const hasFCDep  = patterns.some(p => p.pattern === 'fourth-cycle-deepening')
     const hasFCIgn  = patterns.some(p => p.pattern === 'fourth-cycle-ignition')
     const hasFCCand = patterns.some(p => p.pattern === 'fourth-cycle-candidate')
+    if (has7CProg)  return 'L32-7CPROG'
     if (hasSCSov)   return 'L31-SCSOV'
     if (hasSCInt)   return 'L30-SCINT'
     if (hasSCDep)   return 'L29-SCDEP'

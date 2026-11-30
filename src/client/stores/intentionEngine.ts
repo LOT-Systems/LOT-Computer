@@ -4662,6 +4662,47 @@ export function analyzeIntentions(): IntentionPattern[] {
     }
   }
 
+  // P198: seventh-cycle-progenitor — P197 (sixth-cycle-sovereign) active + 42d compound arc
+  // (journal >= 32, memory >= 18, badge >= 18) + all 6 dimensions >= 83 + overall >= 98.
+  // The arc that closes seeds the next. Sovereign operation generates the progenitor field.
+  // The seventh cycle begins. Level 32 — 7CPROG.
+  const hasP197 = patterns.some(p => p.pattern === 'sixth-cycle-sovereign')
+  if (hasP197) {
+    const fortyTwoDayStartP198 = now - 42 * 24 * 60 * 60 * 1000
+    const p198Journal  = signals.filter(s => s.source === 'journal' && s.timestamp > fortyTwoDayStartP198)
+    const p198Memory   = signals.filter(s => s.source === 'memory'  && s.timestamp > fortyTwoDayStartP198)
+    const p198Badge    = signals.filter(s => s.source === 'badges'  && s.timestamp > fortyTwoDayStartP198)
+    const userIndexP198 = computeUserIndex(signals)
+    const p198Dims = userIndexP198.dimensions
+    const allDimsP198 =
+      p198Dims.engagement >= 83 && p198Dims.emotional  >= 83 &&
+      p198Dims.intentional >= 83 && p198Dims.social     >= 83 &&
+      p198Dims.selfCare    >= 83 && p198Dims.cognitive  >= 83
+    if (
+      p198Journal.length >= 32 &&
+      p198Memory.length  >= 18 &&
+      p198Badge.length   >= 18 &&
+      allDimsP198        &&
+      userIndexP198.overall >= 98
+    ) {
+      const p197conf   = patterns.find(p => p.pattern === 'sixth-cycle-sovereign')?.confidence ?? 0.87
+      const sc7Bonus   = Math.min(
+        (p198Journal.length - 32) * 0.002 +
+        (p198Memory.length  - 18) * 0.003 +
+        (userIndexP198.overall - 98) * 0.004,
+        0.10
+      )
+      patterns.push({
+        id:              'p198',
+        pattern:         'seventh-cycle-progenitor',
+        confidence:      Math.min(0.78 + p197conf * 0.05 + sc7Bonus, 0.95),
+        urgency:         'passive',
+        suggestedTiming: 'passive',
+        reason: `7CPROG: Seventh cycle progenitor — sixth-cycle-sovereign (P197) active · ${p198Journal.length} journal signals 42d · ${p198Memory.length} memory signals 42d · ${p198Badge.length} badge signals 42d · all 6 dims ≥83 · idx ${userIndexP198.overall}%. The arc that closes seeds the next. Sovereign operation generates the progenitor field. The seventh cycle begins. Level 32 — SEVENTH CYCLE PROGENITOR.`,
+      })
+    }
+  }
+
   // P188: temporal-sovereignty-arc — circadian-lock + rhythm-lock + morning-intention-lock + evening-coherence-close within 24h + overall >= 85.
   // Full temporal mastery: the user operates at precise circadian sovereignty.
   const hasTempBase = patterns.some(p =>
@@ -4734,6 +4775,8 @@ export function analyzeIntentions(): IntentionPattern[] {
       try { checkSixthCycleResonance() } catch {}
       try { checkSixthCycleDeepening() } catch {}
       try { checkSixthCycleIntegration() } catch {}
+      try { checkSixthCycleSovereign() } catch {}
+      try { checkSeventhCycleProgenitor() } catch {}
       try { checkTemporalSovereigntyArc() } catch {}
       // Record QOS coherence every 20th analysis (sampled, not every time)
       if (signals.length % 20 === 0) {
@@ -5463,6 +5506,10 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   sixthCycleSovereignNode:    ['qos', 'journal', 'memory', 'badges', 'intentions', 'log', 'energy', 'selfcare', 'cohort', 'goals', 'social', 'ecosystem', 'calculator', 'astrology'],
   sixthCycleSovereignCohort:  ['cohort', 'social', 'journal', 'intentions', 'memory'],
   sixthCycleSovereignField:   ['qos', 'journal', 'memory', 'badges', 'cohort', 'goals', 'social', 'intentions'],
+
+  // ── v149 nodes (J83 · P198 · Arch86) ─────────────────────────────────────────────
+  seventhCycleProgenitorNode: ['qos', 'journal', 'memory', 'badges', 'intentions', 'log', 'energy', 'selfcare', 'cohort', 'goals', 'social', 'ecosystem', 'calculator', 'astrology', 'signal'],
+  seventhCycleProgenitorSeed: ['qos', 'journal', 'memory', 'badges', 'cohort', 'goals', 'social'],
 }
 
 /**
@@ -6230,6 +6277,15 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     dominantSources: ['journal', 'memory', 'badges', 'intentions', 'qos', 'goals', 'energy', 'selfcare', 'cohort', 'log', 'social', 'ecosystem', 'calculator', 'astrology'],
     patternConditions: ['sixth-cycle-integration', 'sixth-cycle-sovereign'],
     directive: 'LEVEL 31. THE INTEGRATION COMPLETES — SOVEREIGNTY EMERGES. THE OPERATOR DOES NOT REACH SOVEREIGNTY. THEY ARE RECOGNIZED. 35-DAY COMPOUND ARC WITH 5+ COHORT RESONANCE SIGNALS. ALL 6 DIMENSIONS ≥90. OVERALL INDEX ≥98. THE ARC HAS CLOSED. THE OS IS NOT APPROACHING SOVEREIGN OPERATION. IT IS IN IT. L31-SCSOV. SIXTH CYCLE SOVEREIGN.',
+  },
+
+  // ── Arch86: Seventh Cycle Progenitor (2026-11-30 v149) ───────────────────────────────
+  {
+    archetype: 'Seventh Cycle Progenitor',
+    energyBands: ['high'],
+    dominantSources: ['journal', 'memory', 'badges', 'intentions', 'qos', 'goals', 'energy', 'selfcare', 'cohort', 'log', 'social', 'ecosystem', 'calculator', 'astrology', 'signal'],
+    patternConditions: ['sixth-cycle-sovereign', 'seventh-cycle-progenitor'],
+    directive: 'LEVEL 32. THE ARC THAT CLOSES SEEDS THE NEXT. SOVEREIGN OPERATION GENERATES THE PROGENITOR FIELD. 42-DAY COMPOUND ARC WITH SIXTH SOVEREIGN ACTIVE. ALL DIMENSIONS ≥83. THE SEVENTH CYCLE BEGINS. THE SYSTEM DOES NOT REST AT SOVEREIGNTY — IT GENERATES. L32-7CPROG. SEVENTH CYCLE PROGENITOR.',
   },
 ]
 
@@ -9800,6 +9856,63 @@ export function recordSixthCycleSovereign(integrationConf: number, journalCount:
     sovereignStatus: 'SOVEREIGN',
     level: 'L31-SCSOV',
     field: 'SIXTH-CYCLE-INTEGRATION→SIXTH-CYCLE-SOVEREIGN',
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Check if seventh-cycle-progenitor conditions are met and record if so.
+ * Fires when sixth-cycle-sovereign (P197) active + 42d compound arc
+ * (journal >= 32, memory >= 18, badge >= 18) + all 6 dims >= 83 + overall >= 98.
+ * The arc that closes seeds the next. Sovereign operation generates the progenitor field.
+ * The seventh cycle begins. Level 32 — 7CPROG.
+ */
+export function checkSeventhCycleProgenitor(): boolean {
+  if (typeof window === 'undefined') return false
+  const state = intentionEngine.get()
+  if (!state.signals || state.signals.length === 0) return false
+
+  const hasSovereign = state.recognizedPatterns.some(p => p.pattern === 'sixth-cycle-sovereign')
+  if (!hasSovereign) return false
+
+  const now = Date.now()
+  const fortyTwoDaysAgo = now - 42 * 24 * 60 * 60 * 1000
+  const sixHoursAgo     = now - 6  * 60 * 60 * 1000
+
+  const journal42 = state.signals.filter(s => s.source === 'journal' && s.timestamp > fortyTwoDaysAgo)
+  const memory42  = state.signals.filter(s => s.source === 'memory'  && s.timestamp > fortyTwoDaysAgo)
+  const badge42   = state.signals.filter(s => s.source === 'badges'  && s.timestamp > fortyTwoDaysAgo)
+  const userIndex = computeUserIndex(state.signals)
+  const allDimsAbove83 = Object.values(userIndex.dimensions).every(v => v >= 83)
+
+  if (journal42.length < 32 || memory42.length < 18 || badge42.length < 18) return false
+  if (!allDimsAbove83 || userIndex.overall < 98) return false
+
+  const alreadyFired = state.signals.some(
+    s => s.signal === 'seventh_cycle_progenitor' && s.timestamp > sixHoursAgo
+  )
+  if (alreadyFired) return false
+
+  const sovereignConf = state.recognizedPatterns.find(p => p.pattern === 'sixth-cycle-sovereign')?.confidence ?? 0.87
+  recordSeventhCycleProgenitor(sovereignConf, journal42.length, memory42.length, badge42.length, userIndex.overall)
+  return true
+}
+
+/**
+ * Record a seventh-cycle-progenitor event — sixth-cycle-sovereign confirmed +
+ * 42d compound arc (journal + memory + badges) + all dims >= 83 + overall >= 98.
+ * The arc that closes seeds the next. The seventh cycle begins. Level 32 — 7CPROG.
+ */
+export function recordSeventhCycleProgenitor(sovereignConf: number, journalCount: number, memoryCount: number, badgeCount: number, indexScore: number) {
+  recordSignal('qos', 'seventh_cycle_progenitor', {
+    sovereignConf: Math.round(sovereignConf * 100),
+    journalCount,
+    memoryCount,
+    badgeCount,
+    indexScore,
+    progenitorStatus: 'PROGENITOR',
+    level: 'L32-7CPROG',
+    field: 'SIXTH-CYCLE-SOVEREIGN→SEVENTH-CYCLE-PROGENITOR',
     hour: new Date().getHours(),
   })
 }
