@@ -4830,3 +4830,72 @@ export function checkDawnFeeling(): BadgeType | null {
   }
   return null
 }
+
+// ── Philosophy Terminal v41 — word turn patterns ──────────────────────────
+
+export const PHILOSOPHY_WORD_MAP: { regex: RegExp; badge: BadgeType }[] = [
+  { regex: /\b(logos|the logic|pure reason|the rational principle)\b/i,                       badge: 'logos_found' },
+  { regex: /\b(socratic|socrates|question everything|the examined life)\b/i,                   badge: 'socratic_q' },
+  { regex: /\b(nihilism|nihilist|nothing matters|meaninglessness)\b/i,                         badge: 'nihil_signal' },
+  { regex: /\b(eternal return|eternal recurrence|amor fati|this again)\b/i,                    badge: 'eternal_return' },
+  { regex: /\b(allegory of the cave|shadow on the wall|plato[''']s cave|prisoners of perception)\b/i, badge: 'cave_light' },
+  { regex: /\b(cogito|i think therefore|descartes|methodical doubt)\b/i,                       badge: 'cogito_found' },
+  { regex: /\b(thesis antithesis|dialectic|synthesis|hegel|dialectical)\b/i,                   badge: 'dialectic_move' },
+  { regex: /\b(ubermensch|overman|will to power|zarathustra)\b/i,                             badge: 'overman_path' },
+  { regex: /\b(aporia|the question remains|irreducible question|no answer)\b/i,                badge: 'aporia_signal' },
+  { regex: /\b(eudaimonia|flourishing|virtue ethics|arete|the good life)\b/i,                  badge: 'virtue_found' },
+  { regex: /\b(categorical imperative|act as if universal law|(?<!\w)kant(?!\w))\b/i,          badge: 'imperative_hit' },
+  { regex: /\b(the unexamined life|philosophy terminal|love of wisdom|philia sophia)\b/i,      badge: 'philosophy_terminal' },
+]
+
+export const PHILOSOPHY_SECRET_WORDS: { regex: RegExp; badge: BadgeType }[] = [
+  { regex: /\b(hemlock|unexamined life is not worth|socrates died)\b/i,                        badge: 'socrates_key' },
+  { regex: /\b(god is dead|will to power|eternal recurrence|nietzsche writes)\b/i,             badge: 'nietzsche_vault' },
+  { regex: /\b(categorical imperative|act only according to that maxim|kant believed|the moral law)\b/i, badge: 'kantian_law' },
+]
+
+const PHILOSOPHY_WORDS_V41 = PHILOSOPHY_WORD_MAP.map(e => e.regex)
+
+/** Check all Philosophy Terminal (v41) word turns and secret boss words. */
+export function checkPhilosophyEngine(journalText: string): BadgeType[] {
+  const found: BadgeType[] = []
+  for (const { regex, badge } of PHILOSOPHY_WORD_MAP) {
+    if (regex.test(journalText)) found.push(badge)
+  }
+  for (const { regex, badge } of PHILOSOPHY_SECRET_WORDS) {
+    if (regex.test(journalText)) found.push(badge)
+  }
+  return found
+}
+
+/** Award philosophy_session badge if 3+ Philosophy Terminal words appear in one entry. */
+export function checkPhilosophySession(journalText: string): BadgeType | null {
+  if (hasBadge('philosophy_session')) return null
+  const hits = PHILOSOPHY_WORDS_V41.filter(rx => rx.test(journalText)).length
+  if (hits >= 3) {
+    awardBadge('philosophy_session')
+    return 'philosophy_session'
+  }
+  return null
+}
+
+/** Award long_inquiry badge if journal entry has 777+ characters. */
+export function checkLongInquiry(journalText: string): BadgeType | null {
+  if (hasBadge('long_inquiry')) return null
+  if (journalText.length >= 777) {
+    awardBadge('long_inquiry')
+    return 'long_inquiry'
+  }
+  return null
+}
+
+/** Award midnight_question badge if check-in is between 23:00 and 23:59 local. */
+export function checkMidnightQuestion(): BadgeType | null {
+  if (hasBadge('midnight_question')) return null
+  const h = new Date().getHours()
+  if (h === 23) {
+    awardBadge('midnight_question')
+    return 'midnight_question'
+  }
+  return null
+}

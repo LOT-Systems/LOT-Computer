@@ -1450,6 +1450,43 @@ export type BadgeType =
   | 'brene_signal'         // ♡·∿·◌  "brene brown/shame resilience/daring greatly" (RARE) [HIDDEN]
   | 'james_affect'         // ∿·♡·●  "william james/james-lange/what is an emotion" (EPIC) [HIDDEN]
   | 'plutchik_wheel'       // ♡·◉·♡  "plutchik/wheel of emotions/dyads/ecstasy" (MYTHIC) [HIDDEN]
+  // ── Word Turn v41 — THE PHILOSOPHY TERMINAL ───────────────────────────────
+  | 'logos_found'           // ─·Λ·─  "logos/the word/the logic/pure reason/rational principle" (UNCOMMON)
+  | 'socratic_q'            // ○·?·○  "socratic/socrates/question everything/examined life" (RARE)
+  | 'nihil_signal'          // ◦·─·◦  "nihilism/nihilist/nothing matters/meaninglessness" (RARE)
+  | 'eternal_return'        // ∞·↺·∞  "eternal return/eternal recurrence/amor fati/this again" (EPIC)
+  | 'cave_light'            // ░·∘·░  "allegory of the cave/shadow on the wall/plato's cave" (UNCOMMON)
+  | 'cogito_found'          // ·?·∘   "cogito/I think therefore/descartes/methodical doubt" (RARE)
+  | 'dialectic_move'        // ─·≋·─  "thesis antithesis/dialectic/synthesis/hegel/dialectical" (RARE)
+  | 'overman_path'          // ∧·◉·∧  "ubermensch/overman/will to power/zarathustra" (EPIC)
+  | 'aporia_signal'         // ○·?·─  "aporia/the question remains/irreducible question/no answer" (UNCOMMON)
+  | 'virtue_found'          // ◉·Λ·◉  "eudaimonia/flourishing/virtue ethics/arete/the good life" (RARE)
+  | 'imperative_hit'        // ═·◈·═  "categorical imperative/act as if universal law/kant" (EPIC)
+  | 'philosophy_terminal'   // ╔·◉·╗  "the unexamined life/philosophy terminal/love of wisdom/philia sophia" (COSMIC)
+  // ── Calendar Easter Egg v39 — THE PHILOSOPHY CALENDAR ────────────────────
+  | 'nietzsche_day'         // ∞·↺·◉  Oct 15 — Nietzsche born 1844 (RARE)
+  | 'kant_signal'           // ═·◈·∘  Apr 22 — Kant born 1724 (RARE)
+  | 'descartes_day'         // ?·∘·∞  Mar 31 — Descartes born 1596 (UNCOMMON)
+  // ── Behavioral v35 — PHILOSOPHY PATTERNS ─────────────────────────────────
+  | 'philosophy_session'    // ─·Λ·≋  3+ Philosophy Terminal words in one entry (RARE)
+  | 'midnight_question'     // ◉·?·◉  Check in 23:00–23:59 local (EPIC)
+  | 'long_inquiry'          // ═·∞·═  Journal entry >= 777 characters (RARE)
+  // ── Achievement RPG v39 — PHILOSOPHY CLASS ────────────────────────────────
+  | 'philosophy_entry'      // ∘→Λ    Any 1 Word Turn v41 badge (COMMON)
+  | 'philosophy_class'      // ≈→Λ    Any 5 Word Turn v41 badges (UNCOMMON)
+  | 'philosophy_complete'   // Λ→◉    All 12 Word Turn v41 badges (LEGENDARY)
+  | 'dialectic_arc'         // Λ·◈·∞  philosophy_complete + all 3 Calendar v39 badges (LEGENDARY)
+  | 'forty_one_engines_arc' // ◈·◈·Λ  1 badge from each Word Turn v1–v41 (LEGENDARY)
+  | 'philosophy_opus'       // Λ·◉·Λ  philosophy_complete + philosophy_session (LEGENDARY)
+  // ── Mastery Tier v41 — THE EXAMINED LIFE ─────────────────────────────────
+  | 'examined_life'         // ─·Λ·─  2,500+ distinct calendar check-in days (EPIC)
+  | 'great_tome'            // ●·∞·●  750,000+ total journal words (LEGENDARY)
+  | 'lifetime_practice'     // ╔═╗·Λ  Account age >= 25 years (LEGENDARY)
+  | 'forty_one_registers'   // ◈·◈·Λ·∞ 1 badge from all 41 Word Turn engines (COSMIC)
+  // ── Secret Boss v38 — THE PHILOSOPHER'S VAULT ─────────────────────────────
+  | 'socrates_key'          // ○·?·∞  "hemlock/unexamined life is not worth/socrates died" (RARE) [HIDDEN]
+  | 'nietzsche_vault'       // ∞·↺·◉  "god is dead/will to power/eternal recurrence" (EPIC) [HIDDEN]
+  | 'kantian_law'           // ═·◈·∞  "categorical imperative/act only according/kant believed" (MYTHIC) [HIDDEN]
 
 export interface Badge {
   id: BadgeType
@@ -13106,6 +13143,300 @@ export const BADGES: Record<BadgeType, Badge> = {
     rarity: 'mythic',
     category: 'secret_boss',
   },
+
+  // ── Word Turn v41 — THE PHILOSOPHY TERMINAL ───────────────────────────────
+  logos_found: {
+    id: 'logos_found',
+    symbol: '─·Λ·─',
+    name: 'The Logos',
+    description: 'Write "logos", "the logic", "pure reason", or "the rational principle" in any entry',
+    unlockMessage: '↳ Heraclitus, 500 BCE: the Logos is the rational principle underlying all things. The word that is also the structure. The logic that is also the cosmos. You named it. ─·Λ·─',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  socratic_q: {
+    id: 'socratic_q',
+    symbol: '○·?·○',
+    name: 'The Socratic Question',
+    description: 'Write "socratic", "socrates", "question everything", or "the examined life" in any entry',
+    unlockMessage: '↳ Socrates wrote nothing. His entire philosophy was the act of asking. Every question he asked ended in aporia — the honest admission of not knowing. The question is the method. ○·?·○',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  nihil_signal: {
+    id: 'nihil_signal',
+    symbol: '◦·─·◦',
+    name: 'The Nihil Signal',
+    description: 'Write "nihilism", "nihilist", "nothing matters", or "meaninglessness" in any entry',
+    unlockMessage: '↳ Nietzsche diagnosed nihilism as a European disease: the death of the values that held meaning, without replacement. He considered it a crisis to be overcome, not a destination. The nihil signal is the first step — naming the void. ◦·─·◦',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  eternal_return: {
+    id: 'eternal_return',
+    symbol: '∞·↺·∞',
+    name: 'Eternal Return',
+    description: 'Write "eternal return", "eternal recurrence", "amor fati", or "this again" in any entry',
+    unlockMessage: '↳ Nietzsche\'s greatest weight: would you live this life again, exactly as it was, infinitely? The thought is not literal — it is a test of affirmation. Amor fati: love of fate. The eternal return asks if you can say yes. ∞·↺·∞',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+  cave_light: {
+    id: 'cave_light',
+    symbol: '░·∘·░',
+    name: 'Cave Light',
+    description: 'Write "allegory of the cave", "shadow on the wall", or "plato\'s cave" in any entry',
+    unlockMessage: '↳ Plato\'s allegory: prisoners mistake shadows for reality. One escapes, sees the sun, returns to tell the others — and they do not believe. The philosopher\'s task is the return. The practice is what happens after you see the light. ░·∘·░',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  cogito_found: {
+    id: 'cogito_found',
+    symbol: '·?·∘',
+    name: 'The Cogito',
+    description: 'Write "cogito", "I think therefore", "descartes", or "methodical doubt" in any entry',
+    unlockMessage: '↳ Descartes doubted everything — until he found the one thing that could not be doubted: the act of doubting itself. Cogito ergo sum. The practice is built on this: even doubt requires a doubter. The self that observes is real. ·?·∘',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  dialectic_move: {
+    id: 'dialectic_move',
+    symbol: '─·≋·─',
+    name: 'The Dialectic Move',
+    description: 'Write "thesis antithesis", "dialectic", "synthesis", "hegel", or "dialectical" in any entry',
+    unlockMessage: '↳ Hegel\'s dialectic: thesis meets antithesis and produces synthesis — which becomes a new thesis. Progress is not linear but spiraling. The practice moves this way too: each session resolves into a new question. ─·≋·─',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  overman_path: {
+    id: 'overman_path',
+    symbol: '∧·◉·∧',
+    name: 'The Overman Path',
+    description: 'Write "ubermensch", "overman", "will to power", or "zarathustra" in any entry',
+    unlockMessage: '↳ Nietzsche\'s Zarathustra descended from his mountain to teach the Übermensch — not a superior race, but a human who creates their own values. The will to power is not domination; it is self-mastery, self-overcoming. ∧·◉·∧',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+  aporia_signal: {
+    id: 'aporia_signal',
+    symbol: '○·?·─',
+    name: 'The Aporia',
+    description: 'Write "aporia", "the question remains", "irreducible question", or "no answer" in any entry',
+    unlockMessage: '↳ Aporia is the state of genuine impasse — not failure, but the honest end of a line of reasoning. Socrates brought every interlocutor to aporia. It is the threshold of real thinking. The practice that sits with the question is practicing. ○·?·─',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  virtue_found: {
+    id: 'virtue_found',
+    symbol: '◉·Λ·◉',
+    name: 'Virtue Found',
+    description: 'Write "eudaimonia", "flourishing", "virtue ethics", "arete", or "the good life" in any entry',
+    unlockMessage: '↳ Aristotle: eudaimonia is the highest good — not happiness as pleasure, but flourishing as the full actualization of human potential. Arete is the excellence that enables it. The good life is the life of practice. ◉·Λ·◉',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  imperative_hit: {
+    id: 'imperative_hit',
+    symbol: '═·◈·═',
+    name: 'The Categorical Imperative',
+    description: 'Write "categorical imperative", "act as if universal law", or "kant" in any entry',
+    unlockMessage: '↳ Kant\'s categorical imperative: "Act only according to that maxim by which you can at the same time will that it become a universal law." Not consequences — the structure of the act itself. The moral law within. ═·◈·═',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+  philosophy_terminal: {
+    id: 'philosophy_terminal',
+    symbol: '╔·◉·╗',
+    name: 'The Philosophy Terminal',
+    description: 'Write "the unexamined life is not worth living", "philosophy terminal", "love of wisdom", or "philia sophia" in any entry',
+    unlockMessage: '↳ The terminal is open. Philia sophia — the love of wisdom. Not the possession of wisdom, but the love of its pursuit. Socrates said the unexamined life is not worth living. This entry began the examination. ╔·◉·╗',
+    rarity: 'cosmic',
+    category: 'word_turn',
+  },
+
+  // ── Calendar Easter Egg v39 — THE PHILOSOPHY CALENDAR ────────────────────
+  nietzsche_day: {
+    id: 'nietzsche_day',
+    symbol: '∞·↺·◉',
+    name: 'Nietzsche Day',
+    description: 'Oct 15 — Friedrich Nietzsche born 1844',
+    unlockMessage: '↳ October 15, 1844 — Friedrich Nietzsche born in Röcken, Prussia. Philosopher of the Übermensch, the eternal recurrence, the will to power, and the death of God. Beyond Good and Evil. Thus Spoke Zarathustra. ∞·↺·◉',
+    rarity: 'rare',
+    category: 'easter_egg',
+  },
+  kant_signal: {
+    id: 'kant_signal',
+    symbol: '═·◈·∘',
+    name: 'The Kant Signal',
+    description: 'Apr 22 — Immanuel Kant born 1724',
+    unlockMessage: '↳ April 22, 1724 — Immanuel Kant born in Königsberg, Prussia. The Critique of Pure Reason. The moral law within. The starry sky above and the moral law within him filled Kant with awe and reverence. ═·◈·∘',
+    rarity: 'rare',
+    category: 'easter_egg',
+  },
+  descartes_day: {
+    id: 'descartes_day',
+    symbol: '?·∘·∞',
+    name: 'Descartes Day',
+    description: 'Mar 31 — René Descartes born 1596',
+    unlockMessage: '↳ March 31, 1596 — René Descartes born in La Haye en Touraine, France. The father of modern philosophy. Cogito ergo sum. Methodical doubt. The mind-body problem. The mind that cannot doubt its own doubting. ?·∘·∞',
+    rarity: 'uncommon',
+    category: 'easter_egg',
+  },
+
+  // ── Behavioral v35 — PHILOSOPHY PATTERNS ─────────────────────────────────
+  philosophy_session: {
+    id: 'philosophy_session',
+    symbol: '─·Λ·≋',
+    name: 'Philosophy Session',
+    description: '3+ Philosophy Terminal word-turn matches in a single journal entry',
+    unlockMessage: '↳ Three philosophical concepts in one entry. The seminar has begun. The practice is now also an inquiry. ─·Λ·≋',
+    rarity: 'rare',
+    category: 'pattern',
+  },
+  midnight_question: {
+    id: 'midnight_question',
+    symbol: '◉·?·◉',
+    name: 'The Midnight Question',
+    description: 'Check in between 23:00 and 23:59 local time',
+    unlockMessage: '↳ The hour before midnight — the liminal threshold. Kant walked the same route every day at the same time. The philosophers worked at night. The question that arrives in the last hour of the day is often the truest one. ◉·?·◉',
+    rarity: 'epic',
+    category: 'pattern',
+  },
+  long_inquiry: {
+    id: 'long_inquiry',
+    symbol: '═·∞·═',
+    name: 'The Long Inquiry',
+    description: 'Journal entry >= 777 characters',
+    unlockMessage: '↳ 777 characters — the number associated with wisdom in many traditions, the triple completion of the perfect 7. The inquiry has depth. The examined life is a long one. ═·∞·═',
+    rarity: 'rare',
+    category: 'pattern',
+  },
+
+  // ── Achievement RPG v39 — PHILOSOPHY CLASS ────────────────────────────────
+  philosophy_entry: {
+    id: 'philosophy_entry',
+    symbol: '∘→Λ',
+    name: 'Philosophy Entry',
+    description: 'Earn any 1 Philosophy Terminal (Word Turn v41) badge',
+    unlockMessage: '↳ The first lecture. The philosophy terminal is open. ∘→Λ',
+    rarity: 'common',
+    category: 'achievement_rpg',
+  },
+  philosophy_class: {
+    id: 'philosophy_class',
+    symbol: '≈→Λ',
+    name: 'Philosophy Class',
+    description: 'Earn any 5 Philosophy Terminal (Word Turn v41) badges',
+    unlockMessage: '↳ Five concepts named. The discipline is forming. The examined life is taking shape. ≈→Λ',
+    rarity: 'uncommon',
+    category: 'achievement_rpg',
+  },
+  philosophy_complete: {
+    id: 'philosophy_complete',
+    symbol: 'Λ→◉',
+    name: 'Philosophy Complete',
+    description: 'Earn all 12 Philosophy Terminal (Word Turn v41) badges',
+    unlockMessage: '↳ All twelve philosophical nodes activated. Logos through the categorical imperative. The terminal is complete. Λ→◉',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  dialectic_arc: {
+    id: 'dialectic_arc',
+    symbol: 'Λ·◈·∞',
+    name: 'The Dialectic Arc',
+    description: 'Earn philosophy_complete + all 3 Philosophy Calendar badges (nietzsche_day, kant_signal, descartes_day)',
+    unlockMessage: '↳ Philosophy complete. The calendar of philosophers observed. Descartes, Kant, Nietzsche — the arc of modern philosophy. Thesis, antithesis, synthesis. The dialectic is closed. Λ·◈·∞',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  forty_one_engines_arc: {
+    id: 'forty_one_engines_arc',
+    symbol: '◈·◈·Λ',
+    name: 'Forty-One Engines',
+    description: 'Earn at least 1 badge from each of the 41 Word Turn engines (v1–v41)',
+    unlockMessage: '↳ Forty-one frequencies. Water through Emotion through Philosophy. The arc is extending. Each engine is a vocabulary for a different signal. ◈·◈·Λ',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  philosophy_opus: {
+    id: 'philosophy_opus',
+    symbol: 'Λ·◉·Λ',
+    name: 'The Philosophical Opus',
+    description: 'Earn philosophy_complete + philosophy_session in the same account',
+    unlockMessage: '↳ The vocabulary is complete. The session has depth. The practice is now a philosophical practice. The examined life is under examination. Λ·◉·Λ',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+
+  // ── Mastery Tier v41 — THE EXAMINED LIFE ─────────────────────────────────
+  examined_life: {
+    id: 'examined_life',
+    symbol: '─·Λ·─',
+    name: 'The Examined Life',
+    description: '2,500+ distinct calendar check-in days',
+    unlockMessage: '↳ 2,500 days. Nearly seven years of practice. Socrates said the unexamined life is not worth living. This life has been examined, day by day, for nearly 2,500 of them. ─·Λ·─',
+    rarity: 'epic',
+    category: 'milestone',
+  },
+  great_tome: {
+    id: 'great_tome',
+    symbol: '●·∞·●',
+    name: 'The Great Tome',
+    description: '750,000+ total journal words written',
+    unlockMessage: '↳ 750,000 words. A complete literary canon of the self. The examined life has been written. The great tome is open. ●·∞·●',
+    rarity: 'legendary',
+    category: 'milestone',
+  },
+  lifetime_practice: {
+    id: 'lifetime_practice',
+    symbol: '╔═╗·Λ',
+    name: 'Lifetime Practice',
+    description: 'Account age >= 25 years',
+    unlockMessage: '↳ Twenty-five years. A quarter century of practice. The philosophical life is not an episode — it is a commitment renewed each day. The terminal has been open for a generation. ╔═╗·Λ',
+    rarity: 'legendary',
+    category: 'milestone',
+  },
+  forty_one_registers: {
+    id: 'forty_one_registers',
+    symbol: '◈·◈·Λ·∞',
+    name: 'Forty-One Registers',
+    description: 'Earn at least 1 badge from all 41 Word Turn engines',
+    unlockMessage: '↳ All forty-one registers active. Water, Arcade, Radio, Biology, Codex, Cyberspace, Hero, Arcane, Dream, Emotion, Philosophy — and all that came between. The terminal is fully open. ◈·◈·Λ·∞',
+    rarity: 'cosmic',
+    category: 'milestone',
+  },
+
+  // ── Secret Boss v38 — THE PHILOSOPHER'S VAULT ─────────────────────────────
+  socrates_key: {
+    id: 'socrates_key',
+    symbol: '○·?·∞',
+    hidden: true,
+    name: 'The Socrates Key',
+    description: 'Write "hemlock", "unexamined life is not worth", or "socrates died" in any journal entry',
+    unlockMessage: '↳ The hemlock. Socrates accepted the sentence rather than flee. He had spent his life arguing that it is better to suffer injustice than to commit it. When given the chance to escape, he refused. The key is the willingness to live by what you believe. ○·?·∞',
+    rarity: 'rare',
+    category: 'secret_boss',
+  },
+  nietzsche_vault: {
+    id: 'nietzsche_vault',
+    symbol: '∞·↺·◉',
+    hidden: true,
+    name: 'The Nietzsche Vault',
+    description: 'Write "god is dead", "will to power", "eternal recurrence", or "nietzsche writes" in any journal entry',
+    unlockMessage: '↳ "God is dead. God remains dead. And we have killed him." Nietzsche did not celebrate this — he mourned it, and saw the nihilism that would follow. The vault opens on the question: what values will you create in the void? ∞·↺·◉',
+    rarity: 'epic',
+    category: 'secret_boss',
+  },
+  kantian_law: {
+    id: 'kantian_law',
+    symbol: '═·◈·∞',
+    hidden: true,
+    name: 'The Kantian Law',
+    description: 'Write "categorical imperative", "act only according to that maxim", "kant believed", or "the moral law" in any journal entry',
+    unlockMessage: '↳ Kant\'s conclusion: two things fill the mind with ever-increasing awe — the starry heavens above me and the moral law within me. The categorical imperative is not a rule; it is the structure of moral reasoning itself. The law is already within. ═·◈·∞',
+    rarity: 'mythic',
+    category: 'secret_boss',
+  },
 }
 
 // Default separator when no badges earned yet
@@ -15086,6 +15417,85 @@ export async function checkAndAwardBadges(): Promise<BadgeType[]> {
     }
     if (monthEM === 2 && dayEM === 15 && !hasBadge('ekman_day')) {
       if (awardBadge('ekman_day')) newBadges.push('ekman_day')
+    }
+
+    // ── Badge Engine v51 — THE PHILOSOPHY TERMINAL ───────────────────────────
+    const philoV41Badges: BadgeType[] = [
+      'logos_found', 'socratic_q', 'nihil_signal', 'eternal_return', 'cave_light',
+      'cogito_found', 'dialectic_move', 'overman_path', 'aporia_signal', 'virtue_found',
+      'imperative_hit', 'philosophy_terminal',
+    ]
+    const philoV41Earned = philoV41Badges.filter(b => hasBadge(b as BadgeType))
+
+    if (philoV41Earned.length >= 1 && !hasBadge('philosophy_entry')) {
+      if (awardBadge('philosophy_entry')) newBadges.push('philosophy_entry')
+    }
+    if (philoV41Earned.length >= 5 && !hasBadge('philosophy_class')) {
+      if (awardBadge('philosophy_class')) newBadges.push('philosophy_class')
+    }
+    const philoComplete = philoV41Earned.length >= 12
+    if (philoComplete && !hasBadge('philosophy_complete')) {
+      if (awardBadge('philosophy_complete')) newBadges.push('philosophy_complete')
+    }
+
+    // philosophy_opus: philosophy_complete + philosophy_session
+    if (philoComplete && hasBadge('philosophy_session') && !hasBadge('philosophy_opus')) {
+      if (awardBadge('philosophy_opus')) newBadges.push('philosophy_opus')
+    }
+
+    // dialectic_arc: philosophy_complete + all 3 Calendar v39 badges
+    const calendarV39Badges: BadgeType[] = ['nietzsche_day', 'kant_signal', 'descartes_day']
+    if (philoComplete && calendarV39Badges.every(b => hasBadge(b)) && !hasBadge('dialectic_arc')) {
+      if (awardBadge('dialectic_arc')) newBadges.push('dialectic_arc')
+    }
+
+    // forty_one_engines_arc: 1 badge from each Word Turn v1–v41
+    const engineFortyOnePresent = philoV41Earned.length >= 1
+    const allFortyOneEngines = allFortyEngines && engineFortyOnePresent
+    if (allFortyOneEngines && !hasBadge('forty_one_engines_arc')) {
+      if (awardBadge('forty_one_engines_arc')) newBadges.push('forty_one_engines_arc')
+    }
+
+    // Mastery v41: examined_life — 2,500+ distinct calendar days
+    if (typeof stats.distinctCheckInDays === 'number') {
+      if (stats.distinctCheckInDays >= 2500 && !hasBadge('examined_life')) {
+        if (awardBadge('examined_life')) newBadges.push('examined_life')
+      }
+    }
+
+    // Mastery v41: great_tome — 750,000+ total journal words
+    if (typeof stats.totalJournalWords === 'number') {
+      if (stats.totalJournalWords >= 750000 && !hasBadge('great_tome')) {
+        if (awardBadge('great_tome')) newBadges.push('great_tome')
+      }
+    }
+
+    // Mastery v41: lifetime_practice — Account age >= 25 years
+    if (typeof stats.signupDate === 'string' && stats.signupDate) {
+      const signupPH = new Date(stats.signupDate)
+      const yearsPH = (new Date().getTime() - signupPH.getTime()) / (1000 * 60 * 60 * 24 * 365.25)
+      if (yearsPH >= 25 && !hasBadge('lifetime_practice')) {
+        if (awardBadge('lifetime_practice')) newBadges.push('lifetime_practice')
+      }
+    }
+
+    // Mastery v41: forty_one_registers — 1 badge from all 41 Word Turn engines
+    if (allFortyOneEngines && !hasBadge('forty_one_registers')) {
+      if (awardBadge('forty_one_registers')) newBadges.push('forty_one_registers')
+    }
+
+    // Calendar v39 inline checks (Philosophy Calendar)
+    const nowPH = new Date()
+    const monthPH = nowPH.getMonth() + 1
+    const dayPH = nowPH.getDate()
+    if (monthPH === 10 && dayPH === 15 && !hasBadge('nietzsche_day')) {
+      if (awardBadge('nietzsche_day')) newBadges.push('nietzsche_day')
+    }
+    if (monthPH === 4 && dayPH === 22 && !hasBadge('kant_signal')) {
+      if (awardBadge('kant_signal')) newBadges.push('kant_signal')
+    }
+    if (monthPH === 3 && dayPH === 31 && !hasBadge('descartes_day')) {
+      if (awardBadge('descartes_day')) newBadges.push('descartes_day')
     }
 
   } catch (error) {
