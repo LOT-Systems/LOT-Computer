@@ -380,6 +380,13 @@ export default async (fastify: FastifyInstance) => {
           write({ event, data: { ...payload, isLiked: !!myLike } })
           break
         }
+        case 'direct_message': {
+          // LOT® Email / DM — private: deliver only to the two parties.
+          if (data.receiverId === req.user.id || data.senderId === req.user.id) {
+            write({ event, data })
+          }
+          break
+        }
         case 'settings_updated': {
           if (data.userId === req.user.id) {
             write({ event, data: {} })
@@ -4082,6 +4089,151 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
     } catch (error) {
       console.error('Error sending direct message:', error)
       return reply.status(500).send({ error: 'Failed to send message' })
+    }
+  })
+
+  // ============================================================================
+  // LOT® EMAIL — compose in Log with "/email to Hitomi.", read in Sync.
+  // Stored as direct messages so the thread view (/dm/:userId), Cohort
+  // Connect and Sync all share one private channel.
+  // ============================================================================
+  const emailRate = new Map<string, number[]>()
+  const EMAIL_RATE_LIMIT = 30 // per sender per hour
+  const isSuspendedUser = (u: any) =>
+    Array.isArray(u?.tags) && u.tags.some((t: string) => String(t).toLowerCase() === 'suspended')
+
+  fastify.post('/email', async (req: FastifyRequest<{
+    Body: { to?: string; receiverId?: string; message: string; source?: string }
+  }>, reply) => {
+    try {
+      const { to, receiverId, source } = req.body || ({} as any)
+      const message = String(req.body?.message || '').trim().slice(0, 2000)
+      if (!message) return reply.status(400).send({ error: 'Message is empty' })
+      if (!to && !receiverId) return reply.status(400).send({ error: 'Recipient is required' })
+      if (isSuspendedUser(req.user)) return reply.status(403).send({ error: 'Mail unavailable' })
+
+      const now = Date.now()
+      const recent = (emailRate.get(req.user.id) || []).filter((t) => now - t < 3600e3)
+      if (recent.length >= EMAIL_RATE_LIMIT) {
+        return reply.status(429).send({ error: 'Too many emails. Try again later.' })
+      }
+
+      let receiver: any = null
+      if (receiverId) {
+        receiver = await fastify.models.User.findByPk(receiverId)
+      } else {
+        const esc = (v: string) => v.replace(/[\\%_]/g, (c) => `\\${c}`)
+        const parts = String(to).trim().replace(/\.$/, '').split(/\s+/).slice(0, 2).map(esc)
+        const where: any = { firstName: { [Op.iLike]: parts[0] } }
+        if (parts[1]) where.lastName = { [Op.iLike]: `${parts[1].replace(/\.$/, '')}%` }
+        const found = (await fastify.models.User.findAll({
+          where,
+          attributes: ['id', 'firstName', 'lastName', 'tags', 'lastSeenAt'],
+          order: [['lastSeenAt', 'DESC NULLS LAST']],
+          limit: 10,
+        })).filter((u: any) => !isSuspendedUser(u) && u.id !== req.user.id)
+        if (found.length > 1) {
+          return reply.status(409).send({
+            error: 'More than one member has that name. Add a last initial.',
+            candidates: found.slice(0, 5).map((u: any) => ({
+              firstName: u.firstName,
+              lastInitial: (u.lastName || '').slice(0, 1).toUpperCase(),
+            })),
+          })
+        }
+        receiver = found[0] || null
+      }
+      if (!receiver || isSuspendedUser(receiver)) {
+        return reply.status(404).send({ error: `No member named ${to || 'that'}` })
+      }
+
+      recent.push(now)
+      emailRate.set(req.user.id, recent)
+
+      const dm = await fastify.models.DirectMessage.create({
+        senderId: req.user.id,
+        receiverId: receiver.id,
+        message,
+      })
+      const senderName = `${req.user.firstName || ''} ${req.user.lastName || ''}`.trim()
+      sync.emit('direct_message', {
+        id: dm.id,
+        senderId: req.user.id,
+        receiverId: receiver.id,
+        message: dm.message,
+        senderName,
+        createdAt: dm.createdAt,
+      })
+
+      process.nextTick(async () => {
+        try {
+          const context = await getLogContext(req.user)
+          await fastify.models.Log.create({
+            userId: req.user.id,
+            event: 'direct_message_sent',
+            text: '',
+            metadata: { directMessageId: dm.id, receiverId: receiver.id, channel: 'email', source: source || 'log' },
+            context,
+          })
+        } catch (logError) {
+          console.error('Error logging email:', logError)
+        }
+      })
+
+      return reply.send({
+        id: dm.id,
+        createdAt: dm.createdAt,
+        to: { id: receiver.id, firstName: receiver.firstName, lastName: receiver.lastName },
+      })
+    } catch (error) {
+      console.error('Error sending email:', error)
+      return reply.status(500).send({ error: 'Failed to send email' })
+    }
+  })
+
+  // Inbox: latest message per correspondent, newest first.
+  fastify.get('/email/inbox', async (req, reply) => {
+    try {
+      const rows = await fastify.models.DirectMessage.findAll({
+        where: { [Op.or]: [{ senderId: req.user.id }, { receiverId: req.user.id }] },
+        order: [['createdAt', 'DESC']],
+        limit: 200,
+      })
+      const threads = new Map<string, any>()
+      for (const m of rows) {
+        const otherId = m.senderId === req.user.id ? m.receiverId : m.senderId
+        const t = threads.get(otherId)
+        if (!t) {
+          threads.set(otherId, {
+            userId: otherId,
+            lastMessage: m.message.slice(0, 140),
+            lastAt: m.createdAt,
+            lastIsMine: m.senderId === req.user.id,
+            count: 1,
+          })
+        } else {
+          t.count++
+        }
+      }
+      const list = Array.from(threads.values()).slice(0, 20)
+      const users = list.length
+        ? await fastify.models.User.findAll({
+            where: { id: list.map((t) => t.userId) },
+            attributes: ['id', 'firstName', 'lastName', 'tags'],
+          })
+        : []
+      const byId = new Map(users.map((u: any) => [u.id, u]))
+      return reply.send({
+        threads: list
+          .filter((t) => byId.has(t.userId) && !isSuspendedUser(byId.get(t.userId)))
+          .map((t) => {
+            const u: any = byId.get(t.userId)
+            return { ...t, firstName: u.firstName, lastName: u.lastName }
+          }),
+      })
+    } catch (error) {
+      console.error('Error fetching inbox:', error)
+      return reply.status(500).send({ error: 'Failed to fetch inbox' })
     }
   })
 

@@ -129,7 +129,13 @@ export const DirectMessageThread: React.FC<DirectMessageThreadProps> = ({ userId
   return (
     <div className="max-w-[700px]">
       <div className="mb-40">
-        <span className="opacity-30">Conversation with {otherUserName}</span>
+        <span className="opacity-30">Mail · {otherUserName}</span>
+        <button
+          className="opacity-30 hover:opacity-100 transition-opacity ml-16"
+          onClick={() => stores.goTo('sync')}
+        >
+          Sync
+        </button>
       </div>
 
       <div className="flex items-center mb-80">

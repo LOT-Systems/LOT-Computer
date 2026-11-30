@@ -30,10 +30,11 @@ import {
 } from '#client/utils/sovietKeyboard'
 import { detectNewTriggers, type LogTrigger } from '#client/utils/logTriggers'
 import { runJournalEasterEggs } from '#client/utils/easter-eggs'
-import { recordLogSignal, recordJournalSignal, recordBadgeSignal, analyzeIntentions, getUserState, getUserIndex, intentionEngine } from '#client/stores/intentionEngine'
+import { recordSignal, recordLogSignal, recordJournalSignal, recordBadgeSignal, analyzeIntentions, getUserState, getUserIndex, intentionEngine } from '#client/stores/intentionEngine'
 import { getAssemblyState } from '#client/stores/selfAssembly'
 import { getEarnedBadges, BADGES } from '#client/utils/badges'
-import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration } from '#client/queries'
+import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration, useSendEmail } from '#client/queries'
+import { parseEmailCommand, markEmailSent, type EmailCommand } from '#client/utils/emailCommand'
 import { useBreathe } from '#client/utils/breathe'
 import { getFastingState } from '#client/utils/fasting'
 
@@ -3653,6 +3654,16 @@ export const Logs: React.FC = React.memo(function LogsInner() {
   )
 })
 
+// LOT® Email status survives the primary log rolling into a new entry
+// after send — the fresh primary editor picks it up from here.
+const $mailStatus = atom<string | null>(null)
+let mailStatusTimer: ReturnType<typeof setTimeout> | null = null
+const setMailStatus = (text: string | null) => {
+  $mailStatus.set(text)
+  if (mailStatusTimer) clearTimeout(mailStatusTimer)
+  if (text) mailStatusTimer = setTimeout(() => $mailStatus.set(null), 15000)
+}
+
 const NoteEditor = ({
   log,
   primary,
@@ -3713,6 +3724,47 @@ const NoteEditor = ({
   const [freezeResult, setFreezeResult] = React.useState<string | null>(null)
   const [fastResult, setFastResult] = React.useState<string | null>(null)
   const [physResult, setPhysResult] = React.useState<string | null>(null)
+  // LOT® Email — "/email to Hitomi." composes a message from this log
+  const emailCmd = React.useMemo(() => parseEmailCommand(value), [value])
+  const emailCmdRef = React.useRef<EmailCommand | null>(null)
+  const mailStatus = useStore($mailStatus)
+  const emailStatus = primary || emailCmd ? mailStatus : null
+  const setEmailStatus = setMailStatus
+  const { mutate: sendEmail, isLoading: emailSending } = useSendEmail({
+    onSuccess: (data) => {
+      const cmd = emailCmdRef.current
+      const name = [data.to.firstName, data.to.lastName ? data.to.lastName.slice(0, 1) + '.' : '']
+        .filter(Boolean).join(' ')
+      setEmailStatus(`SENT → ${name.toUpperCase()} · ${dayjs().format('HH:mm')} · REPLIES ARRIVE IN SYNC`)
+      try { recordSignal('mood', 'direct_message_sent', { channel: 'email', hour: new Date().getHours() }) } catch {}
+      if (cmd) {
+        const updated = markEmailSent(valueRef.current, cmd)
+        setValue(updated)
+        valueRef.current = updated
+        onChangeRef.current(updated)
+        setIsSaved(true)
+      }
+      emailCmdRef.current = null
+    },
+    onError: (err) => {
+      const msg = (err?.response?.data as any)?.error || 'Mail offline. Try again.'
+      const candidates = (err?.response?.data as any)?.candidates as
+        | { firstName: string; lastInitial: string }[]
+        | undefined
+      setEmailStatus(
+        candidates?.length
+          ? `${msg} ${candidates.map((c) => `${c.firstName} ${c.lastInitial}`.trim()).join(' · ')}`
+          : msg
+      )
+      emailCmdRef.current = null
+    },
+  })
+  const onSendEmail = React.useCallback(() => {
+    if (!emailCmd || !emailCmd.body || emailSending) return
+    emailCmdRef.current = emailCmd
+    setEmailStatus(null)
+    sendEmail({ to: emailCmd.to, message: emailCmd.body, source: 'log' })
+  }, [emailCmd, emailSending, sendEmail])
   const { mutate: submitPrayer } = usePrayerScripture({
     onSuccess: (data) => {
       setPrayerResponse(data.scripture)
@@ -3793,6 +3845,11 @@ const NoteEditor = ({
   // Timeline: finish typing > wait 7s > save > opacity fades to 20% > push
   React.useEffect(() => {
     if (log.text === debouncedValue) return
+    // Stale debounce: a newer value (typed, or written by /email, /prayer,
+    // /story which save immediately) is already in the editor. Saving the
+    // lagging value here would overwrite that save — e.g. blank the log.
+    // The next debounce tick will carry the current value.
+    if (valueRef.current !== debouncedValue) return
 
     // Save the log
     onChange(debouncedValue)
@@ -4139,6 +4196,7 @@ const NoteEditor = ({
           '/radio        Toggle radio',
           '/night        Dark mode',
           '/how          Open LOT AI check-in (System tab)',
+          '/email to [name]  Send this log as LOT® Email (arrives in Sync)',
           '/system       This help screen',
           '',
           'SHORTCUTS',
@@ -4384,6 +4442,36 @@ const NoteEditor = ({
           <div className="mt-8">
             <Block label="PHYS:" blockView>
               <div className="opacity-60" style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '14px', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>{physResult}</div>
+            </Block>
+          </div>
+        )}
+        {(emailCmd || emailStatus) && (
+          <div className="mt-8">
+            <Block label="MAIL:" blockView>
+              {emailCmd && (
+                <>
+                  <div>To {emailCmd.to}</div>
+                  <div
+                    className="opacity-60 mt-8"
+                    style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}
+                  >
+                    {emailCmd.body || 'Write the message in this log, above or below the command.'}
+                  </div>
+                  <div className="mt-8">
+                    <Button
+                      kind="secondary"
+                      size="small"
+                      disabled={!emailCmd.body || emailSending}
+                      onClick={onSendEmail}
+                    >
+                      {emailSending ? 'Sending...' : 'Send'}
+                    </Button>
+                  </div>
+                </>
+              )}
+              {emailStatus && (
+                <div className={cn('opacity-40', emailCmd && 'mt-8')}>{emailStatus}</div>
+              )}
             </Block>
           </div>
         )}

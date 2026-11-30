@@ -123,7 +123,9 @@ export const CohortConnectWidget: React.FC = () => {
       connectionReadiness,
       hour: new Date().getHours()
     })
-    stores.goTo('sync')
+    // LOT® Email: open the private thread with this cohort member.
+    // The conversation also surfaces in Sync → Mail.
+    stores.goTo('dm', { userId })
   }
 
   const handleToggleExpand = (userId: string) => {
