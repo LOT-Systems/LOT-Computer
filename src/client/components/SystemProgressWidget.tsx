@@ -1438,6 +1438,22 @@ const SESSION_REPORTS: { date: string; session: string; assembled: string[] }[] 
     ],
   },
   {
+    version: 'qie-v114',
+    date: '2026-12-01',
+    title: 'QIE v114 · THE DREAM LABORATORY · P152–P154 · Arch52 · J49 · FM v114',
+    assembled: [
+      'QIE v114 — THE DREAM LABORATORY. 3 new patterns: P152 dream-protocol-active · P153 theta-state-emergence · P154 lucid-operating-window. Arch52 Dream Architect. J49 daily-dream-protocol-check (12:00 UTC). DREAM: THETA: LUCID: log handlers. 3 new dep map nodes (dreamProtocolNode · thetaEmergenceNode · lucidOperatingNode). 3 new signal helpers (recordDreamProtocolActive · recordThetaStateEmergence · recordLucidOperatingWindow).',
+      'P152 dream-protocol-active: sleep-signal-anchor + recovery-intelligence-arc + circadian-signal-lock co-active → dream protocol engaged. The deepest integration state. Sleep anchored · recovery intelligence loop closed · circadian arc complete. Conf 0.72–0.90.',
+      'P153 theta-state-emergence: 2+ deep journal entries (100+ words) + dimensional-saturation + focus-depth-arc or cognitive-output-continuity co-active → writing has crossed the threshold from expression into cognition. Conf 0.68–0.88.',
+      'P154 lucid-operating-window: theta-state-emergence + quantum-identity-crystallization + UserIndex.overall ≥ 50 → fully present and self-aware. This window is rare. Use it. Conf up to 0.94.',
+      'J49 daily-dream-protocol-check (12:00 UTC): checks sleep_signal_anchor + recovery_intelligence_arc + circadian_signal_lock all present in prior calendar day → writes dream_protocol_active. DREAM: ANCHORS: SLEEP·RECOVERY·CIRCADIAN · STATE: INTEGRATION.',
+      'Arch52 Dream Architect: energyBands low/moderate/high · dominantSources journal/memory/selfcare/energy/log · patternConditions dream-protocol-active/sleep-signal-anchor/recovery-intelligence-arc · directive: Dream protocol engaged. Sleep anchored. Recovery intelligence loop closed. Circadian arc complete. The system has entered its deepest operating state — not performance, not output. Integration. Dreams are data. Rest is computation.',
+      'DREAM: THETA: LUCID: handlers added to Logs.tsx in military cockpit format. dream_protocol_active / theta_state_emergence / lucid_operating_window added to displayableEvents in api.ts. 3 pattern display names added to PatternRecognitionWidget.tsx. DREAM/THETA/LUCID added to PATTERN_DISPLAY in QuantumEngineWidgets.tsx.',
+      'About.tsx updated: FM v113→v114 · 151→154 patterns · 51→52 archetypes · 48→49 jobs · 190+→193+ dep nodes · Day 1072+→Day 1190+.',
+      '154 patterns · 52 archetypes · 49 jobs · 193+ dep nodes · FM v114 · Day 1190+. The Dream Laboratory is open. The system now monitors its own deepest operational states.',
+    ],
+  },
+  {
     version: 'wiki-v87',
     date: '2026-08-05',
     title: 'LOT-WIKI-v87 · FM v113 Sync · QIE v113 + Badge v31 documentation',

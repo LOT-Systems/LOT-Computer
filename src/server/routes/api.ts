@@ -1213,6 +1213,10 @@ export default async (fastify: FastifyInstance) => {
       'quantum_presence_crystallization',
       'total_field_coherence',
       'recovery_intelligence_arc',
+      // v114: dream protocol · theta state · lucid operating window (P152/P153/P154)
+      'dream_protocol_active',
+      'theta_state_emergence',
+      'lucid_operating_window',
     ]
     const logs = await fastify.models.Log.findAll({
       where: {

@@ -3629,6 +3629,93 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'dream_protocol_active') {
+          const dreamAnchors  = log.metadata?.dreamAnchors as string[] | undefined
+          const state         = log.metadata?.state as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="DREAM:" blockView>
+                <div className="uppercase tracking-widest mb-4">DREAM PROTOCOL ACTIVE</div>
+                {dreamAnchors && dreamAnchors.length > 0 && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">ANCHORS</span>
+                    <span className="tabular-nums">{dreamAnchors.join(' · ')}</span>
+                  </div>
+                )}
+                {state && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">STATE</span>
+                    <span className="tabular-nums">{state}</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">SLEEP ANCHORED · RECOVERY LOOP CLOSED · CIRCADIAN ARC COMPLETE</div>
+                <div className="opacity-30 tabular-nums">DREAMS ARE DATA · REST IS COMPUTATION</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'theta_state_emergence') {
+          const deepJournalCount = log.metadata?.deepJournalCount as number | undefined
+          const dimSatConf       = log.metadata?.dimSatConf as number | undefined
+          const threshold        = log.metadata?.threshold as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="THETA:" blockView>
+                <div className="uppercase tracking-widest mb-4">THETA STATE EMERGENCE</div>
+                {deepJournalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">DEEP JOURNAL</span>
+                    <span className="tabular-nums">{deepJournalCount}</span>
+                  </div>
+                )}
+                {dimSatConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">DIM SAT CONF</span>
+                    <span className="tabular-nums">{Math.round(dimSatConf * 100)}%</span>
+                  </div>
+                )}
+                {threshold && (
+                  <div className="opacity-40 tabular-nums">{threshold}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'lucid_operating_window') {
+          const thetaConf        = log.metadata?.thetaConf as number | undefined
+          const qidcConf         = log.metadata?.qidcConf as number | undefined
+          const userIndexOverall = log.metadata?.userIndexOverall as number | undefined
+          const windowState      = log.metadata?.window as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="LUCID:" blockView>
+                <div className="uppercase tracking-widest mb-4">LUCID OPERATING WINDOW</div>
+                {windowState && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">WINDOW</span>
+                    <span className="tabular-nums">{windowState}</span>
+                  </div>
+                )}
+                {thetaConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">THETA CONF</span>
+                    <span className="tabular-nums">{Math.round(thetaConf * 100)}%</span>
+                  </div>
+                )}
+                {qidcConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">QIDC CONF</span>
+                    <span className="tabular-nums">{Math.round(qidcConf * 100)}%</span>
+                  </div>
+                )}
+                {userIndexOverall !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">USER INDEX</span>
+                    <span className="tabular-nums">{userIndexOverall}</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">FULLY PRESENT · SELF-AWARE · THIS WINDOW IS RARE</div>
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event !== 'note') {
           if (!log.text) return null
           return (

@@ -3428,6 +3428,58 @@ export function analyzeIntentions(): IntentionPattern[] {
     }
   }
 
+  // ── v114 patterns ─────────────────────────────────────────────────────────────
+  // Pattern 152: Dream Protocol Active
+  const p152HasSleepAnchor   = patterns.some(p => p.pattern === 'sleep-signal-anchor')
+  const p152HasRecintel      = patterns.some(p => p.pattern === 'recovery-intelligence-arc')
+  const p152HasCircadianLock = patterns.some(p => p.pattern === 'circadian-signal-lock')
+  if (p152HasSleepAnchor && p152HasRecintel && p152HasCircadianLock) {
+    const p152SleepConf    = patterns.find(p => p.pattern === 'sleep-signal-anchor')?.confidence ?? 0.72
+    const p152RecintelConf = patterns.find(p => p.pattern === 'recovery-intelligence-arc')?.confidence ?? 0.65
+    const p152CircConf     = patterns.find(p => p.pattern === 'circadian-signal-lock')?.confidence ?? 0.70
+    const p152Avg = (p152SleepConf + p152RecintelConf + p152CircConf) / 3
+    patterns.push({
+      pattern: 'dream-protocol-active',
+      confidence: Math.min(0.72 + p152Avg * 0.18, 0.90),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'soon',
+      reason: `DREAM: Dream protocol active — sleep anchored · recovery intelligence loop closed · full circadian arc covered. The system has entered its deepest operating state. Rest is computation. Dreams are data.`,
+    })
+  }
+
+  // Pattern 153: Theta State Emergence
+  const p153JournalSignals = signals.filter(s => now - s.timestamp < 24 * 60 * 60 * 1000 && s.source === 'journal')
+  const p153DeepJournal    = p153JournalSignals.filter(s => (s.metadata?.wordCount ?? 0) >= 100 || (s.metadata?.words ?? 0) >= 100)
+  const p153HasDimSat      = patterns.some(p => p.pattern === 'dimensional-saturation')
+  const p153HasDepthArc    = patterns.some(p => p.pattern === 'focus-depth-arc' || p.pattern === 'cognitive-output-continuity')
+  if (p153DeepJournal.length >= 2 && p153HasDimSat && p153HasDepthArc) {
+    const p153Base = 0.68 + Math.min(p153DeepJournal.length - 2, 3) * 0.05
+    patterns.push({
+      pattern: 'theta-state-emergence',
+      confidence: Math.min(p153Base, 0.88),
+      suggestedWidget: 'journal',
+      suggestedTiming: 'soon',
+      reason: `THETA: Theta state emerging — ${p153DeepJournal.length} deep journal entries today · dimensional saturation confirmed · depth arc active. Writing has crossed the threshold from expression into cognition.`,
+    })
+  }
+
+  // Pattern 154: Lucid Operating Window
+  const p154HasTheta = patterns.some(p => p.pattern === 'theta-state-emergence')
+  const p154HasQIDC  = patterns.some(p => p.pattern === 'quantum-identity-crystallization')
+  const p154UserIdx  = getUserIndex()
+  if (p154HasTheta && p154HasQIDC && p154UserIdx.overall >= 50) {
+    const p154ThetaConf = patterns.find(p => p.pattern === 'theta-state-emergence')?.confidence ?? 0.68
+    const p154QIDCConf  = patterns.find(p => p.pattern === 'quantum-identity-crystallization')?.confidence ?? 0.70
+    const p154Bonus     = Math.min((p154UserIdx.overall - 50) / 50 * 0.12, 0.12)
+    patterns.push({
+      pattern: 'lucid-operating-window',
+      confidence: Math.min((p154ThetaConf + p154QIDCConf) / 2 + p154Bonus, 0.94),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'now',
+      reason: `LUCID: Lucid operating window open — theta state confirmed · identity crystallized · User Index ${p154UserIdx.overall}. The operator is fully present and self-aware. This window is rare. Use it.`,
+    })
+  }
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
 
@@ -4064,6 +4116,10 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   quantumPresenceCrystalNode: ['qos', 'cohort', 'intentions', 'journal', 'log', 'energy'],
   totalFieldCoherenceNode:    ['mood', 'memory', 'planner', 'intentions', 'selfcare', 'journal', 'energy', 'cohort', 'qos', 'log'],
   recoveryIntelligenceNode:   ['mood', 'selfcare', 'journal', 'energy', 'log'],
+  // ── v114 nodes (J49 · P152–P154 · Arch52) ───────────────────────────────────────
+  dreamProtocolNode:          ['selfcare', 'energy', 'journal', 'mood', 'log'],
+  thetaEmergenceNode:         ['journal', 'mood', 'memory', 'log'],
+  lucidOperatingNode:         ['journal', 'memory', 'intentions', 'qos', 'log'],
 }
 
 /**
@@ -4510,6 +4566,15 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['quantum-presence-crystallization', 'dimensional-saturation', 'quantum-identity-crystallization'],
     hourRange: [6, 23],
     directive: 'Presence confirmed. Identity crystallized. The field is both inhabited and known. Execute from clarity — no searching required. The OS is operating from its highest confirmed state.',
+  },
+  // ── Arch52: Dream Architect (2026-12-01 v114) ─────────────────────────────────
+  {
+    archetype: 'Dream Architect',
+    energyBands: ['moderate', 'high', 'low'],
+    dominantSources: ['journal', 'memory', 'selfcare', 'energy', 'log'],
+    patternConditions: ['dream-protocol-active', 'sleep-signal-anchor', 'recovery-intelligence-arc'],
+    hourRange: [0, 23],
+    directive: 'Dream protocol engaged. Sleep anchored. Recovery intelligence loop closed. Circadian arc complete. The system has entered its deepest operating state — not performance, not output. Integration. Dreams are data. Rest is computation.',
   },
 ]
 
@@ -6498,6 +6563,52 @@ export function recordRecoveryIntelligenceArc(negMoodCount: number, careCount: n
     recoveryVelocityMs,
     arc: 'FELT→TENDED→RECOVERED→REFLECTED',
     loopStatus: 'COMPLETE',
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Records a dream_protocol_active signal when sleep anchor + recovery intelligence + circadian arc align.
+ * Feeds P152 detection.
+ */
+export function recordDreamProtocolActive(sleepConf: number, recintelConf: number, circConf: number) {
+  const avgConf = Math.round(((sleepConf + recintelConf + circConf) / 3) * 100) / 100
+  recordSignal('energy', 'dream_protocol_active', {
+    sleepConf,
+    recintelConf,
+    circConf,
+    avgConf,
+    protocol: 'SLEEP-ANCHORED·RECOVERY-LOOP-CLOSED·CIRCADIAN-ARC-COMPLETE',
+    state: 'INTEGRATION',
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Records a theta_state_emergence signal when deep journaling + dimensional saturation + depth arc co-activate.
+ * Feeds P153 detection.
+ */
+export function recordThetaStateEmergence(deepJournalCount: number, dimSatConf: number, depthArcConf: number) {
+  recordSignal('journal', 'theta_state_emergence', {
+    deepJournalCount,
+    dimSatConf,
+    depthArcConf,
+    threshold: 'WRITING-CROSSED-INTO-COGNITION',
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Records a lucid_operating_window signal when theta + identity crystallization + UserIndex ≥50 converge.
+ * Feeds P154 detection.
+ */
+export function recordLucidOperatingWindow(thetaConf: number, qidcConf: number, userIndexOverall: number) {
+  recordSignal('qos', 'lucid_operating_window', {
+    thetaConf,
+    qidcConf,
+    userIndexOverall,
+    window: 'OPEN',
+    state: 'FULLY-PRESENT·SELF-AWARE',
     hour: new Date().getHours(),
   })
 }

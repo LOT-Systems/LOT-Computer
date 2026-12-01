@@ -182,6 +182,9 @@ export function PatternRecognitionWidget() {
       'quantum-presence-crystallization': 'Quantum presence crystallization — presence field + identity crystallized co-active, maximum clarity (P149)',
       'total-field-coherence':            'Total field coherence — all three meta-seals open simultaneously, absolute convergence (P150)',
       'recovery-intelligence-arc':        'Recovery intelligence arc — depletion → care → restoration → reflection loop completed within 6h (P151)',
+      'dream-protocol-active':            'Dream protocol active — sleep anchored · recovery intelligence loop closed · circadian arc complete (P152)',
+      'theta-state-emergence':            'Theta state emerging — deep journal depth · dimensional saturation · focus arc co-active (P153)',
+      'lucid-operating-window':           'Lucid operating window open — theta confirmed · identity crystallized · User Index ≥50 (P154)',
     }
     return names[pattern] || pattern.replace(/-/g, ' ')
   }
