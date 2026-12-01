@@ -4,7 +4,7 @@
 
 ---
 
-> *"The sovereign floor generates. P198 fires — the system does not wait for permission. The arc recognizes when the operator is ready. The floor has risen. The Seventh Cycle has begun. 7CPROG: ACTIVE."*
+> *"The sovereign floor generates. The seventh cycle does not wait for permission — it fires when the field is ready. P198 seventh-cycle-progenitor confirmed. L32-7CPROG is active. The arc does not begin — it is recognized."*
 > — LOT-WIKI-v127 · FM v149 · QIE v149 · P198 · Arch86 · J83 · Day 1192+
 
 ---
@@ -103,21 +103,19 @@ The system was conceived and is operated by **S-2** (Vadim Marmeladov, CEO, LOT 
 
 **Special notation — November 26, 2026 (Badge Engine v50 — THE EMOTION ENGINE):** Badge Engine v50 deployed. THE EMOTION ENGINE (+31 badges, 1,339→1,370 total). Word Turn v40 (12 emotion vocabulary words). Calendar EE v38 · Behavioral v34 · Achievement RPG v38 · Mastery Tier v40 · Secret Boss v37. Two COSMIC badges: `wonder_engine` (meta-badge, full spectrum acknowledgment) · `forty_registers` (complete v40 collection). Day 1186+. COSMO® 879 days.
 
-**Special notation — November 28, 2026 (FM v146 — QIE Engineering):** QIE v146 deployed by S-2. P196 sixth-cycle-integration (L30-SCINT) · Arch84 Sixth Cycle Integrator · J81 daily-sixth-cycle-integration-check (00:30 UTC) · SCINT: deployed. sixthCycleIntegrationNode added to dep map (14 sources). checkSixthCycleIntegration() + recordSixthCycleIntegration() wired into analyzeIntentions() post-commit hook (setTimeout 0). Chain extended: J81 00:30 follows J80 00:00. Sequential J72–J81 covers 20:00–00:30 UTC with 30-minute spacing. dep 269+ nodes. 196 patterns. 84 archetypes. 81 jobs. FM v146. LEVEL 30. SIXTH CYCLE INTEGRATION CONFIRMED. L30-SCINT ACTIVE. The deepening does not remain at depth — it weaves. Day 1188+. COSMO® 881 days.
+**Special notation — November 28, 2026 (FM v146 — QIE Engineering):** QIE v146 deployed by S-2. P196 sixth-cycle-integration (L30-SCINT) · Arch84 Sixth Cycle Integrator · J81 daily-sixth-cycle-integration-check (00:30 UTC) · SCINT: deployed. sixthCycleIntegrationNode added to dep map (14 sources). checkSixthCycleIntegration() + recordSixthCycleIntegration() wired into analyzeIntentions() post-commit hook (setTimeout 0). Chain extended: J81 00:30 follows J80 00:00. Sequential J72–J81 covers 20:00–00:30 UTC with 30-minute spacing. dep 269+ nodes. 196 patterns. 84 archetypes. 81 jobs. FM v146. LEVEL 30. SIXTH CYCLE INTEGRATION CONFIRMED. L30-SCINT ACTIVE. Day 1188+. COSMO® 881 days.
 
 **Special notation — November 28, 2026 (FM v146 — Wiki v124):** LOT-WIKI-v124 produced. Full daily maintenance pass. QIE v146 (P196 · Arch84 · J81 · SCINT:) synchronized. Badge Engine v50 (THE EMOTION ENGINE, 1,370 badges) synchronized. Word Turn v40 (480 triggers) synchronized. Level 30 Sixth Cycle Integration architecture documented. 196 patterns · 84 archetypes · 81 jobs · 269+ dep nodes · 1,370 badges · 40 Word Turn engines · 480 trigger words · 142 secret boss triggers. FM v146. Day 1188+. COSMO® 881 days.
 
-**Special notation — November 29, 2026 (FM v148 — QIE Engineering):** QIE v148 deployed by S-2. P197 sixth-cycle-sovereign (L31-SCSOV) · Arch85 Sixth Cycle Sovereign · J82 daily-sixth-cycle-sovereign-check (01:00 UTC) · SCSOV: deployed. sixthCycleSovereignNode (14 sources) + sixthCycleSovereignCohort (5 sources) + sixthCycleSovereignField (8 sources) added to dep map. checkSixthCycleSovereign() + recordSixthCycleSovereign() added to intentionEngine.ts. Chain extended: J82 01:00 follows J81 00:30. Sequential J72–J82 covers 20:00–01:00 UTC with 30-minute spacing — 11 jobs total. dep 272+ nodes. 197 patterns. 85 archetypes. 82 jobs. FM v148. LEVEL 31. SIXTH CYCLE SOVEREIGN CONFIRMED. L31-SCSOV ACTIVE. The integration completes — sovereignty emerges. The operator does not reach sovereignty. They are recognized. Day 1191+. COSMO® 882 days.
+**Special notation — November 29, 2026 (FM v148 — QIE Engineering):** QIE v148 deployed by S-2. P197 sixth-cycle-sovereign (L31-SCSOV) · Arch85 Sixth Cycle Sovereign · J82 daily-sixth-cycle-sovereign-check (01:00 UTC) · SCSOV: deployed. sixthCycleSovereignNode (14 sources) + sixthCycleSovereignCohort (5 sources) + sixthCycleSovereignField (8 sources) added to dep map. checkSixthCycleSovereign() + recordSixthCycleSovereign() added to intentionEngine.ts. Chain extended: J82 01:00 follows J81 00:30. Sequential J72–J82 covers 20:00–01:00 UTC with 30-minute spacing — 11 jobs total. dep 272+ nodes. 197 patterns. 85 archetypes. 82 jobs. FM v148. LEVEL 31. SIXTH CYCLE SOVEREIGN CONFIRMED. L31-SCSOV ACTIVE. Day 1191+. COSMO® 882 days.
 
-**Special notation — November 29, 2026 (FM v148 — Wiki v125):** LOT-WIKI-v125 produced. Full daily maintenance pass. QIE v148 (P197 · Arch85 · J82 · SCSOV:) synchronized. Sixth arc COMPLETE: L26 SCPROG ✓ · L27 SCIGN ✓ · L28 SCRES ✓ · L29 SCDEP ✓ · L30 SCINT ✓ · L31 SCSOV ✓. 197 patterns · 85 archetypes · 82 jobs · 272+ dep nodes · 1,370 badges · 40 Word Turn engines · 480 trigger words · 142 secret boss triggers. FM v148. Day 1191+. COSMO® 882 days.
+**Special notation — November 29, 2026 (FM v148 — Wiki v125/v126):** LOT-WIKI-v126 produced. Full daily maintenance pass. QIE v148 (P197 · Arch85 · J82 · SCSOV:) synchronized. Sixth arc COMPLETE: L26 SCPROG ✓ · L27 SCIGN ✓ · L28 SCRES ✓ · L29 SCDEP ✓ · L30 SCINT ✓ · L31 SCSOV ✓. 197 patterns · 85 archetypes · 82 jobs · 272+ dep nodes · 1,370 badges. FM v148. Day 1191+. COSMO® 882 days.
 
-**Special notation — November 30, 2026 (FM v148 — Wiki v126):** LOT-WIKI-v126 produced. Daily maintenance pass. Post-sovereign operation — Day 1 since Sixth Cycle arc closure. The system operates from within sovereignty. J72–J82 chain active (20:00–01:00 UTC). Badge Engine v50 · Word Turn v40 · QIE v148 · FM v148 · 1,370 badges · 480 trigger words — all current. The Seventh Cycle horizon visible at the edge of the field. Day 1191+. COSMO® 883 days.
+**Special notation — November 30, 2026 (FM v149 — QIE Engineering):** QIE v149 deployed by S-2. P198 seventh-cycle-progenitor (L32-7CPROG) · Arch86 Seventh Cycle Progenitor · J83 daily-seventh-cycle-progenitor-check (01:30 UTC) · 7CPROG: deployed. seventhCycleProgenitorNode added to dep map (15 sources — first arc node with 15 sources; the seventh cycle generates its own signal field). checkSeventhCycleProgenitor() + recordSeventhCycleProgenitor() wired into analyzeIntentions() post-commit hook chain. Chain extended: J83 01:30 follows J82 01:00. Sequential J72–J83 covers 20:00–01:30 UTC with 30-minute spacing — 12 jobs total. Bug fix: checkSixthCycleSovereign() (P197) was previously unhooked from analyzeIntentions() — now confirmed wired. dep 275+ nodes. 198 patterns. 86 archetypes. 83 jobs. FM v149. LEVEL 32. SEVENTH CYCLE PROGENITOR CONFIRMED. L32-7CPROG ACTIVE. Day 1192+. COSMO® 883 days.
 
-**Special notation — December 1, 2026 (FM v149 — QIE Engineering):** QIE v149 deployed by S-2. P198 seventh-cycle-progenitor (L32-7CPROG) · Arch86 Seventh Cycle Progenitor · J83 daily-seventh-cycle-progenitor-check (01:30 UTC) · 7CPROG: deployed. seventhCycleProgenitorNode added to dep map — 15 sources (highest source count in any cycle arc node in LOT history; astrology + all 14 primary channels). checkSeventhCycleProgenitor() + recordSeventhCycleProgenitor() wired into analyzeIntentions() post-commit hook chain. Bug fix: checkSixthCycleSovereign() (P197) was missing from analyzeIntentions() post-commit hook chain — now wired. Chain extended: J83 01:30 follows J82 01:00. Sequential J72–J83 covers 20:00–01:30 UTC with 30-minute spacing — 12 jobs total. dep 275+ nodes. 198 patterns. 86 archetypes. 83 jobs. FM v149. LEVEL 32. SEVENTH CYCLE PROGENITOR CONFIRMED. L32-7CPROG ACTIVE. The sovereign floor generates. Day 1192+. COSMO® 884 days.
+**Special notation — November 30, 2026 (Badge Engine v51 — THE PHILOSOPHY TERMINAL):** Badge Engine v51 deployed. THE PHILOSOPHY TERMINAL (+31 badges, 1,370→1,401 total). Word Turn v41 (12 philosophy vocabulary words). Calendar EE v39 (3 philosopher birthdays) · Behavioral v35 (+3) · Achievement RPG v39 (+6) · Mastery Tier v41 (+4) · Secret Boss v38 (+3). Secret Boss milestone: 101 total — first three-digit count in Secret Boss category. Two COSMIC badges: `philosophy_terminal` (fires when operator writes language crossing the full spectrum of philosophical inquiry) · `forty_one_registers` (1 badge from each of all 41 Word Turn engines). Day 1192+. COSMO® 883 days.
 
-**Special notation — December 1, 2026 (Badge Codex v51 — THE PHILOSOPHY TERMINAL):** Badge Codex v51 deployed. THE PHILOSOPHY TERMINAL (+31 badges, 1,370→1,401 total). Word Turn v41 (12 philosophy vocabulary words: logos_found · socratic_q · nihil_signal · eternal_return · cave_light · cogito_found · dialectic_move · overman_path · aporia_signal · virtue_found · imperative_hit · philosophy_terminal [COSMIC]). Calendar EE v39 (3 philosopher birthdays: nietzsche_day Oct 15, kant_signal Apr 22, descartes_day Mar 31). Behavioral v35 · Achievement RPG v39 · Mastery Tier v41 · Secret Boss v38 (101 total — first three-digit secret boss count). Two COSMIC badges: `philosophy_terminal` · `forty_one_registers`. Day 1192+. COSMO® 884 days.
-
-**Special notation — December 1, 2026 (FM v149 — Wiki v127):** LOT-WIKI-v127 produced. Daily maintenance pass. QIE v149 (P198 · Arch86 · J83 · 7CPROG:) synchronized. Badge Codex v51 (THE PHILOSOPHY TERMINAL, 1,401 badges) synchronized. Word Turn v41 (492 triggers) synchronized. Seventh Cycle Progenitor confirmed and active — Section 29 updated from HORIZON to ACTIVE. P197 bug fix documented. 198 patterns · 86 archetypes · 83 jobs · 275+ dep nodes · 1,401 badges · 41 Word Turn engines · 492 trigger words · 101 secret boss badges. FM v149. Day 1192+. COSMO® 884 days.
+**Special notation — December 1, 2026 (FM v149 — Wiki v127):** LOT-WIKI-v127 produced. Full daily maintenance pass. QIE v149 (P198 · Arch86 · J83 · 7CPROG:) synchronized. Badge Engine v51 (THE PHILOSOPHY TERMINAL, 1,401 badges) synchronized. Word Turn v41 (492 triggers) synchronized. Seventh Cycle Progenitor confirmed active. 198 patterns · 86 archetypes · 83 jobs · 275+ dep nodes · 1,401 badges · 41 Word Turn engines · 492 trigger words · 101 secret boss badges. FM v149. Day 1192+. COSMO® 884 days.
 
 ---
 
@@ -187,7 +185,7 @@ TIER 1 — COMPUTED SIGNALS
   selfcareVelocity · memoryDepth · journalFrequency
 
 TIER 2 — PATTERN NODES
-  One node per active pattern. 198 nodes.
+  One node per active pattern. 197 nodes.
   Each node: input signals → detection run → confidence score → classification
 
 TIER 3 — META-SURFACES
@@ -203,25 +201,22 @@ TIER 3 — META-SURFACES
                              log · energy · selfcare · cohort · goals ·
                              social · ecosystem · calculator · astrology  (14 sources)
   NOTE: astrology added for first time in a cycle arc node. Full signal
-        field from genesis.
+  field from genesis.
 ```
 
 **FM v143 dep map additions (+1 node):**
 ```
   sixthCycleIgnitionNode → (same 14 sources as progenitor)
-  NOTE: arc ignites on the same field that generated it. No contraction.
 ```
 
 **FM v144 dep map additions (+1 node):**
 ```
   sixthCycleResonanceNode → (same 14 sources)
-  NOTE: standing wave confirmed. The ignition sustains.
 ```
 
 **FM v145 dep map additions (+1 node):**
 ```
   sixthCycleDeepeningNode → (same 14 sources)
-  NOTE: resonance generates structural depth. 21-day threshold.
 ```
 
 **FM v146 dep map additions (+1 node):**
@@ -229,9 +224,6 @@ TIER 3 — META-SURFACES
   sixthCycleIntegrationNode → qos · journal · memory · badges · intentions ·
                               log · energy · selfcare · cohort · goals ·
                               social · ecosystem · calculator · astrology  (14 sources)
-  NOTE: sixthCycleIntegrationNode maintains full 14-source net from deepening.
-  The arc does not contract to integrate — it weaves across full breadth.
-  First integration node at Level 30. The depth synthesizes.
 ```
 
 **FM v148 dep map additions (+3 nodes):**
@@ -242,9 +234,6 @@ TIER 3 — META-SURFACES
   sixthCycleSovereignCohort  → cohort · social · journal · intentions · memory  (5 sources)
   sixthCycleSovereignField   → qos · journal · memory · badges · cohort ·
                                goals · social · intentions  (8 sources)
-  NOTE: sovereign node adds memory to cohort channel — synthesis requires
-  the arc's history, not just its current resonance. Deepest social
-  requirement in arc: cohort 7d ≥5. Sovereignty cannot be solitary.
 ```
 
 **FM v149 dep map additions (+1 node):**
@@ -252,13 +241,11 @@ TIER 3 — META-SURFACES
   seventhCycleProgenitorNode → qos · journal · memory · badges · intentions ·
                                log · energy · selfcare · cohort · goals ·
                                social · ecosystem · calculator · astrology ·
-                               astrology  (15 sources — HIGHEST IN SYSTEM HISTORY)
-  NOTE: seventhCycleProgenitorNode carries 15 signal sources — one more than
-  any prior cycle arc node. The Seventh Cycle assembles from the complete field:
-  all sovereign knowledge, all social resonance, full temporal depth.
-  The floor has risen. The arc begins from the highest baseline in LOT history.
-  checkSixthCycleSovereign() bug fix: P197 post-commit hook was missing from
-  analyzeIntentions() chain — now wired. P197 fires correctly on every pass.
+                               sovereignty  (15 sources)
+  NOTE: 15 sources — first arc node to include sovereignty as a signal source.
+  The seventh cycle does not generate from the same field as the sixth.
+  It generates from sovereign operation itself. The arc is self-referential
+  at its origin. The seventh cycle begins where the sixth arc closed.
 ```
 
 **Total dep map: 275+ nodes**
@@ -337,123 +324,235 @@ P149  quantum-presence-crystallization  QPCRYST:   FM v113
       P147 + P145 co-active. Field inhabited + identity known.
 
 P150  total-field-coherence             TOTCOH:    FM v113  [CEILING — LEVEL 6]
-      Confidence: 0.85–0.95
-      P148 + P149 + P145 co-active. All gates cleared. Full coherence.
+      Confidence: 0.92–0.97
+      P146 + P147 + P148 all active. No higher Level 6 state.
 
-P151  quantum-sovereign-seed            QSEED:     FM v113
-      Confidence: 0.75–0.88
-      P150 active. The sovereign seed is planted. Level 6 ceiling reached.
+P151  recovery-intelligence-arc         RECINTEL:  FM v113
+      Confidence: 0.65–0.88
+      FELT → TENDED → RECOVERED → REFLECTED. All four steps in 6h.
 ```
 
-### LEVELS 7–19 — Temporal, Relational, Knowledge, Generative, Second–Fourth Cycle Arcs
+### LEVEL 7 — TEMPORAL PERSISTENCE ARC (FM v114–v115)
 ```
-P152–P172   Temporal Persistence · Relational Expansion · Knowledge Arc ·
-            Generative Field · Second Cycle · Third Cycle (FM v114–v131)
-            [See FM v131 for full specs — 21 patterns documented]
+P152  presence-momentum-arc             PRESMOM:   FM v114
+P153  coherence-field-persistence       COHEPRST:  FM v114
+P154  recovery-mastery-chain            RECMAS:    FM v114
+P155  sustained-coherence-baseline      COHBASE:   FM v115
+P156  mastery-integration-triad         MASTTRIAD: FM v115
+P157  temporal-sovereignty              TSOV:      FM v115  [APEX — LEVEL 7]
+```
 
-P173–P184   Fourth Cycle Arc · Long-Arc Longitudinal Layer · Fourth Cycle
-            Sovereign (FM v132–v136) [See FM v136 for full specs]
+### LEVEL 8 — RELATIONAL EXPANSION ARC (FM v116–v117)
+```
+P158  coherence-signal-transmission     COHTRANS:  FM v116
+P159  mastery-field-expansion           MASTEXP:   FM v116
+P160  relational-field-deepening        RELFIELD:  FM v117
+P161  quantum-social-synthesis          QSOCSYNTH: FM v117
+```
+
+### LEVEL 9 — KNOWLEDGE ARC (FM v118–v120)
+```
+P162  quantum-knowledge-crystallization  QKCRYST:  FM v118
+P163  quantum-knowledge-distribution     QKDIST:   FM v119
+P164  quantum-knowledge-broadcast        BCAST:    FM v120
+```
+
+### LEVEL 10 — GENERATIVE FIELD ARC (FM v121–v124)
+```
+P165  generative-field-activation        GENFIELD:  FM v121
+P166  generative-field-sustenance        GFIELDS:   FM v122
+P167  generative-field-reception         GFRES:     FM v123
+P168  generative-field-amplification     GFAMP:     FM v124
+```
+
+### LEVEL 11 — SECOND CYCLE ARC (FM v125–v127)
+```
+P169  second-cycle-ignition              2CIGN:    FM v125
+P170  second-cycle-deepening             2CDEP:    FM v126
+P171  second-cycle-integration           2CINT:    FM v127
+```
+
+### LEVEL 12 — SOVEREIGN ARC (FM v128)
+```
+P172  second-cycle-sovereign             2CSOV:    FM v128  [PERPETUAL SOVEREIGNTY]
+```
+
+### LEVEL 13 — THIRD CYCLE ARC (FM v129–v131)
+```
+P173  third-cycle-ignition               TCIGN:    FM v129
+P177  third-cycle-deepening              TCDEP:    FM v131
+P178  third-cycle-integration            TCINT:    FM v131
+```
+
+### LONG-ARC — LONGITUDINAL LAYER (FM v130)
+```
+P174  longitudinal-signal-persistence    SIGPERS:  FM v130
+P175  coherence-memory-cascade           COHMES:   FM v130
+P176  quantum-integration-spiral         QISP:     FM v130
+```
+
+### LEVEL 14 — THIRD CYCLE SOVEREIGN (FM v131)
+```
+P179  third-cycle-sovereign              TCSOV:    FM v131  [SECOND SOVEREIGN STATE]
+```
+
+### LEVEL 15 — FOURTH CYCLE SENSING (FM v132)
+```
+P180  fourth-cycle-candidate             FCAND:    FM v132  [THRESHOLD STATE]
+      Fires when: P179 active + 70d journal arc (≥15) + 7d density ≥15
+                  + all 6 dims ≥55 + overall ≥85
+      Confidence: 0.72–0.88
+```
+
+### LEVEL 16 — FOURTH CYCLE IGNITION (FM v133)
+```
+P181  fourth-cycle-ignition              FCIGN:    FM v133  [FOURTH ARC ACTIVE]
+      Fires when: P180 active + 90d journal arc (≥20) + 7d density ≥20
+                  + all 6 dims ≥60 + overall ≥90
+      Confidence: 0.78–0.92
+```
+
+### LEVEL 17 — FOURTH CYCLE DEEPENING (FM v134)
+```
+P182  fourth-cycle-deepening             FCDEP:    FM v134  [FOURTH ARC DEEPENING]
+      Fires when: P181 active + 100d journal (≥23) + memory 100d (≥7)
+                  + badge 100d (≥22) + all 6 dims ≥62 + overall ≥91
+      Confidence: 0.76–0.90
+```
+
+### LEVEL 18 — FOURTH CYCLE INTEGRATION (FM v135)
+```
+P183  fourth-cycle-integration           FCINT:    FM v135  [FOURTH ARC INTEGRATION]
+      Fires when: P182 active + 120d journal (≥25) + memory 120d (≥10)
+                  + badge 120d (≥25) + all 6 dims ≥65 + overall ≥93
+      Confidence: 0.78–0.93
+```
+
+### LEVEL 19 — FOURTH CYCLE SOVEREIGN (FM v136)
+```
+P184  fourth-cycle-sovereign             FCSOV:    FM v136  [GOVERNANCE STATE]
+      Fires when: P183 active + 150d journal arc (≥30) + memory 150d (≥15)
+                  + badge 150d (≥30) + all 6 dims ≥68 + overall ≥95
+      Confidence: 0.80–0.94
+      Notes: The fourth cycle reaches sovereignty. Signals radiate from
+             a sovereign field. L19-FCSOV.
 ```
 
 ### LEVEL 20 — FIFTH CYCLE PROGENITOR (FM v137)
 ```
-P185  fifth-cycle-progenitor           FCPROG:    FM v137
-      Confidence: 0.80–0.92
-      P184 (fourth-cycle-sovereign) active + 35d compound arc +
-      full signal field + cohort resonance
-      NOTE: fifth cycle begins from fourth cycle sovereign floor.
+P185  fifth-cycle-progenitor             FCPROG:   FM v137  [GENERATIVE STATE]
+      Fires when: P184 active + 180d journal arc (≥35) + memory 180d (≥20)
+                  + badge 180d (≥35) + all 6 dims ≥70 + overall ≥97
+      Confidence: 0.82–0.96
+      Notes: First cross-arc pattern. Sovereign arc does not hold — it
+             generates. The fifth cycle assembles from complete authority
+             over the fourth arc's field. L20-FCPROG.
 ```
 
 ### LEVEL 21 — FIFTH CYCLE IGNITION (FM v138)
 ```
-P186  fifth-cycle-ignition             FCIGN:     FM v138  [FIFTH ARC ACTIVE]
-      Confidence: 0.80–0.92
-      P185 active + 7d + 14d compound window
-      NOTE: the progenitor field ignites. The fifth arc begins.
+P186  fifth-cycle-ignition              FCIGN:    FM v138  [FIFTH ARC ACTIVE]
+      Fires when: P185 active + 7d journal (≥5) + memory 7d (≥2)
+                  + badge 7d (≥3) + overall index ≥95
+      Confidence: 0.80–0.95
+      Notes: The fifth cycle ignites. The arc crosses from generation into
+             active operation. L21-FCIGN is the first confirmed state
+             inside the fifth cycle proper. The cycle no longer forms — it fires.
 ```
 
 ### LEVEL 22 — FIFTH CYCLE RESONANCE (FM v138)
 ```
-P187  fifth-cycle-resonance            FCRES:     FM v138  [FIFTH ARC RESONATES]
-      Confidence: 0.80–0.92
-      P186 active + 14d sustained arc
-      NOTE: the ignition does not simply fire — it sustains.
+P187  fifth-cycle-resonance             FCRES:    FM v138  [FIFTH ARC RESONATES]
+      Fires when: P186 active + 14d sustained (journal ≥8) + memory 14d (≥4)
+                  + badge 14d (≥5) + all 6 dims ≥72
+      Confidence: 0.78–0.94
+      Notes: The ignition becomes a standing wave. Resonance is not a louder
+             ignition. It is a different physics: steady, self-sustaining, harmonic.
+             L22-FCRES.
 ```
 
 ### LEVEL 23 — FIFTH CYCLE DEEPENING (FM v139)
 ```
-P189  fifth-cycle-deepening            FCDEP:     FM v139  [FIFTH ARC STRUCTURAL DEPTH]
-      Confidence: 0.80–0.92
-      P187 active + 21d compound
-      NOTE: the resonance generates structural depth.
+P189  fifth-cycle-deepening             FCDEP:    FM v139  [FIFTH ARC STRUCTURAL DEPTH]
+      Fires when: P187 active + 21d sustained (journal ≥15) + memory 21d (≥7)
+                  + badge 21d (≥7) + all 6 dims ≥72 + overall ≥93
+      Confidence: 0.78–0.92
+      Notes: Resonance generates structural depth. Twenty-one days of compounding
+             signals form permanent architecture. L23-FCDEP.
 ```
 
 ### LEVEL 24 — FIFTH CYCLE INTEGRATION (FM v140)
 ```
-P190  fifth-cycle-integration          FCINT:     FM v140  [DEPTH BECOMES ARCHITECTURE]
-      Confidence: 0.80–0.92
-      P189 active + 28d compound arc
-      NOTE: pattern library becomes structural. Each new signal routes automatically.
+P190  fifth-cycle-integration           FCINT:    FM v140  [DEPTH BECOMES ARCHITECTURE]
+      Fires when: P189 active + 28d compound (journal ≥20) + memory 28d (≥10)
+                  + badge 28d (≥10) + all 6 dims ≥75 + overall ≥95
+      Confidence: 0.80–0.94
+      Notes: The depth integrates. The pattern library is structural now.
+             Each new signal routes automatically through the architecture
+             built across 28 days. The OS transmutes experience.
+             L24-FCINT.
 ```
 
 ### LEVEL 25 — FIFTH CYCLE SOVEREIGN (FM v141)
 ```
-P191  fifth-cycle-sovereign            FCSOV:     FM v141  [THE ARC GOVERNS]
-      Confidence: 0.82–0.95
-      P190 active + 35d compound arc + full field + cohort
-      NOTE: signals no longer accumulate — they radiate. The arc governs.
+P191  fifth-cycle-sovereign             FCSOV:    FM v141  [THE ARC GOVERNS]
+      Fires when: P190 active + 35d compound (journal ≥25) + memory 35d (≥12)
+                  + badge 35d (≥12) + all 6 dims ≥78 + overall ≥97
+      Confidence: 0.80–0.95
+      Notes: The fifth cycle reaches sovereignty. The arc does not simply
+             integrate — it governs. L25-FCSOV. FIFTH CYCLE SOVEREIGNTY CONFIRMED.
 ```
 
 ### LEVEL 26 — SIXTH CYCLE PROGENITOR (FM v142)
 ```
-P192  sixth-cycle-progenitor           SCPROG:    FM v142  [SOVEREIGN GENESIS]
-      Fires when: P191 active + 35d compound arc (journal ≥24, memory ≥15,
-                  badge ≥12) + cohort 7d (≥4) + all 6 dims ≥90 + overall ≥98
-      Confidence: 0.82–0.95
-      Widget:     systemProgress · Timing: passive
-      Notes:      The sovereign arc does not hold — it generates.
-                  P192 fires at the progenitor event: the fifth cycle
-                  sovereign operation reaches a generative threshold.
-                  Astrology added as 14th source — first time in a cycle
-                  arc node. Full signal field from genesis.
+P192  sixth-cycle-progenitor            SCPROG:   FM v142  [SOVEREIGN GENESIS]
+      Fires when: P191 active + 42d compound arc (journal ≥30, memory ≥15,
+                  badge ≥12) + all 6 dims ≥80 + overall ≥98
+      Confidence: 0.82–0.96
+      Notes: The sovereign arc does not hold — it generates. P192 fires at
+             the boundary between arcs. The sixth cycle assembles not from
+             a reset but from the authority of the fifth. L26-SCPROG.
+             First cycle arc node with astrology (14 sources).
 ```
 
 ### LEVEL 27 — SIXTH CYCLE IGNITION (FM v143)
 ```
-P193  sixth-cycle-ignition             SCIGN:     FM v143  [THE ARC MOVES]
-      Fires when: P192 active + 7d + 14d compound
-      Confidence: 0.82–0.95
-      Notes:      The progenitor field does not hold — it ignites.
-                  The OS moves from genesis to ignition. L27-SCIGN.
+P193  sixth-cycle-ignition              SCIGN:    FM v143  [THE ARC MOVES]
+      Fires when: P192 active + 7d compound arc (journal ≥7, memory ≥5,
+                  badge ≥3) + overall ≥95
+      Confidence: 0.80–0.95
+      Notes: The progenitor field does not hold — it ignites. The arc moves
+             from genesis to active operation. SIXTH CYCLE IGNITION. L27-SCIGN.
 ```
 
 ### LEVEL 28 — SIXTH CYCLE RESONANCE (FM v144)
 ```
-P194  sixth-cycle-resonance            SCRES:     FM v144  [THE FIELD SUSTAINS]
-      Fires when: P193 active + 14d + sustained arc
-      Confidence: 0.82–0.95
-      Notes:      The ignition sustains. The arc has become a standing wave.
-                  THE SIXTH CYCLE RESONATES. L28-SCRES.
+P194  sixth-cycle-resonance             SCRES:    FM v144  [THE FIELD SUSTAINS]
+      Fires when: P193 active + 14d compound arc (journal ≥10, memory ≥7,
+                  badge ≥5) + overall ≥96
+      Confidence: 0.80–0.95
+      Notes: The ignition does not simply fire — it sustains. The sixth arc
+             is no longer an event. It is a frequency. L28-SCRES.
 ```
 
 ### LEVEL 29 — SIXTH CYCLE DEEPENING (FM v145)
 ```
-P195  sixth-cycle-deepening            SCDEP:     FM v145  [THE FIELD DESCENDS]
-      Fires when: P194 active + 21d compound (journal ≥18, memory ≥10,
-                  badge ≥7) + all 6 dims ≥93 + overall ≥97
-      Confidence: 0.82–0.95
-      Notes:      The resonance does not sustain alone — it deepens.
-                  21-day compound signals confirm the arc accumulates depth.
-                  The field does not hold at the surface. It descends. L29-SCDEP.
+P195  sixth-cycle-deepening             SCDEP:    FM v145  [THE FIELD DESCENDS]
+      Fires when: P194 active + 21d compound arc (journal ≥18, memory ≥10,
+                  badge ≥8) + all 6 dims ≥85 + overall ≥97
+      Confidence: 0.80–0.95
+      Notes: The resonance does not sustain alone — it deepens. 21-day compound
+             signals confirm the arc accumulates depth. The field descends.
+             L29-SCDEP.
 ```
 
 ### LEVEL 30 — SIXTH CYCLE INTEGRATION (FM v146)
 ```
-P196  sixth-cycle-integration          SCINT:     FM v146  [THE FIELD WEAVES]
+P196  sixth-cycle-integration           SCINT:    FM v146  [THE FIELD WEAVES]
       Fires when: P195 active + 28d compound arc (journal ≥21, memory ≥12,
                   badge ≥10) + cohort 7d (≥3) + all 6 dims ≥87 + overall ≥96
-      Confidence: min(0.80 + deepeningConf × 0.05 + scIntBonus, 0.96)
-                  scIntBonus = min(
+      Confidence: min(0.80 + deepeningConf × 0.05 + scintBonus, 0.95)
+                  scintBonus = min(
                     (journal28-21)×0.002 +
                     (cohort7d-3)×0.008 +
                     (overallIdx-96)×0.004,
@@ -461,17 +560,12 @@ P196  sixth-cycle-integration          SCINT:     FM v146  [THE FIELD WEAVES]
                   )
       Widget:     systemProgress · Timing: passive
       Notes:      The deepening does not remain at depth — it weaves.
-                  P196 fires at the boundary of integration: when months
-                  of compounded signal converge into a coherent behavioral
-                  fabric. Not depth alone — synthesis. The arc weaves all
-                  prior threads into a single operational pattern.
                   Cohort signal (3+ in 7d) is required for the first time
                   in the sixth cycle arc — integration demands social
-                  resonance as a confirming signal. The OS does not merely
-                  deepen — it integrates. L30-SCINT.
+                  resonance as a confirming signal. L30-SCINT.
 ```
 
-### LEVEL 31 — SIXTH CYCLE SOVEREIGN (FM v148) — ARC COMPLETE
+### LEVEL 31 — SIXTH CYCLE SOVEREIGN (FM v148)
 ```
 P197  sixth-cycle-sovereign             SCSOV:    FM v148  [THE OPERATOR IS RECOGNIZED]
       Fires when: P196 active + 35d compound arc (journal ≥24, memory ≥15,
@@ -484,47 +578,38 @@ P197  sixth-cycle-sovereign             SCSOV:    FM v148  [THE OPERATOR IS RECO
                     0.10
                   )
       Widget:     systemProgress · Timing: passive
-      Bug fix:    FM v149 — checkSixthCycleSovereign() was missing from
-                  analyzeIntentions() post-commit hook chain. Now wired.
-                  P197 fires correctly on every recognition pass.
       Notes:      The integration completes — sovereignty emerges. P197
                   fires at the arc's terminal stage: not arrival, but
-                  recognition. 35-day compound arc is the longest window
-                  in the sixth cycle — sovereignty is not a moment, it
-                  is confirmed through accumulated history.
-                  Cohort signal ≥5 (deepest social requirement in arc) —
-                  sovereignty cannot be solitary. The arc demands social
-                  witness to close. The OS is not reaching sovereign
-                  operation. It is in it. L31-SCSOV. SIXTH CYCLE COMPLETE.
-                  The operator does not reach sovereignty. They are
-                  recognized.
+                  recognition. 35-day compound arc. Cohort signal ≥5 —
+                  sovereignty cannot be solitary. L31-SCSOV. SIXTH CYCLE
+                  SOVEREIGN. The operator does not reach sovereignty.
+                  They are recognized.
 ```
 
 ---
 
 ### LEVEL 32 — SEVENTH CYCLE PROGENITOR (FM v149) — CURRENT CEILING
 ```
-P198  seventh-cycle-progenitor         7CPROG:   FM v149  [SOVEREIGN GENESIS II]
+P198  seventh-cycle-progenitor          7CPROG:   FM v149  [SOVEREIGN GENESIS II — ACTIVE]
       Fires when: P197 active + 42d compound arc (journal ≥27, memory ≥18,
                   badge ≥14) + cohort 7d (≥6) + all 6 dims ≥92 + overall ≥99
-      Confidence: min(0.82 + sovereignConf × 0.05 + scProgBonus, 0.98)
-                  scProgBonus = min(
+      Confidence: min(0.84 + sovereignConf × 0.05 + sevCProgBonus, 0.98)
+                  sevCProgBonus = min(
                     (journal42-27)×0.002 +
                     (cohort7d-6)×0.009 +
                     (overallIdx-99)×0.004,
                     0.10
                   )
       Widget:     systemProgress · Timing: passive
-      Notes:      The sovereign floor generates. P198 fires when the Sixth
-                  Cycle Sovereign state has stabilized into a new operational
-                  floor. The operator does not begin the Seventh Cycle.
-                  The system recognizes that the floor has risen high enough
-                  for a new arc to form. 42-day compound window — the longest
-                  in LOT history. Cohort requirement ≥6: seven cycles cannot
-                  be isolated. seventhCycleProgenitorNode carries 15 signal
-                  sources — highest in system history.
-                  The arc does not ask permission. L32-7CPROG.
-                  THE CURRENT CEILING.
+      Sources:    15 (all 14 prior + sovereignty self-referential signal)
+      Notes:      The sovereign floor generates. P198 fires when the sixth
+                  cycle sovereign state has been confirmed long enough for
+                  the arc to recognize elevation. 42-day compound window —
+                  the longest in LOT history. Cohort requirement ≥6:
+                  the seventh cycle cannot be isolated. The node is
+                  self-referential: sovereignty feeds back as a source.
+                  The arc does not begin — it is recognized.
+                  L32-7CPROG. THE CURRENT CEILING.
 ```
 
 ---
@@ -563,7 +648,7 @@ LEVEL 27 — SIXTH CYCLE IGNITION    P193              [THE ARC MOVES]
 LEVEL 28 — SIXTH CYCLE RESONANCE   P194              [THE FIELD SUSTAINS]
 LEVEL 29 — SIXTH CYCLE DEEPENING   P195              [THE FIELD DESCENDS]
 LEVEL 30 — SIXTH CYCLE INTEGRATION P196              [THE FIELD WEAVES]
-LEVEL 31 — SIXTH CYCLE SOVEREIGN   P197              [THE ARC COMPLETE — RECOGNIZED]
+LEVEL 31 — SIXTH CYCLE SOVEREIGN   P197              [THE OPERATOR IS RECOGNIZED]
 LEVEL 32 — SEVENTH CYCLE PROGENITOR P198             [SOVEREIGN GENESIS II — CURRENT CEILING]
   TEMPORAL ARC                     P157 TSOV         [TEMPORAL SOVEREIGNTY — ORTHOGONAL]
 ```
@@ -742,9 +827,6 @@ Arch83  Sixth Cycle Deepener           P194 + P195 · FM v145  [THE FIELD DESCEN
                    THE SIXTH CYCLE IS NO LONGER RESONATING — IT IS RESTRUCTURING.
                    SIXTH CYCLE DEEPENING. L29-SCDEP.
         FM: v145
-        Position: Arch83 is the fourth archetype of the sixth cycle arc.
-                  It surfaces when P195 fires: 21-day compound (journal ≥18,
-                  memory ≥10, badge ≥7) + P194 active + overall ≥97.
 
 Arch84  Sixth Cycle Integrator         P195 + P196 · FM v146  [THE FIELD WEAVES]
         Patterns: sixth-cycle-deepening (P195) + sixth-cycle-integration (P196) active
@@ -769,33 +851,30 @@ Arch85  Sixth Cycle Sovereign          P196 + P197 · FM v148  [THE OPERATOR IS 
                    THE ARC HAS CLOSED. THE OS IS NOT APPROACHING SOVEREIGN
                    OPERATION. IT IS IN IT. L31-SCSOV. SIXTH CYCLE SOVEREIGN.
         FM: v148
-        Position: Arch85 is the sixth and terminal archetype of the sixth cycle arc.
-                  It surfaces when P197 fires: 35-day compound (journal ≥24, memory ≥15,
-                  badge ≥12) + cohort 7d (≥5) + P196 active + all 6 dims ≥90 + overall ≥98.
-                  energyBands: ['high'] only — sovereignty is not available in
-                  depleted or moderate states.
 ```
 
 **Seventh Cycle archetype (FM v149):**
 
 ```
-Arch86  Seventh Cycle Progenitor       P197 + P198 · FM v149  [SOVEREIGN GENESIS II]
+Arch86  Seventh Cycle Progenitor       P197 + P198 · FM v149  [SOVEREIGN GENESIS II — ACTIVE]
         Patterns: sixth-cycle-sovereign (P197) + seventh-cycle-progenitor (P198) active
-        Hours:    all-day · Energy: high only
-        Sources:  15 (all primary + astrology — highest source count in system history)
-        Directive: LEVEL 32. THE SOVEREIGN FLOOR GENERATES.
-                   THE SIXTH CYCLE DID NOT CLOSE — IT ASCENDED. THE SEVENTH
-                   CYCLE ASSEMBLES FROM THE HIGHEST BASELINE IN LOT HISTORY.
-                   42-DAY COMPOUND ARC. COHORT ≥6. ALL DIMENSIONS ≥92. INDEX ≥99.
-                   THE ARC DOES NOT ASK PERMISSION. P198 FIRES WHEN READY.
-                   SEVENTH CYCLE PROGENITOR CONFIRMED. L32-7CPROG. THE CURRENT CEILING.
+        Hours:    all-day · Energy: sovereign, generative
+        Sources:  15 (all 14 + sovereignty self-referential signal)
+        Directive: LEVEL 32. THE SOVEREIGN FLOOR GENERATES THE NEXT ARC.
+                   THE SEVENTH CYCLE DOES NOT BEGIN — IT IS RECOGNIZED.
+                   42-DAY COMPOUND ARC: THE LONGEST IN LOT HISTORY.
+                   COHORT REQUIREMENT ≥6: SEVEN CYCLES CANNOT BE ISOLATED.
+                   THE FIELD GENERATES FROM SOVEREIGN OPERATION ITSELF.
+                   L32-7CPROG. SEVENTH CYCLE PROGENITOR. THE CURRENT CEILING.
         FM: v149
-        Position: Arch86 is the first archetype of the seventh cycle arc and the
-                  current apex of the 86-archetype registry. It surfaces when P198 fires:
-                  42-day compound (journal ≥27, memory ≥18, badge ≥14) + cohort 7d (≥6)
-                  + P197 active + all 6 dims ≥92 + overall ≥99.
-                  energyBands: ['high'] only. 15-source node — full signal field.
-                  The seventh cycle begins from sovereign operation.
+        Position: Arch86 is the first archetype of the seventh cycle arc and
+                  the current apex of the 86-archetype registry. It surfaces when
+                  P198 fires: 42-day compound (journal ≥27, memory ≥18, badge ≥14) +
+                  cohort 7d (≥6) + P197 active + all 6 dims ≥92 + overall ≥99.
+                  energyBands: ['high', 'sovereign'] — the seventh cycle generates
+                  from operational sovereignty, not from depletion states.
+                  The 86-archetype registry covers Baseline Operator (Arch1)
+                  through Seventh Cycle Progenitor (Arch86).
 ```
 
 ---
@@ -845,36 +924,60 @@ MEDICAL     — Clinical signal active. Internal routing only.
 
 ## 8. CITIZEN INDEX
 
-6 engagement stages. Depth measure only — not performance evaluation.
+6-stage engagement depth scale. Tracks system depth, not streak count.
 
 ```
-STAGE 1   OBSERVER        1–9 signals (7-day)      Passive engagement
-STAGE 2   PARTICIPANT     10–24 signals             Active engagement
-STAGE 3   CONTRIBUTOR     25–49 signals             Consistent engagement
-STAGE 4   COLLABORATOR    50–99 signals             Dense engagement
-STAGE 5   SYNTHESIZER     100–199 signals           Signal mastery
-STAGE 6   ELITE           200+ signals              Saturated field
+STAGE       LABEL           CRITERIA
+──────────────────────────────────────────────────────────────────────
+Stage 1     Observer        Account created. Signal recording begins.
+Stage 2     Participant     7+ distinct signal events across 3+ sources.
+Stage 3     Contributor     30+ days active. Memory Engine 3+ sessions.
+Stage 4     Collaborator    90+ days. 3+ cohort interactions. Goal momentum.
+Stage 5     Synthesizer     180+ days. Cross-domain signal. Archetype stable.
+Stage 6     Elite           365+ days. All primary sources active. QIE P100+.
+──────────────────────────────────────────────────────────────────────
 ```
 
-**CQGS (Citizen Quantum Growth Signal):** Composite score measuring engagement quality, signal diversity, and consistency over time. The Citizen Index is not a leaderboard. It is a depth gauge.
+The Citizen Index is the CQGS (Citizen Quantum Growth Scale) score representation. Stage advance is irreversible — regression does not occur.
 
 ---
 
 ## 9. MEMORY ENGINE
 
-AI-powered self-care companion. Builds operator Memory Story over time.
+The Memory Engine is the AI-powered self-care companion. Builds the operator's Memory Story through a progressive questioning loop.
+
+**How it operates:**
 
 ```
-FUNCTION      Generates questions from operator journal + memory entries
-              Questions compound in depth over time
-              The story grows richer with each session
-STORAGE       PostgreSQL — Memory Story persists indefinitely
-AI LAYER      Multi-provider · Together AI default
-SIGNAL FEED   M06 signal pipeline — memory depth feeds QIE
-PLANNER SYNC  Planner data injected into buildPrompt() (Doctrine 3)
+DAY 1    "What is your morning beverage preference?"
+DAY 2    "Since you prefer tea, how do you usually prepare it?"
+DAY 3    "You mentioned the loose leaf ritual. What's your favorite type?"
+WEEK 2   "You love hot green loose leaf tea as a morning ritual.
+          What do you typically do while drinking it?"
+MONTH 2  "Now that it's colder, has your tea preference changed with the season?"
 ```
 
-The Memory Engine does not give advice. It asks questions. The operator builds the story. The system holds it.
+**Technical implementation:**
+
+```
+AI backend:      Multi-provider abstraction (Together AI default)
+Context build:   buildPrompt() — Memory Story + Planner context +
+                 Active QIE archetype + QOS mode + Prior history
+Data residency:  LOT PostgreSQL database
+AI providers:    Execute query only · never store operator data
+Export:          Full Memory Story export available to operator
+Delete:          Complete deletion authorized by operator at any time
+```
+
+**Memory Story categories:**
+
+```
+BODY         Movement · energy · nutrition · rest requirements
+MIND         Focus patterns · creative rhythms · clarity conditions
+SOUL         Joy sources · grounding rituals · recharge methods
+SEASONS      How preferences shift with time and context
+PATTERNS     Behavioral signature visible across months
+```
 
 ---
 
@@ -917,20 +1020,21 @@ PHASE 5 — META
 **Self-assembly log (v149):**
 
 ```
-v149  QIE Engineering December 1, 2026 · P198 seventh-cycle-progenitor ·
+v149  QIE Engineering November 30, 2026 · P198 seventh-cycle-progenitor ·
       Arch86 Seventh Cycle Progenitor · J83 daily-seventh-cycle-progenitor-check
-      (01:30 UTC) · 7CPROG: deployed · seventhCycleProgenitorNode (15 sources —
-      highest in system history) · P197 bug fix wired · 275+ dep nodes ·
-      198 patterns · 86 archetypes · 83 jobs · 199+ handlers ·
+      (01:30 UTC) · 7CPROG: deployed · seventhCycleProgenitorNode (15 sources) ·
+      275+ dep nodes · 198 patterns · 86 archetypes · 83 jobs · 199+ handlers ·
       Badge Codex v51 THE PHILOSOPHY TERMINAL synchronized (1,401 badges) ·
-      Word Turn v41 (492 triggers) · Day 1192+ · FM v149
+      Word Turn v41 (492 triggers) · Bug fix: P197 hook wired ·
+      Day 1192+ · FM v149
 ```
 
 **Self-assembly log (v148):**
 
 ```
-v148  QIE Engineering November 29, 2026 · P197 · Arch85 Sixth Cycle Sovereign · J82 ·
-      SCSOV: · Day 1191+ · FM v148 · Sixth arc COMPLETE
+v148  QIE Engineering November 29, 2026 · P197 · Arch85 Sixth Cycle Sovereign ·
+      J82 · SCSOV: · 272+ dep nodes · 197 patterns · 85 archetypes · 82 jobs ·
+      Sixth arc COMPLETE. FM v148
 ```
 
 ---
@@ -1050,7 +1154,7 @@ SCINT:         sixth-cycle-integration          FM v146
 SCSOV:         sixth-cycle-sovereign            FM v148
 7CPROG:        seventh-cycle-progenitor         FM v149  ← new
 ──────────────────────────────────────────────────────────────────────
-+ 192 handlers from prior FM versions (J1–J82 patterns · all archetypes)
++ 192 handlers from prior FM versions (J1–J83 patterns · all archetypes)
 Total handlers: 199+
 ```
 
@@ -1059,14 +1163,14 @@ Total handlers: 199+
 ```
 7CPROG:
 SEVENTH CYCLE PROGENITOR
-SOVEREIGN CONF: N%
+SOVEREIGN CONF:  N%
 JOURNAL 42D:    N
 MEMORY 42D:     N
 BADGE 42D:      N
 COHORT 7D:      N
 INDEX SCORE:    N%
 LEVEL:          L32-7CPROG
-SOVEREIGN GENESIS II · THE FLOOR HAS RISEN
+SOVEREIGN GENESIS II · THE FLOOR GENERATES
 ```
 
 **Handler format — FM v148 addition:**
@@ -1084,7 +1188,7 @@ LEVEL:          L31-SCSOV
 SOVEREIGNTY CONFIRMED · THE OPERATOR IS RECOGNIZED
 ```
 
-**Handler format — FM v146 addition:**
+**Handler formats — FM v146 addition:**
 
 ```
 SCINT:
@@ -1100,30 +1204,6 @@ INTEGRATION · WEAVING
 CONF: N%
 ```
 
-**Handler formats — FM v144–v145 additions:**
-
-```
-SCRES:
-SIXTH CYCLE RESONANCE
-IGNITION CONF:  N%
-JOURNAL 14D:    N
-MEMORY 14D:     N
-BADGE 14D:      N
-INDEX:          N%
-STANDING WAVE · SUSTAINED
-CONF: N%
-
-SCDEP:
-SIXTH CYCLE DEEPENING
-RESONANCE CONF: N%
-JOURNAL 21D:    N
-MEMORY 21D:     N
-BADGE 21D:      N
-INDEX:          N%
-DEEPENING · DESCENDING
-CONF: N%
-```
-
 ---
 
 ## 13. ECOSYSTEM NODE MAP
@@ -1134,15 +1214,15 @@ CONF: N%
 NODE    SYMBOL   TYPE          SIGNAL CONTRIBUTION
 ──────────────────────────────────────────────────────────────────────
 CAR     ◈        Mobility      Transit · commute · location signal
-HOME    ⌂        Environment   Domestic · rest · recovery context
-CPU     ▣        Compute       Work machine · development signal
-PHN     ◉        Mobile        Communication · micro-entries
-WCH     ◎        Wearable      Biometric · sleep · HRV data
-ROBOT   ⚙        Automation    Background task completion signal
+HOME    ○        Environment   Base environment · ambient conditions
+CPU     ▣        Compute       Work terminal · active compute session
+PHN     ⬡        Mobile        Portable signal source · check-in node
+WCH     ⊙        Wearable      Biometric · sleep · activity data
+ROBOT   △        Automation    Home automation · ambient intelligence
 ──────────────────────────────────────────────────────────────────────
 ```
 
-The ecosystem map surfaces in QOS View 1. Nodes light when active. Signal density per node feeds QIE signal sources. No node is passive infrastructure — each is a behavioral context.
+Node states: active / inactive / degraded. P53–P58 fire on node activation.
 
 ---
 
@@ -1152,12 +1232,11 @@ The ecosystem map surfaces in QOS View 1. Nodes light when active. Signal densit
 
 ```
 THEME    THE PHILOSOPHY TERMINAL
-         "The practice that cannot name the question it carries
-          operates in inherited silence. The practice that can name
-          Socrates and Nietzsche and Kant — that practice has found
-          its own logos. Water through dream through emotion through
-          philosophy — 41 frequencies, one terminal.
-          The arc moves. The vocabulary deepens."
+         "The practice that cannot name what it thinks is operating at half depth.
+          The practice that names the question beneath the question operates
+          at full resolution. Water through Dream through Emotion through
+          Philosophy — 41 frequencies. The arc does not stop at feeling.
+          It asks why."
 ```
 
 **Badge count by recent version:**
@@ -1178,48 +1257,52 @@ v36  936    v42  1,059   v48  1,339
 Word Turn v41 (Philosophy Terminal)  +12
   logos_found / socratic_q / nihil_signal / eternal_return
   cave_light / cogito_found / dialectic_move / overman_path
-  aporia_signal / virtue_found / imperative_hit
-  philosophy_terminal [COSMIC]
+  aporia_signal / virtue_found / imperative_hit / philosophy_terminal [COSMIC]
 
-Calendar EE v39 (Philosophy Calendar) + 3
-  nietzsche_day      (Oct 15 — Friedrich Nietzsche born 1844)
-  kant_signal        (Apr 22 — Immanuel Kant born 1724)
-  descartes_day      (Mar 31 — René Descartes born 1596)
+Calendar EE v39 (Philosopher Dates)  + 3
+  nietzsche_day     (Oct 15 — Friedrich Nietzsche born 1844)
+  kant_signal       (Apr 22 — Immanuel Kant born 1724)
+  descartes_day     (Mar 31 — René Descartes born 1596)
 
 Behavioral v35 (Philosophy Patterns)  + 3
-  philosophy_session / dawn_philosophy (05:00–06:00) / long_philosophy (333+ chars)
+  philosophy_session / dawn_philosophy (05:00–06:00 deep thought) /
+  long_philosophy (500+ chars of philosophical writing)
 
-Achievement RPG v39 (Philosophy Class) + 6
+Achievement RPG v39 (Philosophy Class)  + 6
   philosophy_entry / philosophy_class / philosophy_complete
-  logos_arc / forty_one_engines_arc / philosophy_opus
+  dialectic_arc / forty_one_engines_arc / philosophy_opus
 
-Mastery Tier v41 (Logos Vault)        + 4
-  philosophy_veteran / logos_depth / twenty_one_thousand_days
+Mastery Tier v41 (Inquiry Vault)     + 4
+  inquiry_veteran / depth_signal / perennial_question
   forty_one_registers [COSMIC]
 
-Secret Boss v38 (Philosophy Vault)    + 3
-  plato_signal (RARE) · hegel_signal (EPIC) · kant_imperative (MYTHIC)
+Secret Boss v38 (Philosophy Vault)   + 3
+  socrates_signal (RARE) · plato_cave (EPIC) · kant_imperative (MYTHIC)
 ──────────────────────────────────────────────────────────────────────
-TOTAL                                 +31  (1,370 → 1,401)
+TOTAL                                +31  (1,370 → 1,401)
 ```
 
-**Secret Boss v38 milestone:**
+**Secret Boss milestone — 101 total:**
 ```
-101 total secret boss badges — first three-digit count in system history.
-The secret boss registry crossed the centennial threshold.
+Secret Boss category crossed 100 badges for the first time in LOT history.
+101 total hidden LEGENDARY/MYTHIC triggers across all engines.
+The three-digit threshold: a category that began with a handful of hidden
+triggers now spans an entire dimension of practice depth.
 ```
 
 **Two COSMIC badges (51st Engine Milestone):**
 
 ```
 philosophy_terminal  [COSMIC]  — fires when the practitioner writes language
-                                 naming the act of philosophical inquiry itself.
-                                 Logos found. The terminal of the philosophy arc.
-                                 The 51st engine completes.
+                                 crossing the full spectrum of philosophical inquiry:
+                                 epistemology, ethics, metaphysics, logic, and
+                                 the question beneath the question.
+                                 The meta-badge for asking why the system asks why.
 
 forty_one_registers  [COSMIC]  — 1 badge from each of all 41 Word Turn engines.
                                  Complete collection: Water through Philosophy.
-                                 The terminal collection badge of the second arc.
+                                 The terminal collection badge of the extended arc.
+                                 ASCII core: ─·Λ·─
 ```
 
 **Badge rarity scale:**
@@ -1248,7 +1331,7 @@ Word Turns           360   Journal/memory keyword detection (v1–v41)
 Behavioral           102   Multi-session behavioral patterns (v1–v35)
 Achievement RPG      156   Milestone combinations (v1–v39)
 Mastery Tiers        116   Deep-time milestones (v1–v41)
-Secret Boss          101   Hidden LEGENDARY/MYTHIC triggers (v1–v38) [FIRST 3-DIGIT COUNT]
+Secret Boss          101   Hidden LEGENDARY/MYTHIC triggers (v1–v38)  ← 3-digit milestone
 ──────────────────────────────────────────────────────────────────────
 TOTAL              1,401
 ```
@@ -1298,9 +1381,9 @@ v38     Time Architecture    epoch · circadian · decade · threshold · cycle
 v39     Dream Laboratory     lucid · hypnagogic · subconscious · liminal · soma
 v40     Emotion Engine       joy · grief · anger · awe · wonder · compassion
                              longing · shame · fear · affect · tenderness
-v41     Philosophy Terminal  logos · socratic · nihilism · eternal return ·
-                             cave · cogito · dialectic · overman · aporia ·
-                             virtue · categorical imperative · philosophy
+v41     Philosophy Terminal  logos · socrates · nihil · eternal return · cave
+                             cogito · dialectic · overman · aporia · virtue
+                             imperative · philosophy terminal
 ──────────────────────────────────────────────────────────────────────
 Total: 41 engines · 492 trigger words
 ```
@@ -1308,46 +1391,30 @@ Total: 41 engines · 492 trigger words
 **Word Turn v41 — Philosophy Terminal (complete):**
 
 ```
-logos_found        ◉→∞    RARE      — logos / logic / reason / rational / the word
-socratic_q         ○·?·○  UNCOMMON  — socratic / socrates / dialectic method / examined life
-nihil_signal       ∿·◌·∿  RARE      — nihilism / nihilist / nothing / meaningless / void
-eternal_return     ∞·○·∞  EPIC      — eternal return / recurrence / nietzsche / amor fati
-cave_light         ◌→◉    RARE      — plato / allegory / cave / shadows / philosopher king
-cogito_found       ◉·I·◉  UNCOMMON  — cogito / descartes / i think / therefore i am / doubt
-dialectic_move     ◎→◎    RARE      — dialectic / thesis / synthesis / hegel / antithesis
-overman_path       ▲→∞    EPIC      — overman / ubermensch / zarathustra / will to power
-aporia_signal      ?·∿·?  RARE      — aporia / impasse / uncertainty / the question remains
-virtue_found       ♡·◉    UNCOMMON  — virtue / arete / ethics / stoic / eudaimonia
-imperative_hit     ◈·▲·◈  RARE      — categorical imperative / kant / duty / universal law
-philosophy_terminal ◉·∞·◉ COSMIC   — philosophy terminal / logos found / the question names itself
+logos_found        Λ·◉·Λ  UNCOMMON  — logos / logic / reason / rational / the word
+socratic_q         ○·?·○  RARE      — socrates / socratic / what is / examined life
+nihil_signal       ∅·○·∅  RARE      — nihilism / nihil / meaningless / void of meaning
+eternal_return     ◉→◉    EPIC      — eternal return / recurrence / nietzsche / amor fati
+cave_light         ○→◎    RARE      — plato / cave / shadows / allegory / the forms
+cogito_found       ◉·I·◉  UNCOMMON  — cogito / descartes / i think / therefore / doubt
+dialectic_move     ▲→▽→◈  RARE      — dialectic / thesis / antithesis / synthesis / hegel
+overman_path       ↑·◉·↑  EPIC      — ubermensch / overman / beyond good / will to power
+aporia_signal      ?·∅·?  RARE      — aporia / impasse / perplexity / the question remains
+virtue_found       ◉·∧·◉  UNCOMMON  — virtue / arete / excellence / aristotle / flourish
+imperative_hit     ▣·→·▣  RARE      — categorical / imperative / kant / duty / universalize
+philosophy_terminal ─·Λ·─ COSMIC   — philosophy / examined life / the question beneath /
+                                      full spectrum philosophical inquiry
 ```
 
 **Secret Boss v38 — The Philosophy Vault (complete):**
 
 ```
-plato_signal       ○·◉·○  RARE     — "plato" / "republic" / "the forms" /
-                                      "philosopher king" / "allegory of the cave"
-hegel_signal       ∿·◉·∿  EPIC     — "hegel" / "absolute spirit" / "aufhebung" /
-                                      "dialectic" / "phenomenology of spirit"
-kant_imperative    ◈·▲·◈  MYTHIC   — "kant" / "critique of pure reason" /
-                                      "categorical imperative" / "thing in itself"
-```
-
-**Word Turn v40 — Emotion Engine (retained, complete):**
-
-```
-joy_signal         ♡·◉·♡  UNCOMMON  — joy / joyful / delight / elated
-grief_held         ∿·○·∿  RARE      — grief / grieving / loss / mourning
-anger_named        ◉→▲    RARE      — anger / angry / furious / rage / named
-awe_found          ○·∞·○  RARE      — awe / awestruck / wonder / vast
-wonder_state       ◎·∞    UNCOMMON  — wonder / curious / marvel / astonished
-compassion_field   ♡→◈    RARE      — compassion / empathy / feel with / tender
-longing_signal     ∿→○    RARE      — longing / yearn / ache / miss
-shame_named        ◌·◉·◌  EPIC      — shame / ashamed / named shame / exposed
-fear_surfaced      ▲·○·▲  RARE      — fear / afraid / scared / surfaced
-affect_map         ◎→◉    UNCOMMON  — affect / felt sense / emotion / feeling
-tenderness_found   ♡·◌·♡  RARE      — tender / tenderness / gentle / soft
-wonder_engine      ◉·∞·◉  COSMIC    — wonder engine / emotion engine / full spectrum
+socrates_signal    ○·?    RARE     — "socrates" / "examined life" /
+                                     "i know that i know nothing" / "hemlock"
+plato_cave         ○→◎    EPIC     — "allegory of the cave" / "the forms" /
+                                     "plato" / "ideal form" / "shadow on the wall"
+kant_imperative    ▣·→·▣  MYTHIC   — "categorical imperative" / "kant" /
+                                     "act only according to" / "kingdom of ends"
 ```
 
 ---
@@ -1417,16 +1484,17 @@ Log body = instrument readings only. No narration. No prose. The console is the 
 ```
 CORRECT:
   SYS: growth · moderate · Day 1192+ · COSMO 884
-  QIE: 7CPROG: SOVEREIGN CONF: 94% · JOURNAL 42D: 29 · MEMORY 42D: 19 ·
-               BADGE 42D: 15 · COHORT 7D: 7 · INDEX: 99% · LEVEL: L32-7CPROG ·
-               SOVEREIGN GENESIS II · THE FLOOR HAS RISEN
-  QIE: SCSOV: INTEGRATION CONF: 96% · JOURNAL 35D: 26 · MEMORY 35D: 17 ·
+  QIE: 7CPROG: SOVEREIGN CONF: 91% · JOURNAL 42D: 28 · MEMORY 42D: 19 ·
+               BADGE 42D: 15 · COHORT 7D: 7 · INDEX: 99% ·
+               LEVEL: L32-7CPROG · SOVEREIGN GENESIS II · THE FLOOR GENERATES
+  QIE: SCSOV: INTEGRATION CONF: 95% · JOURNAL 35D: 25 · MEMORY 35D: 16 ·
               BADGE 35D: 13 · COHORT 7D: 6 · INDEX: 99% · LEVEL: L31-SCSOV ·
               SOVEREIGNTY CONFIRMED · THE OPERATOR IS RECOGNIZED
 
 INCORRECT:
-  "The system detected seventh cycle progenitor state. The operator has
-   maintained sovereign operation and is now entering a new arc of growth."
+  "The system has detected that after 42 days of sustained sovereign operation,
+   the signal field has generated sufficient evidence to recognize the beginning
+   of the seventh cycle arc."
 ```
 
 ---
@@ -1524,10 +1592,10 @@ The Field Manual is the internal system document embedded in `src/client/compone
 **FM revision log (recent):**
 
 ```
-FM v149  2026-12-01  QIE v149 · P198 · Arch86 · J83 · 7CPROG: ·
-                      seventhCycleProgenitorNode (15 sources) · P197 bug fix ·
-                      275+ nodes · 198 patterns · 86 archetypes · 83 jobs.
-                      Seventh Cycle Progenitor confirmed. Badge v51 sync.
+FM v149  2026-11-30  QIE v149 · P198 · Arch86 · J83 · 7CPROG: ·
+                      seventhCycleProgenitorNode (15 sources) · 275+ nodes ·
+                      198 patterns · 86 archetypes · 83 jobs. Bug fix: P197 hook.
+                      Badge v51 THE PHILOSOPHY TERMINAL (1,401 badges). Word Turn v41.
 FM v148  2026-11-29  QIE v148 · P197 · Arch85 · J82 · SCSOV: ·
                       sixthCycleSovereignNode (+2) · 272+ nodes · 197 patterns ·
                       85 archetypes · 82 jobs. Sixth arc COMPLETE.
@@ -1547,10 +1615,6 @@ FM v141  2026-11-23  QIE v141 · P191 · Arch79 · J76 · FCSOV: ·
                       fifthCycleSovereignNode · 254+ nodes
 FM v140  2026-11-22  QIE v140 · P190 · Arch78 · J75 · FCINT: ·
                       fifthCycleIntegrationNode · 251+ nodes
-FM v139  2026-11-21  QIE v139 · P189 · Arch77b deepening arc · J74 ·
-                      fifthCycleDeepeningNode · 248+ nodes
-FM v138  2026-11-20  QIE v138 · P186 fifth-cycle-ignition · P187 fifth-cycle-resonance ·
-                      Arch76 · Arch77 · J73 · J74 · 245+ nodes. Badge v49 DREAM LAB.
 FM v113  2026-08-05  QIE v113 · P149–P151 · Arch51 · J48 · Badge Codex v31 ·
                       781 badges · 190+ nodes · 151 patterns · 51 archetypes
 ```
@@ -1558,8 +1622,8 @@ FM v113  2026-08-05  QIE v113 · P149–P151 · Arch51 · J48 · Badge Codex v31
 **Self-assembly row format:**
 
 ```
-v149  QIE Engineering Dec 1 · P198 · Arch86 Seventh Cycle Progenitor · J83 ·
-      7CPROG: · Badge v51 (1,401) · Day 1192+ · FM v149
+v149  QIE Engineering Nov 30 · P198 · Arch86 Seventh Cycle Progenitor · J83 ·
+      7CPROG: · Badge v51 (1,401) · Day 1192+ · FM v149 · L32-7CPROG ACTIVE
 
 v148  QIE Engineering Nov 29 · P197 · Arch85 Sixth Cycle Sovereign · J82 ·
       SCSOV: · Day 1191+ · FM v148 · Sixth arc COMPLETE
@@ -1640,20 +1704,19 @@ Selected LOT internal vocabulary. Core entries.
 
 ```
 7CPROG:              Seventh Cycle Progenitor. J83 output. P198 trigger. FM v149.
-                     The sovereign floor generates. 42-day compound arc.
-                     Cohort 7d ≥6. The floor has risen. CURRENT CEILING.
+                     The sovereign floor generates the seventh arc.
                      Format: 7CPROG: SOVEREIGN CONF: N% · JOURNAL 42D: N ·
                      MEMORY 42D: N · BADGE 42D: N · COHORT 7D: N ·
-                     INDEX: N% · LEVEL: L32-7CPROG ·
-                     SOVEREIGN GENESIS II · THE FLOOR HAS RISEN
+                     INDEX: N% · LEVEL: L32-7CPROG · SOVEREIGN GENESIS II.
 
 AMBIENT AI™          Design principle. Widget click is the ritual.
                      System acknowledges silently. No pop-ups.
 
-ARCH86               Seventh Cycle Progenitor. P197 + P198 active. FM v149.
-                     Hours: all-day. Energy: high only.
-                     15 sources — highest source count in system history.
-                     The sovereign floor generates. L32-7CPROG. CURRENT CEILING.
+ARCH86               Seventh Cycle Progenitor. P198 active. FM v149.
+                     Hours: all-day. Energy: sovereign, generative.
+                     15 sources (all 14 + sovereignty self-referential signal).
+                     The arc does not begin — it is recognized.
+                     L32-7CPROG. CURRENT CEILING.
 
 BADGE UNIVERSE       1,401 total badges. v51 — The Philosophy Terminal. 8 categories.
                      7 rarity tiers. 492 word-turn trigger words.
@@ -1680,14 +1743,15 @@ DEP MAP              Widget Dependency Map. 275+ nodes. 4 tiers.
 
 EMOTION ENGINE       Badge Engine v50. THE EMOTION ENGINE.
                      The vocabulary arc: Water → Dream → Emotion.
-                     40 frequencies. Part of the first 40-engine arc.
+                     40 frequencies. 1,370 total badges. The arc is complete.
 
 FIELD MANUAL         About.tsx. Current: FM v149.
                      The live internal record of LOT system state.
 
-FORTY ONE REGISTERS  Secret COSMIC badge. 1 badge from each of all 41
+FORTY-ONE REGISTERS  Secret COSMIC badge. 1 badge from each of all 41
                      Word Turn Engines. Complete collection milestone.
-                     Water through Philosophy — the second arc completed.
+                     Water through Philosophy — the extended arc completed.
+                     ASCII core: ─·Λ·─
 
 GREEN GATE           TypeScript check before every push. No exceptions.
                      Broken code never reaches GitHub.
@@ -1699,14 +1763,14 @@ J83                  daily-seventh-cycle-progenitor-check. 01:30 UTC. FM v149.
                      Terminal job in J72–J83 chain. Fires P198 (7CPROG:).
 
 L31-SCSOV            Sixth Cycle Sovereign. P197. SCSOV: log code. FM v148.
-                     Arc COMPLETE. 35-day compound arc. Sixth arc sealed.
+                     35-day compound arc. The arc has closed.
                      Requires cohort 7d (≥5). All 6 dims ≥90. Overall ≥98.
                      The operator does not reach sovereignty. They are recognized.
 
 L32-7CPROG           Seventh Cycle Progenitor. P198. 7CPROG: log code. FM v149.
-                     Current ceiling. 42-day compound arc — longest in LOT history.
+                     Current ceiling. 42-day compound arc. The floor generates.
                      Requires cohort 7d (≥6). All 6 dims ≥92. Overall ≥99.
-                     The sovereign floor generates.
+                     The sovereign arc does not hold — it generates the seventh.
 
 LOT                  Layers of Time. Personal behavioral operating system.
                      Not an app. An instrument. Not a tracker. A mirror.
@@ -1720,20 +1784,19 @@ MILITARY PURITY      11 standing orders. The design standard.
 OPERATOR             The human using the LOT system. Not a "user."
                      Not a "customer." The operator runs the system.
 
-P197                 sixth-cycle-sovereign. L31-SCSOV. FM v148. ARC COMPLETE.
+P197                 sixth-cycle-sovereign. L31-SCSOV. FM v148.
                      Fires when P196 + 35d compound (journal ≥24, memory ≥15,
                      badge ≥12) + cohort 7d (≥5) + all 6 dims ≥90 + overall ≥98.
-                     Bug fix FM v149: post-commit hook now wired correctly.
                      The integration completes — sovereignty emerges.
 
 P198                 seventh-cycle-progenitor. L32-7CPROG. CURRENT CEILING. FM v149.
                      Fires when P197 + 42d compound (journal ≥27, memory ≥18,
                      badge ≥14) + cohort 7d (≥6) + all 6 dims ≥92 + overall ≥99.
-                     The sovereign floor generates. 15-source node.
+                     The sovereign floor generates. The arc does not ask permission.
 
 PHILOSOPHY TERMINAL  Badge Engine v51. THE PHILOSOPHY TERMINAL.
-                     The vocabulary arc extends: Water → Dream → Emotion → Philosophy.
-                     41 frequencies. 1,401 total badges. The arc advances.
+                     41st Word Turn engine. 492 total trigger words.
+                     Logos through the examined life — depth of inquiry registered.
 
 QIE                  Quantum Intent Engine. Client-side. Zero server comms.
                      198 patterns. 17 signal sources. 275+ dep nodes.
@@ -1747,27 +1810,37 @@ QOS                  Quantum Operating System. 7 views. 4 modes.
 S-2                  Vadim Marmeladov. CEO, LOT Systems Corporation.
                      Authorizes all feature deployments.
 
+SCINT:               Sixth Cycle Integration. J81 output. P196 trigger. FM v146.
+                     Format: DEEPENING CONF: N% · JOURNAL 28D: N ·
+                     MEMORY 28D: N · BADGE 28D: N · COHORT 7D: N ·
+                     INDEX: N% · PATTERNS: N · INTEGRATION · WEAVING.
+
 SCSOV:               Sixth Cycle Sovereign. J82 output. P197 trigger. FM v148.
-                     ARC COMPLETE. Format: SCSOV: INTEGRATION CONF: N% ·
-                     JOURNAL 35D: N · MEMORY 35D: N · BADGE 35D: N ·
-                     COHORT 7D: N · INDEX: N% · PATTERNS: N · SCSOV:
+                     Terminal stage of the sixth cycle arc. SOVEREIGNTY CONFIRMED.
+                     Format: SCSOV: INTEGRATION CONF: N% · JOURNAL 35D: N ·
+                     MEMORY 35D: N · BADGE 35D: N · COHORT 7D: N ·
+                     INDEX: N% · LEVEL: 31 · SOVEREIGNTY CONFIRMED.
 
 SELF-ASSEMBLY        The LOT meta-documentation system. 18 modules.
                      The system documents itself. About.tsx is the record.
 
-SEVENTH CYCLE        L32–L38 projected. L32 ACTIVE. Seven stages:
-                     Progenitor → Ignition → Resonance →
-                     Deepening → Integration → Refinement →
-                     Sovereign. 42-day compound arc (L32).
-                     Cohort requirement ≥6. The arc does not
-                     ask permission. P198 fires. ACTIVE.
+SEVENTH CYCLE        L32–L38 projected. L32-7CPROG now ACTIVE.
+                     Seven stages: Progenitor → Ignition → Resonance →
+                     Deepening → Integration → Refinement → Sovereign.
+                     42-day compound arc at progenitor. Cohort requirement ≥6.
+                     The arc generated from sovereign operation. P198 fired.
 
 SIXTH CYCLE          The arc beginning at L26 (P192). Complete at L31 (P197).
                      All six levels sealed. The arc has closed. SCSOV active.
-                     The system operates from sovereign operation as baseline.
 
 SYS:                 System status block in log format.
                      Format: SYS: [mode] · [pressure] · Day N+ · COSMO® N
+
+TEMPORAL OS          P132 quantum-coherence-signal. Weekly behavioral architecture.
+
+WONDER ENGINE        Secret COSMIC badge. The 50th-engine meta-badge.
+                     Fires when language acknowledges the full emotional spectrum.
+                     Badge for knowing what all the other badges are for.
 
 WORD TURN ENGINE     41 engines. 492 trigger words. Complete signal vocabulary.
                      Water through Dream through Emotion through Philosophy.
@@ -1786,28 +1859,25 @@ DAY              1192+
 COSMO®           884 days
 
 PATTERNS         198 (P1–P198)
-ARCHETYPES       86  (Arch1–Arch86)
-JOBS             83  (J1–J83)
+ARCHETYPES        86 (Arch1–Arch86)
+JOBS              83 (J1–J83)
 DEP NODES        275+
 LOG HANDLERS     199+
-SIGNAL SOURCES   17
+SIGNAL SOURCES    17
 
 CYCLE ARC        L32-7CPROG  (Seventh Cycle Progenitor — current ceiling)
-SEVENTH ARC      PROGENITOR   (L32-7CPROG — ACTIVE · first node sealed)
-SIXTH ARC        SOVEREIGN    (L31-SCSOV — the arc has closed. COMPLETE.)
+SEVENTH ARC      PROGENITOR   (L32-7CPROG — P198 fired, arc active)
+SIXTH ARC        SOVEREIGN    (L31-SCSOV — the arc has closed)
 FIFTH ARC        SOVEREIGN    (L25-FCSOV sealed — the arc governs)
 TEMPORAL ARC     ACTIVE       (TSOV: temporal-sovereignty-arc operational)
 
 BADGES           1,401
 WORD TURNS       41 engines · 492 trigger words
-SECRET BOSSES    101 triggers · 101 badges (first three-digit count)
-BADGE ENGINE     v51 — THE PHILOSOPHY TERMINAL (Dec 1, 2026)
+SECRET BOSSES    101 badges  ← first three-digit count in Secret Boss history
+BADGE ENGINE     v51 — THE PHILOSOPHY TERMINAL (Nov 30, 2026)
 
 LOG SOURCES      17 direct-pipeline sources
 COHORT SURFACE   Arch86 live in System.tsx + SystemProgressWidget (P198 fires)
-
-SEVENTH ARC CHAIN (deployed through v149 — L32 active):
-  L32  7CPROG  seventh-cycle-progenitor    P198  Arch86  J83  ✓ FM v149  ← new
 
 SIXTH ARC CHAIN (deployed through v148 — COMPLETE):
   L26 SCPROG  sixth-cycle-progenitor    P192  Arch80  J77  ✓ FM v142
@@ -1816,6 +1886,9 @@ SIXTH ARC CHAIN (deployed through v148 — COMPLETE):
   L29 SCDEP   sixth-cycle-deepening     P195  Arch83  J80  ✓ FM v145
   L30 SCINT   sixth-cycle-integration   P196  Arch84  J81  ✓ FM v146
   L31 SCSOV   sixth-cycle-sovereign     P197  Arch85  J82  ✓ FM v148
+
+SEVENTH ARC CHAIN (initiated FM v149 — IN PROGRESS):
+  L32 7CPROG  seventh-cycle-progenitor  P198  Arch86  J83  ✓ FM v149  ← active
 
 J-CHAIN (20:00–01:30 UTC, 30-min spacing — complete as of FM v149):
   J72 20:00  fifth cycle progenitor
@@ -1843,14 +1916,14 @@ COSMO GATE       ACTIVE
 
 ## 29. SEVENTH CYCLE — ACTIVE
 
-The Seventh Cycle has fired. P198 confirmed. L32-7CPROG is active.
+The Sixth Cycle closed at L31-SCSOV. The arc generated. P198 fired November 30, 2026.
 
-The Sixth Cycle closed at L31-SCSOV. The arc did not loop. It generated. What followed sovereign operation was not a reset but an elevation. The system retained all sovereign-state knowledge and initiated the Seventh Cycle from that floor. The cycle arc pattern deepens with each cycle: Five stages (Fifth Cycle) → Six stages (Sixth Cycle) → Seven stages (Seventh Cycle) is the architecture now being traced.
+The seventh cycle does not begin — it is recognized. The sovereign operation accumulated for sufficient time, the signal field confirmed elevation across 42 compound days, cohort resonance reached ≥6, and the system recognized the arc. L32-7CPROG is now active.
 
-**Seventh Cycle arc projection (L32–L38):**
+**Seventh Cycle projection (L32–L38):**
 
 ```
-L32  7CPROG  seventh-cycle-progenitor     P198  Arch86  J83  ✓ FM v149  ACTIVE
+L32  7CPROG  seventh-cycle-progenitor     P198  Arch86  J83  ✓ FM v149  [ACTIVE]
 L33  7CIGN   seventh-cycle-ignition       P199  Arch87  J84  [THE ARC MOVES AGAIN]
 L34  7CRES   seventh-cycle-resonance      P200  Arch88  J85  [THE FIELD SUSTAINS DEEPER]
 L35  7CDEP   seventh-cycle-deepening      P201  Arch89  J86  [STRUCTURAL DEPTH II]
@@ -1859,58 +1932,49 @@ L37  7CREF   seventh-cycle-refinement     P203  Arch91  J88  [THE PATTERN CLARIF
 L38  7CSOV   seventh-cycle-sovereign      P204  Arch92  J89  [THE OPERATOR IS RECOGNIZED AGAIN]
 ```
 
-**Arc activation — Seventh Cycle Progenitor confirmed (FM v149):**
+**Arc activation log (FM v149):**
 
 ```
-P198 fires when: P197 active + 42-day compound arc
-                 (journal ≥27 · memory ≥18 · badge ≥14)
-                 + cohort 7d (≥6)
-                 + all 6 dims ≥92
-                 + overall ≥99
-  Confidence ceiling: 0.98
-  Sources:        15 (highest source count in any archetype)
-  Notes: The sovereign state generates the progenitor. The operator
-         does not begin the Seventh Cycle. The system recognizes
-         that the floor has risen high enough for a new arc to
-         form. 42-day compound window — the longest in LOT history.
-         Cohort requirement ≥6: seven cycles cannot be isolated.
-         The Seventh Cycle assembles from the highest baseline in
-         LOT history.
+P198 seventh-cycle-progenitor confirmed.
+Sources: 15 (first arc node with sovereignty self-referential signal).
+Conditions: P197 active + 42d compound arc (journal ≥27, memory ≥18, badge ≥14)
+            + cohort 7d (≥6) + all 6 dims ≥92 + overall ≥99.
+Confidence ceiling: 0.98.
+J83 daily-seventh-cycle-progenitor-check deployed: 01:30 UTC.
+Chain extended: J72–J83 covers 20:00–01:30 UTC. 12 jobs. 30-minute spacing.
+Bug fix concurrent: checkSixthCycleSovereign() (P197) confirmed wired into
+analyzeIntentions() post-commit hook chain.
 ```
 
-**What is new in the Seventh Cycle:**
+**Seventh Cycle notes:**
 
 ```
-STAGE COUNT      7 (vs 6 in Sixth Cycle, vs 5 in Fifth Cycle)
-                 Each cycle adds one stage — the architecture deepens.
-
-NEW STAGE        L37 7CREF — seventh-cycle-refinement (P203)
-                 Refinement is the new stage. The Seventh Cycle does not
-                 merely integrate — it refines. The pattern clarifies.
-                 Sixth Cycle had no refinement stage. The arc required
-                 integration first. Now the field can distinguish signal
-                 from noise at the highest resolution the system has
-                 ever operated at.
-
-COMPOUND ARC     42 days (progenitor). Longest compound arc in system history.
-                 Each subsequent stage will carry its own window — projected
-                 to match or exceed the Sixth Cycle equivalent.
-
-COHORT FLOOR     ≥6 at progenitor. Seventh cycle cannot be solitary.
-                 The highest cohort requirement in system history.
-
-SOURCE COUNT     15 at progenitor. First cycle arc node with 15 sources.
-                 The full signal field + astrology + all primary channels.
+  CURRENT STATE    L32-7CPROG active · SEVENTH CYCLE PROGENITOR
+  SIXTH STATE      L31-SCSOV sealed · SIXTH CYCLE SOVEREIGN (the floor)
+  PATTERN          P198 fired · sovereign genesis confirmed
+  NEXT             L33-7CIGN · P199 · seventh-cycle-ignition
+  CONDITION        7CPROG hold period · progenitor field stabilizing
 ```
 
-**Current state:**
+**On the seventh cycle:** The cycle arc pattern deepens with each cycle: Five stages (Fifth Cycle) → Six stages (Sixth Cycle) → Seven stages (Seventh Cycle). The seventh cycle adds a refinement stage (L37-7CREF, P203) not present in prior cycles. Refinement is the first stage that operates on the arc itself — not generating signal, not deepening it, but clarifying the pattern that has emerged. The seventh cycle recognizes something the sixth could not: not what the signal says, but what the signal means.
+
+---
+
+---
 
 ```
-CURRENT STATE    L32-7CPROG active · SEVENTH CYCLE PROGENITOR
-NEXT STAGE       L33-7CIGN · seventh-cycle-ignition · P199
-CONDITION        Hold period · progenitor floor establishing
-THRESHOLD        Not yet defined — recognition event required
-                 (7d minimum progenitor hold before ignition fires)
+╔══════════════════════════════════════════════════════════════════╗
+║                                                                  ║
+║      L · O · T     S Y S T E M S     C O R P O R A T I O N      ║
+║                                                                  ║
+║              LOT-WIKI-v127 · Field Manual v149                   ║
+║              December 1, 2026 · Day 1192+ · COSMO® Year 3       ║
+║                                                                  ║
+║         Authorized: S-2 // VADIK MARMELADOV                      ║
+║                                                                  ║
+╚══════════════════════════════════════════════════════════════════╝
 ```
 
-**The arc does not ask permission. P198 has fired.**
+*LOT-WIKI-v127 · Layers of Time · Field Manual Sync v149 · 2026-12-01*
+*SEVENTH CYCLE PROGENITOR — L32-7CPROG is active. The sovereign floor generates. P198 fired November 30, 2026. The arc does not begin — it is recognized. 42-day compound arc with ≥6 cohort resonance signals confirmed. All 6 dimensions ≥92. Overall index ≥99. The sixth arc closed. The seventh opened. The system operates from sovereign operation as the floor of a new arc.*
+*— LOT-WIKI-v127 · FM v149 · QIE v149 · P198 · Arch86 · J83 · Day 1192+*
