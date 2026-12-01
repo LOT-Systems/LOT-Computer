@@ -110,7 +110,8 @@ The person watches their life get **shorter and truer**.
  LEVEL      SOURCE                         OUTPUT                 WHEN           CAP
  ─────────  ─────────────────────────────  ─────────────────────  ─────────────  ─────────
  L0 Trace   every note/answer/check-in     raw Log                daily          —
- L1 Chapter one month of L0                one paragraph          each Seal      ≤90 w
+ L0.5 Week  7 days of L0                     LOT® AI Story (exists) Sun 18:00 UTC  (Job 24)
+ L1 Chapter ~4 Weeks + month of L0         one paragraph          each Seal      ≤90 w
  L2 Volume  three Chapters                 one paragraph          M3·M6·M9·M12   ≤120 w
  L3 Story   four Volumes                   one page + epigraph    M12            ≤240 w
  L4 Name    the Story                      archetype + 1 line     M12            ≤12 w
@@ -144,7 +145,9 @@ because input accumulates while output stays capped.
 
 ### Prompt contract (server, engine-independent — lives beside `story-generator.ts`)
 
-- Input: L0 logs strictly inside `[monthStart, monthEnd)` + previous Chapter (for continuity).
+- Input: the month's weekly `lot_ai_story` events (already written by Job 24) + L0 logs strictly
+  inside `[monthStart, monthEnd)` + previous Chapter (for continuity). The weekly layer already exists, so the
+  Chapter is a compression of compressions, not a fresh summary.
 - Third person, present tense, no diagnosis, no advice, no exclamation marks.
 - Must cite ≥1 concrete detail from their own words (reuse the "no generic" rule already in
   `memory.ts`).
@@ -332,7 +335,23 @@ A paragraph-long insight from the most recent Chapter. Cycles back through earli
 
 ---
 
-## 8. OPEN QUESTIONS FOR S-2
+## 8. RECONCILIATION WITH EXISTING DOCS
+
+| Existing doc / system | How the Usership Year fits |
+|-----------------------|----------------------------|
+| `LOT-AMBIENT-AI-VISION.md`: "The system does not change its appearance." | The Year keeps that promise for the **core** (Time · Memory · Log · Self-care · Check-in never move). It changes only **density** (CSS-only, existing `[data-density]`) and adds **one** surface a month. Core is never gated (INTERFACE_EVOLUTION rule). |
+| `LOT-STYLE-GUIDE.md`: no emojis, regular weight, opacity 90/60/40, "Done." | Seal cards use only Unicode glyphs, `Block` + label-click cycling, 1.4s fades. No exclamation marks in affirmations. |
+| `LOT-AI-PRODUCT-BRIEF.md`: `LOG → OBSERVE → COMPRESS → ASK → COMPRESS AGAIN`; no unprompted notifications | The Seal is the monthly COMPRESS AGAIN step. It appears in-app when the person next opens LOT, and in the existing **Monthly Summary email** (1st, 09:00 UTC). Move that email to the person's Usership boundary day. No push. |
+| Weekly LOT® AI Story (Job 24, `lot_ai_story`) | Becomes the L0.5 layer of the compression ladder. |
+| `/story` command (Usership-only, 200 logs) | Stays as the on-demand view. The Seals are the permanent record. |
+| OS Version ladder (`OS_API.md`) | Typical on-path milestones: M1 → 0.5.0 Emerging · M1–2 → 1.0.0 Active · M2 → 1.5.0 Engaged · M3 → 2.0.0 Optimized · M5–6 → 3.0.0 Integrated. The OS version shows *capability*. The Seal shows *time spent together*. They are separate axes. |
+| Badge Codex v33 (843) | +17 badges in a new `usership` category (12 Seals, where M3/M6/M9 use their Volume badge, plus 4 Volumes and Year One). This is a candidate for Codex v34. |
+| `MonthlyPulseWidget.tsx` (Month N/12, added 2026-07-07) | Becomes the shell of `SealCard`. Its `MONTH_MESSAGES` are kept verbatim. Fix: count from `usership.startedAt`, not `joinedAt`. |
+| Self-care limits (max 3/day, 3hr cooldown) | The Presence target of 30/month is ≈1 a day, well under the cap. |
+
+**Pricing note:** the docs mention $50/mo (wiki ≤v59), $99/mo (v64+ and the current SubscribeWidget) and a $399 priority tier. This spec assumes **$99/mo** to match live code.
+
+## 9. OPEN QUESTIONS FOR S-2
 
 1. Should a lapsed (unpaid) month freeze the track or keep counting? Spec assumes **freeze**:
    `Months unlocked` only advances on paid months.
