@@ -4876,19 +4876,30 @@ export function recordCalendarSignal(entryType: string, date: string) {
  * other widgets (cosmic, system) can synchronize against Tier 0 'astrology'.
  */
 export function recordAstrologySignal(
-  rokuyo: string,
-  moonPhase: string,
-  moonIllumination: number,
-  hourlyZodiac: string,
-  westernZodiac: string
+  reading: {
+    rokuyo: string
+    rokuyoGuidance?: string
+    moonPhase: string
+    moonIllumination: number
+    hourlyZodiac: string
+    westernZodiac: string
+    localDate?: string
+  },
+  resonance?: { moonPhaseLogs: number; rokuyoLogs: number; stamped: number }
 ) {
   recordSignal('astrology', 'ambient_reading', {
-    rokuyo,
-    moonPhase,
-    moonIllumination,
-    hourlyZodiac,
-    westernZodiac,
-    auspicious: rokuyo === 'Taian',
+    rokuyo: reading.rokuyo,
+    rokuyoGuidance: reading.rokuyoGuidance,
+    moonPhase: reading.moonPhase,
+    moonIllumination: reading.moonIllumination,
+    hourlyZodiac: reading.hourlyZodiac,
+    westernZodiac: reading.westernZodiac,
+    localDate: reading.localDate,
+    auspicious: reading.rokuyo === 'Taian',
+    // Logs-derived personalization: how often this user has written under
+    // today's moon phase / rokuyo (from each Log's context snapshot).
+    moonPhaseLogs: resonance?.moonPhaseLogs ?? 0,
+    rokuyoLogs: resonance?.rokuyoLogs ?? 0,
   })
 }
 
