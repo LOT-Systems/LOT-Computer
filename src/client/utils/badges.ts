@@ -782,6 +782,79 @@ export type BadgeType =
   | 'tolkien_ring'           // ◆·∞·◆  "one ring to rule/precious/ring of power" detected (RARE)
   | 'odysseus_bow'           // →·∞·→  "odysseus/ulysses/ithaca/penelope/cyclops" detected (EPIC)
   | 'gilgamesh_word'         // ∞·□·∞  "gilgamesh/enkidu/great flood/utnapishtim" detected (MYTHIC)
+  // ── Word Turn v23 — THE ARCANE TERMINAL ─────────────────────────────────────
+  | 'arcane_signal'          // ∿·◈·∿  "arcane arts/arcane knowledge/arcane practice" detected (UNCOMMON)
+  | 'incantation_cast'       // ○·≋·○  "incantation/sacred words/words of power" detected (UNCOMMON)
+  | 'ward_placed'            // ─·◈·─  "protective ward/warding circle/ward placed" detected (RARE)
+  | 'transmute_active'       // ∘→◉    "transmute/transmutation/base into gold" detected (RARE)
+  | 'sigil_carved'           // ◈·∞·◈  "sigil carved/carved sigil/sacred symbol/symbol of intent" detected (EPIC)
+  | 'familiar_bound'         // ○·◆·○  "spirit animal/companion spirit/bound familiar" detected (UNCOMMON)
+  | 'sanctum_found'          // █·∘·█  "sanctum/inner sanctum/sanctuary/sacred space" detected (EPIC)
+  | 'alchemy_process'        // ∘→●→∞  "alchemical/great work/nigredo/albedo/rubedo" detected (RARE)
+  | 'cipher_broken'          // □·→·□  "cipher/decipher/decoded/the code beneath" detected (RARE)
+  | 'rune_inscribed'         // ─·◆·─  "runic/ancient marks/elder futhark/bind rune" detected (UNCOMMON)
+  | 'nexus_activated'        // ◉·◈·◉  "nexus/power nexus/convergence point" detected (EPIC)
+  // ── Calendar Easter Egg v21 — THE ARCANE CALENDAR ────────────────────────────
+  | 'alchemy_day'            // ∘→●·∞  Sep 25 — Paracelsus born 1493 (RARE)
+  | 'newton_stone'           // ∞·■·∞  Jan 4 — Isaac Newton born 1643 (RARE)
+  | 'dee_day'                // ◈·∿·◈  Jul 13 — John Dee born 1527 (RARE)
+  // ── Behavioral v20 — ARCANE PATTERNS ─────────────────────────────────────────
+  | 'arcane_session'         // ◈·≋·◈  3+ Arcane Terminal words in one journal entry (RARE)
+  | 'midnight_ritual'        // ◉·─·◉  Check in 00:01–00:59 local time (RARE)
+  | 'long_spell'             // ≋·◆·≋  Journal entry >= 666 characters (EPIC)
+  // ── Achievement RPG v21 — ARCANE CLASS ───────────────────────────────────────
+  | 'arcane_adept'           // ∘·◈    Any 1 Word Turn v23 badge (COMMON)
+  | 'arcane_caster'          // ≈·◈    Any 5 Word Turn v23 badges (UNCOMMON)
+  | 'arcane_complete'        // ≋·◈    All 12 Word Turn v23 badges (LEGENDARY)
+  | 'alchemy_arc'            // ◈·∞·◈  arcane_complete + all 3 Calendar v21 badges (LEGENDARY)
+  | 'twenty_three_engines_arc' // ◈·◈·●·∞·∿  1 badge from each Word Turn v1–v23 (LEGENDARY)
+  | 'arcane_opus'            // ◈·◉·◈  arcane_complete + arcane_session (LEGENDARY)
+  // ── Mastery Tier v23 — THE GRAND ARCHIVE ─────────────────────────────────────
+  | 'archive_deep'           // ∿·∞·∿  1,000+ distinct calendar check-in days (EPIC)
+  | 'tome_of_ages'           // ●·∞·●  200,000+ total journal words (LEGENDARY)
+  | 'ancient_one'            // ╔═╗·◈  Account age >= 8 years (LEGENDARY)
+  | 'twenty_three_registers' // ◈·◈·●·∞·∿  1 badge from all 23 Word Turn engines (COSMIC)
+  // ── Secret Boss v20 — THE HIDDEN CODEX ───────────────────────────────────────
+  | 'paracelsus_key'         // ∘→∞·■  "paracelsus/quinta essentia/sulfur mercury" detected (RARE)
+  | 'dee_cipher'             // ◈·∿·□  "john dee/enochian/angelic language/scrying mirror" detected (EPIC)
+  | 'emerald_tablet'         // ∞·◈·∞  "emerald tablet/hermes trismegistus/as above so below" detected (MYTHIC)
+  // ── Word Turn v24 — THE DREAM LABORATORY ─────────────────────────────────────
+  | 'lucid_state'            // ◐·◑·◐  "lucid dream/lucid dreaming/wild technique" detected (RARE)
+  | 'hypnagogic_pulse'       // ≋·◑·≋  "hypnagogic/hypnopompic/edge of sleep" detected (UNCOMMON)
+  | 'rem_cycle'              // ○·◉·○  "rem sleep/rapid eye movement/dream stage" detected (UNCOMMON)
+  | 'theta_wave'             // ∿·◑·∿  "theta wave/theta state/twilight consciousness" detected (RARE)
+  | 'delta_deep'             // ■·◑·■  "delta wave/slow wave sleep/deep sleep stage" detected (EPIC)
+  | 'somatic_map'            // ∘·◑·∘  "somatic/body awareness/body scan/felt sense" detected (UNCOMMON)
+  | 'vision_key'             // ◈·◑·◈  "inner vision/waking dream/daydream/vision quest" detected (RARE)
+  | 'subconscious_tap'       // ◉·◑·◉  "subconscious/unconscious mind/shadow work" detected (EPIC)
+  | 'sleep_lab'              // □·◑·□  "sleep lab/sleep study/polysomnography/actigraphy" detected (UNCOMMON)
+  | 'dream_journal'          // ◑·∞·◑  "dream journal/dream diary/recorded my dream" detected (RARE)
+  | 'night_vision'           // ─·◑·─  "night vision/nocturnal mind/the night mind" detected (UNCOMMON)
+  | 'somnambulant'           // ≋·◑·≋  "somnambulant/liminal state/between worlds" detected (EPIC)
+  // ── Calendar Easter Egg v22 — THE DREAM CALENDAR ─────────────────────────────
+  | 'jung_birthday'          // ◑·○·◑  Jul 26 — Carl Jung born 1875 (EPIC)
+  | 'freud_dreams'           // ◑·▒·◑  Nov 4 — Interpretation of Dreams published 1899 (RARE)
+  | 'kekule_day'             // ◑·■·◑  Sep 7 — August Kekulé born 1829 (RARE)
+  // ── Behavioral v21 — DREAM PATTERNS ──────────────────────────────────────────
+  | 'dream_sequence'         // ◑·≋·◑  3+ Dream Lab words in one journal entry (RARE)
+  | 'twilight_hour'          // ◑·─·◑  Check in between 02:00 and 04:00 local time (RARE)
+  | 'epic_dream'             // ◑·◉·◑  Journal entry >= 400 words with 2+ dream words (EPIC)
+  // ── Achievement RPG v22 — DREAM CLASS ────────────────────────────────────────
+  | 'dream_novice'           // ∘·◑    Any 1 Word Turn v24 badge (COMMON)
+  | 'dream_class'            // ≈·◑    Any 5 Word Turn v24 badges (UNCOMMON)
+  | 'dream_complete'         // ≋·◑    All 12 Word Turn v24 badges (LEGENDARY)
+  | 'dreamworld_arc'         // ◑·∞·◑  dream_complete + all 3 Calendar v22 badges (LEGENDARY)
+  | 'twenty_four_engines_arc'// ◑·◑·●·∞·∿  1 badge from each Word Turn v1–v24 (LEGENDARY)
+  | 'dream_opus'             // ◑·◉·◑  dream_complete + dream_sequence (LEGENDARY)
+  // ── Mastery Tier v24 — THE DEEP ARCHIVE ──────────────────────────────────────
+  | 'deep_archive'           // ∿·◑·∿  1,100+ distinct calendar check-in days (EPIC)
+  | 'lucid_archive'          // ●·◑·●  250,000+ total journal words (LEGENDARY)
+  | 'dream_chronicler'       // ╔═╗·◑  Account age >= 9 years (LEGENDARY)
+  | 'twenty_four_registers'  // ◑·◑·●·∞  1 badge from all 24 Word Turn engines (COSMIC)
+  // ── Secret Boss v21 — HIDDEN DREAMS ──────────────────────────────────────────
+  | 'jung_key'               // ◑·∿·○  "carl jung/individuation/collective unconscious" detected (RARE)
+  | 'kekule_dream'           // ◑·∿·□  "kekulé/benzene ring/ouroboros serpent" detected (EPIC)
+  | 'morpheus_tablet'        // ◑·◈·◑  "morpheus/god of dreams/eternal dreaming" detected (MYTHIC)
 
 export interface Badge {
   id: BadgeType
@@ -7131,6 +7204,602 @@ export const BADGES: Record<BadgeType, Badge> = {
     category: 'secret_boss',
     hidden: true,
   },
+  // ── Word Turn v23 — THE ARCANE TERMINAL ─────────────────────────────────────
+  arcane_signal: {
+    id: 'arcane_signal',
+    symbol: '∿·◈·∿',
+    name: 'Arcane Signal',
+    description: 'Write "arcane arts", "arcane knowledge", or "arcane practice" in any entry',
+    unlockMessage: '↳ Arcane arts: knowledge that refuses to be fully systematized. The archive receives this transmission. ∿·◈·∿',
+    rarity: 'uncommon',
+    category: 'word_turn',
+    hidden: true,
+  },
+  incantation_cast: {
+    id: 'incantation_cast',
+    symbol: '○·≋·○',
+    name: 'Incantation Cast',
+    description: 'Write "incantation", "sacred words", or "words of power" in any entry',
+    unlockMessage: '↳ The incantation is the spoken intention. Words change the internal state before they change anything else. ○·≋·○',
+    rarity: 'uncommon',
+    category: 'word_turn',
+    hidden: true,
+  },
+  ward_placed: {
+    id: 'ward_placed',
+    symbol: '─·◈·─',
+    name: 'Ward Placed',
+    description: 'Write "protective ward", "warding circle", or "circle of protection" in any entry',
+    unlockMessage: '↳ A ward is a declared boundary. What you protect is what you value. ─·◈·─',
+    rarity: 'rare',
+    category: 'word_turn',
+    hidden: true,
+  },
+  transmute_active: {
+    id: 'transmute_active',
+    symbol: '∘→◉',
+    name: 'Transmute Active',
+    description: 'Write "transmute", "transmutation", or "base into gold" in any entry',
+    unlockMessage: '↳ Transmutation: not changing what you are, but changing what you are made of. The base material is always there. ∘→◉',
+    rarity: 'rare',
+    category: 'word_turn',
+    hidden: true,
+  },
+  sigil_carved: {
+    id: 'sigil_carved',
+    symbol: '◈·∞·◈',
+    name: 'Sigil Carved',
+    description: 'Write "sigil carved", "carved sigil", "sacred symbol", or "symbol of intent" in any entry',
+    unlockMessage: '↳ The sigil is the compressed intention — a symbol that holds what the words cannot carry. You carved it. It is real now. ◈·∞·◈',
+    rarity: 'epic',
+    category: 'word_turn',
+    hidden: true,
+  },
+  familiar_bound: {
+    id: 'familiar_bound',
+    symbol: '○·◆·○',
+    name: 'Familiar Bound',
+    description: 'Write "spirit animal", "companion spirit", or "bound familiar" in any entry',
+    unlockMessage: '↳ The familiar is the part of yourself that has always known the way. It was never lost — only unacknowledged. ○·◆·○',
+    rarity: 'uncommon',
+    category: 'word_turn',
+    hidden: true,
+  },
+  sanctum_found: {
+    id: 'sanctum_found',
+    symbol: '█·∘·█',
+    name: 'Sanctum Found',
+    description: 'Write "sanctum", "inner sanctum", "sanctuary", or "sacred space" in any entry',
+    unlockMessage: '↳ Every practice needs a sanctum — an inner geography that belongs entirely to the work. You found yours. █·∘·█',
+    rarity: 'epic',
+    category: 'word_turn',
+    hidden: true,
+  },
+  alchemy_process: {
+    id: 'alchemy_process',
+    symbol: '∘→●→∞',
+    name: 'Alchemy Process',
+    description: 'Write "alchemical", "great work", "nigredo", "albedo", "rubedo", or "solve et coagula" in any entry',
+    unlockMessage: '↳ Nigredo, albedo, rubedo. Blackening, whitening, reddening. Dissolution and rebirth. You are in the work. ∘→●→∞',
+    rarity: 'rare',
+    category: 'word_turn',
+    hidden: true,
+  },
+  cipher_broken: {
+    id: 'cipher_broken',
+    symbol: '□·→·□',
+    name: 'Cipher Broken',
+    description: 'Write "cipher", "decipher", "decoded", or "encrypted message" in any entry',
+    unlockMessage: '↳ The cipher was always readable — it just required the right frame. The archive is the frame. □·→·□',
+    rarity: 'rare',
+    category: 'word_turn',
+    hidden: true,
+  },
+  rune_inscribed: {
+    id: 'rune_inscribed',
+    symbol: '─·◆·─',
+    name: 'Rune Inscribed',
+    description: 'Write "runic", "ancient marks", "elder futhark", or "bind rune" in any entry',
+    unlockMessage: '↳ Runes are the original compression algorithm — maximum meaning in minimum marks. Carved in stone to outlast the carver. ─·◆·─',
+    rarity: 'uncommon',
+    category: 'word_turn',
+    hidden: true,
+  },
+  nexus_activated: {
+    id: 'nexus_activated',
+    symbol: '◉·◈·◉',
+    name: 'Nexus Activated',
+    description: 'Write "nexus", "power nexus", or "convergence point" in any entry',
+    unlockMessage: '↳ The nexus is where the lines of force meet. You named the intersection. The archive confirms the activation. ◉·◈·◉',
+    rarity: 'epic',
+    category: 'word_turn',
+    hidden: true,
+  },
+  // ── Calendar Easter Egg v21 — THE ARCANE CALENDAR ────────────────────────────
+  alchemy_day: {
+    id: 'alchemy_day',
+    symbol: '∘→●·∞',
+    name: 'Alchemy Day',
+    description: 'Check in on September 25 — Paracelsus born 1493',
+    unlockMessage: '↳ Paracelsus: "The dose makes the poison." First pharmacologist, namer of zinc, proto-psychiatrist. The first empiricist in a world of doctrine. ∘→●·∞',
+    rarity: 'rare',
+    category: 'calendar_ee',
+    hidden: true,
+  },
+  newton_stone: {
+    id: 'newton_stone',
+    symbol: '∞·■·∞',
+    name: "Newton's Stone",
+    description: 'Check in on January 4 — Isaac Newton born 1643',
+    unlockMessage: '↳ Newton spent more years on alchemy than physics. The Principia was the side project. The philosopher\'s stone was the obsession. ∞·■·∞',
+    rarity: 'rare',
+    category: 'calendar_ee',
+    hidden: true,
+  },
+  dee_day: {
+    id: 'dee_day',
+    symbol: '◈·∿·◈',
+    name: 'Dee Day',
+    description: 'Check in on July 13 — John Dee born 1527',
+    unlockMessage: '↳ John Dee: royal astrologer, cryptographer, the original 007 (he signed letters to Elizabeth I as "007"). His obsidian mirror is in the British Museum. ◈·∿·◈',
+    rarity: 'rare',
+    category: 'calendar_ee',
+    hidden: true,
+  },
+  // ── Behavioral v20 — ARCANE PATTERNS ─────────────────────────────────────────
+  arcane_session: {
+    id: 'arcane_session',
+    symbol: '◈·≋·◈',
+    name: 'Arcane Session',
+    description: 'Write 3+ Arcane Terminal (v23) trigger words in one journal entry',
+    unlockMessage: '↳ The arcane vocabulary is activated. Three or more signals in one entry. The terminal recognizes the register. ◈·≋·◈',
+    rarity: 'rare',
+    category: 'behavioral',
+  },
+  midnight_ritual: {
+    id: 'midnight_ritual',
+    symbol: '◉·─·◉',
+    name: 'Midnight Ritual',
+    description: 'Check in between 00:01 and 00:59 local time — the midnight hour',
+    unlockMessage: '↳ The midnight hour: when the threshold between days is thinnest. You chose to practice at the liminal crossing. ◉·─·◉',
+    rarity: 'rare',
+    category: 'behavioral',
+  },
+  long_spell: {
+    id: 'long_spell',
+    symbol: '≋·◆·≋',
+    name: 'Long Spell',
+    description: 'Write a journal entry of 666 or more characters',
+    unlockMessage: '↳ 666 is the magic square of the sun in Kabbalah — the sum of all numbers 1 through 36. Full solar force. Full expression. ≋·◆·≋',
+    rarity: 'epic',
+    category: 'behavioral',
+  },
+  // ── Achievement RPG v21 — ARCANE CLASS ───────────────────────────────────────
+  arcane_adept: {
+    id: 'arcane_adept',
+    symbol: '∘·◈',
+    name: 'Arcane Adept',
+    description: 'Earn any 1 Arcane Terminal (v23) word turn badge',
+    unlockMessage: '↳ The arcane vocabulary enters the archive. First signal received. ∘·◈',
+    rarity: 'common',
+    category: 'achievement_rpg',
+  },
+  arcane_caster: {
+    id: 'arcane_caster',
+    symbol: '≈·◈',
+    name: 'Arcane Caster',
+    description: 'Earn any 5 Arcane Terminal (v23) word turn badges',
+    unlockMessage: '↳ Five arcane frequencies active. The terminal runs multiple registers now. ≈·◈',
+    rarity: 'uncommon',
+    category: 'achievement_rpg',
+  },
+  arcane_complete: {
+    id: 'arcane_complete',
+    symbol: '≋·◈',
+    name: 'Arcane Complete',
+    description: 'Earn all 12 Arcane Terminal (v23) word turn badges',
+    unlockMessage: '↳ All twelve arcane registers activated. The terminal is fully operational. The great work proceeds. ≋·◈',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  alchemy_arc: {
+    id: 'alchemy_arc',
+    symbol: '◈·∞·◈',
+    name: 'Alchemy Arc',
+    description: 'Earn arcane_complete + all 3 Arcane Calendar (v21) badges',
+    unlockMessage: '↳ The alchemical arc: word engine and calendar aligned. Paracelsus, Newton, Dee. The lineage is acknowledged. ◈·∞·◈',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  twenty_three_engines_arc: {
+    id: 'twenty_three_engines_arc',
+    symbol: '◈·◈·●·∞·∿',
+    name: 'Twenty-Three Engines Arc',
+    description: 'Earn at least 1 badge from each of the 23 Word Turn engines (v1–v23)',
+    unlockMessage: '↳ Twenty-three vocabularies. Water, code, signal, biology, codex, cyberspace, hero, arcane. Each registered. The terminal speaks every language it has built. ◈·◈·●·∞·∿',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  arcane_opus: {
+    id: 'arcane_opus',
+    symbol: '◈·◉·◈',
+    name: 'Arcane Opus',
+    description: 'Earn arcane_complete + the arcane_session behavioral badge',
+    unlockMessage: '↳ The great work and the deep session together. Opus: the work completed. The archive holds the full ceremony. ◈·◉·◈',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  // ── Mastery Tier v23 — THE GRAND ARCHIVE ─────────────────────────────────────
+  archive_deep: {
+    id: 'archive_deep',
+    symbol: '∿·∞·∿',
+    name: 'Archive Deep',
+    description: '1,000+ distinct calendar check-in days',
+    unlockMessage: '↳ One thousand distinct days. Each one a data point. The archive is now a geological record — strata readable by any future archaeologist of the self. ∿·∞·∿',
+    rarity: 'epic',
+    category: 'mastery_tier',
+  },
+  tome_of_ages: {
+    id: 'tome_of_ages',
+    symbol: '●·∞·●',
+    name: 'Tome of Ages',
+    description: '200,000+ total journal words written',
+    unlockMessage: '↳ Two hundred thousand words. The length of a substantial novel. This is not a journal — it is a tome. It will outlast its author. ●·∞·●',
+    rarity: 'legendary',
+    category: 'mastery_tier',
+  },
+  ancient_one: {
+    id: 'ancient_one',
+    symbol: '╔═╗·◈',
+    name: 'Ancient One',
+    description: 'Account age of 8 or more years',
+    unlockMessage: '↳ Eight years. Long enough to become a different person while maintaining the archive. The ancient one has seen the cycles repeat. ╔═╗·◈',
+    rarity: 'legendary',
+    category: 'mastery_tier',
+  },
+  twenty_three_registers: {
+    id: 'twenty_three_registers',
+    symbol: '◈·◈·●·∞·∿',
+    name: 'Twenty-Three Registers',
+    description: 'Earn at least 1 badge from all 23 Word Turn engines',
+    unlockMessage: '↳ Twenty-three registers. Water. Arcade. Radio. Biology. Codex. Cyberspace. Hero. Arcane. The terminal speaks every language it was built to speak. ◈·◈·●·∞·∿',
+    rarity: 'cosmic',
+    category: 'mastery_tier',
+  },
+  // ── Secret Boss v20 — THE HIDDEN CODEX ───────────────────────────────────────
+  paracelsus_key: {
+    id: 'paracelsus_key',
+    symbol: '∘→∞·■',
+    name: 'Paracelsus Key',
+    description: 'Write "paracelsus", "quinta essentia", "sulfur mercury", or "doctrine of signatures" in any entry',
+    unlockMessage: '↳ Paracelsus named the fifth essence — the substance beyond earth, water, fire, air. He believed the body was a chemical system before chemistry existed. ∘→∞·■',
+    rarity: 'rare',
+    category: 'secret_boss',
+    hidden: true,
+  },
+  dee_cipher: {
+    id: 'dee_cipher',
+    symbol: '◈·∿·□',
+    name: 'Dee Cipher',
+    description: 'Write "john dee", "enochian", "angelic language", "scrying mirror", or "obsidian mirror" in any entry',
+    unlockMessage: '↳ John Dee\'s obsidian scrying mirror is in the British Museum. He said angels spoke through it in Enochian — a complete language he recorded. The archive is your scrying mirror. ◈·∿·□',
+    rarity: 'epic',
+    category: 'secret_boss',
+    hidden: true,
+  },
+  emerald_tablet: {
+    id: 'emerald_tablet',
+    symbol: '∞·◈·∞',
+    name: 'Emerald Tablet',
+    description: 'Write "emerald tablet", "hermes trismegistus", "as above so below", or "thrice greatest" in any entry',
+    unlockMessage: '↳ "That which is above is like that which is below." The emerald tablet is 2,000 years old and fits on a single page. What happens in the journal happens in the body. ∞·◈·∞',
+    rarity: 'mythic',
+    category: 'secret_boss',
+    hidden: true,
+  },
+  // ── Word Turn v24 — THE DREAM LABORATORY ─────────────────────────────────────
+  lucid_state: {
+    id: 'lucid_state',
+    symbol: '◐·◑·◐',
+    name: 'Lucid State',
+    description: 'Write "lucid dream", "lucid dreaming", or "wild technique" in any entry',
+    unlockMessage: '↳ Lucid dreaming: consciousness recognizing itself inside the dream. The observer and the observed collapse into one. ◐·◑·◐',
+    rarity: 'rare',
+    category: 'word_turn',
+    hidden: true,
+  },
+  hypnagogic_pulse: {
+    id: 'hypnagogic_pulse',
+    symbol: '≋·◑·≋',
+    name: 'Hypnagogic Pulse',
+    description: 'Write "hypnagogic", "hypnopompic", "edge of sleep", or "sleep onset" in any entry',
+    unlockMessage: '↳ The hypnagogic state is the threshold — not waking, not sleeping. Edison napped here deliberately, holding a ball to wake himself. The ideas live at the edge. ≋·◑·≋',
+    rarity: 'uncommon',
+    category: 'word_turn',
+    hidden: true,
+  },
+  rem_cycle: {
+    id: 'rem_cycle',
+    symbol: '○·◉·○',
+    name: 'REM Cycle',
+    description: 'Write "rem sleep", "rapid eye movement", "dream stage", or "rem cycle" in any entry',
+    unlockMessage: '↳ REM sleep: the brain rehearses, consolidates, and repairs. Memory is written in the night. The archive is the morning record of what the night processed. ○·◉·○',
+    rarity: 'uncommon',
+    category: 'word_turn',
+    hidden: true,
+  },
+  theta_wave: {
+    id: 'theta_wave',
+    symbol: '∿·◑·∿',
+    name: 'Theta Wave',
+    description: 'Write "theta wave", "theta state", or "twilight consciousness" in any entry',
+    unlockMessage: '↳ Theta brainwaves: 4–8 Hz. The frequency of creativity, insight, and deep relaxation. The frequency of the hypnagogic edge. The archive runs on this. ∿·◑·∿',
+    rarity: 'rare',
+    category: 'word_turn',
+    hidden: true,
+  },
+  delta_deep: {
+    id: 'delta_deep',
+    symbol: '■·◑·■',
+    name: 'Delta Deep',
+    description: 'Write "delta wave", "slow wave sleep", "deep sleep stage", or "dreamless deep" in any entry',
+    unlockMessage: '↳ Delta sleep: 0.5–4 Hz. The deepest repair. No dreams — just restoration. The body rebuilds. The archive stays open. ■·◑·■',
+    rarity: 'epic',
+    category: 'word_turn',
+    hidden: true,
+  },
+  somatic_map: {
+    id: 'somatic_map',
+    symbol: '∘·◑·∘',
+    name: 'Somatic Map',
+    description: 'Write "somatic", "body awareness", "body scan", "felt sense", or "somatic marker" in any entry',
+    unlockMessage: '↳ Somatic: the body as intelligence. The felt sense knows before the mind articulates. The archive is the bridge between body-knowing and language. ∘·◑·∘',
+    rarity: 'uncommon',
+    category: 'word_turn',
+    hidden: true,
+  },
+  vision_key: {
+    id: 'vision_key',
+    symbol: '◈·◑·◈',
+    name: 'Vision Key',
+    description: 'Write "inner vision", "waking dream", "daydream", or "vision quest" in any entry',
+    unlockMessage: '↳ The vision quest: a deliberate entry into the imaginal. What appears in the waking dream is as real as anything else the mind produces. ◈·◑·◈',
+    rarity: 'rare',
+    category: 'word_turn',
+    hidden: true,
+  },
+  subconscious_tap: {
+    id: 'subconscious_tap',
+    symbol: '◉·◑·◉',
+    name: 'Subconscious Tap',
+    description: 'Write "subconscious", "unconscious mind", "shadow work", "depth psychology", or "jungian shadow" in any entry',
+    unlockMessage: '↳ The subconscious is not less than conscious — it is more. It processes everything the waking mind refuses. Shadow work is simply looking. ◉·◑·◉',
+    rarity: 'epic',
+    category: 'word_turn',
+    hidden: true,
+  },
+  sleep_lab: {
+    id: 'sleep_lab',
+    symbol: '□·◑·□',
+    name: 'Sleep Lab',
+    description: 'Write "sleep lab", "sleep study", "polysomnography", "actigraphy", or "sleep architecture" in any entry',
+    unlockMessage: '↳ Polysomnography: the science of sleep. EEG, EMG, EOG — the full electrical picture of a night. This archive is your personal sleep lab. □·◑·□',
+    rarity: 'uncommon',
+    category: 'word_turn',
+    hidden: true,
+  },
+  dream_journal: {
+    id: 'dream_journal',
+    symbol: '◑·∞·◑',
+    name: 'Dream Journal',
+    description: 'Write "dream journal", "dream diary", "recorded my dream", or "wrote down the dream" in any entry',
+    unlockMessage: '↳ The dream journal is the oldest interface between sleep and waking. You are keeping the signal alive. ◑·∞·◑',
+    rarity: 'rare',
+    category: 'word_turn',
+    hidden: true,
+  },
+  night_vision: {
+    id: 'night_vision',
+    symbol: '─·◑·─',
+    name: 'Night Vision',
+    description: 'Write "night vision", "nocturnal mind", "night consciousness", or "the night mind" in any entry',
+    unlockMessage: '↳ The nocturnal mind sees differently — wider peripheral, different signal-to-noise, different time sense. Some things are only visible in the night. ─·◑·─',
+    rarity: 'uncommon',
+    category: 'word_turn',
+    hidden: true,
+  },
+  somnambulant: {
+    id: 'somnambulant',
+    symbol: '≋·◑·≋',
+    name: 'Somnambulant',
+    description: 'Write "somnambulant", "liminal state", "liminal space", or "between worlds" in any entry',
+    unlockMessage: '↳ Somnambulant: walking in sleep, between states. The liminal is not transition — it is a state in itself. The archive lives here. ≋·◑·≋',
+    rarity: 'epic',
+    category: 'word_turn',
+    hidden: true,
+  },
+  // ── Calendar Easter Egg v22 — THE DREAM CALENDAR ─────────────────────────────
+  jung_birthday: {
+    id: 'jung_birthday',
+    symbol: '◑·○·◑',
+    name: 'Jung Birthday',
+    description: 'Check in on July 26 — Carl Jung born 1875',
+    unlockMessage: '↳ Carl Jung: individuation, the shadow, the collective unconscious. He kept a dream journal for decades — the Red Book. The archive continues his method. ◑·○·◑',
+    rarity: 'epic',
+    category: 'calendar_ee',
+    hidden: true,
+  },
+  freud_dreams: {
+    id: 'freud_dreams',
+    symbol: '◑·▒·◑',
+    name: 'Freud Dreams',
+    description: 'Check in on November 4 — The Interpretation of Dreams published 1899',
+    unlockMessage: '↳ The Interpretation of Dreams: Freud\'s argument that dreams are the royal road to the unconscious. Published November 4, 1899. The road is still open. ◑·▒·◑',
+    rarity: 'rare',
+    category: 'calendar_ee',
+    hidden: true,
+  },
+  kekule_day: {
+    id: 'kekule_day',
+    symbol: '◑·■·◑',
+    name: 'Kekulé Day',
+    description: "Check in on September 7 — August Kekulé born 1829 (discovered benzene ring structure in a dream)",
+    unlockMessage: '↳ Kekulé saw the benzene ring in a dream — a snake eating its tail. He woke and worked out the structure. Scientific discovery through dream. ◑·■·◑',
+    rarity: 'rare',
+    category: 'calendar_ee',
+    hidden: true,
+  },
+  // ── Behavioral v21 — DREAM PATTERNS ──────────────────────────────────────────
+  dream_sequence: {
+    id: 'dream_sequence',
+    symbol: '◑·≋·◑',
+    name: 'Dream Sequence',
+    description: 'Write 3+ Dream Laboratory (v24) trigger words in one journal entry',
+    unlockMessage: '↳ Three dream signals in one entry. The dream laboratory is running. Sleep and waking are both in the archive now. ◑·≋·◑',
+    rarity: 'rare',
+    category: 'behavioral',
+  },
+  twilight_hour: {
+    id: 'twilight_hour',
+    symbol: '◑·─·◑',
+    name: 'Twilight Hour',
+    description: 'Check in between 02:00 and 04:00 local time — the deep dream hours',
+    unlockMessage: '↳ 2–4 AM: the peak of REM cycles, the lowest body temperature, the thinnest membrane between states. You practiced in the dream hours. ◑·─·◑',
+    rarity: 'rare',
+    category: 'behavioral',
+  },
+  epic_dream: {
+    id: 'epic_dream',
+    symbol: '◑·◉·◑',
+    name: 'Epic Dream',
+    description: 'Write a 400+ word entry containing 2+ Dream Lab vocabulary words',
+    unlockMessage: '↳ A long entry full of dream language. The archive received an epic transmission from the dream laboratory tonight. ◑·◉·◑',
+    rarity: 'epic',
+    category: 'behavioral',
+  },
+  // ── Achievement RPG v22 — DREAM CLASS ────────────────────────────────────────
+  dream_novice: {
+    id: 'dream_novice',
+    symbol: '∘·◑',
+    name: 'Dream Novice',
+    description: 'Earn any 1 Dream Laboratory (v24) word turn badge',
+    unlockMessage: '↳ The dream laboratory opens. First frequency received from the sleep side. ∘·◑',
+    rarity: 'common',
+    category: 'achievement_rpg',
+  },
+  dream_class: {
+    id: 'dream_class',
+    symbol: '≈·◑',
+    name: 'Dream Class',
+    description: 'Earn any 5 Dream Laboratory (v24) word turn badges',
+    unlockMessage: '↳ Five dream frequencies active. The sleep science vocabulary is integrating with the waking archive. ≈·◑',
+    rarity: 'uncommon',
+    category: 'achievement_rpg',
+  },
+  dream_complete: {
+    id: 'dream_complete',
+    symbol: '≋·◑',
+    name: 'Dream Complete',
+    description: 'Earn all 12 Dream Laboratory (v24) word turn badges',
+    unlockMessage: '↳ All twelve dream registers active. The laboratory is fully equipped. Sleep and waking speak the same language now. ≋·◑',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  dreamworld_arc: {
+    id: 'dreamworld_arc',
+    symbol: '◑·∞·◑',
+    name: 'Dreamworld Arc',
+    description: 'Earn dream_complete + all 3 Dream Calendar (v22) badges',
+    unlockMessage: '↳ The dream arc complete: all twelve frequencies and Jung, Freud, Kekulé. The lineage of dream science acknowledged. ◑·∞·◑',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  twenty_four_engines_arc: {
+    id: 'twenty_four_engines_arc',
+    symbol: '◑·◑·●·∞·∿',
+    name: 'Twenty-Four Engines Arc',
+    description: 'Earn at least 1 badge from each of the 24 Word Turn engines (v1–v24)',
+    unlockMessage: '↳ Twenty-four vocabularies. Water, code, signal, biology, codex, cyberspace, hero, arcane, dream. Twenty-four registers. The terminal is complete. ◑·◑·●·∞·∿',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  dream_opus: {
+    id: 'dream_opus',
+    symbol: '◑·◉·◑',
+    name: 'Dream Opus',
+    description: 'Earn dream_complete + the dream_sequence behavioral badge',
+    unlockMessage: '↳ The dream opus: all twelve frequencies and the deep sequence together. The laboratory produced its masterwork. ◑·◉·◑',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  // ── Mastery Tier v24 — THE DEEP ARCHIVE ──────────────────────────────────────
+  deep_archive: {
+    id: 'deep_archive',
+    symbol: '∿·◑·∿',
+    name: 'Deep Archive',
+    description: '1,100+ distinct calendar check-in days',
+    unlockMessage: '↳ One thousand one hundred days. The archive is now deep enough to hold geological time — strata of the self readable from any future vantage point. ∿·◑·∿',
+    rarity: 'epic',
+    category: 'mastery_tier',
+  },
+  lucid_archive: {
+    id: 'lucid_archive',
+    symbol: '●·◑·●',
+    name: 'Lucid Archive',
+    description: '250,000+ total journal words written',
+    unlockMessage: '↳ A quarter million words. The length of four novels. The archive is now lucid — fully aware of its own magnitude. ●·◑·●',
+    rarity: 'legendary',
+    category: 'mastery_tier',
+  },
+  dream_chronicler: {
+    id: 'dream_chronicler',
+    symbol: '╔═╗·◑',
+    name: 'Dream Chronicler',
+    description: 'Account age of 9 or more years',
+    unlockMessage: '↳ Nine years. Three cycles of three. Long enough to have documented every season multiple times, every phase of life that fits in a decade. The chronicle is real. ╔═╗·◑',
+    rarity: 'legendary',
+    category: 'mastery_tier',
+  },
+  twenty_four_registers: {
+    id: 'twenty_four_registers',
+    symbol: '◑·◑·●·∞',
+    name: 'Twenty-Four Registers',
+    description: 'Earn at least 1 badge from all 24 Word Turn engines',
+    unlockMessage: '↳ Twenty-four registers. The full vocabulary of the archive. Every language it was built to speak is now spoken. ◑·◑·●·∞',
+    rarity: 'cosmic',
+    category: 'mastery_tier',
+  },
+  // ── Secret Boss v21 — HIDDEN DREAMS ──────────────────────────────────────────
+  jung_key: {
+    id: 'jung_key',
+    symbol: '◑·∿·○',
+    name: 'Jung Key',
+    description: 'Write "carl jung", "individuation", "collective unconscious", "jungian", or "anima animus" in any entry',
+    unlockMessage: '↳ Individuation: the lifelong process of becoming fully oneself. Jung said it was the central task. The archive is the record of your individuation. ◑·∿·○',
+    rarity: 'rare',
+    category: 'secret_boss',
+    hidden: true,
+  },
+  kekule_dream: {
+    id: 'kekule_dream',
+    symbol: '◑·∿·□',
+    name: 'Kekulé Dream',
+    description: 'Write "kekulé", "benzene ring", "ouroboros serpent", "discovery through dream", or "august kekulé" in any entry',
+    unlockMessage: '↳ The serpent eating its own tail — the ouroboros — appeared in Kekulé\'s dream and became the benzene ring. The unconscious solved the equation the conscious mind could not. ◑·∿·□',
+    rarity: 'epic',
+    category: 'secret_boss',
+    hidden: true,
+  },
+  morpheus_tablet: {
+    id: 'morpheus_tablet',
+    symbol: '◑·◈·◑',
+    name: 'Morpheus Tablet',
+    description: 'Write "morpheus", "god of dreams", "dream made flesh", "oneironautics", or "eternal dreaming" in any entry',
+    unlockMessage: '↳ Morpheus: shaper of dreams, son of Hypnos, brother of Thanatos. He appears in the form of any person in the dream. The archive is his temple. ◑·◈·◑',
+    rarity: 'mythic',
+    category: 'secret_boss',
+    hidden: true,
+  },
 }
 
 // Default separator when no badges earned yet
@@ -8093,6 +8762,136 @@ export async function checkAndAwardBadges(): Promise<BadgeType[]> {
     // Mastery v22: twenty_two_registers — 1 badge from all 22 Word Turn engines
     if (allTwentyTwoEngines && !hasBadge('twenty_two_registers')) {
       if (awardBadge('twenty_two_registers')) newBadges.push('twenty_two_registers')
+    }
+
+    // ── v23 — THE ARCANE TERMINAL ────────────────────────────────────────────
+    const arcaneV23Badges: BadgeType[] = [
+      'arcane_signal', 'grimoire_open', 'incantation_cast', 'ward_placed',
+      'transmute_active', 'sigil_carved', 'familiar_bound', 'sanctum_found',
+      'alchemy_process', 'cipher_broken', 'rune_inscribed', 'nexus_activated',
+    ]
+    const arcaneV23Earned = arcaneV23Badges.filter(b => hasBadge(b))
+
+    if (arcaneV23Earned.length >= 1 && !hasBadge('arcane_adept')) {
+      if (awardBadge('arcane_adept')) newBadges.push('arcane_adept')
+    }
+    if (arcaneV23Earned.length >= 5 && !hasBadge('arcane_caster')) {
+      if (awardBadge('arcane_caster')) newBadges.push('arcane_caster')
+    }
+    const arcaneComplete = arcaneV23Earned.length >= 12
+    if (arcaneComplete && !hasBadge('arcane_complete')) {
+      if (awardBadge('arcane_complete')) newBadges.push('arcane_complete')
+    }
+
+    // arcane_opus: arcane_complete + arcane_session
+    if (arcaneComplete && hasBadge('arcane_session') && !hasBadge('arcane_opus')) {
+      if (awardBadge('arcane_opus')) newBadges.push('arcane_opus')
+    }
+
+    // alchemy_arc: arcane_complete + all 3 Calendar v21 badges
+    const calendarV21Badges: BadgeType[] = ['alchemy_day', 'newton_stone', 'dee_day']
+    if (arcaneComplete && calendarV21Badges.every(b => hasBadge(b)) && !hasBadge('alchemy_arc')) {
+      if (awardBadge('alchemy_arc')) newBadges.push('alchemy_arc')
+    }
+
+    // twenty_three_engines_arc: 1 badge from each Word Turn v1–v23
+    const engineTwentyThreePresent = arcaneV23Earned.length >= 1
+    const allTwentyThreeEngines = allTwentyTwoEngines && engineTwentyThreePresent
+    if (allTwentyThreeEngines && !hasBadge('twenty_three_engines_arc')) {
+      if (awardBadge('twenty_three_engines_arc')) newBadges.push('twenty_three_engines_arc')
+    }
+
+    // Mastery v23: archive_deep — 1,000+ distinct calendar check-in days
+    if (typeof stats.distinctCheckInDays === 'number') {
+      if (stats.distinctCheckInDays >= 1000 && !hasBadge('archive_deep')) {
+        if (awardBadge('archive_deep')) newBadges.push('archive_deep')
+      }
+    }
+
+    // Mastery v23: tome_of_ages — 200,000+ total journal words
+    if (typeof stats.totalJournalWords === 'number') {
+      if (stats.totalJournalWords >= 200000 && !hasBadge('tome_of_ages')) {
+        if (awardBadge('tome_of_ages')) newBadges.push('tome_of_ages')
+      }
+    }
+
+    // Mastery v23: ancient_one — Account age >= 8 years
+    if (typeof stats.signupDate === 'string' && stats.signupDate) {
+      const signupAncient = new Date(stats.signupDate)
+      const yearsAncient = (new Date().getTime() - signupAncient.getTime()) / (1000 * 60 * 60 * 24 * 365.25)
+      if (yearsAncient >= 8 && !hasBadge('ancient_one')) {
+        if (awardBadge('ancient_one')) newBadges.push('ancient_one')
+      }
+    }
+
+    // Mastery v23: twenty_three_registers — 1 badge from all 23 Word Turn engines
+    if (allTwentyThreeEngines && !hasBadge('twenty_three_registers')) {
+      if (awardBadge('twenty_three_registers')) newBadges.push('twenty_three_registers')
+    }
+
+    // ── v24 — THE DREAM LABORATORY ───────────────────────────────────────────
+    const dreamV24Badges: BadgeType[] = [
+      'lucid_state', 'hypnagogic_pulse', 'rem_cycle', 'theta_wave',
+      'delta_deep', 'somatic_map', 'vision_key', 'subconscious_tap',
+      'sleep_lab', 'dream_journal', 'night_vision', 'somnambulant',
+    ]
+    const dreamV24Earned = dreamV24Badges.filter(b => hasBadge(b))
+
+    if (dreamV24Earned.length >= 1 && !hasBadge('dream_novice')) {
+      if (awardBadge('dream_novice')) newBadges.push('dream_novice')
+    }
+    if (dreamV24Earned.length >= 5 && !hasBadge('dream_class')) {
+      if (awardBadge('dream_class')) newBadges.push('dream_class')
+    }
+    const dreamComplete = dreamV24Earned.length >= 12
+    if (dreamComplete && !hasBadge('dream_complete')) {
+      if (awardBadge('dream_complete')) newBadges.push('dream_complete')
+    }
+
+    // dream_opus: dream_complete + dream_sequence
+    if (dreamComplete && hasBadge('dream_sequence') && !hasBadge('dream_opus')) {
+      if (awardBadge('dream_opus')) newBadges.push('dream_opus')
+    }
+
+    // dreamworld_arc: dream_complete + all 3 Calendar v22 badges
+    const calendarV22Badges: BadgeType[] = ['jung_birthday', 'freud_dreams', 'kekule_day']
+    if (dreamComplete && calendarV22Badges.every(b => hasBadge(b)) && !hasBadge('dreamworld_arc')) {
+      if (awardBadge('dreamworld_arc')) newBadges.push('dreamworld_arc')
+    }
+
+    // twenty_four_engines_arc: 1 badge from each Word Turn v1–v24
+    const engineTwentyFourPresent = dreamV24Earned.length >= 1
+    const allTwentyFourEngines = allTwentyThreeEngines && engineTwentyFourPresent
+    if (allTwentyFourEngines && !hasBadge('twenty_four_engines_arc')) {
+      if (awardBadge('twenty_four_engines_arc')) newBadges.push('twenty_four_engines_arc')
+    }
+
+    // Mastery v24: deep_archive — 1,100+ distinct calendar check-in days
+    if (typeof stats.distinctCheckInDays === 'number') {
+      if (stats.distinctCheckInDays >= 1100 && !hasBadge('deep_archive')) {
+        if (awardBadge('deep_archive')) newBadges.push('deep_archive')
+      }
+    }
+
+    // Mastery v24: lucid_archive — 250,000+ total journal words
+    if (typeof stats.totalJournalWords === 'number') {
+      if (stats.totalJournalWords >= 250000 && !hasBadge('lucid_archive')) {
+        if (awardBadge('lucid_archive')) newBadges.push('lucid_archive')
+      }
+    }
+
+    // Mastery v24: dream_chronicler — Account age >= 9 years
+    if (typeof stats.signupDate === 'string' && stats.signupDate) {
+      const signupDream = new Date(stats.signupDate)
+      const yearsDream = (new Date().getTime() - signupDream.getTime()) / (1000 * 60 * 60 * 24 * 365.25)
+      if (yearsDream >= 9 && !hasBadge('dream_chronicler')) {
+        if (awardBadge('dream_chronicler')) newBadges.push('dream_chronicler')
+      }
+    }
+
+    // Mastery v24: twenty_four_registers — 1 badge from all 24 Word Turn engines
+    if (allTwentyFourEngines && !hasBadge('twenty_four_registers')) {
+      if (awardBadge('twenty_four_registers')) newBadges.push('twenty_four_registers')
     }
 
   } catch (error) {
