@@ -1,0 +1,216 @@
+/**
+ * LOT-FM-001 / UPGRADE PATH smoke — the Month 2 EXIT in a real browser.
+ *
+ * Loads the real app bundle (dist/client/js/app.js) at /basics in headless
+ * Chromium. Every /api call is answered in-process: /api/me returns a
+ * Usership operator (S-2 admin, so the dispatch queue renders); /api/basics/*
+ * is answered by the SAME shared engine the server route uses
+ * (applyEvent / validateRoster / normalizeRecord / nextIssueCard), mirroring
+ * src/server/routes/basics.ts line for line. No DB, no network.
+ *
+ * Asserts, by clicking the UI:
+ *   1. USERSHIP baseline: NOT ON STRENGTH, UPGRADE visible.
+ *   2. UPGRADE -> PENDING: roster intake renders.
+ *   3. Empty roster rejected with field errors; state stays PENDING.
+ *   4. Valid roster -> ON STRENGTH, billing LEDGERED USD 100.00, NEXT ISSUE set.
+ *   5. Reload: state rehydrates from GET /api/basics (persisted record).
+ *   6. S-2 DISPATCH with tracking -> STEADY STATE, NEXT ISSUE advances 1 month.
+ *   7. STAND DOWN -> CONFIRM: back to USERSHIP / AI, ration dropped, billing CANCELLED.
+ *   8. Phone 390px: no horizontal scroll. Zero page errors throughout.
+ *
+ * Run after `npm run client:build`:  npm run basics:upgrade-smoke
+ */
+import http from 'node:http'
+import fs from 'node:fs'
+import path from 'node:path'
+import { createRequire } from 'node:module'
+import type { Page } from 'playwright'
+import {
+  applyEvent, baselineState, normalizeRecord, validateRoster, addMonth,
+  type BasicRecord, type RationEvent,
+} from '../../src/shared/basics/engine.ts'
+import { nextIssueCard } from '../../src/shared/basics/card.ts'
+
+// Playwright is resolved via require (global install / NODE_PATH), as in basics-open-tab.smoke.cjs.
+const { chromium } = createRequire(import.meta.url)('playwright') as typeof import('playwright')
+
+const ROOT = path.resolve(import.meta.dirname, '../../dist/client')
+const HTML =
+  '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+  '<link rel="stylesheet" href="/css/index.css"></head><body><div id="root"></div>' +
+  '<script type="module" src="/js/app.js"></script></body></html>'
+const TYPES: Record<string, string> = { '.js': 'text/javascript', '.css': 'text/css' }
+
+let failed = 0
+const fail = (m: string) => { console.error('basics-upgrade: FAIL ' + m); failed++ }
+const step = (m: string) => console.log('  ok  ' + m)
+
+// ── in-process stand-in for src/server/routes/basics.ts ─────────────────────
+const USER_ID = '00000000-basic-smoke-0000-000000000001'
+const user = {
+  id: USER_ID, firstName: 'SMOKE', lastName: 'OPERATOR', email: 'smoke@example.invalid',
+  tags: ['Usership'], isAdmin: true, metadata: {} as Record<string, unknown>,
+  timeChime: false,
+}
+let stored: Partial<BasicRecord> | null = null
+let clock = new Date()
+const load = (): BasicRecord => normalizeRecord(stored, baselineState(true))
+const view = (r: BasicRecord) => ({ basic: r, card: nextIssueCard(r) })
+
+const api = (method: string, url: string, body: any): [number, unknown] => {
+  if (url === '/api/me') return [200, user]
+  if (url === '/api/basics' && method === 'GET') return [200, view(load())]
+  const ev: Record<string, RationEvent> = {
+    '/api/basics/upgrade': 'UPGRADE',
+    '/api/basics/roster': 'ROSTER_COMPLETE',
+    '/api/basics/stand-down': 'STAND_DOWN',
+  }
+  if (method === 'POST' && ev[url]) {
+    const rec = load()
+    let roster
+    if (ev[url] === 'ROSTER_COMPLETE') {
+      const v = validateRoster(body ?? {}, clock)
+      if (!v.ok) return [400, { ok: false, errors: v.errors }]
+      roster = v.roster
+    }
+    const r = applyEvent(rec, ev[url], { now: clock, hasUsership: true, roster })
+    if (!r.ok) return [409, { ok: false, error: r.error, ...view(rec) }]
+    stored = r.record
+    return [200, { ok: true, ...view(r.record) }]
+  }
+  if (url === '/api/basics/admin/queue') {
+    const r = load()
+    if (r.state !== 'ON_STRENGTH' && r.state !== 'STEADY_STATE') return [200, []]
+    const today = clock.toISOString().slice(0, 10)
+    return [200, [{ userId: USER_ID, issue: r.issuesDispatched + 1, nextIssue: r.nextIssue,
+      due: !!r.nextIssue && r.nextIssue <= today, card: nextIssueCard(r) }]]
+  }
+  if (url === '/api/basics/admin/dispatch' && method === 'POST') {
+    const r = applyEvent(load(), 'ISSUE_DISPATCHED', { now: clock, hasUsership: true, tracking: body?.tracking })
+    if (!r.ok) return [409, { ok: false, error: r.error }]
+    stored = r.record
+    return [200, { ok: true, basic: r.record }]
+  }
+  // Everything else the shell touches on boot (weather, memory, sync, ...):
+  // answer empty so the app shell renders. Not under test here.
+  return [200, {}]
+}
+
+const srv = http.createServer((req, res) => {
+  const u = (req.url || '/').split('?')[0]
+  if (u === '/basics' || u === '/') { res.setHeader('content-type', 'text/html'); return res.end(HTML) }
+  if (u === '/api/sync') { res.statusCode = 204; return res.end() }
+  if (u.startsWith('/api/')) {
+    let raw = ''
+    req.on('data', (c) => (raw += c))
+    req.on('end', () => {
+      let body: any = undefined
+      try { body = raw ? JSON.parse(raw) : undefined } catch {}
+      const [code, payload] = api(req.method || 'GET', u, body)
+      res.statusCode = code
+      res.setHeader('content-type', 'application/json')
+      res.end(JSON.stringify(payload))
+    })
+    return
+  }
+  const f = path.join(ROOT, path.normalize(u))
+  if (f.startsWith(ROOT) && fs.existsSync(f) && fs.statSync(f).isFile()) {
+    res.setHeader('content-type', TYPES[path.extname(f)] || 'application/octet-stream')
+    return res.end(fs.readFileSync(f))
+  }
+  res.statusCode = 404; res.end()
+})
+
+const btn = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const body = (page: Page) => page.innerText('body')
+const expectText = async (page: Page, s: string, label: string) => {
+  try { await page.getByText(s, { exact: false }).first().waitFor({ timeout: 5000 }); step(label) }
+  catch { fail(`${label} — "${s}" not shown`) }
+}
+
+srv.listen(0, async () => {
+  const base = `http://localhost:${(srv.address() as any).port}`
+  const browser = await chromium.launch()
+  const pageErrors: string[] = []
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+    page.on('pageerror', (e) => pageErrors.push(e.message))
+    await page.goto(base + '/basics')
+
+    // 1. baseline
+    await expectText(page, 'NOT ON STRENGTH', '1 USERSHIP baseline: NOT ON STRENGTH')
+    try { await btn(page, 'UPGRADE').waitFor({ timeout: 5000 }); step('1 UPGRADE control offered') }
+    catch { fail('1 UPGRADE control missing') }
+
+    // 2. upgrade
+    await btn(page, 'UPGRADE').click()
+    await expectText(page, 'ROSTER INTAKE', '2 UPGRADE -> PENDING, roster intake shown')
+
+    // 3. empty roster rejected
+    await btn(page, 'CONFIRM — ON STRENGTH').click()
+    await page.waitForTimeout(300)
+    if (!/^! /m.test(await body(page))) fail('3 empty roster: no field errors shown')
+    else if (load().state !== 'PENDING') fail(`3 empty roster changed state to ${load().state}`)
+    else step('3 empty roster rejected, state PENDING')
+
+    // 4. valid roster
+    await page.getByLabel('NAME', { exact: true }).fill('Smoke Operator')
+    await page.getByLabel('ADDRESS 1', { exact: true }).fill('1 Main St')
+    await page.getByLabel('CITY', { exact: true }).fill('Austin')
+    await page.getByLabel('STATE (US)', { exact: true }).fill('TX')
+    await page.getByLabel('ZIP', { exact: true }).fill('78701')
+    await btn(page, 'CONFIRM — ON STRENGTH').click()
+    await expectText(page, 'ON STRENGTH — FIRST ISSUE PENDING', '4 roster -> ON STRENGTH')
+    const t4 = await body(page)
+    if (!t4.includes('USD 100.00 / MO — LEDGERED')) fail('4 billing line not LEDGERED USD 100.00')
+    const first = load().nextIssue
+    if (!first || !t4.includes(first)) fail(`4 NEXT ISSUE ${first} not shown`)
+    else step(`4 billing LEDGERED USD 100.00, NEXT ISSUE ${first}`)
+
+    // 5. reload rehydrates
+    await page.reload()
+    await expectText(page, 'ON STRENGTH — FIRST ISSUE PENDING', '5 reload: state rehydrated from GET /api/basics')
+
+    // 6. S-2 dispatch on the due date
+    clock = new Date(first + 'T12:00:00Z')
+    await page.reload()
+    await expectText(page, '— DUE', '6a dispatch queue shows issue 01 DUE')
+    await page.getByPlaceholder('TRACKING').fill('1Z999SMOKE01')
+    await btn(page, 'DISPATCH').click()
+    await expectText(page, 'DISPATCHED', '6b DISPATCH accepted')
+    await page.reload()
+    await expectText(page, 'STEADY STATE', '6c operator -> STEADY STATE')
+    const t6 = await body(page)
+    if (load().nextIssue !== addMonth(first!)) fail(`6 NEXT ISSUE ${load().nextIssue} != ${addMonth(first!)}`)
+    else if (!t6.includes('1Z999SMOKE01')) fail('6 tracking missing from ISSUE LOG')
+    else step(`6d NEXT ISSUE advanced to ${load().nextIssue}, tracking logged`)
+
+    // 7. stand down
+    await btn(page, 'STAND DOWN').click()
+    await expectText(page, 'DROPS RATION', '7a STAND DOWN asks for confirmation')
+    await btn(page, 'CONFIRM').click()
+    await expectText(page, 'NOT ON STRENGTH', '7b STAND DOWN -> USERSHIP / AI')
+    const rec = load()
+    if (rec.state !== 'USERSHIP' || rec.billing.status !== 'CANCELLED' || rec.roster !== null)
+      fail(`7 record after STAND DOWN: ${rec.state} / ${rec.billing.status} / roster ${rec.roster ? 'kept' : 'dropped'}`)
+    else step('7c ration dropped, billing CANCELLED, AI plan retained')
+    try { await btn(page, 'UPGRADE').waitFor({ timeout: 5000 }); step('7d UPGRADE offered again') }
+    catch { fail('7 UPGRADE not offered again after STAND DOWN') }
+
+    // 8. phone width
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.waitForTimeout(200)
+    const sw = await page.evaluate(() => document.documentElement.scrollWidth)
+    if (sw > 390) fail(`8 phone horizontal scroll ${sw}>390`)
+    else step(`8 phone 390px scrollW ${sw}`)
+    await page.screenshot({ path: path.resolve(import.meta.dirname, '../../dist/basics-upgrade-phone.png'), fullPage: true })
+
+    if (pageErrors.length) fail(`page errors ${JSON.stringify(pageErrors)}`)
+  } catch (e: any) {
+    fail(e.message)
+  }
+  await browser.close()
+  srv.close()
+  if (failed) process.exit(1)
+  console.log('basics-upgrade: ALL PASS')
+})

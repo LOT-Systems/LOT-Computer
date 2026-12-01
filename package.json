@@ -28,6 +28,7 @@
     "basics:rfq": "npx tsx scripts/basics-rfq.ts",
     "basics:test": "npx tsx scripts/tests/basics-engine.test.ts",
     "basics:smoke": "node scripts/tests/basics-open-tab.smoke.cjs",
+    "basics:upgrade-smoke": "npx tsx scripts/tests/basics-upgrade.smoke.ts",
     "db:admin": "tsx scripts/db-admin.ts",
     "db:backup": "tsx scripts/db-backup.ts",
     "db:backup:encrypted": "bash scripts/backup-to-github.sh",
