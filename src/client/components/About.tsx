@@ -3793,7 +3793,7 @@ Ecosystem Synchrony signal: ecosystem_full_sync (all 5 nodes)`}</CodeBlock>
             />
             <Row
               label="LOT Mail"
-              value="In-app email system on feature branch relaxed-hamilton-eRBVA. 8 iterations, BEST at eRBVA (12 files, +619 lines). Components: /email log trigger · Sync inbox · reply threading · MailWidget (System tab email indicator) · SSE delivery for real-time arrival. Usership-gated. Status: BEST — ship candidate."
+              value="LOT® Email v1. Write in Log, end with /email to Hitomi. — a MAIL: block appears with Send; once sent, /email becomes ✉ so it never fires twice. Letters arrive in Sync → Mail (one row per correspondent, live via SSE, private to the two parties) and open as a private thread. Cohort Connect → Send message opens the same thread. Stored as direct messages — no new table. Branch: determined-turing-e91wxp. Status: BEST — ship candidate."
             />
             <Row
               label="Basics Tab"

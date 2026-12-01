@@ -28,6 +28,7 @@ export const CohortConnectWidget: React.FC = () => {
   const { data: energyData } = useEnergy()
   const { data: profileData } = useProfile()
   const [expandedMemberId, setExpandedMemberId] = React.useState<string | null>(null)
+  const [showAll, setShowAll] = React.useState(false)
   const logCtx = useLogContext()
   const punctuation = usePunctuationContext()
   const hasRecordedRef = React.useRef(false)
@@ -104,7 +105,7 @@ export const CohortConnectWidget: React.FC = () => {
       return { ...m, rankScore: m.similarity + boost }
     })
     .sort((a, b) => b.rankScore - a.rankScore)
-    .slice(0, 5)
+    .slice(0, showAll ? matches.length : 5)
 
   const handleViewProfile = (userId: string, similarity: number) => {
     recordSignal('mood', 'cohort_profile_viewed', {
@@ -282,11 +283,12 @@ export const CohortConnectWidget: React.FC = () => {
         {/* View all link */}
         {matches.length > 5 && (
           <div className="mt-16">
+            {/* /community has no client route — expand in place instead */}
             <button
-              onClick={() => window.location.href = '/community'}
+              onClick={() => setShowAll((v) => !v)}
               className="hover:opacity-100 transition-opacity"
             >
-              View all {matches.length} members
+              {showAll ? 'Show top 5' : `View all ${matches.length} members`}
             </button>
           </div>
         )}
