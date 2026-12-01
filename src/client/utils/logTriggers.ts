@@ -115,3 +115,64 @@ export function detectNewTriggers(
   current.forEach(t => { if (!prior.has(t)) fresh.push(t) })
   return fresh
 }
+
+// ---------------------------------------------------------------------------
+// LOG COMMAND REGISTRY — single source of truth for /system.
+// Every slash command shown to the user lives here. The /system screen is
+// rendered from this table, so help can never drift from the detector.
+// ---------------------------------------------------------------------------
+
+export type LogCommandGroup = 'NARRATIVE' | 'INTELLIGENCE' | 'SELF-CARE' | 'ENVIRONMENT'
+
+export interface LogCommand {
+  command: string        // as typed, e.g. '/story [day|week|month|year]'
+  description: string
+  group: LogCommandGroup
+  trigger: LogTrigger
+}
+
+export const LOG_COMMANDS: LogCommand[] = [
+  { group: 'NARRATIVE',    trigger: 'story-mode',     command: '/story',        description: 'Compressed story of your week' },
+  { group: 'NARRATIVE',    trigger: 'story-mode',     command: '/story day',    description: 'Compress today' },
+  { group: 'NARRATIVE',    trigger: 'story-mode',     command: '/story month',  description: 'Compress the last 30 days' },
+  { group: 'NARRATIVE',    trigger: 'story-mode',     command: '/story year',   description: 'Compress the last 365 days' },
+  { group: 'NARRATIVE',    trigger: 'prayer-mode',    command: '/prayer',       description: 'Contextual scripture for this entry' },
+  { group: 'INTELLIGENCE', trigger: 'qi-rfi',         command: '/qi [query]',   description: 'Ask the Quantum Intelligence engine' },
+  { group: 'INTELLIGENCE', trigger: 'ai-scan',        command: '/scan',         description: 'System status overview' },
+  { group: 'INTELLIGENCE', trigger: 'qos-report',     command: '/qos',          description: 'Quantum OS state analysis' },
+  { group: 'INTELLIGENCE', trigger: 'assembly-check', command: '/assembly',     description: 'Self-assembly module status' },
+  { group: 'INTELLIGENCE', trigger: 'phys-report',    command: '/phys',         description: 'Physiological cohort report' },
+  { group: 'INTELLIGENCE', trigger: 'how-checkin',    command: '/how',          description: 'Open LOT AI check-in (System tab)' },
+  { group: 'SELF-CARE',    trigger: 'breathe',        command: '/breathe',      description: '4-2-6 breathing exercise' },
+  { group: 'SELF-CARE',    trigger: 'freeze-widgets', command: '/freeze',       description: 'Pause and reflect protocol' },
+  { group: 'SELF-CARE',    trigger: 'silent-mode',    command: '/silent',       description: 'Signal silence check' },
+  { group: 'SELF-CARE',    trigger: 'force-fast',     command: '/fast',         description: 'Orthodox fasting calendar' },
+  { group: 'ENVIRONMENT',  trigger: 'toggle-synth',   command: '/synth',        description: 'Toggle keyboard sound' },
+  { group: 'ENVIRONMENT',  trigger: 'radio-toggle',   command: '/radio',        description: 'Toggle radio' },
+  { group: 'ENVIRONMENT',  trigger: 'night-mode',     command: '/night',        description: 'Dark mode' },
+  { group: 'ENVIRONMENT',  trigger: 'system-help',    command: '/system',       description: 'This command screen' },
+]
+
+const GROUP_ORDER: LogCommandGroup[] = ['NARRATIVE', 'INTELLIGENCE', 'SELF-CARE', 'ENVIRONMENT']
+
+/**
+ * Renders the /system screen as plain lines. Lines starting with '/'
+ * are commands (two-space gap before the description); other non-empty
+ * lines are section labels. The Log renderer relies on that contract.
+ */
+export function renderSystemHelp(): string[] {
+  const width = Math.max(...LOG_COMMANDS.map(c => c.command.length)) + 2
+  const lines: string[] = []
+  for (const group of GROUP_ORDER) {
+    const cmds = LOG_COMMANDS.filter(c => c.group === group)
+    if (!cmds.length) continue
+    if (lines.length) lines.push('')
+    lines.push(group)
+    for (const c of cmds) lines.push(c.command.padEnd(width) + c.description)
+  }
+  lines.push('', 'EMOJI', '📖 story · 🕯️ prayer · 🎹 synth · 🎧 radio · 🌙 night · 🧊 freeze')
+  lines.push('', 'SHORTCUTS', 'Ctrl+Enter  Save entry immediately')
+  return lines
+}
+
+export { parseStoryCommand } from '#shared/utils/storyCompression'

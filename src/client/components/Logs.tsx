@@ -28,7 +28,7 @@ import {
   playSynthActivationChime,
   playSynthDeactivationChime,
 } from '#client/utils/sovietKeyboard'
-import { detectNewTriggers, type LogTrigger } from '#client/utils/logTriggers'
+import { detectNewTriggers, renderSystemHelp, parseStoryCommand, type LogTrigger } from '#client/utils/logTriggers'
 import { runJournalEasterEggs } from '#client/utils/easter-eggs'
 import { recordLogSignal, recordJournalSignal, recordBadgeSignal, analyzeIntentions, getUserState, getUserIndex, intentionEngine } from '#client/stores/intentionEngine'
 import { getAssemblyState } from '#client/stores/selfAssembly'
@@ -3706,6 +3706,7 @@ const NoteEditor = ({
   const [prayerLoading, setPrayerLoading] = React.useState(false)
   const [storyResponse, setStoryResponse] = React.useState<string | null>(null)
   const [storyLoading, setStoryLoading] = React.useState(false)
+  const [storyHeader, setStoryHeader] = React.useState<string[] | null>(null)
   const [systemHelp, setSystemHelp] = React.useState<string | null>(null)
   const [breatheEnabled, setBreatheEnabled] = React.useState(false)
   const breatheState = useBreathe(breatheEnabled)
@@ -3742,6 +3743,7 @@ const NoteEditor = ({
   const { mutate: submitStory } = useStoryGeneration({
     onSuccess: (data) => {
       setStoryResponse(data.story)
+      setStoryHeader(data.header && data.header.length ? data.header : null)
       setStoryLoading(false)
       const current = valueRef.current
       const separator = current.trim() ? '\n\n' : ''
@@ -4121,51 +4123,48 @@ const NoteEditor = ({
           setPhysResult('PHYS STATE UNAVAILABLE')
         }
       } else if (trigger === 'system-help') {
-        const lines = [
-          'AVAILABLE COMMANDS',
-          '',
-          '/prayer       Generate contextual scripture',
-          '/story        Generate a personal story from recent data',
-          '/scan         System status overview',
-          '/qi [query]   Ask the Quantum Intelligence engine',
-          '/assembly     Self-assembly module status',
-          '/phys         Physiological cohort report',
-          '/qos          Quantum OS state analysis',
-          '/fast         Orthodox fasting calendar',
-          '/breathe      4-2-6 breathing exercise',
-          '/freeze       Pause and reflect protocol',
-          '/silent       Signal silence check',
-          '/synth        Toggle keyboard sound',
-          '/radio        Toggle radio',
-          '/night        Dark mode',
-          '/how          Open LOT AI check-in (System tab)',
-          '/system       This help screen',
-          '',
-          'SHORTCUTS',
-          'Ctrl+Enter    Save log immediately',
-        ]
-        setSystemHelp(lines.join('\n'))
+        setSystemHelp(renderSystemHelp().join('\n'))
       } else if (trigger === 'how-checkin') {
         stores.goTo('system')
-      } else if (trigger === 'story-mode') {
-        if (!storyLoading) {
-          setStoryLoading(true)
-          setStoryResponse(null)
-          try {
-            const logText = value.replace(/\/story/i, '').replace(/📖/g, '').trim()
-            const state = getUserState()
-            const index = getUserIndex()
-            submitStory({
-              logText,
-              quantumState: state,
-              userIndex: index,
-            })
-          } catch {
-            submitStory({ logText: value })
-          }
-        }
       }
+      // 'story-mode' is handled by the debounced /story effect below so
+      // the user can finish typing a horizon (/story month) before it fires.
     }
+  }, [value])
+
+  // --------------------------------------------------------------------
+  // /story [day|week|month|year] — LOT® Story Compression.
+  // Debounced so "/story" → "/story month" fires once, for the final
+  // horizon. Keyed on the parsed command so editing the rest of the
+  // entry (or the appended 📖 story itself) never re-fires it.
+  // --------------------------------------------------------------------
+  const lastStoryKeyRef = React.useRef<string | null>(parseStoryCommand(log.text || '')?.key ?? null)
+  React.useEffect(() => {
+    const cmd = parseStoryCommand(value)
+    if (!cmd) {
+      lastStoryKeyRef.current = null
+      return
+    }
+    if (cmd.key === lastStoryKeyRef.current) return
+    const timer = window.setTimeout(() => {
+      lastStoryKeyRef.current = cmd.key
+      setStoryLoading(true)
+      setStoryResponse(null)
+      setStoryHeader(null)
+      const tzOffsetMin = -new Date().getTimezoneOffset()
+      try {
+        submitStory({
+          logText: cmd.logText,
+          horizon: cmd.horizon,
+          tzOffsetMin,
+          quantumState: getUserState(),
+          userIndex: getUserIndex(),
+        })
+      } catch {
+        submitStory({ logText: cmd.logText, horizon: cmd.horizon, tzOffsetMin })
+      }
+    }, 1200)
+    return () => window.clearTimeout(timer)
   }, [value])
 
   const contextText = React.useMemo(() => {
@@ -4419,6 +4418,14 @@ const NoteEditor = ({
             <Block label="📖" blockView>
               {storyLoading && !storyResponse && (
                 <div className="opacity-40 tracking-widest">...</div>
+              )}
+              {storyHeader && (
+                <div
+                  className="opacity-40 mb-8"
+                  style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '12px', lineHeight: '1.6', letterSpacing: '0.04em', whiteSpace: 'pre-wrap' }}
+                >
+                  {storyHeader.join('\n')}
+                </div>
               )}
               {storyResponse && (
                 <div className="opacity-60">
