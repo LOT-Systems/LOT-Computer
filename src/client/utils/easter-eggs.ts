@@ -1356,7 +1356,7 @@ const WORD_TURNS: Array<{ patterns: RegExp; badge: BadgeType }> = [
   { patterns: /\bsublimate(d|s|ing|ion)?\b/i,         badge: 'sublimation_signal' },
   { patterns: /\bprima\b/i,                            badge: 'prima_materia_word' },
   { patterns: /\bopus\b/i,                             badge: 'magnum_opus' },
-  { patterns: /\belixir(s)?\b/i,                      badge: 'elixir_found' },
+  { patterns: /\belixir(s)?\b/i,                      badge: 'arcane_elixir' },
   { patterns: /\bchrysal(is|id)?\b/i,                 badge: 'chrysalis_state' },
   { patterns: /\brefine(d|s|r|ment|ments|ing|ry)?\b/i, badge: 'refinement_active' },
   { patterns: /\banneal(ed|s|ing)?\b/i,               badge: 'annealed' },
@@ -2320,15 +2320,15 @@ export function checkArcadeRun(journalText: string): BadgeType | null {
 }
 
 /**
- * Award quarter_drop badge when checking in between midnight and 01:00 local.
+ * Award midnight_quarter badge when checking in between midnight and 01:00 local.
  * Call at check-in time.
  */
 export function checkQuarterDrop(): BadgeType | null {
-  if (hasBadge('quarter_drop')) return null
+  if (hasBadge('midnight_quarter')) return null
   const h = new Date().getHours()
   if (h === 0) {
-    awardBadge('quarter_drop')
-    return 'quarter_drop'
+    awardBadge('midnight_quarter')
+    return 'midnight_quarter'
   }
   return null
 }

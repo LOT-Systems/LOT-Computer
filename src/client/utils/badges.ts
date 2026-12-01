@@ -495,7 +495,7 @@ export type BadgeType =
   | 'sublimation_signal'       // ∘↑∞  "sublimate/sublimation" detected in text
   | 'prima_materia_word'       // ◉··  "prima" detected in text
   | 'magnum_opus'              // ∞·∞  "opus" detected in text
-  | 'elixir_found'             // ∘∿∘  "elixir" detected in text
+  | 'arcane_elixir'            // ∘∿∘  "elixir" detected in text (Arcane Terminal)
   | 'chrysalis_state'          // ○→◉  "chrysalis" detected in text
   | 'refinement_active'        // ≋·≈  "refine/refinement" detected in text
   | 'annealed'                 // ─■─  "anneal/annealed" detected in text
@@ -579,7 +579,7 @@ export type BadgeType =
   | 'pac_man_day'              // ○··   May 22 — Pac-Man released 1980 (EPIC)
   // ── Behavioral v14 — ARCADE PATTERNS ────────────────────────────────────
   | 'arcade_run'               // ██·▲  5+ Neon Arcade words in one journal entry (EPIC)
-  | 'quarter_drop'             // ¢·¢   Check in midnight-01:00 local (RARE)
+  | 'midnight_quarter'         // ¢·¢   Check in midnight-01:00 local (RARE)
   | 'three_lives_left'         // ◆·■   Journal entry after 3+ day gap (RARE)
   // ── Achievement RPG v15 — ARCADE CLASS ──────────────────────────────────
   | 'arcade_entry'             // ∘→▲   Any 1 Word Turn v17 badge (COMMON)
@@ -796,7 +796,7 @@ export interface Badge {
   waterUnlockMessage?: string
   architectureUnlockMessage?: string
   rarity: 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythic' | 'cosmic'
-  category: 'milestone' | 'easter_egg' | 'word_turn' | 'pattern' | 'achievement_rpg' | 'secret_boss'
+  category: 'milestone' | 'easter_egg' | 'calendar_easter_egg' | 'calendar' | 'word_turn' | 'pattern' | 'behavioral' | 'achievement' | 'achievement_rpg' | 'mastery' | 'secret_boss'
   hidden?: boolean
 }
 
@@ -4822,10 +4822,10 @@ export const BADGES: Record<BadgeType, Badge> = {
     category: 'word_turn',
     hidden: true,
   },
-  elixir_found: {
-    id: 'elixir_found',
+  arcane_elixir: {
+    id: 'arcane_elixir',
     symbol: '∘∿∘',
-    name: 'Elixir Found',
+    name: 'Arcane Elixir',
     description: 'Write "elixir" in a journal or memory entry',
     unlockMessage: '↳ The solution has been prepared. The elixir is not a potion — it is a state. ∘∿∘',
     rarity: 'uncommon',
@@ -5498,10 +5498,10 @@ export const BADGES: Record<BadgeType, Badge> = {
     category: 'behavioral',
     hidden: false,
   },
-  quarter_drop: {
-    id: 'quarter_drop',
+  midnight_quarter: {
+    id: 'midnight_quarter',
     symbol: '¢·¢',
-    name: 'Quarter Drop',
+    name: 'Midnight Quarter',
     description: 'Check in between midnight and 1:00 AM local time',
     unlockMessage: '↳ The arcade is empty. The screen glows. You are the last one playing. ¢·¢',
     rarity: 'rare',
@@ -7584,7 +7584,7 @@ export async function checkAndAwardBadges(): Promise<BadgeType[]> {
     const engineRepresentatives: BadgeType[] = [
       'ritual_keeper',         // v1
       'reboot_sequence',       // v2
-      'ocean_wave',            // v3
+      'aquatic_resonance',     // v3
       'dead_reckoning_word',   // v11 (navigator)
       'launch_confirmed',      // v14 (starship)
       'transmutation_event',   // v12 (alchemist)
@@ -7592,7 +7592,7 @@ export async function checkAndAwardBadges(): Promise<BadgeType[]> {
     // Full check across all 12 engines using category detection
     const wordTurnBadges = getEarnedBadges().filter(id => BADGES[id]?.category === 'word_turn')
     // Badge IDs that represent each engine presence (representative first badge per engine)
-    const engineOnePresent    = ['ritual_keeper','breath_anchor','ocean_wave','lot_signal','cosmo_detected'].some(b => hasBadge(b as BadgeType))
+    const engineOnePresent    = ['ritual_keeper','breath_anchor','aquatic_resonance','lot_signal','cosmo_detected'].some(b => hasBadge(b as BadgeType))
     const engineTwoPresent    = ['reboot_sequence','glitch_detected','quantum_state','neural_link','cosmo_detected'].some(b => hasBadge(b as BadgeType))
     const engineThreePresent  = ['drift_mode','anchor_found','tide_keeper','deep_dive','shore_call'].some(b => hasBadge(b as BadgeType))
     const engineFourPresent   = ['dream_sequence','echo_chamber','void_walker','static_cleared','signal_lost'].some(b => hasBadge(b as BadgeType))
