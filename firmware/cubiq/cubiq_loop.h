@@ -1,6 +1,7 @@
 /*
  * CUBIQ(tm) Quantum Cube — main loop, firmware reference (C99).
- * Spec: docs/corporate/LOT-CUBIQ-QUANTUM-CUBE-v0-R13.md §02-§04 (F103-F112).
+ * Spec: docs/corporate/LOT-CUBIQ-QUANTUM-CUBE-v0-R13.md §02-§04 (F103-F112),
+ *       docs/corporate/LOT-CUBIQ-QUANTUM-CUBE-v0-R14.md §02-§04 (F114-F123: clock steps, bounded pass).
  *
  * R12 §10 asked for "decide() + G12 + FSM + the TTL queue as one cubiq_tick(): everything the cube
  * does except the drivers". This is that file. It owns:
@@ -46,6 +47,15 @@
 typedef enum { ORDER_FIFO = 0, ORDER_INTENT = 1, ORDER_RANK = 2 } cubiq_order; /* F104 */
 typedef enum { PACE_CAP = 0, PACE_WAIT = 1 } cubiq_pace;       /* F105: the 5 s gap */
 typedef enum { CLASS_CAP = 0, CLASS_COALESCE = 1 } cubiq_class_rule; /* F106 */
+/* R14 F114-F118: what a clock sync that STEPS an already-running clock does to the queue.
+ *   NAIVE    apply it (R13). A step back delays every queued signal by the step (F111).
+ *   SHIFT    apply it, but no queued signal is ever decided against a clock earlier than one it has
+ *            already been decided against: per slot, now = max(clock since admission)   (R13 D71 b)
+ *   CONFIRM  a step > CUBIQ_STEP_SMALL_US is applied only when a second sync agrees with it within
+ *            CUBIQ_STEP_AGREE_US; until then the cube keeps its own clock                (R13 D71 a) */
+typedef enum { STEP_NAIVE = 0, STEP_SHIFT = 1, STEP_CONFIRM = 2 } cubiq_step;
+#define CUBIQ_STEP_SMALL_US (120LL * 1000000)  /* a step of 2 min or less is drift, applied at once */
+#define CUBIQ_STEP_AGREE_US (2LL * 1000000)    /* two syncs agree if they differ by 2 s or less */
 
 typedef struct {
     cubiq_order order;
@@ -54,6 +64,8 @@ typedef struct {
     uint8_t hold_limit;   /* F107 admission rule on/off */
     uint8_t dedupe;       /* F108 duplicate-id rule on/off */
     uint8_t gather;       /* F104b: no BALLISTIC start until CUBIQ_GATHER_US after that signal arrived */
+    uint8_t step;         /* R14: cubiq_step. 0 = NAIVE = R13 behaviour */
+    uint8_t pass_k;       /* R14 F119: decisions per tick in a pass. 0 = the whole pass at once (R13) */
 } cubiq_policy;
 
 /* What the sensors and the operator's settings say now. Booleans are 0/1. */
@@ -76,6 +88,7 @@ typedef enum {
     OUT_COALESCED,   /* same class already moved the cube inside its TTL (F106) */
     OUT_UNSYNCED,    /* queued while the clock is unsynced; reported once */
     OUT_DONE,        /* the FSM came to rest; gesture = what it actually did, reason = why it differed */
+    OUT_CLOCK,       /* R14: a stepped sync was applied, shifted or held for confirmation (not under NAIVE) */
     OUT_N_KINDS
 } cubiq_out_kind;
 
@@ -83,6 +96,7 @@ typedef struct {
     uint8_t kind, gesture;
     const char *reason;
     int64_t mono;
+    int64_t now_us;  /* R14: the `now` decide() was given (PERFORMED); for CLOCK, the step in us */
     char id[CUBIQ_ID_MAX + 1];
 } cubiq_out;
 
@@ -93,6 +107,7 @@ typedef struct {
     uint32_t seq;
     int64_t nb_us, exp_us;
     int64_t rx_mono;     /* when it was queued (F104b gather counts from here) */
+    int64_t skew_us;     /* R14 SHIFT: how far the clock has stepped back, net, since this slot arrived */
     char id[CUBIQ_ID_MAX + 1];
     char wire[CUBIQ_WIRE_MAX];
 } cubiq_slot;
@@ -108,6 +123,9 @@ typedef struct {
     uint8_t clock_ok;
     int64_t wall_at_sync, mono_at_sync;
     int64_t mono;                      /* time of the last tick */
+    uint8_t has_pend;                  /* R14 CONFIRM: a large step waiting for a second sync */
+    int64_t pend_wall, pend_mono;
+    uint32_t steps_applied, steps_held;
 
     cubiq_slot q[CUBIQ_Q_N];
     uint32_t seq;
@@ -134,6 +152,14 @@ typedef struct {
 
     uint32_t decides, passes, faults;  /* cost counters */
 
+    /* R14 F119: a pass may span ticks. Its progress lives here, not on the stack. */
+    uint8_t pass_on, pass_started;
+    uint32_t pass_done;                /* bitmask of slots this pass has visited */
+    int64_t pass_wait_end;
+    uint32_t tick_decides, max_tick_decides; /* decisions in the current tick, and the most in any tick */
+    int64_t pass_t0;                   /* mono when the current pass began */
+    int64_t max_pass_span;             /* longest pass, first decision to last, in us */
+
     cj_node nodes[160];
     char pool[1024];
     char buf[CUBIQ_WIRE_MAX + 448];
@@ -152,6 +178,8 @@ int cubiq_loop_self_test(cubiq_loop *L);
 int cubiq_loop_pop(cubiq_loop *L, cubiq_out *o);
 int cubiq_loop_queued(const cubiq_loop *L);
 int64_t cubiq_loop_wall(const cubiq_loop *L, int64_t mono); /* INT64_MIN if unsynced */
+/* R14: 1 while a pass is part-way through; the driver must keep ticking at 1 kHz until it is 0. */
+int cubiq_loop_pass_open(const cubiq_loop *L);
 
 /* "YYYY-MM-DDTHH:MM:SS.ffffffZ" (27 bytes + NUL). 0 if out of the 0001-9999 profile. */
 int cubiq_format_ts(int64_t us, char out[28]);

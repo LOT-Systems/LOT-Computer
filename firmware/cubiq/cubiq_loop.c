@@ -1,4 +1,4 @@
-/* CUBIQ(tm) — main loop, firmware reference. Spec in cubiq_loop.h and R13 §02-§04. */
+/* CUBIQ(tm) — main loop, firmware reference. Spec in cubiq_loop.h, R13 §02-§04 and R14 §02-§04. */
 #include "cubiq_loop.h"
 
 #include <string.h>
@@ -7,12 +7,12 @@ static const char *const CLASS_NAME[CUBIQ_N_CLASS] = {"memory_ready", "badge_com
                                                       "assembly_phase", "cohort_ping"};
 static const char *const OUT_NAME[OUT_N_KINDS] = {"performed", "rejected", "expired", "held", "deferred",
                                                   "safe_hold", "fault", "evicted", "duplicate",
-                                                  "coalesced", "unsynced", "done"};
+                                                  "coalesced", "unsynced", "done", "clock"};
 
 const char *cubiq_out_name(cubiq_out_kind k) { return (k >= 0 && k < OUT_N_KINDS) ? OUT_NAME[k] : "?"; }
 
 cubiq_policy cubiq_policy_default(void) {
-    cubiq_policy p = {ORDER_RANK, PACE_WAIT, CLASS_COALESCE, 1, 1, 1};
+    cubiq_policy p = {ORDER_RANK, PACE_WAIT, CLASS_COALESCE, 1, 1, 1, STEP_NAIVE, 0};
     return p;
 }
 
@@ -67,6 +67,7 @@ static void emit(cubiq_loop *L, cubiq_out_kind k, const char *id, cubiq_gesture 
     o->gesture = (uint8_t)g;
     o->reason = why;
     o->mono = L->mono;
+    o->now_us = 0;
     size_t n = id ? strlen(id) : 0;
     if (n > CUBIQ_ID_MAX) n = CUBIQ_ID_MAX;
     if (n) memcpy(o->id, id, n);
@@ -348,7 +349,7 @@ static void wake_at(cubiq_loop *L, int64_t t) {
     if (L->wake < 0 || t < L->wake) L->wake = t;
 }
 
-static void start(cubiq_loop *L, cubiq_slot *s, cubiq_decision d, int64_t wall) {
+static void start(cubiq_loop *L, cubiq_slot *s, cubiq_decision d, int64_t wall, int64_t now) {
     int credit = pad_credit(L);
     cubiq_plan p;
     memset(&p, 0, sizeof p);
@@ -373,11 +374,22 @@ static void start(cubiq_loop *L, cubiq_slot *s, cubiq_decision d, int64_t wall) 
         if (L->leap_n < CUBIQ_LEAP_PER_H) L->leap_n++;
         else L->leap_head = (L->leap_head + 1) % CUBIQ_LEAP_PER_H;
     }
+    /* R14 F116: the class window opens at the `now` the signal was decided against, not at the cube's
+     * clock. Under SHIFT they differ, and a window opened at the (earlier) cube clock can close before
+     * the signal's own expiry, so a re-send the dedupe table has forgotten would perform twice. Opened
+     * at now (>= not_before), the window always lasts past the expiry. Under NAIVE/CONFIRM now == wall. */
+#ifdef CUBIQ_R14_WINDOW_AT_WALL /* the R14 first draft, kept so the script can show F116 */
     if (s->cls < CUBIQ_N_CLASS) L->class_last_wall[s->cls] = wall;
+    (void)now;
+#else
+    if (s->cls < CUBIQ_N_CLASS) L->class_last_wall[s->cls] = now;
+    (void)wall;
+#endif
     L->active = *s;
     L->has_active = 1;
     L->was_rest = 0;
     retire(L, s, OUT_PERFORMED, d.gesture, d.reason);
+    L->out[(L->out_head + L->out_n - 1) % CUBIQ_OUT_N].now_us = now; /* the report retire() just wrote */
 }
 
 static void report_wait(cubiq_loop *L, cubiq_slot *s, cubiq_out_kind k, const char *why) {
@@ -386,78 +398,101 @@ static void report_wait(cubiq_loop *L, cubiq_slot *s, cubiq_out_kind k, const ch
     emit(L, k, s->id, G_NONE, why);
 }
 
-static void pass(cubiq_loop *L) {
+/* A pass visits every queued signal once, best first. R13 ran it in one go. R14 F119 lets it run k
+ * decisions per tick (pol.pass_k), so a 1 kHz tick never carries more than k decide() calls. Every
+ * decision reads the clock, the env and the FSM as they are at THAT moment, so a pass that spans ticks
+ * never acts on a stale snapshot. Anything that changes during a pass sets dirty, and another pass
+ * follows this one. */
+static void pass_begin(cubiq_loop *L) {
     L->passes++;
     L->dirty = 0;
     L->wake = -1;
+    L->pass_on = 1;
+    L->pass_started = 0;
+    L->pass_done = 0;
+    L->pass_wait_end = -1;
+    L->pass_t0 = L->mono;
+}
+
+static void pass_end(cubiq_loop *L) {
+    L->pass_on = 0;
+    if (L->mono - L->pass_t0 > L->max_pass_span) L->max_pass_span = L->mono - L->pass_t0;
+    /* cadence windows that may lift a cap */
+    if (L->leap_n == CUBIQ_LEAP_PER_H) wake_at(L, L->leap_t[L->leap_head] + 3600LL * 1000000);
+}
+
+/* Visit up to `budget` slots (budget <= 0: all). Returns 1 when the pass is complete. */
+static int pass_step(cubiq_loop *L, int budget) {
     int64_t wall = cubiq_loop_wall(L, L->mono);
     if (wall == INT64_MIN) { /* R11 F86: nothing is decided; everything waits for the phone */
         for (int i = 0; i < CUBIQ_Q_N; i++)
             if (L->q[i].used) report_wait(L, &L->q[i], OUT_UNSYNCED, "clock_unsynced");
-        return;
+        pass_end(L);
+        return 1;
     }
     const cubiq_fsm *f = &L->fsm;
-    int idle = f->state == S_IDLE && f->end < 0 && !f->redecide && !f->fall_latch && !L->has_active;
-    int started = 0;
-    int64_t wait_end = -1; /* when the best waiting signal becomes ready */
-    uint32_t done = 0; /* bitmask of visited slots */
-    for (;;) {
+    for (int spent = 0; budget <= 0 || spent < budget; spent++) {
         int b = -1;
         for (int i = 0; i < CUBIQ_Q_N; i++)
-            if (L->q[i].used && !(done >> i & 1u) && (b < 0 || better(L, &L->q[i], &L->q[b]))) b = i;
-        if (b < 0) break;
-        done |= 1u << b;
+            if (L->q[i].used && !(L->pass_done >> i & 1u) && (b < 0 || better(L, &L->q[i], &L->q[b]))) b = i;
+        if (b < 0) { pass_end(L); return 1; }
+        L->pass_done |= 1u << b;
         cubiq_slot *s = &L->q[b];
-        if (L->pol.hold_limit && s->nb_us > wall + CUBIQ_HOLD_MAX_US) { /* admitted while unsynced */
+        /* R14 SHIFT: the slot's own clock never runs backwards (skew is 0 under NAIVE and CONFIRM) */
+        int64_t now = wall + s->skew_us;
+        if (L->pol.hold_limit && s->nb_us > now + CUBIQ_HOLD_MAX_US) { /* admitted while unsynced */
             retire(L, s, OUT_REJECTED, G_NONE, "loop_hold_too_far");
             continue;
         }
-        int hit = class_hit(L, s, wall);
+        int hit = class_hit(L, s, wall); /* class windows stay on the cube's clock: see R14 F116 */
         int cad = leap_ok(L) && (L->pol.pace == PACE_CAP ? gap_ok(L) : 1) &&
                   (L->pol.class_rule == CLASS_CAP ? !hit : 1);
-        cubiq_decision d = decide_wire(L, s->wire, s->len, wall, cad);
+        cubiq_decision d = decide_wire(L, s->wire, s->len, now, cad);
+        L->tick_decides++;
         switch (d.event) {
         case EV_EXPIRED:
         case EV_REJECTED: retire(L, s, d.event == EV_EXPIRED ? OUT_EXPIRED : OUT_REJECTED, G_NONE, d.reason); break;
-        case EV_HELD: report_wait(L, s, OUT_HELD, NULL); wake_at(L, L->mono + (s->nb_us - wall)); break;
-        case EV_DEFERRED: report_wait(L, s, OUT_DEFERRED, d.reason); wake_at(L, L->mono + (s->exp_us - wall) + 1); break;
-        case EV_SAFE_HOLD: report_wait(L, s, OUT_SAFE_HOLD, d.reason); wake_at(L, L->mono + (s->exp_us - wall) + 1); break;
+        case EV_HELD: report_wait(L, s, OUT_HELD, NULL); wake_at(L, L->mono + (s->nb_us - now)); break;
+        case EV_DEFERRED: report_wait(L, s, OUT_DEFERRED, d.reason); wake_at(L, L->mono + (s->exp_us - now) + 1); break;
+        case EV_SAFE_HOLD: report_wait(L, s, OUT_SAFE_HOLD, d.reason); wake_at(L, L->mono + (s->exp_us - now) + 1); break;
         case EV_FAULT:
             if (s->last_kind != OUT_FAULT) L->faults++;
             report_wait(L, s, OUT_FAULT, d.reason);
             break;
-        case EV_PERFORMED:
-            wake_at(L, L->mono + (s->exp_us - wall) + 1);
-            if (!idle || started) break;
+        case EV_PERFORMED: {
+            wake_at(L, L->mono + (s->exp_us - now) + 1);
+            /* IDLE is read now, not at the start of the pass */
+            int idle = f->state == S_IDLE && f->end < 0 && !f->redecide && !f->fall_latch && !L->has_active;
+            if (!idle || L->pass_started) break;
             if (L->pol.class_rule == CLASS_COALESCE && hit) { /* F106 */
                 retire(L, s, OUT_COALESCED, G_NONE, "G4b_class_ttl");
                 break;
             }
-            {
-                int ballistic = d.gesture >= G_HOP;
-                int64_t ready = L->mono;
-                if (L->pol.gather && ballistic && s->rx_mono + CUBIQ_GATHER_US > ready)
-                    ready = s->rx_mono + CUBIQ_GATHER_US;                         /* F104b */
-                if (L->pol.pace == PACE_WAIT && ballistic && !gap_ok(L) && L->last_ballistic + CUBIQ_GAP_BALLISTIC_US > ready)
-                    ready = L->last_ballistic + CUBIQ_GAP_BALLISTIC_US;           /* F105 */
-                if (wait_end >= 0) { /* a better signal is waiting: overtake only if done before it is ready */
-                    int64_t dur = d.gesture == G_SETTLE ? T_SETTLE_US : T_NUDGE_US;
-                    if (ballistic || L->mono + dur > wait_end) break;
-                }
-                if (ready > L->mono) {
-                    wake_at(L, ready);
-                    if (wait_end < 0) wait_end = ready;
-                    break;
-                }
+            int ballistic = d.gesture >= G_HOP;
+            int64_t ready = L->mono;
+            if (L->pol.gather && ballistic && s->rx_mono + CUBIQ_GATHER_US > ready)
+                ready = s->rx_mono + CUBIQ_GATHER_US;                         /* F104b */
+            if (L->pol.pace == PACE_WAIT && ballistic && !gap_ok(L) && L->last_ballistic + CUBIQ_GAP_BALLISTIC_US > ready)
+                ready = L->last_ballistic + CUBIQ_GAP_BALLISTIC_US;           /* F105 */
+            if (L->pass_wait_end >= 0) { /* a better signal is waiting: overtake only if done before it is ready */
+                int64_t dur = d.gesture == G_SETTLE ? T_SETTLE_US : T_NUDGE_US;
+                if (ballistic || L->mono + dur > L->pass_wait_end) break;
             }
-            start(L, s, d, wall);
-            started = 1;
+            if (ready > L->mono) {
+                wake_at(L, ready);
+                if (L->pass_wait_end < 0) L->pass_wait_end = ready;
+                break;
+            }
+            start(L, s, d, wall, now);
+            L->pass_started = 1;
             break;
         }
+        }
     }
-    /* cadence windows that may lift a cap */
-    if (L->leap_n == CUBIQ_LEAP_PER_H) wake_at(L, L->leap_t[L->leap_head] + 3600LL * 1000000);
+    return 0;
 }
+
+int cubiq_loop_pass_open(const cubiq_loop *L) { return L->pass_on; }
 
 /* ------------------------------------------------------------------------- the loop */
 
@@ -487,16 +522,60 @@ void cubiq_loop_set_env(cubiq_loop *L, const cubiq_env *env) {
     L->env = *env;
 }
 
-void cubiq_loop_set_clock(cubiq_loop *L, int64_t wall_us, int64_t mono) {
-    if (mono > L->mono) L->mono = mono;
+static void clock_apply(cubiq_loop *L, int64_t wall_us) {
     L->clock_ok = 1;
     L->wall_at_sync = wall_us;
     L->mono_at_sync = L->mono;
+    L->has_pend = 0;
     L->dirty = 1;
+}
+
+void cubiq_loop_set_clock(cubiq_loop *L, int64_t wall_us, int64_t mono) {
+    if (mono > L->mono) L->mono = mono;
+    /* the sync is taken as the time at L->mono (a sync with an older mono is late; move it forward) */
+    if (mono < L->mono) wall_us += L->mono - mono;
+    if (!L->clock_ok || L->pol.step == STEP_NAIVE) { clock_apply(L, wall_us); return; } /* R13 */
+    int64_t cur = cubiq_loop_wall(L, L->mono), step = wall_us - cur;
+    int64_t mag = step < 0 ? -step : step;
+    if (L->pol.step == STEP_SHIFT) {
+        /* R14 F115: per slot, now = max(clock since admission). A step back is carried as skew; a step
+         * forward first uses up skew. So a step can never make a queued signal early or late on the
+         * clock it already saw, and its effective now never exceeds a time the phone once gave. */
+        for (int i = 0; i < CUBIQ_Q_N; i++) {
+            cubiq_slot *q = &L->q[i];
+            if (!q->used) continue;
+            q->skew_us -= step;
+            if (q->skew_us < 0) q->skew_us = 0;
+        }
+        clock_apply(L, wall_us);
+        if (mag > CUBIQ_STEP_SMALL_US) { L->steps_applied++; emit(L, OUT_CLOCK, "", G_NONE, "step_shifted"); L->out[(L->out_head + L->out_n - 1) % CUBIQ_OUT_N].now_us = step; }
+        return;
+    }
+    /* STEP_CONFIRM: R14 F117 */
+    if (mag <= CUBIQ_STEP_SMALL_US) { clock_apply(L, wall_us); return; }
+    if (L->has_pend) {
+        int64_t pend_now = L->pend_wall + (L->mono - L->pend_mono), dd = wall_us - pend_now;
+        if (dd < 0) dd = -dd;
+        if (dd <= CUBIQ_STEP_AGREE_US) {
+            clock_apply(L, wall_us);
+            L->steps_applied++;
+            emit(L, OUT_CLOCK, "", G_NONE, "step_confirmed");
+            L->out[(L->out_head + L->out_n - 1) % CUBIQ_OUT_N].now_us = step;
+            return;
+        }
+    }
+    L->has_pend = 1; /* hold it; the cube keeps its own clock until a second sync agrees */
+    L->pend_wall = wall_us;
+    L->pend_mono = L->mono;
+    L->steps_held++;
+    emit(L, OUT_CLOCK, "", G_NONE, "step_held");
+    L->out[(L->out_head + L->out_n - 1) % CUBIQ_OUT_N].now_us = step;
 }
 
 void cubiq_loop_clock_lost(cubiq_loop *L) {
     L->clock_ok = 0;
+    L->has_pend = 0;
+    for (int i = 0; i < CUBIQ_Q_N; i++) L->q[i].skew_us = 0; /* no reference survives a lost clock */
     L->dirty = 1;
 }
 
@@ -527,9 +606,12 @@ void cubiq_loop_tick(cubiq_loop *L, const cubiq_inputs *in, int64_t mono) {
         L->dirty = 1;
     }
     L->was_rest = rest;
-    if (L->dirty || (L->wake >= 0 && mono >= L->wake)) {
-        pass(L);
+    L->tick_decides = 0;
+    if (!L->pass_on && (L->dirty || (L->wake >= 0 && mono >= L->wake))) pass_begin(L);
+    if (L->pass_on) {
+        pass_step(L, L->pol.pass_k);
         cubiq_fsm_poll(&L->fsm, in, mono);
         L->was_rest = cubiq_fsm_at_rest(&L->fsm);
     }
+    if (L->tick_decides > L->max_tick_decides) L->max_tick_decides = L->tick_decides;
 }

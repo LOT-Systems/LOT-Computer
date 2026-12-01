@@ -110,17 +110,17 @@ static cubiq_env desk(void) {
 }
 
 static cubiq_policy pol(cubiq_order o, cubiq_pace p, cubiq_class_rule c, int hold, int dedupe) {
-    cubiq_policy x = {o, p, c, (uint8_t)hold, (uint8_t)dedupe, 1};
+    cubiq_policy x = {o, p, c, (uint8_t)hold, (uint8_t)dedupe, 1, 0, 0};
     return x;
 }
 
 static const struct { const char *name; cubiq_policy p; } POLS[] = {
-    {"P0_fifo_cap_cap", {ORDER_FIFO, PACE_CAP, CLASS_CAP, 0, 0, 0}},
-    {"P1_intent_cap_cap_gather", {ORDER_INTENT, PACE_CAP, CLASS_CAP, 0, 0, 1}},
-    {"P2_rank_cap_cap_gather", {ORDER_RANK, PACE_CAP, CLASS_CAP, 0, 0, 1}},
-    {"P3_rank_wait_cap_gather", {ORDER_RANK, PACE_WAIT, CLASS_CAP, 0, 0, 1}},
-    {"P4_rank_wait_coalesce_nogather", {ORDER_RANK, PACE_WAIT, CLASS_COALESCE, 1, 1, 0}},
-    {"P5_default", {ORDER_RANK, PACE_WAIT, CLASS_COALESCE, 1, 1, 1}},
+    {"P0_fifo_cap_cap", {ORDER_FIFO, PACE_CAP, CLASS_CAP, 0, 0, 0, 0, 0}},
+    {"P1_intent_cap_cap_gather", {ORDER_INTENT, PACE_CAP, CLASS_CAP, 0, 0, 1, 0, 0}},
+    {"P2_rank_cap_cap_gather", {ORDER_RANK, PACE_CAP, CLASS_CAP, 0, 0, 1, 0, 0}},
+    {"P3_rank_wait_cap_gather", {ORDER_RANK, PACE_WAIT, CLASS_CAP, 0, 0, 1, 0, 0}},
+    {"P4_rank_wait_coalesce_nogather", {ORDER_RANK, PACE_WAIT, CLASS_COALESCE, 1, 1, 0, 0, 0}},
+    {"P5_default", {ORDER_RANK, PACE_WAIT, CLASS_COALESCE, 1, 1, 1, 0, 0}},
 };
 #define NPOL (int)(sizeof POLS / sizeof POLS[0])
 
@@ -321,7 +321,7 @@ static int fuzz_run(uint64_t seed, long *n_sig, long *n_perf, long *n_dec, long 
     memset(S, 0, sizeof S);
     int ns = 0;
     rs = seed * 2654435761u + 1;
-    cubiq_policy p = {(cubiq_order)rn(3), (cubiq_pace)rn(2), (cubiq_class_rule)rn(2), (uint8_t)rn(2), 1, (uint8_t)rn(2)};
+    cubiq_policy p = {(cubiq_order)rn(3), (cubiq_pace)rn(2), (cubiq_class_rule)rn(2), (uint8_t)rn(2), 1, (uint8_t)rn(2), 0, 0};
     if (fz_force_class >= 0) p.class_rule = (cubiq_class_rule)fz_force_class;
     cubiq_env e = desk();
     e.v1 = (uint8_t)rn(2);

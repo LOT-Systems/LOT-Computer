@@ -525,6 +525,26 @@ entry — never editing or removing a prior one.
   shrinking; and that a moment gets one gesture. Full narrative:
   LOT-CUBIQ-QUANTUM-CUBE-v0-R13.md, Section 09.
 
+  USE CASE 14 — THE FAST CLOCK                              2026-12-01
+  ─────────────────────────────────────────────────────────────────
+  Operator profile: Usership tier, 41, parent of two, school run at
+  08:05. The household has kept every clock ten minutes fast for a
+  generation, the phone included (automatic time off). The cube is a v.0
+  on its home pad on the kitchen counter by the lunchboxes. The cohort
+  is a four-parent carpool. If the cube takes its clock from the phone,
+  the scheduled Memory question NUDGEs 10 min early, a Sunday "fix" of
+  the phone delays the queue by 10 min, and on Monday re-setting the
+  phone fast expires a 15-minute carpool ping ("can you take ours?")
+  that was waiting behind the dishwasher. It never reaches the counter
+  (R14 s12). Under R14's proposal the app syncs the cube with SERVER time
+  (D73). The step never reaches the cube, the ping SETTLEs when the
+  dishwasher stops, and the household's habit becomes an honest "lead
+  time" setting that moves scheduled signals earlier and never live ones
+  (D76). Proves that a notification object's timing is only as good as
+  its clock source, that a fast clock is a preference and not a time,
+  and that the short-TTL signal is the first one a clock error kills.
+  Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R14.md, Section 08.
+
 --------------------------------------------------------------------------------
 08 // BRAND
 --------------------------------------------------------------------------------
