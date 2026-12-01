@@ -9,19 +9,21 @@
 import * as React from 'react'
 import { useQueryClient } from 'react-query'
 import { Block, Button } from '#client/components/ui'
-import { useCreateLog, useLogs } from '#client/queries'
+import { useCalendar, useCreateLog } from '#client/queries'
 import { cn } from '#client/utils'
 import dayjs from '#client/utils/dayjs'
 import type { Dayjs } from '#client/utils/dayjs'
 import { recordCalendarSignal } from '#client/stores/intentionEngine'
-
-type EntryType = 'note' | 'task' | 'call'
-
-type CalendarEntry = {
-  date: string
-  text: string
-  type: EntryType
-}
+import {
+  CalendarEntry,
+  EntryType,
+  buildEntries,
+  formatCountdown,
+  formatDTG,
+  parseTime,
+  typeCode,
+  upcoming,
+} from '#client/utils/calendar'
 
 const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
@@ -50,47 +52,43 @@ function getMonthWeeks(year: number, month: number): Dayjs[][] {
 
 export function CalendarWidget() {
   const queryClient = useQueryClient()
-  const { data: logs = [] } = useLogs()
-  const { mutate: createLog } = useCreateLog()
+  const { data: calLogs = [] } = useCalendar()
+  const { mutate: createLog, isLoading: isSaving } = useCreateLog()
 
   const [isCalendarOpen, setIsCalendarOpen] = React.useState(false)
   const [viewMonth, setViewMonth] = React.useState(() => dayjs())
   const [selectedDate, setSelectedDate] = React.useState<string | null>(null)
   const [isAddingEntry, setIsAddingEntry] = React.useState(false)
   const [entryText, setEntryText] = React.useState('')
+  const [entryTime, setEntryTime] = React.useState('')
   const [entryType, setEntryType] = React.useState<EntryType>('note')
+  const [armedId, setArmedId] = React.useState<string | null>(null)
+  const [error, setError] = React.useState<string | null>(null)
 
-  const entries = React.useMemo<CalendarEntry[]>(() => {
-    return logs
-      .filter(log => log.event === 'calendar_entry' && log.metadata)
-      .map(log => ({
-        date: log.metadata?.date as string,
-        text: log.metadata?.text as string || log.text || '',
-        type: (log.metadata?.entryType as EntryType) || 'note',
-      }))
-      .filter(e => e.date && e.text)
-      .sort((a, b) => a.date.localeCompare(b.date))
-  }, [logs])
+  // Minute clock — keeps countdowns and "today" honest across midnight.
+  const [now, setNow] = React.useState(() => new Date())
+  React.useEffect(() => {
+    const id = window.setInterval(() => {
+      if (!document.hidden) setNow(new Date())
+    }, 30_000)
+    return () => window.clearInterval(id)
+  }, [])
 
-  const upcomingEntries = React.useMemo(() => {
-    const today = dayjs().format('YYYY-MM-DD')
-    return entries
-      .filter(e => e.date >= today)
-      .slice(0, 10)
-  }, [entries])
+  const entries = React.useMemo(() => buildEntries(calLogs), [calLogs])
+  const upcomingEntries = React.useMemo(() => upcoming(entries, now, 10), [entries, now])
 
   const entriesOnDate = React.useMemo(() => {
     if (!selectedDate) return []
-    return entries.filter(e => e.date === selectedDate)
+    return entries.filter(e => e.date === selectedDate && e.status !== 'cancelled')
   }, [entries, selectedDate])
 
   const datesWithEntries = React.useMemo(() => {
     const set = new Set<string>()
-    entries.forEach(e => set.add(e.date))
+    entries.forEach(e => { if (e.status === 'open') set.add(e.date) })
     return set
   }, [entries])
 
-  const today = dayjs().format('YYYY-MM-DD')
+  const today = dayjs(now).format('YYYY-MM-DD')
   const weeks = React.useMemo(
     () => getMonthWeeks(viewMonth.year(), viewMonth.month()),
     [viewMonth]
@@ -105,29 +103,81 @@ export function CalendarWidget() {
     }
   }
 
-  const handleAddEntry = () => {
-    if (!selectedDate || !entryText.trim()) return
+  const refresh = () => {
+    queryClient.invalidateQueries(['/api/calendar'])
+    queryClient.invalidateQueries(['/api/logs'])
+  }
 
+  const handleAddEntry = () => {
+    if (!selectedDate || !entryText.trim() || isSaving) return
+
+    const rawTime = entryTime.trim()
+    const time = rawTime ? parseTime(rawTime) : null
+    if (rawTime && !time) {
+      setError('Time format: HH:MM (24h)')
+      return
+    }
+    setError(null)
+
+    const text = entryText.trim()
     const dateLabel = dayjs(selectedDate).format('dddd, MMMM D, YYYY')
 
     createLog({
-      text: `[SCHEDULE] ${entryType}: ${entryText.trim()} (${dateLabel})`,
+      text: `[SCHEDULE] ${entryType}: ${text} (${dateLabel}${time ? ' · ' + time : ''})`,
       event: 'calendar_entry',
       metadata: {
         date: selectedDate,
-        text: entryText.trim(),
+        time,
+        text,
         entryType,
       },
     }, {
       onSuccess: () => {
-        queryClient.refetchQueries(['/api/logs'])
+        refresh()
         try { recordCalendarSignal(entryType, selectedDate!) } catch (_) {}
       },
+      onError: () => setError('Not saved. Retry.'),
     })
 
+    // Timed entries can alert while the tab is in the background — ask once,
+    // inside the user gesture, never nag.
+    try {
+      if (time && typeof Notification !== 'undefined' && Notification.permission === 'default') {
+        Notification.requestPermission().catch(() => {})
+      }
+    } catch (_) {}
+
     setEntryText('')
+    setEntryTime('')
     setIsAddingEntry(false)
   }
+
+  const closeEntry = (entry: CalendarEntry, action: 'done' | 'cancel') => {
+    setArmedId(null)
+    createLog({
+      text: `[CAL-${action === 'done' ? 'DONE' : 'CANCEL'}] ${typeCode(entry.type)} · ${entry.text} · ${formatDTG(new Date())}`,
+      event: 'calendar_ack',
+      metadata: {
+        entryId: entry.id,
+        action,
+        entryType: entry.type,
+        date: entry.date,
+        time: entry.time,
+        text: entry.text,
+      },
+    }, { onSuccess: refresh })
+  }
+
+  const renderEntryActions = (entry: CalendarEntry) =>
+    armedId === entry.id && entry.status === 'open' ? (
+      <span className="flex gap-8 whitespace-nowrap">
+        {entry.type !== 'note' && (
+          <button className="text-acc/60 hover:text-acc" onClick={() => closeEntry(entry, 'done')}>Done</button>
+        )}
+        <button className="text-acc/40 hover:text-acc" onClick={() => closeEntry(entry, 'cancel')}>Cancel</button>
+        <button className="text-acc/20 hover:text-acc" onClick={() => setArmedId(null)}>×</button>
+      </span>
+    ) : null
 
   const handleToggleCalendar = () => {
     if (!isCalendarOpen) {
@@ -234,11 +284,23 @@ export function CalendarWidget() {
                     onChange={e => setEntryText(e.target.value)}
                     onKeyDown={e => { if (e.key === 'Enter') handleAddEntry() }}
                     placeholder={`Add ${entryType}...`}
-                    className="bg-transparent border border-acc/20 text-acc px-4 py-2 flex-1 outline-none focus:border-acc/40"
+                    className="bg-transparent border border-acc/20 text-acc px-4 py-2 flex-1 min-w-0 outline-none focus:border-acc/40"
                     autoFocus
+                  />
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={entryTime}
+                    onChange={e => { setEntryTime(e.target.value); setError(null) }}
+                    onKeyDown={e => { if (e.key === 'Enter') handleAddEntry() }}
+                    placeholder="HH:MM"
+                    aria-label="Time (24h, optional)"
+                    maxLength={5}
+                    className="bg-transparent border border-acc/20 text-acc px-4 py-2 w-[5em] tabular-nums outline-none focus:border-acc/40"
                   />
                   <Button onClick={handleAddEntry}>Add</Button>
                 </div>
+                {error && <div className="text-acc/60 mt-4">{error}</div>}
               </div>
             )}
 
@@ -247,9 +309,16 @@ export function CalendarWidget() {
                 <div className="text-acc/40 mb-4">
                   {dayjs(selectedDate).format('dddd, MMMM D')}
                 </div>
-                {entriesOnDate.map((e, i) => (
-                  <div key={i} className="text-acc/80 mb-1">
-                    {e.text}
+                {entriesOnDate.map(e => (
+                  <div key={e.id} className="flex justify-between gap-16 mb-1">
+                    <button
+                      className={cn('text-left', e.status === 'done' ? 'text-acc/30 line-through' : 'text-acc/80')}
+                      onClick={() => setArmedId(armedId === e.id ? null : e.id)}
+                    >
+                      <span className="tabular-nums text-acc/40 mr-8">{e.time || '——:——'}</span>
+                      {e.text}
+                    </button>
+                    {renderEntryActions(e)}
                   </div>
                 ))}
               </div>
@@ -259,16 +328,32 @@ export function CalendarWidget() {
 
         {upcomingEntries.length > 0 && (
           <div className="space-y-1">
-            {upcomingEntries.map((entry, i) => (
-              <div key={i} className="flex justify-between gap-16">
-                <span className="text-acc whitespace-nowrap">
-                  {dayjs(entry.date).format('dddd, MMMM D, YYYY')}
-                </span>
-                <span className="text-acc text-right">
-                  {entry.text}
-                </span>
-              </div>
-            ))}
+            {upcomingEntries.map(entry => {
+              const countdown = formatCountdown(entry, now)
+              const imminent = entry.time
+                ? countdown === 'T-0' || countdown.startsWith('T+') || /^T-00:(0\d|1[0-5])$/.test(countdown)
+                : countdown === 'TODAY'
+              return (
+                <div key={entry.id} className="flex flex-wrap justify-between gap-x-16">
+                  <span className="text-acc whitespace-nowrap">
+                    <span className="hidden tablet:inline">{dayjs(entry.date).format('dddd, MMMM D, YYYY')}</span>
+                    <span className="tablet:hidden">{dayjs(entry.date).format('ddd, MMM D')}</span>
+                    {entry.time && <span className="tabular-nums"> · {entry.time}</span>}
+                  </span>
+                  {renderEntryActions(entry) || (
+                    <button
+                      className="text-acc text-right"
+                      onClick={() => setArmedId(entry.id)}
+                    >
+                      {entry.text}
+                      <span className={cn('tabular-nums whitespace-nowrap ml-8', imminent ? 'text-acc' : 'text-acc/30')}>
+                        {countdown}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              )
+            })}
           </div>
         )}
 

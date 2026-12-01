@@ -2076,14 +2076,31 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
-        } else if (log.event === 'calendar_entry') {
+        } else if (log.event === 'calendar_entry' || log.event === 'calendar_alert' || log.event === 'calendar_ack') {
           const entryType = log.metadata?.entryType as string | undefined
           const date = log.metadata?.date as string | undefined
+          const time = log.metadata?.time as string | null | undefined
+          const entryText = log.metadata?.text as string | undefined
+          const phase = log.metadata?.phase as string | undefined
+          const lateMin = log.metadata?.lateMin as number | undefined
+          const action = log.metadata?.action as string | undefined
+          const label = log.event === 'calendar_alert' ? 'CAL-ALERT:' : log.event === 'calendar_ack' ? 'CAL-ACK:' : 'CAL:'
+          const status = log.event === 'calendar_alert'
+            ? (phase === 'T-0' && lateMin ? `T+${lateMin}M` : phase)
+            : log.event === 'calendar_ack' ? (action || 'ack') : null
           return (
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
-              <Block label="CAL:" blockView>
-                <div className="uppercase tracking-widest">{entryType || 'ENTRY'}</div>
-                {date && <div className="opacity-40 mt-8">{date}</div>}
+              <Block label={label} blockView>
+                <div className="flex justify-between items-baseline gap-16 uppercase tracking-widest">
+                  <span>{entryType || 'ENTRY'}</span>
+                  {status && <span className="tabular-nums">{status}</span>}
+                </div>
+                {entryText && <div className="mt-8">{entryText}</div>}
+                {date && (
+                  <div className="opacity-40 mt-8 tabular-nums">
+                    {date}{time ? ` · ${time}` : ''}
+                  </div>
+                )}
               </Block>
             </LogContainer>
           )
