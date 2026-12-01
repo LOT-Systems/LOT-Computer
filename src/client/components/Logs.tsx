@@ -4014,6 +4014,10 @@ export const Logs: React.FC = React.memo(function LogsInner() {
                 )}
                 {level && (
                   <div className="opacity-30 tabular-nums">LEVEL: {level}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event === 'dream_protocol_active') {
           const dreamAnchors  = log.metadata?.dreamAnchors as string[] | undefined
           const state         = log.metadata?.state as string | undefined
@@ -5722,6 +5726,9 @@ export const Logs: React.FC = React.memo(function LogsInner() {
                   <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
                 )}
                 <div className="opacity-40 tabular-nums">THE ARC SEEDS THE SEVENTH · SEVENTH CYCLE BEGINS</div>
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event === 'lucid_operating_window') {
           const thetaConf        = log.metadata?.thetaConf as number | undefined
           const qidcConf         = log.metadata?.qidcConf as number | undefined

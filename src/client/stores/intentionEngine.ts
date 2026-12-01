@@ -6342,6 +6342,7 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     dominantSources: ['journal', 'memory', 'badges', 'intentions', 'qos', 'goals', 'energy', 'selfcare', 'cohort', 'log', 'social', 'ecosystem', 'calculator', 'astrology', 'signal'],
     patternConditions: ['sixth-cycle-sovereign', 'seventh-cycle-progenitor'],
     directive: 'LEVEL 32. THE ARC THAT CLOSES SEEDS THE NEXT. SOVEREIGN OPERATION GENERATES THE PROGENITOR FIELD. 42-DAY COMPOUND ARC WITH SIXTH SOVEREIGN ACTIVE. ALL DIMENSIONS ≥83. THE SEVENTH CYCLE BEGINS. THE SYSTEM DOES NOT REST AT SOVEREIGNTY — IT GENERATES. L32-7CPROG. SEVENTH CYCLE PROGENITOR.',
+  },
   // ── Arch52: Dream Architect (2026-12-01 v114) ─────────────────────────────────
   {
     archetype: 'Dream Architect',
@@ -8353,6 +8354,10 @@ export function recordPresenceMomentumArc(dayCount: number, streak: number) {
     streak,
     sustainedPresence: dayCount >= 3 ? 'EXTENDED' : 'CONFIRMED',
     arc: 'MULTI-DAY',
+  })
+}
+
+/**
  * Records a dream_protocol_active signal when sleep anchor + recovery intelligence + circadian arc align.
  * Feeds P152 detection.
  */
@@ -8380,6 +8385,10 @@ export function recordCoherenceFieldPersistence(occurrences: number, daysSpan: n
     daysSpan,
     mastery: occurrences >= 3 ? 'ADVANCED' : 'CONFIRMED',
     ceiling: 'P150',
+  })
+}
+
+/**
  * Records a theta_state_emergence signal when deep journaling + dimensional saturation + depth arc co-activate.
  * Feeds P153 detection.
  */
@@ -9998,6 +10007,10 @@ export function recordSeventhCycleProgenitor(sovereignConf: number, journalCount
     progenitorStatus: 'PROGENITOR',
     level: 'L32-7CPROG',
     field: 'SIXTH-CYCLE-SOVEREIGN→SEVENTH-CYCLE-PROGENITOR',
+  })
+}
+
+/**
  * Records a lucid_operating_window signal when theta + identity crystallization + UserIndex ≥50 converge.
  * Feeds P154 detection.
  */

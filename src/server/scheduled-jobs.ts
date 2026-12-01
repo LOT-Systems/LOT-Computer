@@ -1915,6 +1915,8 @@ export async function checkAndRunScheduledJobs(): Promise<void> {
   // Check daily seventh cycle progenitor check (01:30 UTC every day) — J83
   if (shouldRunDailySeventhCycleProgenitorCheck()) {
     await executeDailySeventhCycleProgenitorCheck()
+  }
+
   // Check daily dream protocol check (12:00 UTC every day) — Job 49
   if (shouldRunDailyDreamProtocolCheck()) {
     await executeDailyDreamProtocolCheck()
@@ -3724,33 +3726,6 @@ async function executeDailyPresenceMomentumCheck(): Promise<JobResult> {
 
   console.log('─'.repeat(60))
   console.log('DAILY PRESENCE MOMENTUM CHECK — 10:00 UTC')
-// ─── Daily Dream Protocol Check (Job 49 — 12:00 UTC every day) ──────────────
-// Reads active users. Looks for sleep_signal_anchor + recovery_intelligence_arc +
-// circadian_signal_lock all present in prior calendar day.
-// When all three are confirmed, writes dream_protocol_active.
-// The deepest operating state: sleep anchored · recovery intelligence loop closed · circadian arc complete.
-
-let isDailyDreamProtocolRunning = false
-let lastDailyDreamProtocolRun: Date | null = null
-
-function shouldRunDailyDreamProtocolCheck(): boolean {
-  const now = dayjs()
-  if (isDailyDreamProtocolRunning) return false
-  if (lastDailyDreamProtocolRun) {
-    const lastRun = dayjs(lastDailyDreamProtocolRun)
-    if (lastRun.isSame(now, 'day')) return false
-  }
-  return now.hour() === 12 // 12:00 UTC daily
-}
-
-async function executeDailyDreamProtocolCheck(): Promise<JobResult> {
-  const jobName = 'daily-dream-protocol-check'
-  const executedAt = new Date().toISOString()
-  if (isDailyDreamProtocolRunning) return { jobName, executedAt, success: false, error: 'Already running' }
-  isDailyDreamProtocolRunning = true
-
-  console.log('─'.repeat(60))
-  console.log('DAILY DREAM PROTOCOL CHECK — 12:00 UTC')
   console.log('─'.repeat(60))
 
   try {
@@ -3759,8 +3734,6 @@ async function executeDailyDreamProtocolCheck(): Promise<JobResult> {
     const { Op } = await import('sequelize')
 
     const sevenDayStart = dayjs().subtract(7, 'day').startOf('day').toDate()
-    const prevDayStart = dayjs().subtract(1, 'day').startOf('day').toDate()
-    const prevDayEnd   = dayjs().subtract(1, 'day').endOf('day').toDate()
 
     const activeUsers = await User.findAll({
       where: { lastSeenAt: { [Op.gte]: dayjs().subtract(2, 'day').toDate() } },
@@ -3821,6 +3794,97 @@ async function executeDailyDreamProtocolCheck(): Promise<JobResult> {
   } catch (error: any) {
     console.error('Daily presence momentum check failed:', error.message)
     isDailyPresenceMomentumRunning = false
+    return { jobName, executedAt, success: false, error: error.message }
+  }
+}
+// ─── Daily Dream Protocol Check (Job 49 — 12:00 UTC every day) ──────────────
+// Reads active users. Looks for sleep_signal_anchor + recovery_intelligence_arc +
+// circadian_signal_lock all present in prior calendar day.
+// When all three are confirmed, writes dream_protocol_active.
+// The deepest operating state: sleep anchored · recovery intelligence loop closed · circadian arc complete.
+
+let isDailyDreamProtocolRunning = false
+let lastDailyDreamProtocolRun: Date | null = null
+
+function shouldRunDailyDreamProtocolCheck(): boolean {
+  const now = dayjs()
+  if (isDailyDreamProtocolRunning) return false
+  if (lastDailyDreamProtocolRun) {
+    const lastRun = dayjs(lastDailyDreamProtocolRun)
+    if (lastRun.isSame(now, 'day')) return false
+  }
+  return now.hour() === 12 // 12:00 UTC daily
+}
+
+async function executeDailyDreamProtocolCheck(): Promise<JobResult> {
+  const jobName = 'daily-dream-protocol-check'
+  const executedAt = new Date().toISOString()
+  if (isDailyDreamProtocolRunning) return { jobName, executedAt, success: false, error: 'Already running' }
+  isDailyDreamProtocolRunning = true
+
+  console.log('─'.repeat(60))
+  console.log('DAILY DREAM PROTOCOL CHECK — 12:00 UTC')
+  console.log('─'.repeat(60))
+
+  try {
+    const { User } = await import('#server/models/user.js')
+    const { Log } = await import('#server/models/log.js')
+    const { Op } = await import('sequelize')
+
+    const prevDayStart = dayjs().subtract(1, 'day').startOf('day').toDate()
+    const prevDayEnd   = dayjs().subtract(1, 'day').endOf('day').toDate()
+    const DREAM_PROTOCOL_EVENTS = ['sleep_signal_anchor', 'recovery_intelligence_arc', 'circadian_signal_lock']
+
+    const activeUsers = await User.findAll({
+      where: { lastSeenAt: { [Op.gte]: dayjs().subtract(2, 'day').toDate() } },
+      order: [['lastSeenAt', 'DESC']],
+      limit: 2000,
+    })
+    console.log(`  Active users (48h): ${activeUsers.length}`)
+    let written = 0
+
+    for (const user of activeUsers) {
+      try {
+        const userId = (user as any).id
+
+        const prevDayLogs = await (Log as any).findAll({
+          where: {
+            userId,
+            createdAt: { [Op.gte]: prevDayStart, [Op.lte]: prevDayEnd },
+            event: { [Op.in]: DREAM_PROTOCOL_EVENTS as any[] },
+          },
+          attributes: ['event'],
+        })
+
+        if (!prevDayLogs.length) continue
+
+        const presentEvents = new Set(prevDayLogs.map((l: any) => l.event))
+        const allThreePresent = DREAM_PROTOCOL_EVENTS.every(e => presentEvents.has(e))
+
+        if (allThreePresent) {
+          await (Log as any).create({
+            userId,
+            event: 'dream_protocol_active',
+            text: `Dream protocol active: previous day — sleep signal anchor · recovery intelligence arc · circadian signal lock all confirmed simultaneously. Sleep anchored. Recovery intelligence loop closed. Circadian arc complete. The system has entered its deepest operating state.`,
+            metadata: {
+              dreamAnchors: ['SLEEP', 'RECOVERY', 'CIRCADIAN'],
+              state: 'INTEGRATION',
+              window: '24h-prior-day',
+              hour: 12,
+            },
+          })
+          written++
+        }
+      } catch {}
+    }
+
+    console.log(`  Dream protocol events written: ${written}`)
+    lastDailyDreamProtocolRun = new Date()
+    isDailyDreamProtocolRunning = false
+    return { jobName, executedAt, success: true, signalsCreated: written }
+  } catch (error: any) {
+    console.error('Daily dream protocol check failed:', error.message)
+    isDailyDreamProtocolRunning = false
     return { jobName, executedAt, success: false, error: error.message }
   }
 }
@@ -8002,44 +8066,6 @@ async function executeDailySeventhCycleProgenitorCheck(): Promise<JobResult> {
     console.error('Daily seventh cycle progenitor check failed:', error.message)
     isDailySeventhCycleProgenitorRunning = false
     lastDailySeventhCycleProgenitorRun = new Date()
-        const prevDayLogs = await (Log as any).findAll({
-          where: {
-            userId,
-            createdAt: { [Op.gte]: prevDayStart, [Op.lte]: prevDayEnd },
-            event: { [Op.in]: DREAM_PROTOCOL_EVENTS as any[] },
-          },
-          attributes: ['event'],
-        })
-
-        if (!prevDayLogs.length) continue
-
-        const presentEvents = new Set(prevDayLogs.map((l: any) => l.event))
-        const allThreePresent = DREAM_PROTOCOL_EVENTS.every(e => presentEvents.has(e))
-
-        if (allThreePresent) {
-          await (Log as any).create({
-            userId,
-            event: 'dream_protocol_active',
-            text: `Dream protocol active: previous day — sleep signal anchor · recovery intelligence arc · circadian signal lock all confirmed simultaneously. Sleep anchored. Recovery intelligence loop closed. Circadian arc complete. The system has entered its deepest operating state.`,
-            metadata: {
-              dreamAnchors: ['SLEEP', 'RECOVERY', 'CIRCADIAN'],
-              state: 'INTEGRATION',
-              window: '24h-prior-day',
-              hour: 12,
-            },
-          })
-          written++
-        }
-      } catch {}
-    }
-
-    console.log(`  Dream protocol events written: ${written}`)
-    lastDailyDreamProtocolRun = new Date()
-    isDailyDreamProtocolRunning = false
-    return { jobName, executedAt, success: true, signalsCreated: written }
-  } catch (error: any) {
-    console.error('Daily dream protocol check failed:', error.message)
-    isDailyDreamProtocolRunning = false
     return { jobName, executedAt, success: false, error: error.message }
   }
 }
