@@ -3920,7 +3920,9 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
         },
         order: [['createdAt', 'DESC']],
         limit: 100, // Sample last 100 check-ins for performance
-        attributes: ['emotionalState', 'createdAt']
+        // emotionalState lives in metadata (see POST /emotional-checkin); there is
+        // no such column, so selecting it made this route 500 on every call.
+        attributes: ['metadata', 'createdAt']
       })
 
       if (recentEmotions.length === 0) {
@@ -3935,7 +3937,7 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
       // Count emotional states
       const emotionCounts: Record<string, number> = {}
       recentEmotions.forEach((log: any) => {
-        const emotion = log.emotionalState
+        const emotion = log.metadata?.emotionalState
         if (emotion) {
           emotionCounts[emotion] = (emotionCounts[emotion] || 0) + 1
         }
@@ -4395,10 +4397,8 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
               event: 'badge_unlock',
               createdAt: { [Op.gte]: twentyFourHoursAgo }
             },
-            include: [{
-              model: fastify.models.User,
-              attributes: ['firstName']
-            }],
+            // No Log→User association is defined, so `include: User` threw
+            // SequelizeEagerLoadingError (500). Names are looked up below.
             order: [['createdAt', 'DESC']],
             limit: 10
           }),
@@ -4410,9 +4410,15 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
           })
         ])
 
+        const unlockUserIds = [...new Set(recentUnlocks.map((log: any) => log.userId))]
+        const unlockUsers = unlockUserIds.length
+          ? await fastify.models.User.findAll({ where: { id: unlockUserIds }, attributes: ['id', 'firstName'] })
+          : []
+        const firstNameById = new Map(unlockUsers.map((u: any) => [u.id, u.firstName]))
+
         const unlocks = recentUnlocks.map((log: any) => ({
           badge: log.metadata?.badge || '∘',
-          userName: log.User?.firstName || 'Someone',
+          userName: firstNameById.get(log.userId) || 'Someone',
           timeAgo: dayjs().diff(dayjs(log.createdAt), 'minutes')
         }))
 

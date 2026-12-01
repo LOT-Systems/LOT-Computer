@@ -60,6 +60,13 @@ fastify.register(fastifyCookie)
 fastify.register(fastifyRateLimit, {
   max: 100,
   timeWindow: '1 minute',
+  // Static bundles are immutable build output. One System-tab load fetches
+  // ~50 JS chunks + CSS, which alone used most of the 100/min budget and made
+  // the API calls behind them 429 (crashing widgets on a second reload).
+  allowList: (req: FastifyRequest) => {
+    const url = req.url || ''
+    return url.startsWith('/js/') || url.startsWith('/css/')
+  },
   errorResponseBuilder: (_req: FastifyRequest, context: { after: string; statusCode: number }) => {
     return {
       statusCode: context.statusCode,

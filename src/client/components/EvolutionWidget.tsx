@@ -29,6 +29,9 @@ export const EvolutionWidget: React.FC = () => {
   const { data: logs } = useLogs()
   const logCtx = useLogContext()
   const [view, setView] = React.useState<'metrics' | 'activity'>('metrics')
+  // Must stay above the early return below: a hook after it crashed the widget
+  // ("Rendered more hooks than during the previous render") once data arrived.
+  const stoicAnchor = React.useMemo(() => getDailyStoicAnchor(), [])
 
   const cycleView = () => {
     setView(prev => prev === 'metrics' ? 'activity' : 'metrics')
@@ -95,7 +98,7 @@ export const EvolutionWidget: React.FC = () => {
   }
 
   const stage = getEvolutionStage(currentLevel)
-  const stoicAnchor = React.useMemo(() => getDailyStoicAnchor(), [])
+  // stoicAnchor is memoized above the early return (Rules of Hooks)
 
   // Activity breakdown labels (CQGS module mapping)
   const activityLabels: Record<string, string> = {

@@ -27,6 +27,10 @@ import {
 } from '#shared/types'
 import dayjs from '#client/utils/dayjs'
 import { DATE_TIME_FORMAT } from '#shared/constants'
+// Static import: the build target (chrome58/safari11) lowers dynamic import()
+// to an esbuild require() shim that throws in the browser, which silently
+// dropped the quantum params from every /api/memory request.
+import { getUserState } from '#client/stores/intentionEngine'
 
 const api = axios.create({
   baseURL: '/',
@@ -156,7 +160,6 @@ export const useMemory = () => {
       let quantumParams = {}
       if (typeof window !== 'undefined') {
         try {
-          const { getUserState } = await import('#client/stores/intentionEngine')
           const state = getUserState()
           if (state && state.energy !== 'unknown') {
             quantumParams = {

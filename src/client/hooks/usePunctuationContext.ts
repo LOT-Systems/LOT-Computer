@@ -28,13 +28,15 @@ import {
  * callForHelp flag, etc.).
  */
 export function usePunctuationContext(): PunctuationContextState {
-  const { data: logs = [] } = useLogs()
+  const { data: logs } = useLogs()
   const snapshot = useStore(punctuationContext)
 
-  // Recompute whenever logs change. The store short-circuits on no-op
-  // updates so this does not spam re-renders.
+  // Recompute whenever logs change. Depend on the query's own (stable) data
+  // reference — a `= []` default created a new array every render, so the
+  // effect re-fired, the store set a fresh object, and CohortConnectWidget
+  // crashed with "Maximum update depth exceeded" for users with no logs.
   React.useEffect(() => {
-    updatePunctuationFromLogs(logs)
+    if (logs) updatePunctuationFromLogs(logs)
   }, [logs])
 
   return snapshot
