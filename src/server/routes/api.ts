@@ -1295,7 +1295,9 @@ export default async (fastify: FastifyInstance) => {
       'sixth_cycle_sovereign',
       // v149: seventh cycle progenitor (P198)
       'seventh_cycle_progenitor',
-      // v114: dream protocol · theta state · lucid operating window (P152/P153/P154)
+      // v150: seventh cycle ignition (P202)
+      'seventh_cycle_ignition',
+      // v114: dream protocol · theta state · lucid operating window (P199/P200/P201)
       'dream_protocol_active',
       'theta_state_emergence',
       'lucid_operating_window',

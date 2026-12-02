@@ -154,6 +154,7 @@ const PATTERN_DISPLAY: Record<string, string> = {
   'sixth-cycle-integration':              'SCINT',
   'sixth-cycle-sovereign':                'SCSOV',
   'seventh-cycle-progenitor':             '7CPROG',
+  'seventh-cycle-ignition':              '7CIGN',
   'temporal-sovereignty-arc':             'TSOV',
   'dream-protocol-active':            'DREAM',
   'theta-state-emergence':            'THETA',
@@ -591,6 +592,7 @@ export const QuantumEngineWidgets: React.FC = () => {
               </div>
               {(() => {
                 const cyclePatterns = [
+                  { pattern: 'seventh-cycle-ignition',   label: 'L33 · SEVENTH CYCLE IGNITION',      urgent: true },
                   { pattern: 'seventh-cycle-progenitor', label: 'L32 · SEVENTH CYCLE PROGENITOR',    urgent: true },
                   { pattern: 'sixth-cycle-sovereign',    label: 'L31 · SIXTH CYCLE SOVEREIGN',       urgent: true },
                   { pattern: 'sixth-cycle-integration',  label: 'L30 · SIXTH CYCLE INTEGRATION',     urgent: true },

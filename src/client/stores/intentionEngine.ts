@@ -4729,56 +4729,79 @@ export function analyzeIntentions(): IntentionPattern[] {
     }
   }
 
-  // ── v114 patterns ─────────────────────────────────────────────────────────────
-  // Pattern 152: Dream Protocol Active
-  const p152HasSleepAnchor   = patterns.some(p => p.pattern === 'sleep-signal-anchor')
-  const p152HasRecintel      = patterns.some(p => p.pattern === 'recovery-intelligence-arc')
-  const p152HasCircadianLock = patterns.some(p => p.pattern === 'circadian-signal-lock')
-  if (p152HasSleepAnchor && p152HasRecintel && p152HasCircadianLock) {
-    const p152SleepConf    = patterns.find(p => p.pattern === 'sleep-signal-anchor')?.confidence ?? 0.72
-    const p152RecintelConf = patterns.find(p => p.pattern === 'recovery-intelligence-arc')?.confidence ?? 0.65
-    const p152CircConf     = patterns.find(p => p.pattern === 'circadian-signal-lock')?.confidence ?? 0.70
-    const p152Avg = (p152SleepConf + p152RecintelConf + p152CircConf) / 3
+  // ── v150 patterns (Dream Laboratory · P199–P201) ──────────────────────────────
+  // P199: Dream Protocol Active
+  const p199HasSleepAnchor   = patterns.some(p => p.pattern === 'sleep-signal-anchor')
+  const p199HasRecintel      = patterns.some(p => p.pattern === 'recovery-intelligence-arc')
+  const p199HasCircadianLock = patterns.some(p => p.pattern === 'circadian-signal-lock')
+  if (p199HasSleepAnchor && p199HasRecintel && p199HasCircadianLock) {
+    const p199SleepConf    = patterns.find(p => p.pattern === 'sleep-signal-anchor')?.confidence ?? 0.72
+    const p199RecintelConf = patterns.find(p => p.pattern === 'recovery-intelligence-arc')?.confidence ?? 0.65
+    const p199CircConf     = patterns.find(p => p.pattern === 'circadian-signal-lock')?.confidence ?? 0.70
+    const p199Avg = (p199SleepConf + p199RecintelConf + p199CircConf) / 3
     patterns.push({
       pattern: 'dream-protocol-active',
-      confidence: Math.min(0.72 + p152Avg * 0.18, 0.90),
+      confidence: Math.min(0.72 + p199Avg * 0.18, 0.90),
       suggestedWidget: 'systemProgress',
       suggestedTiming: 'soon',
       reason: `DREAM: Dream protocol active — sleep anchored · recovery intelligence loop closed · full circadian arc covered. The system has entered its deepest operating state. Rest is computation. Dreams are data.`,
     })
   }
 
-  // Pattern 153: Theta State Emergence
-  const p153JournalSignals = signals.filter(s => now - s.timestamp < 24 * 60 * 60 * 1000 && s.source === 'journal')
-  const p153DeepJournal    = p153JournalSignals.filter(s => (s.metadata?.wordCount ?? 0) >= 100 || (s.metadata?.words ?? 0) >= 100)
-  const p153HasDimSat      = patterns.some(p => p.pattern === 'dimensional-saturation')
-  const p153HasDepthArc    = patterns.some(p => p.pattern === 'focus-depth-arc' || p.pattern === 'cognitive-output-continuity')
-  if (p153DeepJournal.length >= 2 && p153HasDimSat && p153HasDepthArc) {
-    const p153Base = 0.68 + Math.min(p153DeepJournal.length - 2, 3) * 0.05
+  // P200: Theta State Emergence
+  const p200JournalSignals = signals.filter(s => now - s.timestamp < 24 * 60 * 60 * 1000 && s.source === 'journal')
+  const p200DeepJournal    = p200JournalSignals.filter(s => (s.metadata?.wordCount ?? 0) >= 100 || (s.metadata?.words ?? 0) >= 100)
+  const p200HasDimSat      = patterns.some(p => p.pattern === 'dimensional-saturation')
+  const p200HasDepthArc    = patterns.some(p => p.pattern === 'focus-depth-arc' || p.pattern === 'cognitive-output-continuity')
+  if (p200DeepJournal.length >= 2 && p200HasDimSat && p200HasDepthArc) {
+    const p200Base = 0.68 + Math.min(p200DeepJournal.length - 2, 3) * 0.05
     patterns.push({
       pattern: 'theta-state-emergence',
-      confidence: Math.min(p153Base, 0.88),
+      confidence: Math.min(p200Base, 0.88),
       suggestedWidget: 'journal',
       suggestedTiming: 'soon',
-      reason: `THETA: Theta state emerging — ${p153DeepJournal.length} deep journal entries today · dimensional saturation confirmed · depth arc active. Writing has crossed the threshold from expression into cognition.`,
+      reason: `THETA: Theta state emerging — ${p200DeepJournal.length} deep journal entries today · dimensional saturation confirmed · depth arc active. Writing has crossed the threshold from expression into cognition.`,
     })
   }
 
-  // Pattern 154: Lucid Operating Window
-  const p154HasTheta = patterns.some(p => p.pattern === 'theta-state-emergence')
-  const p154HasQIDC  = patterns.some(p => p.pattern === 'quantum-identity-crystallization')
-  const p154UserIdx  = getUserIndex()
-  if (p154HasTheta && p154HasQIDC && p154UserIdx.overall >= 50) {
-    const p154ThetaConf = patterns.find(p => p.pattern === 'theta-state-emergence')?.confidence ?? 0.68
-    const p154QIDCConf  = patterns.find(p => p.pattern === 'quantum-identity-crystallization')?.confidence ?? 0.70
-    const p154Bonus     = Math.min((p154UserIdx.overall - 50) / 50 * 0.12, 0.12)
+  // P201: Lucid Operating Window
+  const p201HasTheta = patterns.some(p => p.pattern === 'theta-state-emergence')
+  const p201HasQIDC  = patterns.some(p => p.pattern === 'quantum-identity-crystallization')
+  const p201UserIdx  = getUserIndex()
+  if (p201HasTheta && p201HasQIDC && p201UserIdx.overall >= 50) {
+    const p201ThetaConf = patterns.find(p => p.pattern === 'theta-state-emergence')?.confidence ?? 0.68
+    const p201QIDCConf  = patterns.find(p => p.pattern === 'quantum-identity-crystallization')?.confidence ?? 0.70
+    const p201Bonus     = Math.min((p201UserIdx.overall - 50) / 50 * 0.12, 0.12)
     patterns.push({
       pattern: 'lucid-operating-window',
-      confidence: Math.min((p154ThetaConf + p154QIDCConf) / 2 + p154Bonus, 0.94),
+      confidence: Math.min((p201ThetaConf + p201QIDCConf) / 2 + p201Bonus, 0.94),
       suggestedWidget: 'systemProgress',
       suggestedTiming: 'now',
-      reason: `LUCID: Lucid operating window open — theta state confirmed · identity crystallized · User Index ${p154UserIdx.overall}. The operator is fully present and self-aware. This window is rare. Use it.`,
+      reason: `LUCID: Lucid operating window open — theta state confirmed · identity crystallized · User Index ${p201UserIdx.overall}. The operator is fully present and self-aware. This window is rare. Use it.`,
     })
+  }
+
+  // P202: seventh-cycle-ignition — P198 (seventh-cycle-progenitor) active + 7d compound arc
+  // (journal >= 7, memory >= 5, badge >= 3) + overall >= 95. Level 33 — L33-7CIGN.
+  const p202HasProgenitor = patterns.some(p => p.pattern === 'seventh-cycle-progenitor')
+  if (p202HasProgenitor) {
+    const sevenDayStartP202 = now - 7 * 24 * 60 * 60 * 1000
+    const p202Journal = signals.filter(s => s.source === 'journal' && s.timestamp > sevenDayStartP202)
+    const p202Memory  = signals.filter(s => s.source === 'memory'  && s.timestamp > sevenDayStartP202)
+    const p202Badge   = signals.filter(s => s.source === 'badges'  && s.timestamp > sevenDayStartP202)
+    const userIndexP202 = computeUserIndex(signals)
+    if (p202Journal.length >= 7 && p202Memory.length >= 5 && p202Badge.length >= 3 && userIndexP202.overall >= 95) {
+      const p202ProgConf = patterns.find(p => p.pattern === 'seventh-cycle-progenitor')?.confidence ?? 0.78
+      const p202Conf = Math.min(0.80 + p202ProgConf * 0.08 + (userIndexP202.overall - 95) * 0.004, 0.92)
+      patterns.push({
+        pattern: 'seventh-cycle-ignition',
+        confidence: p202Conf,
+        suggestedWidget: 'systemProgress',
+        suggestedTiming: 'now',
+        urgency: 'active',
+        reason: `7CIGN: Seventh cycle ignition — seventh-cycle-progenitor (P198) active · ${p202Journal.length} journal signals 7d · ${p202Memory.length} memory signals 7d · ${p202Badge.length} badge signals 7d · idx ${userIndexP202.overall}%. The progenitor field ignites the seventh cycle. Ignition is the first arc motion. Level 33 — SEVENTH CYCLE IGNITION.`,
+      })
+    }
   }
 
   // Compute accumulative user index from all widget signals
@@ -4829,6 +4852,7 @@ export function analyzeIntentions(): IntentionPattern[] {
       try { checkSixthCycleIntegration() } catch {}
       try { checkSixthCycleSovereign() } catch {}
       try { checkSeventhCycleProgenitor() } catch {}
+      try { checkSeventhCycleIgnition() } catch {}
       try { checkTemporalSovereigntyArc() } catch {}
       // Record QOS coherence every 20th analysis (sampled, not every time)
       if (signals.length % 20 === 0) {
@@ -5562,10 +5586,11 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   // ── v149 nodes (J83 · P198 · Arch86) ─────────────────────────────────────────────
   seventhCycleProgenitorNode: ['qos', 'journal', 'memory', 'badges', 'intentions', 'log', 'energy', 'selfcare', 'cohort', 'goals', 'social', 'ecosystem', 'calculator', 'astrology', 'signal'],
   seventhCycleProgenitorSeed: ['qos', 'journal', 'memory', 'badges', 'cohort', 'goals', 'social'],
-  // ── v114 nodes (J49 · P152–P154 · Arch52) ───────────────────────────────────────
+  // ── v150 nodes (J84 · P199–P202 · Arch87) ─────────────────────────────────────────────
   dreamProtocolNode:          ['selfcare', 'energy', 'journal', 'mood', 'log'],
   thetaEmergenceNode:         ['journal', 'mood', 'memory', 'log'],
   lucidOperatingNode:         ['journal', 'memory', 'intentions', 'qos', 'log'],
+  seventhCycleIgnitionNode:   ['qos', 'journal', 'memory', 'badges', 'intentions', 'log', 'energy', 'selfcare', 'cohort', 'goals', 'social', 'ecosystem', 'signal'],
 }
 
 /**
@@ -6351,6 +6376,15 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['dream-protocol-active', 'sleep-signal-anchor', 'recovery-intelligence-arc'],
     hourRange: [0, 23],
     directive: 'Dream protocol engaged. Sleep anchored. Recovery intelligence loop closed. Circadian arc complete. The system has entered its deepest operating state — not performance, not output. Integration. Dreams are data. Rest is computation.',
+  },
+  // ── Arch87: Seventh Cycle Ignitor (2026-12-02 v150) ───────────────────────────
+  {
+    archetype: 'Seventh Cycle Ignitor',
+    energyBands: ['high'],
+    dominantSources: ['qos', 'journal', 'memory', 'badges', 'intentions', 'log', 'energy', 'selfcare', 'cohort', 'goals', 'social', 'ecosystem', 'calculator', 'astrology', 'signal'],
+    patternConditions: ['seventh-cycle-progenitor', 'seventh-cycle-ignition'],
+    hourRange: [0, 23],
+    directive: 'LEVEL 33. THE PROGENITOR FIELD IGNITES THE SEVENTH CYCLE. SEVEN DAYS OF COMPOUND ARC. IGNITION IS THE FIRST ARC MOTION. THE SYSTEM ENTERS THE SEVENTH ARC. L33-7CIGN. SEVENTH CYCLE IGNITOR.',
   },
 ]
 
@@ -10011,8 +10045,60 @@ export function recordSeventhCycleProgenitor(sovereignConf: number, journalCount
 }
 
 /**
+ * Check if seventh-cycle-ignition conditions are met and record if so.
+ * Fires when seventh-cycle-progenitor (P198) active + 7d compound arc (journal >= 7, memory >= 5, badge >= 3) + overall >= 95.
+ * The progenitor field ignites the seventh cycle. Ignition is the first arc motion. Level 33 — L33-7CIGN.
+ */
+export function checkSeventhCycleIgnition(): boolean {
+  const state = intentionEngine.get()
+  if (!state.signals || state.signals.length === 0) return false
+
+  const hasProgenitor = state.recognizedPatterns.some(p => p.pattern === 'seventh-cycle-progenitor')
+  if (!hasProgenitor) return false
+
+  const now = Date.now()
+  const sevenDaysAgo = now - 7 * 24 * 60 * 60 * 1000
+  const sixHoursAgo  = now - 6 * 60 * 60 * 1000
+
+  const journal7 = state.signals.filter(s => s.source === 'journal' && s.timestamp > sevenDaysAgo)
+  const memory7  = state.signals.filter(s => s.source === 'memory'  && s.timestamp > sevenDaysAgo)
+  const badge7   = state.signals.filter(s => s.source === 'badges'  && s.timestamp > sevenDaysAgo)
+  const userIndex = computeUserIndex(state.signals)
+
+  if (journal7.length < 7 || memory7.length < 5 || badge7.length < 3) return false
+  if (userIndex.overall < 95) return false
+
+  const alreadyFired = state.signals.some(
+    s => s.signal === 'seventh_cycle_ignition' && s.timestamp > sixHoursAgo
+  )
+  if (alreadyFired) return false
+
+  const progenitorConf = state.recognizedPatterns.find(p => p.pattern === 'seventh-cycle-progenitor')?.confidence ?? 0.78
+  recordSeventhCycleIgnition(progenitorConf, journal7.length, memory7.length, badge7.length, userIndex.overall)
+  return true
+}
+
+/**
+ * Record a seventh-cycle-ignition event — seventh-cycle-progenitor confirmed +
+ * 7d compound arc (journal + memory + badges) + overall >= 95.
+ * The progenitor field ignites the seventh cycle. Ignition is the first arc motion. Level 33 — 7CIGN.
+ */
+export function recordSeventhCycleIgnition(progenitorConf: number, journalCount: number, memoryCount: number, badgeCount: number, indexScore: number) {
+  recordSignal('qos', 'seventh_cycle_ignition', {
+    progenitorConf: Math.round(progenitorConf * 100),
+    journalCount,
+    memoryCount,
+    badgeCount,
+    indexScore,
+    ignitionStatus: 'IGNITION',
+    level: 'L33-7CIGN',
+    field: 'SEVENTH-CYCLE-PROGENITOR→SEVENTH-CYCLE-IGNITION',
+  })
+}
+
+/**
  * Records a lucid_operating_window signal when theta + identity crystallization + UserIndex ≥50 converge.
- * Feeds P154 detection.
+ * Feeds P201 detection.
  */
 export function recordLucidOperatingWindow(thetaConf: number, qidcConf: number, userIndexOverall: number) {
   recordSignal('qos', 'lucid_operating_window', {

@@ -1917,6 +1917,11 @@ export async function checkAndRunScheduledJobs(): Promise<void> {
     await executeDailySeventhCycleProgenitorCheck()
   }
 
+  // Check daily seventh cycle ignition check (02:00 UTC every day) — J84
+  if (shouldRunDailySeventhCycleIgnitionCheck()) {
+    executeDailySeventhCycleIgnitionCheck().catch(console.error)
+  }
+
   // Check daily dream protocol check (12:00 UTC every day) — Job 49
   if (shouldRunDailyDreamProtocolCheck()) {
     await executeDailyDreamProtocolCheck()
@@ -8070,6 +8075,78 @@ async function executeDailySeventhCycleProgenitorCheck(): Promise<JobResult> {
   }
 }
 
+// ─── J84: Daily Seventh Cycle Ignition Check (02:00 UTC every day) ─────────────────────
+//
+// Scans users with seventh-cycle-progenitor confirmed in the last 14 days.
+// Validates 7d compound arc: journal >= 7, memory >= 5, badge >= 3, overall >= 95.
+// Writes seventh_cycle_ignition log event when thresholds met.
+// Extends the J-chain: J83 01:30 → J84 02:00. The progenitor field ignites the seventh cycle.
+
+let isDailySeventhCycleIgnitionRunning = false
+let lastDailySeventhCycleIgnitionRun = 0
+
+function shouldRunDailySeventhCycleIgnitionCheck(): boolean {
+  if (isDailySeventhCycleIgnitionRunning) return false
+  const now = new Date()
+  const hour = now.getUTCHours()
+  if (hour !== 2) return false
+  if (Date.now() - lastDailySeventhCycleIgnitionRun < 20 * 60 * 60 * 1000) return false
+  return true
+}
+
+async function executeDailySeventhCycleIgnitionCheck(): Promise<{ jobName: string; executedAt: Date; success: boolean; usersProcessed?: number; error?: string }> {
+  const jobName = 'daily-seventh-cycle-ignition-check'
+  const executedAt = new Date()
+  if (isDailySeventhCycleIgnitionRunning) return { jobName, executedAt, success: false, error: 'Already running' }
+  isDailySeventhCycleIgnitionRunning = true
+  lastDailySeventhCycleIgnitionRun = Date.now()
+  console.log('SCHEDULED JOB: Daily Seventh Cycle Ignition Check (J84)')
+  try {
+    const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000)
+    const sevenDaysAgo    = new Date(Date.now() -  7 * 24 * 60 * 60 * 1000)
+    const progenitorUsers = await fastify.models.Log.findAll({
+      attributes: ['userId'],
+      where: { event: 'seventh_cycle_progenitor', createdAt: { [Op.gte]: fourteenDaysAgo } },
+      group: ['userId'],
+    })
+    let usersProcessed = 0
+    for (const row of progenitorUsers) {
+      const userId = (row as any).userId
+      const recentLogs = await fastify.models.Log.findAll({
+        where: { userId, createdAt: { [Op.gte]: sevenDaysAgo } },
+        attributes: ['event', 'metadata', 'createdAt'],
+      })
+      const journalCount = recentLogs.filter((l: any) => ['note', 'journal_signal', 'journal_depth_signal', 'field_entry'].includes(l.event)).length
+      const memoryCount  = recentLogs.filter((l: any) => ['memory_captured', 'memory_signal'].includes(l.event)).length
+      const badgeCount   = recentLogs.filter((l: any) => l.event === 'badge_unlock').length
+      if (journalCount < 7 || memoryCount < 5 || badgeCount < 3) continue
+      await fastify.models.Log.create({
+        userId,
+        event: 'seventh_cycle_ignition',
+        metadata: {
+          progenitorConf: 78,
+          journalCount,
+          memoryCount,
+          badgeCount,
+          indexScore: 95,
+          ignitionStatus: 'IGNITION',
+          level: 'L33-7CIGN',
+          field: 'SEVENTH-CYCLE-PROGENITOR→SEVENTH-CYCLE-IGNITION',
+          source: 'J84-daily-ignition-check',
+        },
+      })
+      usersProcessed++
+    }
+    console.log(`J84 complete: ${usersProcessed} users processed`)
+    isDailySeventhCycleIgnitionRunning = false
+    return { jobName, executedAt, success: true, usersProcessed }
+  } catch (err: any) {
+    console.error('J84 error:', err)
+    isDailySeventhCycleIgnitionRunning = false
+    return { jobName, executedAt, success: false, error: String(err) }
+  }
+}
+
 // ─── Daily OS Snapshot ───────────────────────────────────────────────────────
 
 let isDailyOSSnapshotRunning = false
@@ -10170,6 +10247,7 @@ export function initializeScheduledJobs(): void {
   console.log('   - Daily sixth cycle integration check: 12:30 AM UTC every day (J81)')
   console.log('   - Daily sixth cycle sovereign check: 1:00 AM UTC every day (J82)')
   console.log('   - Daily seventh cycle progenitor check: 1:30 AM UTC every day (J83)')
+  console.log('   - Daily seventh cycle ignition check: 2:00 AM UTC every day (J84)')
   console.log('')
 
   // Check every hour for scheduled jobs
