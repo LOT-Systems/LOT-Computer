@@ -43,7 +43,7 @@
 |---|---|---|---|
 | P0 Spec | 0–1 | This document set, decisions signed | D-1…D-6 answered |
 | P1 Dev-kit (EVT0) | 1–3 | Breadboard pager from off-the-shelf boards (02 §A) running real firmware against the **mock** API | "Coffee time!" end-to-end; Copy appears in mock Log |
-| P2 Server connector | 2–5 | `/api/device/v1` live on staging lot-systems.com; Devices page in Settings; AI notification scheduler | Dev kit paired to a real account; Copy appears in the real Log tab |
+| P2 Server connector **(API ✅ HW-02; UI + scheduler ⏳)** | 2–5 | `/api/device/v1` live on staging lot-systems.com; Devices page in Settings; AI notification scheduler | Dev kit paired to a real account; Copy appears in the real Log tab |
 | P3 EVT1 hardware | 4–10 | PCB rev A ×10 (PCBWay PCBA) + CNC shells ×5 sets (raw and polished) | Boots in shell; RF RSSI ≥ −75 dBm @ 10 m; Qi charges through glass < 41 °C skin |
 | P4 DVT | 10–15 | Rev B ×20, drop/sweat/thermal tests, FCC/CE pre-scan, battery UN38.3 | Pre-scan pass; 7-day battery life |
 | P5 Certification + PVT | 15–23 | FCC ID / CE RED, 110 units built, flashed, paired-ready | Yield ≥ 95 %; firmware 1.0 signed |

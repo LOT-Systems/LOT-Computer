@@ -70,7 +70,10 @@ umbrella"). Write them to `device_notifications` with `displayAt`, de-duplicated
 
 **Settings › Devices UI:** list devices (battery, last seen, firmware), rename, revoke, "Send test message".
 
-Draft implementation: [`software/device-api.draft.ts`](software/device-api.draft.ts). It is not wired in yet; see 07.
+**Implemented (HW-02):** `src/server/routes/device-api.ts` + `src/server/models/device.ts` + migration `20261202120000`.
+The user-side approval is `POST /api/devices/pair {user_code}` (cookie). Deviations from the draft: JSON only for now
+(CBOR in P3, when firmware is real). `/capture` returns 501 until D-5 is decided. `/fw/latest` returns 204 until signed
+firmware exists. Per-route rate limits: pair/start 10/min, pair/poll 30/min, sync 60/h, log 60/h.
 
 ## 4. Compression: "compress the information in each session"
 

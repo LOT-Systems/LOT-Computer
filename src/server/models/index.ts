@@ -16,6 +16,7 @@ import { DirectMessage } from './direct-message.js'
 import { WeatherResponse } from './weather-response.js'
 import { Log } from './log.js'
 import { Answer } from './answer.js'
+import { Device, DevicePairRequest, DeviceNotification } from './device.js'
 
 export type UserRecord = User
 
@@ -30,6 +31,9 @@ export const models = {
   WeatherResponse,
   Log,
   Answer,
+  Device,
+  DevicePairRequest,
+  DeviceNotification,
 }
 
 export type Models = {
@@ -43,6 +47,9 @@ export type Models = {
   WeatherResponse: typeof WeatherResponse
   Log: typeof Log
   Answer: typeof Answer
+  Device: typeof Device
+  DevicePairRequest: typeof DevicePairRequest
+  DeviceNotification: typeof DeviceNotification
 }
 
 User.hasMany(Session)

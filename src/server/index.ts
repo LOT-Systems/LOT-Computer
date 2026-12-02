@@ -37,6 +37,7 @@ import authRoutes from './routes/auth.js'
 import apiRoutes from './routes/api.js'
 import adminApiRoutes from './routes/admin-api.js'
 import publicApiRoutes from './routes/public-api.js'
+import { deviceApiRoutes, deviceUserRoutes } from './routes/device-api.js'
 
 const CWD = process.cwd()
 
@@ -222,6 +223,9 @@ fastify.get('/health', async (request, reply) => {
 // Public API routes (no authentication required)
 fastify.register(publicApiRoutes, { prefix: '/api/public' })
 
+// LOT Pager hardware connector (device-token auth, no cookies)
+fastify.register(deviceApiRoutes, { prefix: '/api/device/v1' })
+
 // Public status page route (no authentication required)
 fastify.get('/status', async (req, reply) => {
   return reply.view('generic-spa', {
@@ -320,6 +324,7 @@ fastify.register(async (fastify: FastifyInstance) => {
         }
       })
       fastify.register(apiRoutes, { prefix: '/api' })
+      fastify.register(deviceUserRoutes, { prefix: '/api/devices' })
     })
 
     // Admin API (accessible by Usership members only)

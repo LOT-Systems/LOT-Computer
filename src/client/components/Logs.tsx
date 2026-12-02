@@ -1832,6 +1832,28 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (
+          log.event === 'device_copy' ||
+          log.event === 'device_env' ||
+          log.event === 'device_paired' ||
+          log.event === 'device_capture'
+        ) {
+          // LOT Pager hardware events (src/server/routes/device-api.ts)
+          const label =
+            log.event === 'device_copy' ? 'PAGER COPY:'
+            : log.event === 'device_env' ? 'PAGER ENV:'
+            : log.event === 'device_capture' ? 'PAGER CAM:'
+            : 'PAGER:'
+          if (!log.text) return null
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label={label} blockView>
+                <div className={log.event === 'device_copy' ? '' : 'uppercase tracking-widest'}>
+                  {log.text}
+                </div>
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event === 'weather_update') {
           const city = log.context?.city as string | undefined
           const temp = log.context?.temperature as number | undefined

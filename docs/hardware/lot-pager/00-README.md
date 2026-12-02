@@ -9,7 +9,8 @@
 | Program start | 2026-12-01 (session HW-01) |
 | Production run | 100 units |
 | Fab / assembly / CNC | PCBWay (single vendor) |
-| Status | **P0: spec draft.** Needs Vadik's decisions D-1…D-6 before PCB layout starts |
+| Status | **P0 spec + P2 server connector built (HW-02).** Hardware still needs Vadik's decisions D-1…D-6 before PCB layout starts |
+| State capsule | [00-STATE-CAPSULE.md](00-STATE-CAPSULE.md): read this first, ≤ 1 page |
 
 ## Document set (one file per topic)
 
@@ -25,7 +26,7 @@
 | 08 | [Charger](08-CHARGER.md): Qi receiver plus the LOT Dock wireless puck | 12, 19 |
 | 09 | [User Manual](09-USER-MANUAL.md): the end-user manual shipped in the box | 7 |
 | — | `pdf/`: PDF versions of every document above | 7 |
-| — | `software/`: runnable device simulator, mock LOT API, server route draft | 10 |
+| — | `software/`: device simulator + mock LOT API, real-server acceptance test | 10 |
 | — | `firmware/`: ESP-IDF skeleton and partition table | 9 |
 
 Rebuild the PDFs with `node docs/hardware/lot-pager/build-pdfs.mjs`. This needs pandoc and the Playwright Chromium.
