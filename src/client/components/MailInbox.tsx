@@ -15,6 +15,7 @@ import dayjs from '#client/utils/dayjs'
 import { cn } from '#client/utils'
 import { useEmailInbox } from '#client/queries'
 import { sync } from '../sync'
+import { $mailUnread, readMailSeen, markMailSeen, hasUnreadMail } from '#client/utils/mailUnread'
 
 /**
  * LOT® Email — inbox rendered at the top of Sync.
@@ -23,28 +24,12 @@ import { sync } from '../sync'
  * correspondent; a dot marks threads with mail newer than this
  * browser last opened them. Click opens the private thread (/dm/:id).
  */
-const SEEN_KEY = 'lot-mail-seen'
-
-function readSeen(): Record<string, number> {
-  try {
-    return JSON.parse(localStorage.getItem(SEEN_KEY) || '{}') || {}
-  } catch {
-    return {}
-  }
-}
-
-function writeSeen(seen: Record<string, number>) {
-  try {
-    localStorage.setItem(SEEN_KEY, JSON.stringify(seen))
-  } catch {}
-}
-
 export const MailInbox = React.memo(function MailInboxInner() {
   const me = useStore(stores.me)
   const isTimeFormat12h = useStore(stores.isTimeFormat12h)
   const queryClient = useQueryClient()
   const { data } = useEmailInbox()
-  const [seen, setSeen] = React.useState<Record<string, number>>(readSeen)
+  const [seen, setSeen] = React.useState<Record<string, number>>(readMailSeen)
 
   React.useEffect(() => {
     const { dispose } = sync.listen('direct_message' as any, (msg: any) => {
@@ -56,13 +41,17 @@ export const MailInbox = React.memo(function MailInboxInner() {
   }, [me?.id])
 
   const threads = data?.threads || []
+
+  // Keep the Sync tab's "●" in step with what this inbox shows.
+  React.useEffect(() => {
+    $mailUnread.set(hasUnreadMail(threads, seen))
+  }, [threads, seen])
+
   if (!threads.length) return null
 
   const open = (userId: string) => (ev: React.MouseEvent) => {
     ev.preventDefault()
-    const next = { ...seen, [userId]: Date.now() }
-    setSeen(next)
-    writeSeen(next)
+    setSeen(markMailSeen(userId))
     stores.goTo('dm', { userId })
   }
 

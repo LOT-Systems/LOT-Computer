@@ -19,6 +19,8 @@ import { goTo } from '#client/stores/router'
 import { Button } from './Button'
 import { Page } from './Page'
 import { cn } from '#client/utils'
+import { sync } from '../../sync'
+import { $mailUnread, hasUnreadMail } from '#client/utils/mailUnread'
 
 type RouteName = 'sync' | 'logs' | 'system' | 'api' | 'settings'
 
@@ -33,6 +35,9 @@ const NavButton = React.memo(function NavButton({
   isActive: boolean
   isMirrorOn: boolean
 }) {
+  // LOT® Email: "●" on Sync when mail arrived that hasn't been opened.
+  const mailUnread = useStore($mailUnread)
+  const dot = link.route === 'sync' && mailUnread && !isActive
   return (
     <Button
       kind="secondary-rounded"
@@ -50,6 +55,7 @@ const NavButton = React.memo(function NavButton({
       disabled={!link.route}
     >
       {link.label}
+      {dot ? ' ●' : ''}
     </Button>
   )
 })
@@ -65,6 +71,30 @@ export const Layout: React.FC<Props> = ({ children, hideNav = false }) => {
   const isMirrorOn = useStore(stores.isMirrorOn)
   const routerState = useStore(stores.router)
   const currentRoute = routerState?.route ?? 'system'
+  const me = useStore(stores.me)
+
+  // LOT® Email — light the Sync tab on new mail, from any page.
+  // One inbox check on sign-in, then live via the SSE direct_message event.
+  React.useEffect(() => {
+    if (!isLoggedIn || !me?.id) return
+    let cancelled = false
+    fetch('/api/email/inbox', { credentials: 'same-origin' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!cancelled && d?.threads) $mailUnread.set(hasUnreadMail(d.threads))
+      })
+      .catch(() => {})
+    const { dispose } = sync.listen('direct_message' as any, (msg: any) => {
+      if (msg?.receiverId !== me.id) return
+      const r = stores.router.get() as any
+      const reading = r?.route === 'dm' && r?.params?.userId === msg.senderId
+      if (!reading) $mailUnread.set(true)
+    })
+    return () => {
+      cancelled = true
+      dispose()
+    }
+  }, [isLoggedIn, me?.id])
   const navLinks = React.useMemo<NavItem[]>(() => {
     const result: NavItem[] = isLoggedIn
       ? [

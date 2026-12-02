@@ -22,6 +22,7 @@ import {
   useSendDirectMessage,
   DirectMessageRecord,
 } from '#client/queries'
+import { markMailSeen } from '#client/utils/mailUnread'
 import { sync } from '../sync'
 
 const MAX_DM_LENGTH = 2000
@@ -67,6 +68,11 @@ export const DirectMessageThread: React.FC<DirectMessageThreadProps> = ({ userId
       hasInitiallyLoaded.current = false
     }
   }, [])
+
+  // LOT® Email: an open thread counts as read (Sync → Mail, Sync tab ●)
+  React.useEffect(() => {
+    markMailSeen(userId)
+  }, [userId, messages.length])
 
   // Listen for new direct messages via SSE
   React.useEffect(() => {
