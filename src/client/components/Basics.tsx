@@ -27,7 +27,7 @@ export const Basics: React.FC = () => {
   const hasUsership = !!me?.tags?.some(
     (t) => t.toLowerCase() === UserTag.Usership.toLowerCase()
   )
-  const { basic, card, busy, errors, act } = useBasic(!!me)
+  const { basic, card, busy, errors, act, refresh, version } = useBasic(!!me)
   // Until the server record loads, fall back to the tag-derived baseline.
   const state = basic?.state ?? baselineState(hasUsership)
 
@@ -94,7 +94,7 @@ export const Basics: React.FC = () => {
       <ManifestLedger />
       <IssueSchedule />
       <a href="/open-tab" className="underline uppercase">OPEN TAB — PUBLIC LEDGER</a>
-      {me?.isAdmin && <AdminQueue />}
+      {me?.isAdmin && <AdminQueue version={version} onDispatched={refresh} />}
     </div>
   )
 }

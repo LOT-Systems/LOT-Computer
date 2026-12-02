@@ -178,8 +178,8 @@ srv.listen(0, async () => {
     await page.getByPlaceholder('TRACKING').fill('1Z999SMOKE01')
     await btn(page, 'DISPATCH').click()
     await expectText(page, 'DISPATCHED', '6b DISPATCH accepted')
-    await page.reload()
-    await expectText(page, 'STEADY STATE', '6c operator -> STEADY STATE')
+    // No reload: operator view must re-read after S-2 dispatch (F2, SR-20261201).
+    await expectText(page, 'STEADY STATE', '6c operator -> STEADY STATE without reload')
     const t6 = await body(page)
     if (load().nextIssue !== addMonth(first!)) fail(`6 NEXT ISSUE ${load().nextIssue} != ${addMonth(first!)}`)
     else if (!t6.includes('1Z999SMOKE01')) fail('6 tracking missing from ISSUE LOG')
@@ -196,6 +196,8 @@ srv.listen(0, async () => {
     else step('7c ration dropped, billing CANCELLED, AI plan retained')
     try { await btn(page, 'UPGRADE').waitFor({ timeout: 5000 }); step('7d UPGRADE offered again') }
     catch { fail('7 UPGRADE not offered again after STAND DOWN') }
+    // No reload: S-2 queue must drop the stood-down operator (F1, SR-20261201).
+    await expectText(page, 'NO OPERATORS ON STRENGTH', '7e S-2 queue cleared without reload')
 
     // 8. phone width
     await page.setViewportSize({ width: 390, height: 844 })

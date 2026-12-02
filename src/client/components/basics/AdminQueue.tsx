@@ -8,7 +8,14 @@ import { Bar } from './Ledger'
 
 type Row = { userId: string; issue: number; nextIssue: string | null; due: boolean; card: string | null }
 
-export const AdminQueue: React.FC = () => {
+type Props = {
+  /** Operator-side state version; queue re-reads when it changes. */
+  version?: number
+  /** Called after a dispatch lands, so the operator view can re-read. */
+  onDispatched?: () => void
+}
+
+export const AdminQueue: React.FC<Props> = ({ version = 0, onDispatched }) => {
   const [rows, setRows] = React.useState<Row[] | null>(null)
   const [track, setTrack] = React.useState<Record<string, string>>({})
   const [busy, setBusy] = React.useState(false)
@@ -23,7 +30,7 @@ export const AdminQueue: React.FC = () => {
       setMsg('LINK DOWN')
     }
   }, [])
-  React.useEffect(() => { load() }, [load])
+  React.useEffect(() => { load() }, [load, version])
 
   const dispatch = async (userId: string) => {
     const tracking = (track[userId] || '').trim()
@@ -39,7 +46,10 @@ export const AdminQueue: React.FC = () => {
       })
       const data = await res.json().catch(() => ({}))
       setMsg(res.ok ? 'DISPATCHED' : String(data.error ?? 'REJECTED'))
-      if (res.ok) await load()
+      if (res.ok) {
+        await load()
+        onDispatched?.()
+      }
     } catch {
       setMsg('LINK DOWN')
     }

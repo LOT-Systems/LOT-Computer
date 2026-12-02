@@ -24,14 +24,19 @@ export const useBasic = (enabled: boolean) => {
   const [card, setCard] = React.useState<string | null>(null)
   const [busy, setBusy] = React.useState(false)
   const [errors, setErrors] = React.useState<string[]>([])
+  // Bumped after every accepted state change, so sibling views (S-2 queue)
+  // can re-read without a page reload.
+  const [version, setVersion] = React.useState(0)
+
+  const refresh = React.useCallback(async () => {
+    const r = await call('')
+    if (r.basic) setBasic(r.basic)
+    setCard(r.card ?? null)
+  }, [])
 
   React.useEffect(() => {
-    if (!enabled) return
-    call('').then((r) => {
-      if (r.basic) setBasic(r.basic)
-      setCard(r.card ?? null)
-    })
-  }, [enabled])
+    if (enabled) refresh()
+  }, [enabled, refresh])
 
   const act = React.useCallback(async (path: string, body?: unknown) => {
     setBusy(true)
@@ -40,9 +45,10 @@ export const useBasic = (enabled: boolean) => {
     if (r.basic) setBasic(r.basic)
     if (r.basic) setCard(r.card ?? null)
     if (!r.ok) setErrors(r.errors ?? [r.error ?? 'REJECTED'])
+    if (r.ok) setVersion((v) => v + 1)
     setBusy(false)
     return r.ok
   }, [])
 
-  return { basic, card, busy, errors, act }
+  return { basic, card, busy, errors, act, refresh, version }
 }
