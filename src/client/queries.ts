@@ -141,6 +141,14 @@ export const useCreateLog = createMutation<{ text: string; event?: string; metad
   '/api/logs'
 )
 
+// Calendar ledger (calendar_entry / calendar_status / calendar_alert rows)
+export const useCalendar = createQuery<import('#client/utils/calendar').CalendarLogRow[]>('/api/calendar', {
+  refetchOnWindowFocus: true, // cheap, bounded query — keep alerts in sync across devices
+  staleTime: 60 * 1000,
+  refetchInterval: 5 * 60 * 1000,
+  refetchIntervalInBackground: false,
+})
+
 export const useUpdateLog = createMutation<{ id: string; text: string }, Log>(
   'put',
   (data) => `/api/logs/${data.id}`

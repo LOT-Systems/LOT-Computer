@@ -1084,7 +1084,7 @@ export default async (fastify: FastifyInstance) => {
     const displayableEvents = [
       'note', 'answer', 'chat_message', 'chat_message_like',
       'emotional_checkin', 'settings_change', 'system_snapshot',
-      'weekly_summary_response', 'calendar_entry', 'qi_rfi',
+      'weekly_summary_response', 'calendar_entry', 'calendar_status', 'calendar_alert', 'qi_rfi',
       'assembly_directive', 'prayer_scripture',
       // Physiological + archetype events (background job outputs)
       'physiological_cohort', 'archetype_shift', 'scheduled_job',
@@ -1247,6 +1247,27 @@ export default async (fastify: FastifyInstance) => {
 
     // Already have an empty log at top, just return existing logs
     return logs
+  })
+
+  // Calendar ledger — dedicated read so entries never fall out of the
+  // 500-row /logs window and stay visible when activity logs are hidden.
+  fastify.get('/calendar', async (req: FastifyRequest) => {
+    const rows = await fastify.models.Log.findAll({
+      where: {
+        userId: req.user.id,
+        event: { [Op.in]: ['calendar_entry', 'calendar_status', 'calendar_alert'] },
+      },
+      attributes: ['id', 'event', 'text', 'metadata', 'createdAt'],
+      order: [['createdAt', 'DESC']],
+      limit: 3000,
+    })
+    return rows.map((r) => ({
+      id: r.id,
+      event: r.event,
+      text: r.text,
+      metadata: r.metadata,
+      createdAt: r.createdAt,
+    }))
   })
 
   // Diagnostic endpoint to manually cleanup empty logs
@@ -1570,6 +1591,23 @@ export default async (fastify: FastifyInstance) => {
     ) => {
       const text = (req.body.text || '').trim().slice(0, MAX_LOG_TEXT_LENGTH)
       if (!text) return reply.throw.badParams('Log text is required')
+
+      // Calendar ledger integrity — reject malformed rows so the client fold
+      // (and alert dedupe) never sees garbage.
+      const ev = req.body.event
+      const md = req.body.metadata || {}
+      if (ev === 'calendar_entry') {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(md.date || ''))) {
+          return reply.throw.badParams('calendar_entry requires metadata.date (YYYY-MM-DD)')
+        }
+        if (md.time != null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(md.time))) {
+          return reply.throw.badParams('calendar_entry metadata.time must be HH:mm')
+        }
+      } else if (ev === 'calendar_status' || ev === 'calendar_alert') {
+        if (typeof md.entryId !== 'string' || !md.entryId) {
+          return reply.throw.badParams(`${ev} requires metadata.entryId`)
+        }
+      }
 
       // Get context before creating log to ensure consistency
       const context = await getLogContext(req.user)
