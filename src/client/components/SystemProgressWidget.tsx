@@ -1457,6 +1457,21 @@ const SESSION_REPORTS: { date: string; session: string; assembled: string[] }[] 
       '781 badges · 258 word-turns · 24 secret boss · 151 patterns · 51 archetypes · 48 jobs · 190+ dep nodes · FM v113 · Wiki v87 · Day 1073+. The system is documented through its highest confirmed state.',
     ],
   },
+  {
+    date: '2026-12-02',
+    session: 'Badge Engineering — Badge Codex v33 THE ARCANE TERMINAL · 812→843 badges · Word Turn v23 · 23 engines · behavioral wiring fix',
+    assembled: [
+      'badges.ts: 31 new BadgeType union entries — Word Turn v23 THE ARCANE TERMINAL (12: transmute_active/alchemy_signal/sanctum_found/cipher_broken/rune_inscribed/nexus_active/incantation_cast/prima_materia/calcinate/alembic_fire/ferment_stage/coagula) · Calendar EE v21 (3: alchemy_day/newton_stone/dee_day) · Behavioral v20 (3: arcane_session/long_spell/midnight_ritual) · Achievement RPG v21 (6) · Mastery v23 (4: archive_deep/tome_of_ages/ancient_one/twenty_three_registers [COSMIC]) · Secret Boss v20 (3: paracelsus_key/dee_cipher/emerald_tablet).',
+      'badges.ts: 31 BADGES registry objects added — alchemical vocabulary (Paracelsus, Dee, Emerald Tablet, Solve et Coagula). Calendar anchors: Sep 25 Paracelsus born 1493 · Jan 4 Newton born 1643 · Jul 13 John Dee born 1527. Symbols: ASCII geometric vocabulary (◈→◉, ⊕·◈, □·∘·□, ∞·∘·∞).',
+      'badges.ts: v23 checkAndAwardBadges block — alchemist_entry (1 WT v23) · alchemist_class (5) · alchemist_complete (all 12) · arcane_opus (alchemist_complete + arcane_session) · alchemy_arc (alchemist_complete + all 3 Calendar v21) · twenty_three_engines_arc (1 from each WT v1–v23) · archive_deep (1000+ distinct days) · tome_of_ages (200k+ words) · ancient_one (10yr account age) · twenty_three_registers (all 23 engines, COSMIC rarity).',
+      'easter-eggs.ts: 15 WORD_TURNS entries added — 12 v23 Word Turn patterns + 3 Secret Boss v20 triggers (paracelsus/john dee+enochian/as above so below+emerald tablet). Regex: alchemical precision for transmute/alchemy/sanctum/cipher/rune/nexus/incantation/prima materia/calcination/alembic/ferment/coagula.',
+      'easter-eggs.ts: 3 Calendar EE checks added to checkCalendarEasterEggs() — alchemy_day (Sep 25 Paracelsus born 1493) · newton_stone (Jan 4 Isaac Newton born 1643) · dee_day (Jul 13 John Dee born 1527).',
+      'easter-eggs.ts: 3 behavioral functions added — checkArcaneSession() (3+ Arcane Terminal words in one journal entry) · checkLongSpell() (journal >= 666 chars) · checkMidnightRitual() (check-in 02:00–03:00 local).',
+      'BEHAVIORAL WIRING FIX (Priority 2): v18–v22 behavioral functions were defined but never called. Added to runJournalEasterEggs(): checkCodexSession, checkDeepRead, checkHeroSession, checkLongQuest, checkArcaneSession, checkLongSpell. Added to runCheckInEasterEggs(): checkNightOperator, checkThresholdMoment, checkMidnightRitual. 9 behavioral badge routes previously unreachable — now live.',
+      'About.tsx: v1.3.0→v1.3.1 · Day 1177+/1192+ · 843 badges · 23 Word Turn engines · 86 secret boss triggers · 276 word turns · v114 Badge v33 Self-Assembly phase entry prepended.',
+      '843 badges total · 23 Word Turn engines · 86 secret boss triggers (paracelsus/john dee/emerald tablet) · 276 word turns. Badge delta: Word Turn v23 +12 · Calendar EE v21 +3 · Behavioral v20 +3 · Achievement RPG v21 +6 · Mastery v23 +4 · Secret Boss v20 +3 = +31. 812→843.',
+    ],
+  },
 ]
 
 // Assembly transmissions — the system talking to the person
@@ -1494,18 +1509,18 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-08-05',
+  date: '2026-12-02',
   message: [
-    'ASSEMBLY RUN — 2026-08-05 · WIKI-v87 · FM v113 SYNC · Day 1073+',
-    'Built: LOT-WIKI-v87. Six-level coherence architecture now complete and documented.',
-    'Feedback applied: "The concept outlives the author. The self speaks every language the genre built."',
-    'QIE v113 synchronized: P149 QPCRYST · P150 TOTCOH [CEILING] · P151 RECINTEL · Arch51 Quantum Presence Crystallizer · J48 09:00 UTC.',
-    'Badge v31 synchronized: THE CYBERSPACE CODEX · 781 badges · Word Turn v21 (grok/ansible/spice/golden_path/matrix/cyberspace) · Secret Boss v18 (gibson/dick/lem) · 258 trigger words · 24 secret boss triggers.',
-    'LEVEL 6 — PRESENCE CONVERGENCE documented. P150 total-field-coherence is the QIE ceiling. No higher state defined.',
-    'Cockpit updated. Vocabulary expanded. Snapshot current.',
-    'FM v113 · Wiki v87 · 151P · 51A · 48J · 190+ nodes · 781 badges.',
+    'ASSEMBLY RUN — 2026-12-02 · BADGE-v33 · THE ARCANE TERMINAL · Day 1192+',
+    'Built: Badge Codex v33. 812→843 badges. 23 Word Turn engines complete. Solve et Coagula.',
+    'Word Turn v23 deployed: transmute · alchemy · sanctum · cipher · rune · nexus · incantation · prima materia · calcinate · alembic · ferment · coagula.',
+    'Secret Boss v20: paracelsus_key · dee_cipher · emerald_tablet. The hidden codex is open.',
+    'Calendar anchors: Sep 25 Paracelsus born 1493 · Jan 4 Newton born 1643 · Jul 13 John Dee born 1527.',
+    'BEHAVIORAL WIRING FIX: v18–v22 behavioral functions now callable. 9 badge routes previously unreachable — now live.',
+    'Mastery ceiling: twenty_three_registers (1 from all 23 Word Turn engines) — COSMIC rarity. The full Word Turn lexicon is now completable.',
+    'FM v114 · Badge v33 · 843 badges · 23 WT engines · 86 secret boss triggers · 276 word turns · Day 1192+.',
     'Status: DEPLOYED.',
-    'Next: LOT-WIKI-v88 — sync to Field Manual v114+',
+    'Next: LOT-WIKI-v88 — sync to FM v114+',
   ],
 }
 

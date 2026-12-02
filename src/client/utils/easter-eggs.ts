@@ -870,6 +870,21 @@ export function checkCalendarEasterEggs(): BadgeType[] {
     awardBadge('odyssey_day')
     awarded.push('odyssey_day')
   }
+  // Alchemy Day: September 25 — Paracelsus born 1493
+  if (!hasBadge('alchemy_day') && month === 9 && day === 25) {
+    awardBadge('alchemy_day')
+    awarded.push('alchemy_day')
+  }
+  // Newton Stone: January 4 — Isaac Newton born 1643
+  if (!hasBadge('newton_stone') && month === 1 && day === 4) {
+    awardBadge('newton_stone')
+    awarded.push('newton_stone')
+  }
+  // Dee Day: July 13 — John Dee born 1527
+  if (!hasBadge('dee_day') && month === 7 && day === 13) {
+    awardBadge('dee_day')
+    awarded.push('dee_day')
+  }
 
   return awarded
 }
@@ -1483,6 +1498,23 @@ const WORD_TURNS: Array<{ patterns: RegExp; badge: BadgeType }> = [
   { patterns: /one[\s-]?ring[\s-]?(to[\s-]?rule|to[\s-]?find)|my[\s-]?precious|\bring[\s-]?of[\s-]?power/i, badge: 'tolkien_ring' },
   { patterns: /\b(odysseus|ulysses|ithaca|penelope|telemachus|cyclops)\b/i,             badge: 'odysseus_bow' },
   { patterns: /\b(gilgamesh|enkidu|great[\s-]?flood|utnapishtim|cedar[\s-]?forest)\b/i, badge: 'gilgamesh_word' },
+  // ── v23 — THE ARCANE TERMINAL ────────────────────────────────────────────────
+  { patterns: /\btransmut(e|ation|ing)\b/i,                                          badge: 'transmute_active' },
+  { patterns: /\balchem(y|ist|ize|ical)\b/i,                                         badge: 'alchemy_signal' },
+  { patterns: /\bsanctum\b|\binner[\s-]?sanctum\b|\bsacred[\s-]?space\b/i,           badge: 'sanctum_found' },
+  { patterns: /\bcipher\b|\bdecipher\b|\bencoded\b|\bcryptogram\b/i,                 badge: 'cipher_broken' },
+  { patterns: /\brune[s]?\b|\brunic\b/i,                                              badge: 'rune_inscribed' },
+  { patterns: /\bnexus\b/i,                                                           badge: 'nexus_active' },
+  { patterns: /\bincantation[s]?\b|\bincant\b/i,                                     badge: 'incantation_cast' },
+  { patterns: /\bprima[\s-]?materia\b|\bbase[\s-]?matter\b|\braw[\s-]?matter\b/i,   badge: 'prima_materia' },
+  { patterns: /\bcalcin(ation|ate|ating)\b|\bburn[\s-]?to[\s-]?ash\b/i,             badge: 'calcinate' },
+  { patterns: /\balembic\b|\bdistill(ation|ed|ing)?\b/i,                             badge: 'alembic_fire' },
+  { patterns: /\bferment(ation|ing)?\b/i,                                             badge: 'ferment_stage' },
+  { patterns: /\bcoagul(a|ate|ation|ating)\b|\bsolve[\s-]?et[\s-]?coagula\b/i,     badge: 'coagula' },
+  // ── v20 Secret Boss — THE HIDDEN CODEX word triggers ─────────────────────────
+  { patterns: /\bparacelsus\b/i,                                                      badge: 'paracelsus_key' },
+  { patterns: /\bjohn[\s-]?dee\b|\benochian\b/i,                                     badge: 'dee_cipher' },
+  { patterns: /\bas[\s-]?above[\s-]?so[\s-]?below\b|\bemerald[\s-]?tablet\b/i,     badge: 'emerald_tablet' },
 ]
 
 /**
@@ -1877,6 +1909,18 @@ export function runCheckInEasterEggs(
   const welcomeBack = checkWelcomeBackProgram()
   if (welcomeBack) awarded.push(welcomeBack)
 
+  // Behavioral v18: night operator (check in after 22:00, 3+ times in 7 days)
+  const nightOperator = checkNightOperator()
+  if (nightOperator) awarded.push(nightOperator)
+
+  // Behavioral v19: threshold moment (check in between 00:00 and 00:30)
+  const thresholdMoment = checkThresholdMoment()
+  if (thresholdMoment) awarded.push(thresholdMoment)
+
+  // Behavioral v20: midnight ritual (02:00–03:00 local — the nigredo hour)
+  const midnightRitual = checkMidnightRitual()
+  if (midnightRitual) awarded.push(midnightRitual)
+
   // Record activity after all checks (so gap detection works next time)
   recordActivity()
 
@@ -1954,6 +1998,31 @@ export function runJournalEasterEggs(journalText: string): BadgeType[] {
   // Behavioral v16: body signal (journal entry >= 300 words)
   const bodySignal = checkBodySignal(journalText)
   if (bodySignal) awarded.push(bodySignal)
+
+  // Behavioral v17: morning pulse (checked in before 08:00, 5+ times in 7 days) — via check-in runner
+  // Behavioral v18: codex session (3+ Cyberspace Codex v21 words in one entry)
+  const codexSession = checkCodexSession(journalText)
+  if (codexSession) awarded.push(codexSession)
+
+  // Behavioral v18: deep read (journal entry >= 400 words)
+  const deepRead = checkDeepRead(journalText)
+  if (deepRead) awarded.push(deepRead)
+
+  // Behavioral v19: hero session (3+ Hero's Journey words in one entry)
+  const heroSession = checkHeroSession(journalText)
+  if (heroSession) awarded.push(heroSession)
+
+  // Behavioral v19: long quest (journal entry >= 500 words)
+  const longQuest = checkLongQuest(journalText)
+  if (longQuest) awarded.push(longQuest)
+
+  // Behavioral v20: arcane session (3+ alchemical words in one entry)
+  const arcaneSession = checkArcaneSession(journalText)
+  if (arcaneSession) awarded.push(arcaneSession)
+
+  // Behavioral v20: long spell (666+ characters)
+  const longSpell = checkLongSpell(journalText)
+  if (longSpell) awarded.push(longSpell)
 
   // Word turns from journal text
   const wordTurns = detectWordTurns(journalText)
@@ -2711,6 +2780,63 @@ export function checkThresholdMoment(): BadgeType | null {
   if (hour === 0 && minute <= 30) {
     awardBadge('threshold_moment')
     return 'threshold_moment'
+  }
+  return null
+}
+
+// ── Arcane Terminal v23 behavioral checks ─────────────────────────────────────
+
+const ARCANE_WORDS_V23 = [
+  /\btransmut(e|ation|ing)\b/i,
+  /\balchem(y|ist|ize|ical)\b/i,
+  /\bsanctum\b|\binner[\s-]?sanctum\b/i,
+  /\bcipher\b|\bdecipher\b/i,
+  /\brune[s]?\b|\brunic\b/i,
+  /\bnexus\b/i,
+  /\bincantation[s]?\b/i,
+  /\bprima[\s-]?materia\b/i,
+  /\bcalcin(ation|ate)\b/i,
+  /\balembic\b|\bdistill(ation)?\b/i,
+  /\bferment(ation)?\b/i,
+  /\bcoagul(a|ate|ation)\b|\bsolve[\s-]?et[\s-]?coagula\b/i,
+]
+
+/**
+ * Award arcane_session badge if 3+ Arcane Terminal (v23) words appear in one journal entry.
+ */
+export function checkArcaneSession(journalText: string): BadgeType | null {
+  if (hasBadge('arcane_session')) return null
+  const matchCount = ARCANE_WORDS_V23.filter(r => r.test(journalText)).length
+  if (matchCount >= 3) {
+    awardBadge('arcane_session')
+    return 'arcane_session'
+  }
+  return null
+}
+
+/**
+ * Award long_spell badge if journal entry is 666+ characters.
+ */
+export function checkLongSpell(journalText: string): BadgeType | null {
+  if (hasBadge('long_spell')) return null
+  if (journalText.length >= 666) {
+    awardBadge('long_spell')
+    return 'long_spell'
+  }
+  return null
+}
+
+/**
+ * Award midnight_ritual badge if user checks in between 02:00 and 03:00 local time.
+ */
+export function checkMidnightRitual(): BadgeType | null {
+  if (typeof window === 'undefined') return null
+  if (hasBadge('midnight_ritual')) return null
+
+  const hour = new Date().getHours()
+  if (hour === 2) {
+    awardBadge('midnight_ritual')
+    return 'midnight_ritual'
   }
   return null
 }
