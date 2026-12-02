@@ -5,7 +5,7 @@ TITLE:    LOT® Quantum Cube (CUBIQ™) — v.0 Actuated Haptic Notification Dev
 CLASS:    RESTRICTED // S-2 EYES
 S-2:      VADIK MARMELADOV
 DATE:     2026-07-28
-VERSION:  0.1 — DEVELOPMENT START (see R02-R11 reports for amendments to §03/§06)
+VERSION:  0.1 — DEVELOPMENT START (see R02-R15 reports for amendments to §03/§06)
 STATUS:   v.0 — NOTIFICATION-GRADE ACTUATION (PRE-HARDWARE, DESIGN LOCK PENDING)
 ================================================================================
 
@@ -544,6 +544,30 @@ entry — never editing or removing a prior one.
   its clock source, that a fast clock is a preference and not a time,
   and that the short-TTL signal is the first one a clock error kills.
   Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R14.md, Section 08.
+
+  USE CASE 15 — THE MOUNTAIN HUT                            2026-12-02
+  ─────────────────────────────────────────────────────────────────
+  Operator profile: Usership tier, 52, summer warden of a 40-bed hut at
+  2,800 m. One geostationary satellite link, shared with the guests and
+  choked by their photo uploads every evening. No mobile signal. The
+  phone sleeps from 22:00 to 04:30. The cube is a v.0 on its home pad at
+  the end of the long common-room table. The cohort is four other
+  wardens on the massif. A storm cuts the link for three days. With the
+  obvious app code (last response, half the round trip), an offline
+  session after two nights of a paused monotonic clock writes a time
+  13 h behind to the cube, and at reconnection a proxy's cached response
+  (Date 50 min old) sets the cube 50 min slow: the neighbour's
+  "helicopter at 07:00, add your gas order" ping (TTL 15 min) expires
+  unplayed and the 14:00 Memory question lands at 14:50. With R15's
+  ServerClock (D78) the guard drops the pre-sleep samples, the app
+  refuses to sync with nothing to vouch for the time, the cube keeps its
+  own RTC through the storm, and at reconnection three agreeing samples
+  outvote the cached one: the ping SETTLEs at 13:40 and the Memory
+  question NUDGEs at 14:00. Proves that old data that looks fresh is
+  more dangerous than no data, that the right sync is sometimes none,
+  that one sample is never enough to set a clock, and that a shared
+  link is asymmetric exactly when the room is busiest.
+  Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R15.md, Section 08.
 
 --------------------------------------------------------------------------------
 08 // BRAND
