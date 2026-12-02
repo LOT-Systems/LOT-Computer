@@ -4880,7 +4880,8 @@ export function recordAstrologySignal(
   moonPhase: string,
   moonIllumination: number,
   hourlyZodiac: string,
-  westernZodiac: string
+  westernZodiac: string,
+  resonance?: { total: number; rokuyoMatches: number; phaseMatches: number; dominantPhase: string | null; dominantRokuyo: string | null }
 ) {
   recordSignal('astrology', 'ambient_reading', {
     rokuyo,
@@ -4889,6 +4890,15 @@ export function recordAstrologySignal(
     hourlyZodiac,
     westernZodiac,
     auspicious: rokuyo === 'Taian',
+    // Astrology v2 (2026-12-02): Logs-derived personalization. resonantDay is
+    // true when today's moon phase is the one the user writes under most —
+    // a personal, history-based cue other widgets can key off of.
+    resonanceTotal: resonance?.total ?? 0,
+    resonanceRokuyoMatches: resonance?.rokuyoMatches ?? 0,
+    resonancePhaseMatches: resonance?.phaseMatches ?? 0,
+    dominantPhase: resonance?.dominantPhase ?? null,
+    dominantRokuyo: resonance?.dominantRokuyo ?? null,
+    resonantDay: !!resonance?.dominantPhase && resonance.dominantPhase === moonPhase,
   })
 }
 

@@ -80,15 +80,18 @@ export function getHourlyZodiac(date: Date): string {
  * Simplified calculation based on Gregorian calendar
  */
 export function getRokuyo(date: Date): string {
-  // Known starting point: January 1, 2000 was Sensho (index 0)
-  const knownDate = new Date('2000-01-01')
-  const knownRokuyoIndex = 0
+  // Known starting point: January 1, 2000 was Sensho (index 0).
+  // Compare calendar days (built from the date's own local Y/M/D fields),
+  // not raw timestamps against UTC midnight — the old timestamp diff made the
+  // cycle flip at UTC midnight instead of local midnight (e.g. 7 PM in New
+  // York, 9 AM in Tokyo). (2026-12-02 audit, Astrology v2)
+  const DAY_MS = 1000 * 60 * 60 * 24
+  const localDay = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY_MS
+  const knownDay = Date.UTC(2000, 0, 1) / DAY_MS
+  const daysDiff = Math.round(localDay - knownDay)
 
-  // Calculate days since known date
-  const daysDiff = Math.floor((date.getTime() - knownDate.getTime()) / (1000 * 60 * 60 * 24))
-
-  // Calculate Rokuyo index (6-day cycle)
-  const rokuyoIndex = (knownRokuyoIndex + daysDiff) % 6
+  // Calculate Rokuyo index (6-day cycle); double-mod guards pre-2000 dates
+  const rokuyoIndex = ((daysDiff % 6) + 6) % 6
 
   return ROKUYO[rokuyoIndex]
 }
@@ -176,4 +179,108 @@ export function getMoonEmoji(phaseName: string): string {
     'Waning Crescent': '🌘',
   }
   return emojiMap[phaseName] || '🌑'
+}
+
+/**
+ * Full ambient reading for a moment — the single shape shared by the System
+ * dashboard block, the QIE 'astrology' signal, and Logs context snapshots.
+ * Ambient conditions only, never a natal chart.
+ */
+export type AstrologyReading = {
+  hourlyZodiac: string
+  westernZodiac: string
+  moonPhase: string
+  moonIllumination: number
+  rokuyo: string
+}
+
+export function getAstrologyReading(date: Date): AstrologyReading {
+  const moon = getMoonPhase(date)
+  return {
+    hourlyZodiac: getHourlyZodiac(date),
+    westernZodiac: getWesternZodiac(date),
+    moonPhase: moon.phase,
+    moonIllumination: moon.illumination,
+    rokuyo: getRokuyo(date),
+  }
+}
+
+/** Short rokuyo meaning — surfaced as a dashboard hint. */
+export const ROKUYO_HINTS: Record<string, string> = {
+  Sensho: 'Morning favored',
+  Tomobiki: 'Shared ventures',
+  Senpu: 'Afternoon favored',
+  Butsumetsu: 'Rest, go gently',
+  Taian: 'Auspicious',
+  Shakku: 'Midday only',
+}
+
+/** Log events authored by the user — what "resonance" counts. */
+export const ASTRO_RESONANCE_EVENTS = ['note', 'answer', 'emotional_checkin', 'intention'] as const
+
+type ResonanceLog = {
+  event: string
+  text?: string | null
+  createdAt: Date | string
+  context?: Record<string, any> | null
+}
+
+export type AstroResonance = {
+  /** User-authored entries considered */
+  total: number
+  /** Entries written on a day with today's rokuyo */
+  rokuyoMatches: number
+  /** Entries written under today's moon phase */
+  phaseMatches: number
+  /** Moon phase the user has written under most (null if < 3 entries) */
+  dominantPhase: string | null
+  /** Rokuyo day the user has written on most (null if < 3 entries) */
+  dominantRokuyo: string | null
+}
+
+/**
+ * Personalization without a natal chart: read the user's own Logs history
+ * back through the same ambient lens. Prefers the server-side context
+ * snapshot (timeZone-correct, written by getLogContext since Astrology v1)
+ * and falls back to deriving the reading from createdAt for older entries.
+ */
+export function getAstroResonance(
+  logs: ResonanceLog[],
+  today: Pick<AstrologyReading, 'rokuyo' | 'moonPhase'>
+): AstroResonance {
+  const phaseCounts: Record<string, number> = {}
+  const rokuyoCounts: Record<string, number> = {}
+  let total = 0
+
+  for (const log of logs) {
+    if (!(ASTRO_RESONANCE_EVENTS as readonly string[]).includes(log.event)) continue
+    // Skip empty note drafts (the primary editor row is always present)
+    if (log.event === 'note' && !(log.text || '').trim()) continue
+    const created = new Date(log.createdAt)
+    if (isNaN(created.getTime())) continue
+
+    const phase: string = log.context?.astroMoonPhase || getMoonPhase(created).phase
+    const rokuyo: string = log.context?.astroRokuyo || getRokuyo(created)
+    phaseCounts[phase] = (phaseCounts[phase] || 0) + 1
+    rokuyoCounts[rokuyo] = (rokuyoCounts[rokuyo] || 0) + 1
+    total++
+  }
+
+  const top = (counts: Record<string, number>): string | null => {
+    if (total < 3) return null
+    let best: string | null = null
+    let bestN = 0
+    for (const [k, n] of Object.entries(counts)) {
+      if (n > bestN) { best = k; bestN = n }
+    }
+    return best
+  }
+
+  return {
+    total,
+    rokuyoMatches: rokuyoCounts[today.rokuyo] || 0,
+    phaseMatches: phaseCounts[today.moonPhase] || 0,
+    dominantPhase: top(phaseCounts),
+    dominantRokuyo: top(rokuyoCounts),
+  }
 }
