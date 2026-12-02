@@ -45,7 +45,10 @@ import { EnergyCapacitor } from './EnergyCapacitor'
 import { NarrativeWidget } from './NarrativeWidget'
 import { InterventionsWidget } from './InterventionsWidget'
 import { ChatCatalystWidget } from './ChatCatalystWidget'
-import { SystemProgressWidget } from './SystemProgressWidget'
+// Code-split: ~180 KB minified, mounted deep in the paid-tier Dashboard stack.
+const SystemProgressWidget = React.lazy(() =>
+  import('./SystemProgressWidget').then(m => ({ default: m.SystemProgressWidget }))
+)
 import { SystemPulseWidget } from './SystemPulseWidget'
 import { EvolutionWidget } from './EvolutionWidget'
 import { CohortConnectWidget } from './CohortConnectWidget'
@@ -441,7 +444,9 @@ export const System = React.memo(function SystemInner() {
         </div>
 
         <div>
-          <TimeWidget />
+          <WidgetErrorBoundary name="Time">
+            <TimeWidget />
+          </WidgetErrorBoundary>
           {!!weather && (
             <>
               <Block label="Sky:">{weather?.description || 'Unknown'}</Block>
@@ -613,8 +618,12 @@ export const System = React.memo(function SystemInner() {
       </div>
 
       <div>
-        <TimeWidget />
-        <QuantumRandomWidget />
+        <WidgetErrorBoundary name="Time">
+          <TimeWidget />
+        </WidgetErrorBoundary>
+        <WidgetErrorBoundary name="Quantum Random">
+          <QuantumRandomWidget />
+        </WidgetErrorBoundary>
         {!!weather && (
           <>
             <Block label="Sky:">{weather?.description || 'Unknown'}</Block>
@@ -1028,7 +1037,9 @@ export const System = React.memo(function SystemInner() {
           <CorrelatedIndexesWidget />
 
           {/* System Progress - Deployment info with feedback */}
-          <SystemProgressWidget />
+          <React.Suspense fallback={null}>
+            <SystemProgressWidget />
+          </React.Suspense>
 
           {/* System Pulse - Real-time system metrics */}
           <SystemPulseWidget />

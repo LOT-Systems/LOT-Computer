@@ -3752,9 +3752,11 @@ export async function syncToServer(): Promise<boolean> {
 
     const result = await response.json()
 
-    // Update last synced timestamp
+    // Update last synced timestamp. Re-read the atom: signals recorded while
+    // the request was in flight must not be overwritten by the stale snapshot.
+    // (They carry timestamps > now, so they go out with the next sync.)
     intentionEngine.set({
-      ...state,
+      ...intentionEngine.get(),
       lastSyncedTimestamp: now
     })
 
