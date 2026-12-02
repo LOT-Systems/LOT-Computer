@@ -46,6 +46,13 @@ interface TriggerRule {
   trigger: LogTrigger
   emojis: string[]
   keywords: string[] // lower-case slash commands (without leading slash)
+  /**
+   * Commands that take an argument (`/story week`, `/qi <query>`) fire
+   * only once the command line is committed with Enter (a newline after
+   * it). Otherwise they would fire on the bare `/story` keystroke, before
+   * the argument exists, and never re-fire.
+   */
+  commitOnNewline?: boolean
 }
 
 const RULES: TriggerRule[] = [
@@ -63,9 +70,9 @@ const RULES: TriggerRule[] = [
   { trigger: 'assembly-check', emojis: [],        keywords: ['assembly', 'assemble'] },
   { trigger: 'phys-report',    emojis: [],        keywords: ['phys', 'cohort-report'] },
   { trigger: 'sil-check',      emojis: [],        keywords: ['sil', 'silence-check'] },
-  { trigger: 'qi-rfi',         emojis: [],        keywords: ['qi'] },
+  { trigger: 'qi-rfi',         emojis: [],        keywords: ['qi'], commitOnNewline: true },
   { trigger: 'system-help',    emojis: [],        keywords: ['system', 'commands'] },
-  { trigger: 'story-mode',     emojis: ['📖'],    keywords: ['story'] },
+  { trigger: 'story-mode',     emojis: ['📖'],    keywords: ['story'], commitOnNewline: true },
   { trigger: 'how-checkin',    emojis: [],        keywords: ['how'] },
 ]
 
@@ -88,7 +95,9 @@ export function detectTriggers(text: string): LogTrigger[] {
     // end-of-string, whitespace, or non-word). This prevents "/scandalous"
     // from firing the /scan trigger.
     const hasKeyword = rule.keywords.some(k => {
-      const re = new RegExp(`(^|\\s)\\/${k}(\\s|$|[^a-z0-9_])`, 'i')
+      const re = rule.commitOnNewline
+        ? new RegExp(`(^|\\s)\\/${k}([ \\t][^\\n]*)?\\n`, 'i')
+        : new RegExp(`(^|\\s)\\/${k}(\\s|$|[^a-z0-9_])`, 'i')
       return re.test(lower)
     })
 
@@ -114,4 +123,57 @@ export function detectNewTriggers(
   const fresh: LogTrigger[] = []
   current.forEach(t => { if (!prior.has(t)) fresh.push(t) })
   return fresh
+}
+
+// ─── Command registry (single source of truth for /system) ──────────────
+
+export interface LogCommand {
+  usage: string
+  description: string
+  section: 'STORY & AI' | 'SYSTEM' | 'SELF-CARE' | 'AMBIENT'
+}
+
+/**
+ * Every slash command the Log understands. `/system` renders this list,
+ * so adding a command here is the only step needed for it to appear in
+ * the help screen. Keep in sync with RULES above (verified by
+ * scripts/tests/test-log-commands.ts).
+ */
+export const LOG_COMMANDS: LogCommand[] = [
+  { usage: '/story [d|w|m|y]', description: 'Compressed story of your day / week / month / year (Enter)', section: 'STORY & AI' },
+  { usage: '/qi [query]',      description: 'Ask the Quantum Intelligence engine (Enter)', section: 'STORY & AI' },
+  { usage: '/prayer',          description: 'Contextual scripture for this entry', section: 'STORY & AI' },
+  { usage: '/how',             description: 'Open LOT AI check-in (System tab)', section: 'STORY & AI' },
+  { usage: '/scan',            description: 'System status overview', section: 'SYSTEM' },
+  { usage: '/assembly',        description: 'Self-assembly module status', section: 'SYSTEM' },
+  { usage: '/qos',             description: 'Quantum OS state analysis', section: 'SYSTEM' },
+  { usage: '/phys',            description: 'Physiological cohort report', section: 'SYSTEM' },
+  { usage: '/system',          description: 'This command list', section: 'SYSTEM' },
+  { usage: '/breathe',         description: '4-2-6 breathing exercise', section: 'SELF-CARE' },
+  { usage: '/freeze',          description: 'Pause and reflect protocol', section: 'SELF-CARE' },
+  { usage: '/silent',          description: 'Signal silence check', section: 'SELF-CARE' },
+  { usage: '/fast',            description: 'Orthodox fasting calendar', section: 'SELF-CARE' },
+  { usage: '/synth',           description: 'Toggle keyboard sound', section: 'AMBIENT' },
+  { usage: '/radio',           description: 'Toggle radio', section: 'AMBIENT' },
+  { usage: '/night',           description: 'Dark mode', section: 'AMBIENT' },
+]
+
+/** Lines for the SYSTEM: block in the Log (rows starting with `/` render as columns). */
+export function renderSystemHelp(): string[] {
+  const lines: string[] = []
+  const sections: LogCommand['section'][] = ['STORY & AI', 'SYSTEM', 'SELF-CARE', 'AMBIENT']
+  for (const section of sections) {
+    if (lines.length) lines.push('')
+    lines.push(section)
+    for (const c of LOG_COMMANDS.filter(x => x.section === section)) {
+      lines.push(`${c.usage.padEnd(18)}  ${c.description}`)
+    }
+  }
+  lines.push('', 'SHORTCUTS', 'Ctrl+Enter    Save log immediately', 'Enter         Commit an argument command (/story, /qi)')
+  return lines
+}
+
+/** Every keyword the detector accepts — used by the registry consistency test. */
+export function allTriggerKeywords(): string[] {
+  return RULES.flatMap(r => r.keywords)
 }

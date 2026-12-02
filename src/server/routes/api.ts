@@ -44,6 +44,15 @@ import { generateChatCatalysts, generateConversationStarters, shouldShowChatCata
 import { generateCompassionateInterventions, shouldShowIntervention } from '#server/utils/compassionate-interventions'
 import dayjs from '#server/utils/dayjs'
 import { registerOSRoutes } from './os-api.js'
+import {
+  compressLogs,
+  computeArcade,
+  renderCompression,
+  fallbackStory,
+  parseStoryScope,
+  STORY_SCOPES,
+  type StoryScope,
+} from '#shared/utils/story-compression'
 
 // ============================================================================
 // Helper Functions
@@ -5490,6 +5499,7 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
       req: FastifyRequest<{
         Body: {
           logText: string
+          scope?: StoryScope
           quantumState?: {
             energy?: string
             clarity?: string
@@ -5514,30 +5524,42 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
       }
 
       const { logText, quantumState, userIndex } = req.body
+      const scope: StoryScope = STORY_SCOPES.includes(req.body.scope as StoryScope)
+        ? (req.body.scope as StoryScope)
+        : parseStoryScope(logText || '')
 
+      // All-time journal + mood records feed the Arcade; the scope window
+      // feeds the compression. Journal entries are stored as event 'note'.
       const logs = await fastify.models.Log.findAll({
-        where: { userId: req.user.id },
+        where: {
+          userId: req.user.id,
+          event: ['note', 'emotional_checkin', 'memory_answer', 'self_care_checkin', 'energy_checkin'],
+        },
         order: [['createdAt', 'DESC']],
-        limit: 200,
+        limit: 5000,
       })
+      const plain = logs.map(l => ({
+        event: l.event,
+        text: l.text,
+        createdAt: l.createdAt,
+        context: l.context,
+        metadata: l.metadata,
+      }))
+      const compression = compressLogs(plain, scope)
+      const arcade = computeArcade(plain)
+      const compressionLines = renderCompression(compression, arcade)
 
-      const recentEntries = logs
-        .filter(l => l.event === 'log_entry' || l.event === 'journal')
+      const windowStartMs = new Date(compression.windowStart).getTime()
+      const selfCareNotes = logs
+        .filter(l => new Date(l.createdAt).getTime() >= windowStartMs)
+        .filter(l => l.event === 'memory_answer' || l.event === 'self_care_checkin' || l.event === 'energy_checkin')
         .slice(0, 10)
-        .map(l => (l.text || '').substring(0, 200))
+        .map(l => {
+          const q = (l.metadata?.question as string || '')
+          const a = (l.metadata?.option as string || l.metadata?.answer as string || '')
+          return q && a ? `${q}: ${a}` : ''
+        })
         .filter(Boolean)
-
-      const moodLogs = logs.filter(l => l.event === 'emotional_checkin').slice(0, 10)
-      const recentMoods = moodLogs.map(l => (l.metadata?.emotionalState as string || '').toUpperCase()).filter(Boolean)
-
-      const selfCareLogs = logs.filter(l =>
-        l.event === 'memory_answer' || l.event === 'self_care_checkin' || l.event === 'energy_checkin'
-      ).slice(0, 10)
-      const selfCareNotes = selfCareLogs.map(l => {
-        const q = (l.metadata?.question as string || '')
-        const a = (l.metadata?.option as string || l.metadata?.answer as string || '')
-        return q && a ? `${q}: ${a}` : ''
-      }).filter(Boolean)
 
       let stateBlock = ''
       if (quantumState && quantumState.energy) {
@@ -5547,30 +5569,30 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
         stateBlock += `\nUSER INDEX: ${userIndex.overall}/100 (trend: ${userIndex.trend || '—'})`
       }
 
-      const systemPrompt = `You are the Story module of LOT Systems — a personal operating system that weaves the operator's recent data into a short narrative.
+      const systemPrompt = `You are the Story module of LOT Systems — a personal operating system that compresses the operator's ${scope} into a short narrative.
 
-The operator typed a log entry and invoked /story. Your task: write 1-2 paragraphs (100-200 words) that reflect their recent journey, mood trajectory, and self-care patterns. The story should feel personal, grounded, and real — not generic motivational writing.
+The operator invoked /story ${scope}. Below is a COMPRESSION of their ${scope}: journal entries, the environment context captured with each entry (place, weather, sky), mood check-ins with high and low peaks, and their streak. Your task: write 1-2 paragraphs (100-200 words) — the compressed story of their ${scope}.
 
 RULES:
 - Write in second person ("You...")
-- Draw from their actual log entries, moods, and self-care answers below
-- Reference specific details from their data — make it feel like THEIR story
-- If they've been consistent with check-ins, acknowledge the discipline
-- If there are gaps or struggle, acknowledge that with compassion
+- Draw only from the compression and excerpts below — reference specific details
+- Surface the high and low peaks honestly; name a pattern change if one is present
+- If they've been consistent, acknowledge the discipline; if there are gaps, be compassionate
 - The tone should match their current energy: reflective if low, energized if high
-- End with a single forward-looking sentence — not a pep talk, just a quiet truth
+- End with a single forward-looking sentence — a quiet truth, not a pep talk
 - Return ONLY the story paragraphs. No title. No commentary. No preamble.
 - Keep it under 200 words.`
 
       const dataBlock = `
-OPERATOR LOG ENTRY: "${logText || '(no text)'}"
+OPERATOR LOG ENTRY: "${(logText || '').replace(/\/story[ \t]*[a-z]*/i, '').trim() || '(no text)'}"
 
 ${stateBlock ? stateBlock : 'STATE: unknown'}
 
-RECENT MOODS: ${recentMoods.slice(0, 5).join(', ') || 'NO DATA'}
+COMPRESSION (${scope.toUpperCase()}):
+${compressionLines.join('\n')}
 
-RECENT LOG ENTRIES:
-${recentEntries.slice(0, 5).map(e => `- ${e}`).join('\n') || '- (none)'}
+JOURNAL EXCERPTS (most recent last):
+${compression.excerpts.map(e => `- ${e}`).join('\n') || '- (none)'}
 
 SELF-CARE DATA:
 ${selfCareNotes.slice(0, 5).map(n => `- ${n}`).join('\n') || '- (none)'}`
@@ -5595,6 +5617,9 @@ ${selfCareNotes.slice(0, 5).map(n => `- ${n}`).join('\n') || '- (none)'}`
           context,
           metadata: {
             story: cleaned,
+            scope,
+            compression,
+            arcade,
             logText: (logText || '').substring(0, 500),
             quantumState: quantumState || null,
             timestamp: new Date().toISOString(),
@@ -5604,12 +5629,19 @@ ${selfCareNotes.slice(0, 5).map(n => `- ${n}`).join('\n') || '- (none)'}`
         return {
           story: cleaned,
           logId: storyLog.id,
+          scope,
+          compression: compressionLines,
+          arcade,
         }
       } catch (error: any) {
         console.error('Story generation failed:', error)
+        // Vendor down → the compression itself is the story floor.
         return {
-          story: 'The system holds your data quietly. When the engine returns, your story will be here.',
+          story: fallbackStory(compression),
           logId: null,
+          scope,
+          compression: compressionLines,
+          arcade,
         }
       }
     }
