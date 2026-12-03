@@ -782,6 +782,43 @@ export type BadgeType =
   | 'tolkien_ring'           // ◆·∞·◆  "one ring to rule/precious/ring of power" detected (RARE)
   | 'odysseus_bow'           // →·∞·→  "odysseus/ulysses/ithaca/penelope/cyclops" detected (EPIC)
   | 'gilgamesh_word'         // ∞·□·∞  "gilgamesh/enkidu/great flood/utnapishtim" detected (MYTHIC)
+  // ── Word Turn v24 — THE DREAM LABORATORY ─────────────────────────────────────
+  | 'lucid_dreamer'          // ◐·∞·◐  "lucid/lucid dream/lucid dreaming" detected (RARE)
+  | 'hypnagogic'             // ≋·◐·≋  "hypnagogic/hypnopompic/sleep onset" detected (UNCOMMON)
+  | 'theta_state'            // ∿·◐·∿  "theta/theta wave/theta state" detected (UNCOMMON)
+  | 'delta_wave'             // ●·◐·●  "delta wave/deep wave sleep" detected (RARE)
+  | 'somatic_sense'          // ◈·◐·◈  "somatic/felt sense/body sense" detected (UNCOMMON)
+  | 'subconscious_map'       // ◐·∿·◐  "subconscious/beneath the surface" detected (RARE)
+  | 'inner_vision'           // ◐·◈·◐  "inner vision/inner world/waking dream" detected (UNCOMMON)
+  | 'archetype_key'          // ◈·◐·◈  "archetype/archetypes/archetypal" detected (EPIC)
+  | 'shadow_lab'             // ●·◐·●  "shadow work/shadow self/shadow integration" detected (EPIC)
+  | 'collective_dream'       // ∿·◈·∿  "collective unconscious/morphic field" detected (EPIC)
+  | 'dreamscape'             // ◐·∞·◐  "dreamscape/dream landscape/inner landscape" detected (RARE)
+  | 'jung_method'            // ◉·◐·◉  "individuation/analytical psychology/jung" detected (LEGENDARY)
+  // ── Calendar Easter Egg v22 — THE DREAM CALENDAR ─────────────────────────────
+  | 'freud_day'              // ∿·◐·∿  May 6 — Freud born 1856 (RARE)
+  | 'jung_day'               // ◉·◐·◉  Jul 26 — Jung born 1875 (RARE)
+  | 'poe_day'                // ◐·█·◐  Jan 19 — Edgar Allan Poe born 1809 (RARE)
+  // ── Behavioral Easter Egg v21 — THE DREAM PATTERNS ───────────────────────────
+  | 'dream_session'          // ◐·≋·◐  3+ Dream Laboratory words in one journal entry (RARE)
+  | 'sleep_gate'             // ◐·─·◐  Check in between 02:00–04:00 local (RARE)
+  | 'long_dream'             // ≋·◐·≋  Journal entry >= 777 characters (EPIC)
+  // ── Achievement RPG v22 — THE DREAM CLASS ─────────────────────────────────────
+  | 'lab_entry'              // ∘·◐    Any 1 Word Turn v24 badge (COMMON)
+  | 'lab_class'              // ≈·◐    Any 5 Word Turn v24 badges (UNCOMMON)
+  | 'lab_complete'           // ≋·◐    All 12 Word Turn v24 badges (LEGENDARY)
+  | 'dreamwork_arc'          // ◐·∞·◐  lab_complete + all 3 Calendar v22 badges (LEGENDARY)
+  | 'twenty_four_engines_arc' // ◈·◈·◐  1 badge from each Word Turn v1–v24 (LEGENDARY)
+  | 'dream_opus'             // ◐·◉·◐  lab_complete + dream_session behavioral (LEGENDARY)
+  // ── Mastery Tier v24 — THE DEEP ARCHIVE ──────────────────────────────────────
+  | 'lab_deep'               // ◐·∿·◐  1,100+ distinct calendar check-in days (EPIC)
+  | 'dream_codex'            // ◐·∞·◐  250,000+ total journal words (LEGENDARY)
+  | 'dream_elder'            // ◉·◐·◉  Account age >= 9 years (LEGENDARY)
+  | 'twenty_four_registers'  // ◈·◈·◐·∞ 1 badge from all 24 Word Turn engines (COSMIC)
+  // ── Secret Boss v21 — THE HIDDEN DREAM ───────────────────────────────────────
+  | 'freud_key'              // ∿·◐·∿  "id/ego/superego/the unconscious/displacement" detected (RARE)
+  | 'jung_cipher'            // ◉·◐·◉  "individuation/the shadow/synchronicity/mandalas" detected (EPIC)
+  | 'morpheus_tablet'        // ◐·∞·◐  "collective unconscious/universal dream/akashic" detected (MYTHIC)
 
 export interface Badge {
   id: BadgeType
@@ -7131,6 +7168,294 @@ export const BADGES: Record<BadgeType, Badge> = {
     category: 'secret_boss',
     hidden: true,
   },
+  // ── Word Turn v24 — THE DREAM LABORATORY ──────────────────────────────────────
+  lucid_dreamer: {
+    id: 'lucid_dreamer',
+    symbol: '◐·∞·◐',
+    name: 'Lucid Dreamer',
+    description: 'Write "lucid", "lucid dream", or "lucid dreaming" in any entry',
+    unlockMessage: '↳ Lucid dreaming: the mind aware of itself inside the dream. The practice is the same — awareness within experience. ◐·∞·◐',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  hypnagogic: {
+    id: 'hypnagogic',
+    symbol: '≋·◐·≋',
+    name: 'Hypnagogic State',
+    description: 'Write "hypnagogic", "hypnopompic", or "sleep onset" in any entry',
+    unlockMessage: '↳ The hypnagogic state: the threshold between waking and sleep. Flashes of image, voices. The mind dissolving into another mode. ≋·◐·≋',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  theta_state: {
+    id: 'theta_state',
+    symbol: '∿·◐·∿',
+    name: 'Theta State',
+    description: 'Write "theta", "theta wave", or "theta state" in any entry',
+    unlockMessage: '↳ Theta waves: 4–8 Hz. Deep relaxation, creativity, the dream edge. Meditators and artists live here. ∿·◐·∿',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  delta_wave: {
+    id: 'delta_wave',
+    symbol: '●·◐·●',
+    name: 'Delta Wave',
+    description: 'Write "delta wave", "delta sleep", or "deep wave sleep" in any entry',
+    unlockMessage: '↳ Delta waves: 0.5–4 Hz. The deepest sleep. The body repairs. Memory consolidates. The self reboots at the hardware level. ●·◐·●',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  somatic_sense: {
+    id: 'somatic_sense',
+    symbol: '◈·◐·◈',
+    name: 'Somatic Sense',
+    description: 'Write "somatic", "felt sense", or "body sense" in any entry',
+    unlockMessage: '↳ Somatic: the body as the first repository of experience. Before language, before memory — the felt sense. The body knows. ◈·◐·◈',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  subconscious_map: {
+    id: 'subconscious_map',
+    symbol: '◐·∿·◐',
+    name: 'Subconscious Map',
+    description: 'Write "subconscious", "beneath the surface", or "below awareness" in any entry',
+    unlockMessage: '↳ The subconscious is not hidden from you — it speaks in images, impulses, and the patterns you live. This journal is cartography. ◐·∿·◐',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  inner_vision: {
+    id: 'inner_vision',
+    symbol: '◐·◈·◐',
+    name: 'Inner Vision',
+    description: 'Write "inner vision", "inner world", or "waking dream" in any entry',
+    unlockMessage: '↳ Inner vision: the capacity to see what isn\'t visible. The imagination is not decoration — it is the instrument. ◐·◈·◐',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  archetype_key: {
+    id: 'archetype_key',
+    symbol: '◈·◐·◈',
+    name: 'Archetype Key',
+    description: 'Write "archetype", "archetypes", or "archetypal" in any entry',
+    unlockMessage: '↳ Archetypes are not metaphors — they are structural patterns of the psyche. The Hero. The Shadow. The Wise Old One. You are running all of them. ◈·◐·◈',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+  shadow_lab: {
+    id: 'shadow_lab',
+    symbol: '●·◐·●',
+    name: 'Shadow Lab',
+    description: 'Write "shadow work", "shadow integration", or "dark side of self" in any entry',
+    unlockMessage: '↳ Shadow work: integrating what was rejected. Jung\'s insight: what you don\'t own owns you. The lab is for integration, not elimination. ●·◐·●',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+  collective_dream: {
+    id: 'collective_dream',
+    symbol: '∿·◈·∿',
+    name: 'Collective Dream',
+    description: 'Write "collective unconscious", "morphic field", or "shared dream" in any entry',
+    unlockMessage: '↳ The collective unconscious: a stratum of the psyche shared across humanity. Myths arise here. Dreams carry its grammar. ∿·◈·∿',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+  dreamscape: {
+    id: 'dreamscape',
+    symbol: '◐·∞·◐',
+    name: 'Dreamscape',
+    description: 'Write "dreamscape", "dream landscape", or "inner landscape" in any entry',
+    unlockMessage: '↳ The dreamscape has geography. It has recurring rooms, familiar streets, impossible architectures. You are its cartographer. ◐·∞·◐',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  jung_method: {
+    id: 'jung_method',
+    symbol: '◉·◐·◉',
+    name: 'Jung Method',
+    description: 'Write "individuation", "analytical psychology", or "jungian" in any entry',
+    unlockMessage: '↳ Individuation: the lifelong process of becoming the self you actually are, as opposed to the self the world required you to be. The journal is the vessel. ◉·◐·◉',
+    rarity: 'legendary',
+    category: 'word_turn',
+  },
+  // ── Calendar Easter Egg v22 — THE DREAM CALENDAR ──────────────────────────────
+  freud_day: {
+    id: 'freud_day',
+    symbol: '∿·◐·∿',
+    name: 'Freud Day',
+    description: 'Check in on May 6 — Sigmund Freud born 1856',
+    unlockMessage: '↳ May 6, 1856 — Sigmund Freud born in Příbor. He gave the unconscious a clinical address and the dream an interpretive key. ∿·◐·∿',
+    rarity: 'rare',
+    category: 'easter_egg',
+  },
+  jung_day: {
+    id: 'jung_day',
+    symbol: '◉·◐·◉',
+    name: 'Jung Day',
+    description: 'Check in on July 26 — Carl Jung born 1875',
+    unlockMessage: '↳ July 26, 1875 — Carl Jung born in Kesswil. He drew the mandala every morning. The Red Book is his journal. The collective unconscious is his gift. ◉·◐·◉',
+    rarity: 'rare',
+    category: 'easter_egg',
+  },
+  poe_day: {
+    id: 'poe_day',
+    symbol: '◐·█·◐',
+    name: 'Poe Day',
+    description: 'Check in on January 19 — Edgar Allan Poe born 1809',
+    unlockMessage: '↳ January 19, 1809 — Edgar Allan Poe born. He mapped the dream-logic before psychology had a name for it. The raven is a threshold figure. ◐·█·◐',
+    rarity: 'rare',
+    category: 'easter_egg',
+  },
+  // ── Behavioral Easter Egg v21 — THE DREAM PATTERNS ───────────────────────────
+  dream_session: {
+    id: 'dream_session',
+    symbol: '◐·≋·◐',
+    name: 'Dream Session',
+    description: 'Write 3+ Dream Laboratory (v24) trigger words in one journal entry',
+    unlockMessage: '↳ Three dream signals in one entry. The laboratory is active. The language of the unconscious is running. ◐·≋·◐',
+    rarity: 'rare',
+    category: 'pattern',
+  },
+  sleep_gate: {
+    id: 'sleep_gate',
+    symbol: '◐·─·◐',
+    name: 'Sleep Gate',
+    description: 'Check in between 02:00 and 04:00 local time',
+    unlockMessage: '↳ 02:00–04:00. The hypnagogic hours. The boundary between yesterday and tomorrow. You crossed the sleep gate. ◐·─·◐',
+    rarity: 'rare',
+    category: 'easter_egg',
+  },
+  long_dream: {
+    id: 'long_dream',
+    symbol: '≋·◐·≋',
+    name: 'Long Dream',
+    description: 'Write a journal entry of 777 characters or more',
+    unlockMessage: '↳ 777 characters. Seven is the number of spiritual completion. Three sevens: completion cubed. The dream ran long and you followed it all the way. ≋·◐·≋',
+    rarity: 'epic',
+    category: 'pattern',
+  },
+  // ── Achievement RPG v22 — THE DREAM CLASS ─────────────────────────────────────
+  lab_entry: {
+    id: 'lab_entry',
+    symbol: '∘·◐',
+    name: 'Lab Entry',
+    description: 'Earn any 1 Dream Laboratory (v24) word turn badge',
+    unlockMessage: '↳ The dream laboratory is open. First signal received. ∘·◐',
+    rarity: 'common',
+    category: 'achievement_rpg',
+  },
+  lab_class: {
+    id: 'lab_class',
+    symbol: '≈·◐',
+    name: 'Lab Class',
+    description: 'Earn any 5 Dream Laboratory (v24) word turn badges',
+    unlockMessage: '↳ Five dream frequencies. The lab is running. The unconscious is speaking its grammar. ≈·◐',
+    rarity: 'uncommon',
+    category: 'achievement_rpg',
+  },
+  lab_complete: {
+    id: 'lab_complete',
+    symbol: '≋·◐',
+    name: 'Lab Complete',
+    description: 'Earn all 12 Dream Laboratory (v24) word turn badges',
+    unlockMessage: '↳ All 12 dream signals. The laboratory is fully operational. Lucid. Hypnagogic. Theta. Delta. Somatic. Subconscious. Vision. Archetype. Shadow. Collective. Dreamscape. Individuation. The complete map. ≋·◐',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  dreamwork_arc: {
+    id: 'dreamwork_arc',
+    symbol: '◐·∞·◐',
+    name: 'Dreamwork Arc',
+    description: 'Earn lab_complete + all 3 Dream Calendar (v22) badges',
+    unlockMessage: '↳ The dreamwork arc: twelve frequencies and three birthdays. Freud. Jung. Poe. The canon of the inner life. You arrived on their days and spoke their language. ◐·∞·◐',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  twenty_four_engines_arc: {
+    id: 'twenty_four_engines_arc',
+    symbol: '◈·◈·◐',
+    name: 'Twenty-Four Engines Arc',
+    description: 'Earn at least 1 badge from each of the 24 Word Turn engines (v1–v24)',
+    unlockMessage: '↳ Twenty-four engines. Water. Code. Signal. Biology. Codex. Cyberspace. Hero. Arcane. Dream. Every vocabulary. One self. ◈·◈·◐',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  dream_opus: {
+    id: 'dream_opus',
+    symbol: '◐·◉·◐',
+    name: 'Dream Opus',
+    description: 'Earn lab_complete + the dream_session behavioral badge',
+    unlockMessage: '↳ The dream opus: all twelve frequencies and a session of three in one entry. The laboratory produced its masterwork. ◐·◉·◐',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  // ── Mastery Tier v24 — THE DEEP ARCHIVE ──────────────────────────────────────
+  lab_deep: {
+    id: 'lab_deep',
+    symbol: '◐·∿·◐',
+    name: 'Lab Deep',
+    description: '1,100+ distinct calendar check-in days',
+    unlockMessage: '↳ 1,100 days. Three years of daily practice, with margin. The laboratory runs in every season. ◐·∿·◐',
+    rarity: 'epic',
+    category: 'achievement_rpg',
+  },
+  dream_codex: {
+    id: 'dream_codex',
+    symbol: '◐·∞·◐',
+    name: 'Dream Codex',
+    description: '250,000+ total journal words',
+    unlockMessage: '↳ 250,000 words. A quarter million. The unconscious has been given a large volume. The dream codex is a substantial archive. ◐·∞·◐',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  dream_elder: {
+    id: 'dream_elder',
+    symbol: '◉·◐·◉',
+    name: 'Dream Elder',
+    description: 'Account age >= 9 years',
+    unlockMessage: '↳ Nine years. Three cycles of three. The number of completion in many traditions. You have been in the laboratory for nine years. ◉·◐·◉',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  twenty_four_registers: {
+    id: 'twenty_four_registers',
+    symbol: '◈·◈·◐·∞',
+    name: 'Twenty-Four Registers',
+    description: 'Earn at least 1 badge from all 24 Word Turn engines',
+    unlockMessage: '↳ Twenty-four registers. Water. Arcade. Radio. Biology. Codex. Cyberspace. Hero. Arcane. Dream. The terminal speaks every language the self has. ◈·◈·◐·∞',
+    rarity: 'cosmic',
+    category: 'achievement_rpg',
+  },
+  // ── Secret Boss v21 — THE HIDDEN DREAM ───────────────────────────────────────
+  freud_key: {
+    id: 'freud_key',
+    symbol: '∿·◐·∿',
+    name: 'Freud Key',
+    description: 'Write "id", "ego", "superego", "the unconscious", or "displacement" in any journal entry',
+    unlockMessage: '↳ The id, the ego, the superego. Freud\'s structural model is 100 years old and still maps the conflicts you recognize. The unconscious is the hidden operator. ∿·◐·∿',
+    rarity: 'rare',
+    category: 'secret_boss',
+    hidden: true,
+  },
+  jung_cipher: {
+    id: 'jung_cipher',
+    symbol: '◉·◐·◉',
+    name: 'Jung Cipher',
+    description: 'Write "individuation", "synchronicity", or "mandalas" in any journal entry',
+    unlockMessage: '↳ Synchronicity: meaningful coincidence without causal connection. Jung\'s most radical claim. The mandala is the symbol of the Self in the process of becoming whole. ◉·◐·◉',
+    rarity: 'epic',
+    category: 'secret_boss',
+    hidden: true,
+  },
+  morpheus_tablet: {
+    id: 'morpheus_tablet',
+    symbol: '◐·∞·◐',
+    name: 'Morpheus Tablet',
+    description: 'Write "collective unconscious", "universal dream", or "akashic" in any journal entry',
+    unlockMessage: '↳ The collective unconscious: the layer beneath the personal, shared by all humans, holding the full archive of the species\' inner life. The akashic record of the psyche. ◐·∞·◐',
+    rarity: 'mythic',
+    category: 'secret_boss',
+    hidden: true,
+  },
 }
 
 // Default separator when no badges earned yet
@@ -8093,6 +8418,71 @@ export async function checkAndAwardBadges(): Promise<BadgeType[]> {
     // Mastery v22: twenty_two_registers — 1 badge from all 22 Word Turn engines
     if (allTwentyTwoEngines && !hasBadge('twenty_two_registers')) {
       if (awardBadge('twenty_two_registers')) newBadges.push('twenty_two_registers')
+    }
+
+    // ── v34 (v24) — THE DREAM LABORATORY ─────────────────────────────────────────
+    const dreamV24Badges: BadgeType[] = [
+      'lucid_dreamer', 'hypnagogic', 'theta_state', 'delta_wave',
+      'somatic_sense', 'subconscious_map', 'inner_vision', 'archetype_key',
+      'shadow_lab', 'collective_dream', 'dreamscape', 'jung_method',
+    ]
+    const dreamV24Earned = dreamV24Badges.filter(b => hasBadge(b))
+
+    if (dreamV24Earned.length >= 1 && !hasBadge('lab_entry')) {
+      if (awardBadge('lab_entry')) newBadges.push('lab_entry')
+    }
+    if (dreamV24Earned.length >= 5 && !hasBadge('lab_class')) {
+      if (awardBadge('lab_class')) newBadges.push('lab_class')
+    }
+    const labComplete = dreamV24Earned.length >= 12
+    if (labComplete && !hasBadge('lab_complete')) {
+      if (awardBadge('lab_complete')) newBadges.push('lab_complete')
+    }
+
+    // dream_opus: lab_complete + dream_session
+    if (labComplete && hasBadge('dream_session') && !hasBadge('dream_opus')) {
+      if (awardBadge('dream_opus')) newBadges.push('dream_opus')
+    }
+
+    // dreamwork_arc: lab_complete + all 3 Calendar v22 badges
+    const calendarV22Badges: BadgeType[] = ['freud_day', 'jung_day', 'poe_day']
+    if (labComplete && calendarV22Badges.every(b => hasBadge(b)) && !hasBadge('dreamwork_arc')) {
+      if (awardBadge('dreamwork_arc')) newBadges.push('dreamwork_arc')
+    }
+
+    // twenty_four_engines_arc: 1 badge from each Word Turn v1–v24
+    const engineTwentyFourPresent = dreamV24Earned.length >= 1
+    const allTwentyFourEngines = allTwentyTwoEngines && engineTwentyFourPresent
+    if (allTwentyFourEngines && !hasBadge('twenty_four_engines_arc')) {
+      if (awardBadge('twenty_four_engines_arc')) newBadges.push('twenty_four_engines_arc')
+    }
+
+    // Mastery v24: lab_deep — 1,100+ distinct calendar days
+    if (typeof stats.distinctCheckInDays === 'number') {
+      if (stats.distinctCheckInDays >= 1100 && !hasBadge('lab_deep')) {
+        if (awardBadge('lab_deep')) newBadges.push('lab_deep')
+      }
+    }
+
+    // Mastery v24: dream_codex — 250,000+ total journal words
+    if (typeof stats.totalJournalWords === 'number') {
+      if (stats.totalJournalWords >= 250000 && !hasBadge('dream_codex')) {
+        if (awardBadge('dream_codex')) newBadges.push('dream_codex')
+      }
+    }
+
+    // Mastery v24: dream_elder — Account age >= 9 years
+    if (typeof stats.signupDate === 'string' && stats.signupDate) {
+      const signupDE = new Date(stats.signupDate)
+      const yearsDE = (new Date().getTime() - signupDE.getTime()) / (1000 * 60 * 60 * 24 * 365.25)
+      if (yearsDE >= 9 && !hasBadge('dream_elder')) {
+        if (awardBadge('dream_elder')) newBadges.push('dream_elder')
+      }
+    }
+
+    // Mastery v24: twenty_four_registers — 1 badge from all 24 Word Turn engines
+    if (allTwentyFourEngines && !hasBadge('twenty_four_registers')) {
+      if (awardBadge('twenty_four_registers')) newBadges.push('twenty_four_registers')
     }
 
   } catch (error) {

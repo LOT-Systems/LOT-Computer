@@ -871,6 +871,23 @@ export function checkCalendarEasterEggs(): BadgeType[] {
     awarded.push('odyssey_day')
   }
 
+  // ── Calendar v22 — THE DREAM CALENDAR ───────────────────────────────────────
+  // Freud Day: May 6 — Sigmund Freud born 1856
+  if (!hasBadge('freud_day') && month === 5 && day === 6) {
+    awardBadge('freud_day')
+    awarded.push('freud_day')
+  }
+  // Jung Day: July 26 — Carl Jung born 1875
+  if (!hasBadge('jung_day') && month === 7 && day === 26) {
+    awardBadge('jung_day')
+    awarded.push('jung_day')
+  }
+  // Poe Day: January 19 — Edgar Allan Poe born 1809
+  if (!hasBadge('poe_day') && month === 1 && day === 19) {
+    awardBadge('poe_day')
+    awarded.push('poe_day')
+  }
+
   return awarded
 }
 
@@ -1483,6 +1500,23 @@ const WORD_TURNS: Array<{ patterns: RegExp; badge: BadgeType }> = [
   { patterns: /one[\s-]?ring[\s-]?(to[\s-]?rule|to[\s-]?find)|my[\s-]?precious|\bring[\s-]?of[\s-]?power/i, badge: 'tolkien_ring' },
   { patterns: /\b(odysseus|ulysses|ithaca|penelope|telemachus|cyclops)\b/i,             badge: 'odysseus_bow' },
   { patterns: /\b(gilgamesh|enkidu|great[\s-]?flood|utnapishtim|cedar[\s-]?forest)\b/i, badge: 'gilgamesh_word' },
+  // ── v24 — THE DREAM LABORATORY ────────────────────────────────────────────────
+  { patterns: /\blucid([\s-]?dream(ing|s|er)?)?\b/i,                                    badge: 'lucid_dreamer' },
+  { patterns: /\b(hypnagogic|hypnopompic|sleep[\s-]?onset)\b/i,                          badge: 'hypnagogic' },
+  { patterns: /\btheta([\s-]?(wave|state|rhythm|frequency))?\b/i,                        badge: 'theta_state' },
+  { patterns: /\bdelta([\s-]?(wave|sleep|state|rhythm))?\b|\bdeep[\s-]?wave[\s-]?sleep\b/i, badge: 'delta_wave' },
+  { patterns: /\bsomatic\b|\bfelt[\s-]?sense\b|\bbody[\s-]?sense\b/i,                   badge: 'somatic_sense' },
+  { patterns: /\bsubconscious\b|\bbeneath[\s-]?the[\s-]?surface\b|\bbelow[\s-]?awareness\b/i, badge: 'subconscious_map' },
+  { patterns: /\binner[\s-]?vision\b|\binner[\s-]?world\b|\bwaking[\s-]?dream\b/i,      badge: 'inner_vision' },
+  { patterns: /\barchetyp(e|es|al|ally)\b/i,                                             badge: 'archetype_key' },
+  { patterns: /\bshadow[\s-]?(work|integration|self|process)\b|\bdark[\s-]?side[\s-]?of[\s-]?self\b/i, badge: 'shadow_lab' },
+  { patterns: /\bcollective[\s-]?unconscious\b|\bmorphic[\s-]?field\b|\bshared[\s-]?dream\b/i, badge: 'collective_dream' },
+  { patterns: /\bdreamscape\b|\bdream[\s-]?landscape\b|\binner[\s-]?landscape\b/i,       badge: 'dreamscape' },
+  { patterns: /\bindividuation\b|\banalytical[\s-]?psychology\b|\bjungian\b/i,            badge: 'jung_method' },
+  // ── v21 Secret Boss — THE HIDDEN DREAM word triggers ──────────────────────────
+  { patterns: /\b(the[\s-]?unconscious|superego|displacement[\s-]?theory)\b/i,           badge: 'freud_key' },
+  { patterns: /\b(synchronicity|mandalas?)\b/i,                                           badge: 'jung_cipher' },
+  { patterns: /\b(collective[\s-]?unconscious|universal[\s-]?dream|akashic)\b/i,          badge: 'morpheus_tablet' },
 ]
 
 /**
@@ -2711,6 +2745,62 @@ export function checkThresholdMoment(): BadgeType | null {
   if (hour === 0 && minute <= 30) {
     awardBadge('threshold_moment')
     return 'threshold_moment'
+  }
+  return null
+}
+
+const DREAM_WORDS_V24 = [
+  /\blucid([\s-]?dream(ing|s|er)?)?\b/i,
+  /\b(hypnagogic|hypnopompic|sleep[\s-]?onset)\b/i,
+  /\btheta([\s-]?(wave|state|rhythm|frequency))?\b/i,
+  /\bdelta([\s-]?(wave|sleep|state|rhythm))?\b|\bdeep[\s-]?wave[\s-]?sleep\b/i,
+  /\bsomatic\b|\bfelt[\s-]?sense\b|\bbody[\s-]?sense\b/i,
+  /\bsubconscious\b|\bbeneath[\s-]?the[\s-]?surface\b/i,
+  /\binner[\s-]?vision\b|\binner[\s-]?world\b|\bwaking[\s-]?dream\b/i,
+  /\barchetyp(e|es|al|ally)\b/i,
+  /\bshadow[\s-]?(work|integration|self|process)\b/i,
+  /\bcollective[\s-]?unconscious\b|\bmorphic[\s-]?field\b/i,
+  /\bdreamscape\b|\bdream[\s-]?landscape\b|\binner[\s-]?landscape\b/i,
+  /\bindividuation\b|\banalytical[\s-]?psychology\b|\bjungian\b/i,
+]
+
+/**
+ * Award dream_session badge if 3+ Dream Laboratory (v24) words appear in one journal entry.
+ */
+export function checkDreamSession(journalText: string): BadgeType | null {
+  if (hasBadge('dream_session')) return null
+  const matchCount = DREAM_WORDS_V24.filter(r => r.test(journalText)).length
+  if (matchCount >= 3) {
+    awardBadge('dream_session')
+    return 'dream_session'
+  }
+  return null
+}
+
+/**
+ * Award sleep_gate badge if user checks in between 02:00 and 04:00 local time.
+ */
+export function checkSleepGate(): BadgeType | null {
+  if (typeof window === 'undefined') return null
+  if (hasBadge('sleep_gate')) return null
+
+  const now = new Date()
+  const hour = now.getHours()
+  if (hour >= 2 && hour < 4) {
+    awardBadge('sleep_gate')
+    return 'sleep_gate'
+  }
+  return null
+}
+
+/**
+ * Award long_dream badge if journal entry is 777+ characters.
+ */
+export function checkLongDream(journalText: string): BadgeType | null {
+  if (hasBadge('long_dream')) return null
+  if (journalText.length >= 777) {
+    awardBadge('long_dream')
+    return 'long_dream'
   }
   return null
 }
