@@ -4880,7 +4880,8 @@ export function recordAstrologySignal(
   moonPhase: string,
   moonIllumination: number,
   hourlyZodiac: string,
-  westernZodiac: string
+  westernZodiac: string,
+  resonance?: { sampleSize: number; peakHour: string | null; peakMoonPhase: string | null; peakRokuyo: string | null; isPeakHourNow: boolean; isPeakMoonNow: boolean; resonance: number }
 ) {
   recordSignal('astrology', 'ambient_reading', {
     rokuyo,
@@ -4889,6 +4890,13 @@ export function recordAstrologySignal(
     hourlyZodiac,
     westernZodiac,
     auspicious: rokuyo === 'Taian',
+    // Logs-derived personal rhythm (null until enough stamped entries)
+    logSample: resonance?.sampleSize ?? 0,
+    personalPeakHour: resonance?.peakHour ?? null,
+    personalPeakMoon: resonance?.peakMoonPhase ?? null,
+    personalPeakRokuyo: resonance?.peakRokuyo ?? null,
+    inPersonalPeak: !!(resonance?.isPeakHourNow || resonance?.isPeakMoonNow),
+    resonance: resonance?.resonance ?? 0,
   })
 }
 

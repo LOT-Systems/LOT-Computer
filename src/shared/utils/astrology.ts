@@ -177,3 +177,94 @@ export function getMoonEmoji(phaseName: string): string {
   }
   return emojiMap[phaseName] || '🌑'
 }
+
+/**
+ * Astrology × Logs resonance — personalization layer.
+ *
+ * Every Log entry is stamped server-side with the ambient astrology reading
+ * at write time (context.astroHourlyZodiac / astroMoonPhase / astroRokuyo,
+ * see src/server/utils/logs.ts). This folds those stamps into a personal
+ * rhythm: which zodiac hour, moon phase and rokuyo day the user actually
+ * writes in most, and whether *now* sits inside that rhythm.
+ *
+ * Still ambient — it describes when the user tends to log, not a natal chart.
+ * Pure function: no clock reads, no I/O; caller passes the current reading.
+ */
+export type AstrologyLogLike = {
+  event?: string | null
+  text?: string | null
+  context?: Record<string, any> | null
+}
+
+export type AstrologyResonance = {
+  sampleSize: number
+  peakHour: string | null
+  peakHourCount: number
+  peakMoonPhase: string | null
+  peakRokuyo: string | null
+  entriesThisHour: number
+  entriesThisMoonPhase: number
+  isPeakHourNow: boolean
+  isPeakMoonNow: boolean
+  /** 0-100: share of logged entries written under the current hour + moon phase */
+  resonance: number
+}
+
+export const ASTROLOGY_RESONANCE_MIN_SAMPLE = 5
+
+function topKey(counts: Map<string, number>): [string | null, number] {
+  let best: string | null = null
+  let bestCount = 0
+  for (const [key, count] of counts) {
+    if (count > bestCount) {
+      best = key
+      bestCount = count
+    }
+  }
+  return [best, bestCount]
+}
+
+export function getAstrologyResonance(
+  logs: AstrologyLogLike[],
+  current: { hourlyZodiac: string; moonPhase: string }
+): AstrologyResonance {
+  const hours = new Map<string, number>()
+  const moons = new Map<string, number>()
+  const rokuyos = new Map<string, number>()
+  let sampleSize = 0
+
+  for (const log of logs) {
+    const ctx = log?.context
+    if (!ctx || !ctx.astroHourlyZodiac) continue
+    // Only count entries the user actually wrote, not empty placeholders
+    if (log.event === 'note' && !(log.text || '').trim()) continue
+    sampleSize++
+    hours.set(ctx.astroHourlyZodiac, (hours.get(ctx.astroHourlyZodiac) || 0) + 1)
+    if (ctx.astroMoonPhase) moons.set(ctx.astroMoonPhase, (moons.get(ctx.astroMoonPhase) || 0) + 1)
+    if (ctx.astroRokuyo) rokuyos.set(ctx.astroRokuyo, (rokuyos.get(ctx.astroRokuyo) || 0) + 1)
+  }
+
+  const [peakHour, peakHourCount] = topKey(hours)
+  const [peakMoonPhase] = topKey(moons)
+  const [peakRokuyo] = topKey(rokuyos)
+  const entriesThisHour = hours.get(current.hourlyZodiac) || 0
+  const entriesThisMoonPhase = moons.get(current.moonPhase) || 0
+  const enough = sampleSize >= ASTROLOGY_RESONANCE_MIN_SAMPLE
+
+  const resonance = sampleSize
+    ? Math.round(((entriesThisHour + entriesThisMoonPhase) / (2 * sampleSize)) * 100)
+    : 0
+
+  return {
+    sampleSize,
+    peakHour,
+    peakHourCount,
+    peakMoonPhase,
+    peakRokuyo,
+    entriesThisHour,
+    entriesThisMoonPhase,
+    isPeakHourNow: enough && peakHour === current.hourlyZodiac,
+    isPeakMoonNow: enough && peakMoonPhase === current.moonPhase,
+    resonance,
+  }
+}
