@@ -36,6 +36,7 @@ import { getEarnedBadges, BADGES } from '#client/utils/badges'
 import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration } from '#client/queries'
 import { useBreathe } from '#client/utils/breathe'
 import { getFastingState } from '#client/utils/fasting'
+import { LogEmailComposer } from '#client/components/LogEmailComposer'
 
 const localStore = {
   logById: map<Record<string, Log>>({}),
@@ -4139,6 +4140,7 @@ const NoteEditor = ({
           '/radio        Toggle radio',
           '/night        Dark mode',
           '/how          Open LOT AI check-in (System tab)',
+          '/email to [name]  LOT® Email — body below, then Send (arrives in Sync)',
           '/system       This help screen',
           '',
           'SHORTCUTS',
@@ -4386,6 +4388,17 @@ const NoteEditor = ({
               <div className="opacity-60" style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '14px', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>{physResult}</div>
             </Block>
           </div>
+        )}
+        {primary && (
+          <LogEmailComposer
+            value={value}
+            onSent={(updated) => {
+              setValue(updated)
+              valueRef.current = updated
+              onChangeRef.current(updated)
+              setIsSaved(true)
+            }}
+          />
         )}
         {systemHelp && (
           <div className="mt-8">
