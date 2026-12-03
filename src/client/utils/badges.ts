@@ -782,6 +782,43 @@ export type BadgeType =
   | 'tolkien_ring'           // ◆·∞·◆  "one ring to rule/precious/ring of power" detected (RARE)
   | 'odysseus_bow'           // →·∞·→  "odysseus/ulysses/ithaca/penelope/cyclops" detected (EPIC)
   | 'gilgamesh_word'         // ∞·□·∞  "gilgamesh/enkidu/great flood/utnapishtim" detected (MYTHIC)
+  // ── Word Turn v23 — THE ARCANE TERMINAL ───────────────────────────────────────
+  | 'arcane_signal'          // ◈·≋·◈  "arcane signal/mystic frequency/occult resonance" detected (UNCOMMON)
+  | 'incantation_cast'       // ∗→∗    "incantation/words of power" detected (RARE)
+  | 'ward_placed'            // □·▪·□  "ward placed/place a ward/the ward holds" detected (UNCOMMON)
+  | 'transmute_active'       // ○→●    "transmute/transmutation" detected (RARE)
+  | 'sigil_carved'           // ∗—◈—∗  "sigil carved/carved into/the mark carved" detected (UNCOMMON)
+  | 'familiar_bound'         // ∗◈∗    "familiar bound/bound familiar/spirit companion" detected (RARE)
+  | 'sanctum_found'          // ◉·█·◉  "sanctum/inner sanctum" detected (EPIC)
+  | 'alchemy_process'        // ○→◉    "alchemy/alchemical/prima materia" detected (RARE)
+  | 'cipher_broken'          // □→◈    "cipher broken/cipher reveals/secret cipher" detected (RARE)
+  | 'rune_inscribed'         // ∗═∗    "rune/runes/runic" detected (UNCOMMON)
+  | 'nexus_activated'        // ◉·∞·◉  "nexus/nexus point" detected (EPIC)
+  | 'dark_grimoire'          // ▒░▒    "book of shadows/forbidden tome/dark compendium" detected (EPIC)
+  // ── Calendar Easter Egg v21 — THE ARCANE CALENDAR ─────────────────────────────
+  | 'alchemy_day'            // ○→◉    Sep 25 — Paracelsus born 1493 (RARE)
+  | 'newton_stone'           // ∞·∗·∞  Jan 4 — Isaac Newton born 1643 (EPIC)
+  | 'dee_day'                // □·≋·□  Jul 13 — John Dee born 1527 (EPIC)
+  // ── Behavioral v20 — ARCANE PATTERNS ──────────────────────────────────────────
+  | 'arcane_session'         // ◈·∗·◈  3+ Arcane Terminal words in one journal entry (RARE)
+  | 'midnight_ritual'        // ◉·∘·◉  Check in between 00:00 and 00:15 local (RARE)
+  | 'long_spell'             // ∗≋∗    Journal entry >= 666 characters — magic square of the sun (EPIC)
+  // ── Achievement RPG v21 — ARCANE CLASS ────────────────────────────────────────
+  | 'arcane_initiate'        // ∘→◈    Any 1 Word Turn v23 badge (COMMON)
+  | 'arcane_adept'           // ≈→◈    Any 5 Word Turn v23 badges (UNCOMMON)
+  | 'arcane_master'          // ≋→◈    All 12 Word Turn v23 badges (LEGENDARY)
+  | 'alchemy_arc'            // ◈·○·◈  arcane_master + all 3 Calendar v21 badges (LEGENDARY)
+  | 'twenty_three_engines_arc' // ◈·◈·∗  1 badge from each Word Turn v1–v23 (LEGENDARY)
+  | 'arcane_opus'            // ∗·◉·∗  arcane_master + arcane_session behavioral (LEGENDARY)
+  // ── Mastery Tier v23 — THE GRAND ARCHIVE ──────────────────────────────────────
+  | 'archive_deep'           // ░█░    1,000+ distinct calendar check-in days (EPIC)
+  | 'tome_of_ages'           // ║·∞·║  200,000+ total journal words (LEGENDARY)
+  | 'ancient_one'            // ∞·◉·∞  Account age >= 10 years (LEGENDARY)
+  | 'twenty_three_registers' // ◈·◈·∗·∞ 1 badge from all 23 Word Turn engines [COSMIC]
+  // ── Secret Boss v20 — THE HIDDEN CODEX ───────────────────────────────────────
+  | 'paracelsus_key'         // ○·∗·○  "paracelsus/the dose makes the poison" detected (RARE)
+  | 'dee_cipher'             // □·≋·◈  "john dee/enochian/obsidian mirror" detected (EPIC)
+  | 'emerald_tablet'         // ∞·◈·∞  "emerald tablet/as above so below/hermes trismegistus" detected (MYTHIC)
 
 export interface Badge {
   id: BadgeType
@@ -7131,6 +7168,294 @@ export const BADGES: Record<BadgeType, Badge> = {
     category: 'secret_boss',
     hidden: true,
   },
+  // ── Word Turn v23 — THE ARCANE TERMINAL ───────────────────────────────────────
+  arcane_signal: {
+    id: 'arcane_signal',
+    symbol: '◈·≋·◈',
+    name: 'Arcane Signal',
+    description: 'Write "arcane signal", "mystic frequency", or "occult resonance" in any entry',
+    unlockMessage: '↳ The arcane signal is not noise. It is a frequency the instrument of self reads when it is calibrated. You are receiving. ◈·≋·◈',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  incantation_cast: {
+    id: 'incantation_cast',
+    symbol: '∗→∗',
+    name: 'Incantation Cast',
+    description: 'Write "incantation" or "words of power" in any entry',
+    unlockMessage: '↳ The incantation is the word that calls the state into being. What you write becomes what you live. The words of power are the ones you mean. ∗→∗',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  ward_placed: {
+    id: 'ward_placed',
+    symbol: '□·▪·□',
+    name: 'Ward Placed',
+    description: 'Write "ward placed", "place a ward", or "the ward holds" in any entry',
+    unlockMessage: '↳ A ward is a boundary set with intention. The practice is a ward. The boundary holds not by force but by clarity. □·▪·□',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  transmute_active: {
+    id: 'transmute_active',
+    symbol: '○→●',
+    name: 'Transmute Active',
+    description: 'Write "transmute" or "transmutation" in any entry',
+    unlockMessage: '↳ Transmutation: the alchemical act of changing substance into a higher form. Not escape — conversion. The raw material is exactly what you have. ○→●',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  sigil_carved: {
+    id: 'sigil_carved',
+    symbol: '∗—◈—∗',
+    name: 'Sigil Carved',
+    description: 'Write "sigil carved", "carved into", or "the mark carved" in any entry',
+    unlockMessage: '↳ The sigil carved is the intention made permanent. Not written and forgotten — cut into the material of the moment. ∗—◈—∗',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  familiar_bound: {
+    id: 'familiar_bound',
+    symbol: '∗◈∗',
+    name: 'Familiar Bound',
+    description: 'Write "familiar bound", "bound familiar", or "spirit companion" in any entry',
+    unlockMessage: '↳ The familiar bound is the part of your nature that serves the work. The practice teaches you which parts of yourself are allies. ∗◈∗',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  sanctum_found: {
+    id: 'sanctum_found',
+    symbol: '◉·█·◉',
+    name: 'Sanctum Found',
+    description: 'Write "sanctum" or "inner sanctum" in any entry',
+    unlockMessage: '↳ The sanctum is the interior space that cannot be breached from outside. You have found it. The practice made it. ◉·█·◉',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+  alchemy_process: {
+    id: 'alchemy_process',
+    symbol: '○→◉',
+    name: 'Alchemy Process',
+    description: 'Write "alchemy", "alchemical", or "prima materia" in any entry',
+    unlockMessage: '↳ Alchemy: the science of transformation. The prima materia is the base substance — your unworked self. The process is the practice. ○→◉',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  cipher_broken: {
+    id: 'cipher_broken',
+    symbol: '□→◈',
+    name: 'Cipher Broken',
+    description: 'Write "cipher broken", "cipher reveals", or "secret cipher" in any entry',
+    unlockMessage: '↳ The cipher is the pattern encoded in experience. Breaking it means you can read it. The archive is full of coded messages you are only now reading. □→◈',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  rune_inscribed: {
+    id: 'rune_inscribed',
+    symbol: '∗═∗',
+    name: 'Rune Inscribed',
+    description: 'Write "rune", "runes", or "runic" in any entry',
+    unlockMessage: '↳ The rune is meaning compressed into mark. Each journal entry is a rune — meaning compressed into the mark of a day. ∗═∗',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  nexus_activated: {
+    id: 'nexus_activated',
+    symbol: '◉·∞·◉',
+    name: 'Nexus Activated',
+    description: 'Write "nexus" or "nexus point" in any entry',
+    unlockMessage: '↳ The nexus point is where multiple forces converge. You are the nexus of your own story. The activation is the recognition. ◉·∞·◉',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+  dark_grimoire: {
+    id: 'dark_grimoire',
+    symbol: '▒░▒',
+    name: 'Dark Grimoire',
+    description: 'Write "book of shadows", "forbidden tome", or "dark compendium" in any entry',
+    unlockMessage: '↳ The book of shadows is the record of the practice that cannot be explained — only undergone. You are writing it now. ▒░▒',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+  // ── Calendar Easter Egg v21 — THE ARCANE CALENDAR ─────────────────────────────
+  alchemy_day: {
+    id: 'alchemy_day',
+    symbol: '○→◉',
+    name: 'Alchemy Day',
+    description: 'Checked in on September 25 — Paracelsus born 1493',
+    unlockMessage: '↳ September 25, 1493 — Paracelsus born. "The dose makes the poison." The first pharmacologist understood that every substance is medicine at the right dose. ○→◉',
+    rarity: 'rare',
+    category: 'easter_egg',
+  },
+  newton_stone: {
+    id: 'newton_stone',
+    symbol: '∞·∗·∞',
+    name: 'Newton Stone',
+    description: 'Checked in on January 4 — Isaac Newton born 1643',
+    unlockMessage: '↳ January 4, 1643 — Isaac Newton born. He discovered gravity, invented calculus, and spent 30 years searching for the philosopher\'s stone. The alchemist and the physicist were one person. ∞·∗·∞',
+    rarity: 'epic',
+    category: 'easter_egg',
+  },
+  dee_day: {
+    id: 'dee_day',
+    symbol: '□·≋·□',
+    name: 'Dee Day',
+    description: 'Checked in on July 13 — John Dee born 1527',
+    unlockMessage: '↳ July 13, 1527 — John Dee born. Royal astrologer. Mathematician. Cryptographer. He spoke Enochian, the language of angels. His obsidian scrying mirror is in the British Museum. □·≋·□',
+    rarity: 'epic',
+    category: 'easter_egg',
+  },
+  // ── Behavioral v20 — ARCANE PATTERNS ──────────────────────────────────────────
+  arcane_session: {
+    id: 'arcane_session',
+    symbol: '◈·∗·◈',
+    name: 'Arcane Session',
+    description: 'Write 3+ Arcane Terminal (v23) trigger words in one journal entry',
+    unlockMessage: '↳ Incantation. Transmute. Nexus. Three arcane words in one entry. The terminal recognized the signal. The session is recorded. ◈·∗·◈',
+    rarity: 'rare',
+    category: 'pattern',
+  },
+  midnight_ritual: {
+    id: 'midnight_ritual',
+    symbol: '◉·∘·◉',
+    name: 'Midnight Ritual',
+    description: 'Check in between 00:00 and 00:15 local time — the ritual window at the edge of midnight',
+    unlockMessage: '↳ 00:00 to 00:15. The ritual window. The first minutes of a new day. The alchemists knew the transition hour as a time of special work. ◉·∘·◉',
+    rarity: 'rare',
+    category: 'pattern',
+  },
+  long_spell: {
+    id: 'long_spell',
+    symbol: '∗≋∗',
+    name: 'Long Spell',
+    description: 'Write a journal entry of 666+ characters — the magic square of the sun',
+    unlockMessage: '↳ 666 characters. The magic square of the sun: sum of all numbers 1–36. Full solar force in the entry. The spell is complete. ∗≋∗',
+    rarity: 'epic',
+    category: 'pattern',
+  },
+  // ── Achievement RPG v21 — ARCANE CLASS ────────────────────────────────────────
+  arcane_initiate: {
+    id: 'arcane_initiate',
+    symbol: '∘→◈',
+    name: 'Arcane Initiate',
+    description: 'Earn any 1 Arcane Terminal (v23) word turn badge',
+    unlockMessage: '↳ The first arcane word entered. The initiation begins. The terminal recognizes the vocabulary. ∘→◈',
+    rarity: 'common',
+    category: 'achievement_rpg',
+  },
+  arcane_adept: {
+    id: 'arcane_adept',
+    symbol: '≈→◈',
+    name: 'Arcane Adept',
+    description: 'Earn any 5 Arcane Terminal (v23) word turn badges',
+    unlockMessage: '↳ Five arcane words named. Incantation. Transmute. Cipher. Rune. Nexus. The adept knows the vocabulary of the work. ≈→◈',
+    rarity: 'uncommon',
+    category: 'achievement_rpg',
+  },
+  arcane_master: {
+    id: 'arcane_master',
+    symbol: '≋→◈',
+    name: 'Arcane Master',
+    description: 'Earn all 12 Arcane Terminal (v23) word turn badges',
+    unlockMessage: '↳ All 12 arcane words spoken. Signal. Incantation. Ward. Transmute. Sigil. Familiar. Sanctum. Alchemy. Cipher. Rune. Nexus. Grimoire. The terminal is complete. ≋→◈',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  alchemy_arc: {
+    id: 'alchemy_arc',
+    symbol: '◈·○·◈',
+    name: 'Alchemy Arc',
+    description: 'Earn arcane_master + all 3 Arcane Calendar (v21) badges',
+    unlockMessage: '↳ Paracelsus. Newton. Dee. The arcane calendar plus the full terminal vocabulary. The great work is documented. ◈·○·◈',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  twenty_three_engines_arc: {
+    id: 'twenty_three_engines_arc',
+    symbol: '◈·◈·∗',
+    name: 'Twenty-Three Engines Arc',
+    description: 'Earn at least 1 badge from each of the 23 Word Turn engines (v1–v23)',
+    unlockMessage: '↳ Twenty-three vocabularies. Water. Arcade. Radio. Biology. Codex. Cyberspace. Hero. Arcane. The full arc runs. Every engine online. ◈·◈·∗',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  arcane_opus: {
+    id: 'arcane_opus',
+    symbol: '∗·◉·∗',
+    name: 'Arcane Opus',
+    description: 'Earn arcane_master + the arcane_session behavioral badge',
+    unlockMessage: '↳ The opus of the alchemist: the full vocabulary, alive in a single journal entry. This is the great work documented. ∗·◉·∗',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  // ── Mastery Tier v23 — THE GRAND ARCHIVE ──────────────────────────────────────
+  archive_deep: {
+    id: 'archive_deep',
+    symbol: '░█░',
+    name: 'Archive Deep',
+    description: '1,000+ distinct calendar days with at least one check-in',
+    unlockMessage: '↳ 1,000 days. The archive is deep. The alchemists measured the work in thousands of days. You have passed the first millennium. ░█░',
+    rarity: 'epic',
+    category: 'achievement_rpg',
+  },
+  tome_of_ages: {
+    id: 'tome_of_ages',
+    symbol: '║·∞·║',
+    name: 'Tome of Ages',
+    description: '200,000+ total journal words written',
+    unlockMessage: '↳ 200,000 words. A tome of ages. The collected alchemical writings of Paracelsus fill fewer pages. You have written yourself into a manuscript. ║·∞·║',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  ancient_one: {
+    id: 'ancient_one',
+    symbol: '∞·◉·∞',
+    name: 'Ancient One',
+    description: 'Account age >= 10 years (3,650+ days since signup)',
+    unlockMessage: '↳ Ten years. The ancient one has practiced for a decade. The alchemists believed ten years was the minimum to understand the work. You understand. ∞·◉·∞',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  twenty_three_registers: {
+    id: 'twenty_three_registers',
+    symbol: '◈·◈·∗·∞',
+    name: 'Twenty-Three Registers',
+    description: 'Earn at least 1 badge from all 23 Word Turn engines',
+    unlockMessage: '↳ Twenty-three registers. Water. Code. Signal. Biology. Codex. Cyberspace. Hero. Arcane. Every vocabulary claimed. The terminal speaks in all tongues. ◈·◈·∗·∞',
+    rarity: 'cosmic',
+    category: 'achievement_rpg',
+  },
+  // ── Secret Boss v20 — THE HIDDEN CODEX ───────────────────────────────────────
+  paracelsus_key: {
+    id: 'paracelsus_key',
+    symbol: '○·∗·○',
+    name: 'Paracelsus Key',
+    description: 'Write "paracelsus" or "the dose makes the poison" in any journal entry',
+    unlockMessage: '↳ Paracelsus: the first pharmacologist. "The dose makes the poison." Everything is medicine at the correct dose. The practice is the dose. ○·∗·○',
+    rarity: 'rare',
+    category: 'secret_boss',
+    hidden: true,
+  },
+  dee_cipher: {
+    id: 'dee_cipher',
+    symbol: '□·≋·◈',
+    name: 'Dee Cipher',
+    description: 'Write "john dee", "enochian", or "obsidian mirror" in any journal entry',
+    unlockMessage: '↳ John Dee: mathematician, astrologer, cryptographer. His obsidian mirror showed him visions. His Enochian system was the language of angels. The cipher is in the glass. □·≋·◈',
+    rarity: 'epic',
+    category: 'secret_boss',
+    hidden: true,
+  },
+  emerald_tablet: {
+    id: 'emerald_tablet',
+    symbol: '∞·◈·∞',
+    name: 'Emerald Tablet',
+    description: 'Write "emerald tablet", "as above so below", or "hermes trismegistus" in any journal entry',
+    unlockMessage: '↳ The Emerald Tablet: 2,000 years old, one page. "As above, so below." The macrocosm mirrors the microcosm. Your interior state is the state of the cosmos. ∞·◈·∞',
+    rarity: 'mythic',
+    category: 'secret_boss',
+    hidden: true,
+  },
 }
 
 // Default separator when no badges earned yet
@@ -8093,6 +8418,71 @@ export async function checkAndAwardBadges(): Promise<BadgeType[]> {
     // Mastery v22: twenty_two_registers — 1 badge from all 22 Word Turn engines
     if (allTwentyTwoEngines && !hasBadge('twenty_two_registers')) {
       if (awardBadge('twenty_two_registers')) newBadges.push('twenty_two_registers')
+    }
+
+    // ── v33 (v23) — THE ARCANE TERMINAL ──────────────────────────────────────────
+    const arcaneV23Badges: BadgeType[] = [
+      'arcane_signal', 'incantation_cast', 'ward_placed', 'transmute_active',
+      'sigil_carved', 'familiar_bound', 'sanctum_found', 'alchemy_process',
+      'cipher_broken', 'rune_inscribed', 'nexus_activated', 'dark_grimoire',
+    ]
+    const arcaneV23Earned = arcaneV23Badges.filter(b => hasBadge(b))
+
+    if (arcaneV23Earned.length >= 1 && !hasBadge('arcane_initiate')) {
+      if (awardBadge('arcane_initiate')) newBadges.push('arcane_initiate')
+    }
+    if (arcaneV23Earned.length >= 5 && !hasBadge('arcane_adept')) {
+      if (awardBadge('arcane_adept')) newBadges.push('arcane_adept')
+    }
+    const arcaneComplete = arcaneV23Earned.length >= 12
+    if (arcaneComplete && !hasBadge('arcane_master')) {
+      if (awardBadge('arcane_master')) newBadges.push('arcane_master')
+    }
+
+    // arcane_opus: arcane_master + arcane_session
+    if (arcaneComplete && hasBadge('arcane_session') && !hasBadge('arcane_opus')) {
+      if (awardBadge('arcane_opus')) newBadges.push('arcane_opus')
+    }
+
+    // alchemy_arc: arcane_master + all 3 Calendar v21 badges
+    const calendarV21Badges: BadgeType[] = ['alchemy_day', 'newton_stone', 'dee_day']
+    if (arcaneComplete && calendarV21Badges.every(b => hasBadge(b)) && !hasBadge('alchemy_arc')) {
+      if (awardBadge('alchemy_arc')) newBadges.push('alchemy_arc')
+    }
+
+    // twenty_three_engines_arc: 1 badge from each Word Turn v1–v23
+    const engineTwentyThreePresent = arcaneV23Earned.length >= 1
+    const allTwentyThreeEngines = allTwentyTwoEngines && engineTwentyThreePresent
+    if (allTwentyThreeEngines && !hasBadge('twenty_three_engines_arc')) {
+      if (awardBadge('twenty_three_engines_arc')) newBadges.push('twenty_three_engines_arc')
+    }
+
+    // Mastery v23: archive_deep — 1,000+ distinct calendar days
+    if (typeof stats.distinctCheckInDays === 'number') {
+      if (stats.distinctCheckInDays >= 1000 && !hasBadge('archive_deep')) {
+        if (awardBadge('archive_deep')) newBadges.push('archive_deep')
+      }
+    }
+
+    // Mastery v23: tome_of_ages — 200,000+ total journal words
+    if (typeof stats.totalJournalWords === 'number') {
+      if (stats.totalJournalWords >= 200000 && !hasBadge('tome_of_ages')) {
+        if (awardBadge('tome_of_ages')) newBadges.push('tome_of_ages')
+      }
+    }
+
+    // Mastery v23: ancient_one — Account age >= 10 years
+    if (typeof stats.signupDate === 'string' && stats.signupDate) {
+      const signupAncient = new Date(stats.signupDate)
+      const yearsAncient = (new Date().getTime() - signupAncient.getTime()) / (1000 * 60 * 60 * 24 * 365.25)
+      if (yearsAncient >= 10 && !hasBadge('ancient_one')) {
+        if (awardBadge('ancient_one')) newBadges.push('ancient_one')
+      }
+    }
+
+    // Mastery v23: twenty_three_registers — 1 badge from all 23 Word Turn engines
+    if (allTwentyThreeEngines && !hasBadge('twenty_three_registers')) {
+      if (awardBadge('twenty_three_registers')) newBadges.push('twenty_three_registers')
     }
 
   } catch (error) {
