@@ -30,6 +30,7 @@ import { sync } from '../sync'
 import { initRecipeWidget } from '#client/stores/recipeWidget'
 import { hydrateBadgesFromServer } from '#client/utils/badges'
 import { initPerfObserver } from '#client/utils/perf'
+import { CalendarAlerts } from '#client/components/CalendarAlerts'
 
 // Error boundary to prevent blank page when a widget crashes
 class AppErrorBoundary extends React.Component<
@@ -344,6 +345,7 @@ const App = () => {
   return (
     <>
       <ConnectionStatus />
+      <CalendarAlerts />
       <Layout>
         <TabPanels />
         <DynamicRoutes />

@@ -36,6 +36,7 @@ import { getEarnedBadges, BADGES } from '#client/utils/badges'
 import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration } from '#client/queries'
 import { useBreathe } from '#client/utils/breathe'
 import { getFastingState } from '#client/utils/fasting'
+import { formatDTG as formatCalendarDTG } from '#client/utils/calendar'
 
 const localStore = {
   logById: map<Record<string, Log>>({}),
@@ -2079,11 +2080,46 @@ export const Logs: React.FC = React.memo(function LogsInner() {
         } else if (log.event === 'calendar_entry') {
           const entryType = log.metadata?.entryType as string | undefined
           const date = log.metadata?.date as string | undefined
+          const time = log.metadata?.time as string | null | undefined
+          const text = log.metadata?.text as string | undefined
           return (
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
               <Block label="CAL:" blockView>
                 <div className="uppercase tracking-widest">{entryType || 'ENTRY'}</div>
-                {date && <div className="opacity-40 mt-8">{date}</div>}
+                {text && <div className="mt-8 break-words">{text}</div>}
+                {date && (
+                  <div className="opacity-40 mt-8 tabular-nums tracking-wider">
+                    DTG {formatCalendarDTG({ date, time: time ?? null })}
+                  </div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'calendar_update') {
+          const action = log.metadata?.action as string | undefined
+          const entryType = log.metadata?.entryType as string | undefined
+          const text = log.metadata?.text as string | undefined
+          const verb = action === 'done' ? 'DONE' : action === 'drop' ? 'DROPPED' : action === 'restore' ? 'RESTORED' : 'UPDATE'
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="CAL-UPD:" blockView>
+                <div className="uppercase tracking-widest">{verb}{entryType && <span className="opacity-40"> · {entryType}</span>}</div>
+                {text && <div className="opacity-60 mt-8 break-words">{text}</div>}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'calendar_alert') {
+          const stage = log.metadata?.stage as string | undefined
+          const entryType = log.metadata?.entryType as string | undefined
+          const text = log.metadata?.text as string | undefined
+          const dtg = log.metadata?.dtg as string | undefined
+          const stageText = stage === 'T-0' ? 'T-0 · EXECUTE' : stage === 'D-0' ? 'D-DAY' : stage || 'ALERT'
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="CAL-ALRT:" blockView>
+                <div className="tracking-widest">■ {stageText}{entryType && <span className="opacity-40 uppercase"> · {entryType}</span>}</div>
+                {text && <div className="mt-8 break-words">{text}</div>}
+                {dtg && <div className="opacity-40 mt-8 tabular-nums tracking-wider">DTG {dtg}</div>}
               </Block>
             </LogContainer>
           )
