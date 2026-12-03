@@ -17,6 +17,17 @@ import { aiEngineManager } from '#server/utils/ai-engines'
 import { AI_ENGINE_PREFERENCE } from '#server/utils/memory/constants'
 import config from '#server/config'
 import { toCelsius } from '#shared/utils'
+import {
+  BASIC_FM_REF,
+  BASIC_MODULE_REV,
+  BASIC_PRICE_USD,
+  BASIC_MANIFEST,
+  BASIC_DOCTRINE,
+  BASIC_TERMS,
+  BASIC_CADENCE_LABEL,
+  basicLoadProfile,
+} from '#shared/constants/basics'
+import { basicEnvelopePublic } from '#server/utils/basics-envelope'
 import fs from 'fs'
 import path from 'path'
 import dayjs from 'dayjs'
@@ -499,6 +510,30 @@ export default async (fastify: FastifyInstance) => {
     } catch (error: any) {
       console.error('[PUBLIC-ANALYTICS] Error:', error.message)
       return reply.code(500).send({ error: 'Analytics unavailable' })
+    }
+  })
+
+  // LOT-FM-001 · BASIC OPEN TAB — public ration manifest. Read-only.
+  // Nomenclature + cadence only. COGS is withheld; the envelope is reported
+  // as a verdict (HOLDS / BREACHED) with its basis, never as figures.
+  fastify.get('/basics', async (req, reply) => {
+    reply.header('Cache-Control', 'public, max-age=300')
+    return {
+      ref: BASIC_FM_REF,
+      rev: BASIC_MODULE_REV,
+      priceUsd: BASIC_PRICE_USD,
+      doctrine: BASIC_DOCTRINE,
+      terms: BASIC_TERMS,
+      manifest: BASIC_MANIFEST.map(({ seq, nomenclature, qty, unit, cadence, section }) => ({
+        seq,
+        nomenclature,
+        qty,
+        unit,
+        cadence: BASIC_CADENCE_LABEL[cadence],
+        section,
+      })),
+      loadProfile: basicLoadProfile(12),
+      envelope: basicEnvelopePublic(),
     }
   })
 

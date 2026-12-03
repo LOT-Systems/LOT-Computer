@@ -419,3 +419,91 @@ td:last-child {
   content: 'built different since day one';
   display: none;
 }
+
+/* ==========================================================================
+   LOT-FM-001 · BASIC (RATION) MODULE — terminal register
+   White ground / black ink. Inversion is the only hierarchy. 2px rules.
+   Square corners. Fixed character grid. No color, no radius, no icons.
+   ========================================================================== */
+.lot-basic {
+  --lb-ground: #fff;
+  --lb-ink: #000;
+  --lb-rule: 2px;
+  font-family: 'Liberation Mono', 'Cousine', 'Courier New', ui-monospace, monospace;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.5rem;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  background: var(--lb-ground);
+  color: var(--lb-ink);
+  border: var(--lb-rule) solid var(--lb-ink);
+  border-radius: 0;
+  max-width: 88ch;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding-bottom: 0;
+  font-variant-numeric: tabular-nums;
+}
+.lot-basic * { border-radius: 0 !important; }
+.lot-basic-standalone { margin: 16px auto; }
+@media (min-width: 768px) { .lot-basic-standalone { margin: 48px auto; } }
+.lot-basic section { display: flex; flex-direction: column; }
+.lot-basic .lb-inv { background: var(--lb-ink); color: var(--lb-ground); }
+.lot-basic .lb-masthead,
+.lot-basic .lb-head,
+.lot-basic .lb-status {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: 2ch;
+  padding: 0 1ch;
+}
+.lot-basic .lb-masthead { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+.lot-basic .lb-head { margin: 0 1ch; }
+.lot-basic .lb-rule { height: var(--lb-rule); background: var(--lb-ink); margin: 0.75rem 1ch; }
+.lot-basic .lb-note { padding: 0.5rem 1ch 0; font-size: 12px; line-height: 1.25rem; }
+.lot-basic .lb-doctrine { list-style: none; margin: 0; padding: 0.75rem 1ch 0; }
+.lot-basic .lb-doctrine li { display: grid; grid-template-columns: 4ch 1fr; }
+.lot-basic .lb-terms { display: flex; flex-wrap: wrap; gap: 0 3ch; padding: 0 1ch; }
+.lot-basic .lb-ledger { margin: 0 1ch; }
+.lot-basic .lb-row {
+  display: grid;
+  grid-template-columns: 4ch 1fr 7ch 5ch;
+  column-gap: 1ch;
+  border-bottom: 1px solid var(--lb-ink);
+}
+.lot-basic .lb-row-cols { border-bottom: var(--lb-rule) solid var(--lb-ink); }
+.lot-basic .lb-row-section { display: block; border-bottom: none; padding-top: 0.5rem; }
+.lot-basic .lb-section { display: inline-block; border-bottom: var(--lb-rule) solid var(--lb-ink); }
+.lot-basic .lb-r { text-align: right; }
+.lot-basic .lb-wide { display: none; }
+.lot-basic .lb-narrow { display: inline; }
+@media (min-width: 768px) {
+  .lot-basic .lb-row { grid-template-columns: 4ch 1fr 8ch 12ch; }
+  .lot-basic .lb-wide { display: inline; }
+  .lot-basic .lb-narrow { display: none; }
+}
+.lot-basic .lb-profile {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  margin: 0.75rem 1ch 0;
+  border-top: var(--lb-rule) solid var(--lb-ink);
+  border-left: var(--lb-rule) solid var(--lb-ink);
+}
+@media (min-width: 768px) { .lot-basic .lb-profile { grid-template-columns: repeat(12, 1fr); } }
+.lot-basic .lb-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-right: var(--lb-rule) solid var(--lb-ink);
+  border-bottom: var(--lb-rule) solid var(--lb-ink);
+}
+.lot-basic .lb-cell-val { background: var(--lb-ink); color: var(--lb-ground); width: 100%; text-align: center; }
+.lot-basic .lb-path { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1ch; padding: 0.75rem 1ch 0; }
+.lot-basic .lb-step { border: var(--lb-rule) solid var(--lb-ink); padding: 0 1ch; }
+.lot-basic .lb-link { color: var(--lb-ink); text-decoration: none; border-bottom: var(--lb-rule) solid var(--lb-ink); margin-top: 0.75rem; }
+.lot-basic .lb-link:hover,
+.lot-basic .lb-link:focus-visible { background: var(--lb-ink); color: var(--lb-ground); outline: none; }
+.lot-basic .lb-status { padding-top: 0.25rem; padding-bottom: 0.25rem; font-size: 12px; }

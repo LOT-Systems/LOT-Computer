@@ -29,6 +29,7 @@
     "db:backup:verify": "bash scripts/backup-to-github.sh --verify",
     "pre-deploy": "bash scripts/pre-deploy-backup.sh",
     "cleanup-logs": "tsx scripts/cleanup-empty-logs.ts",
+    "basics:envelope": "esbuild scripts/basics/envelope-check.ts --bundle --platform=node --format=esm --tsconfig=tsconfig.server.json --outfile=dist/scripts/basics-envelope.mjs --log-level=warning && node dist/scripts/basics-envelope.mjs",
     "server:build": "tsc --project tsconfig.server.json && node scripts/fix-esm-imports.js",
     "server:start": "node dist/server/server/index.js",
     "build": "yarn run client:build && yarn run server:build",
