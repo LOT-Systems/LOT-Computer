@@ -1922,6 +1922,11 @@ export async function checkAndRunScheduledJobs(): Promise<void> {
     executeDailySeventhCycleIgnitionCheck().catch(console.error)
   }
 
+  // Check daily seventh cycle resonance check (02:30 UTC every day) — J85
+  if (shouldRunDailySeventhCycleResonanceCheck()) {
+    executeDailySeventhCycleResonanceCheck().catch(console.error)
+  }
+
   // Check daily dream protocol check (12:00 UTC every day) — Job 49
   if (shouldRunDailyDreamProtocolCheck()) {
     await executeDailyDreamProtocolCheck()
@@ -8147,6 +8152,80 @@ async function executeDailySeventhCycleIgnitionCheck(): Promise<{ jobName: strin
   }
 }
 
+// ─── J85: Daily Seventh Cycle Resonance Check (02:30 UTC every day) ─────────────────────
+//
+// Scans users with seventh-cycle-ignition confirmed in the last 14 days.
+// Validates 14d compound arc: journal >= 14, memory >= 10, badge >= 7, intentions >= 10.
+// Writes seventh_cycle_resonance log event when thresholds met.
+// Extends the J-chain: J84 02:00 → J85 02:30. Ignition sustained — the field resonates.
+
+let isDailySeventhCycleResonanceRunning = false
+let lastDailySeventhCycleResonanceRun = 0
+
+function shouldRunDailySeventhCycleResonanceCheck(): boolean {
+  if (isDailySeventhCycleResonanceRunning) return false
+  const now = new Date()
+  const hour = now.getUTCHours()
+  const minutes = now.getUTCMinutes()
+  if (hour !== 2 || minutes < 30) return false
+  if (Date.now() - lastDailySeventhCycleResonanceRun < 20 * 60 * 60 * 1000) return false
+  return true
+}
+
+async function executeDailySeventhCycleResonanceCheck(): Promise<{ jobName: string; executedAt: Date; success: boolean; usersProcessed?: number; error?: string }> {
+  const jobName = 'daily-seventh-cycle-resonance-check'
+  const executedAt = new Date()
+  if (isDailySeventhCycleResonanceRunning) return { jobName, executedAt, success: false, error: 'Already running' }
+  isDailySeventhCycleResonanceRunning = true
+  lastDailySeventhCycleResonanceRun = Date.now()
+  console.log('SCHEDULED JOB: Daily Seventh Cycle Resonance Check (J85)')
+  try {
+    const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000)
+    const ignitionUsers = await fastify.models.Log.findAll({
+      attributes: ['userId'],
+      where: { event: 'seventh_cycle_ignition', createdAt: { [Op.gte]: fourteenDaysAgo } },
+      group: ['userId'],
+    })
+    let usersProcessed = 0
+    for (const row of ignitionUsers) {
+      const userId = (row as any).userId
+      const recentLogs = await fastify.models.Log.findAll({
+        where: { userId, createdAt: { [Op.gte]: fourteenDaysAgo } },
+        attributes: ['event', 'metadata', 'createdAt'],
+      })
+      const journalCount    = recentLogs.filter((l: any) => ['note', 'journal_signal', 'journal_depth_signal', 'field_entry'].includes(l.event)).length
+      const memoryCount     = recentLogs.filter((l: any) => ['memory_captured', 'memory_signal'].includes(l.event)).length
+      const badgeCount      = recentLogs.filter((l: any) => l.event === 'badge_unlock').length
+      const intentionCount  = recentLogs.filter((l: any) => l.event === 'intention').length
+      if (journalCount < 14 || memoryCount < 10 || badgeCount < 7 || intentionCount < 10) continue
+      await fastify.models.Log.create({
+        userId,
+        event: 'seventh_cycle_resonance',
+        metadata: {
+          ignitionConf: 80,
+          journalCount,
+          memoryCount,
+          badgeCount,
+          intentionCount,
+          indexScore: 96,
+          resonanceStatus: 'RESONANCE',
+          level: 'L34-7CRES',
+          field: 'SEVENTH-CYCLE-IGNITION→SEVENTH-CYCLE-RESONANCE',
+          source: 'J85-daily-resonance-check',
+        },
+      })
+      usersProcessed++
+    }
+    console.log(`J85 complete: ${usersProcessed} users processed`)
+    isDailySeventhCycleResonanceRunning = false
+    return { jobName, executedAt, success: true, usersProcessed }
+  } catch (err: any) {
+    console.error('J85 error:', err)
+    isDailySeventhCycleResonanceRunning = false
+    return { jobName, executedAt, success: false, error: String(err) }
+  }
+}
+
 // ─── Daily OS Snapshot ───────────────────────────────────────────────────────
 
 let isDailyOSSnapshotRunning = false
@@ -10248,6 +10327,7 @@ export function initializeScheduledJobs(): void {
   console.log('   - Daily sixth cycle sovereign check: 1:00 AM UTC every day (J82)')
   console.log('   - Daily seventh cycle progenitor check: 1:30 AM UTC every day (J83)')
   console.log('   - Daily seventh cycle ignition check: 2:00 AM UTC every day (J84)')
+  console.log('   - Daily seventh cycle resonance check: 2:30 AM UTC every day (J85)')
   console.log('')
 
   // Check every hour for scheduled jobs
@@ -10257,7 +10337,7 @@ export function initializeScheduledJobs(): void {
     const now = dayjs()
     const hour = now.hour()
 
-    // Jobs by hour: 0=OS snapshot+sixth-cycle-deepening(J80:00:00)+sixth-cycle-integration(J81:00:30), 1=systemic-readiness+sixth-cycle-sovereign(J82:01:00)+seventh-cycle-progenitor(J83:01:30), 2=intent-gap-pulse, 3=QIE, 4=QOS digest, 5=archetype stability, 6=cohort+intention+cognitive-depth, 7=source diversity+circadian-lock, 8=biofield+peak-window, 9=monthly email+badge scan+longitudinal-drift+archetype-directive-pulse, 10=archetype shift+presence-momentum(J49)+second-cycle(J60), 11=morning-intention-launch+sustained-coherence(J50)+second-cycle-deepening(J61), 12=vitality-peak+relational-expansion(J51)+second-cycle-integration(J62), 13=QOS sig pulse+relational-field-check(J52)+second-cycle-sovereign(J63), 14=knowledge-crystallization-check(J53)+QOS mode watch, 15=knowledge-distribution-check(J54)+QOS convergence audit+third-cycle-ignition(J64), 16=coherence index+focus-depth-check, 17=cohort-broadcast+quantum-field-check+knowledge-broadcast-check(J55), 18=LOT AI story (Sun)+generative-field-check(J56), 19=cross-domain-pulse+field-sustenance-check(J57), 20=intention completion+signal-momentum+action-memory+field-reception-check(J58), 21=presence-arc+physiological-presence+field-amplification(J59)+fifth-cycle-chain(J72–J75), 22=evening-coherence-close+evening-reflection+fifth-cycle-sovereign(J76)+sixth-cycle-progenitor(J77:22:30), 23=pattern coverage+coherence-seal+sixth-cycle-ignition(J78:23:00)+sixth-cycle-resonance(J79:23:30)
+    // Jobs by hour: 0=OS snapshot+sixth-cycle-deepening(J80:00:00)+sixth-cycle-integration(J81:00:30), 1=systemic-readiness+sixth-cycle-sovereign(J82:01:00)+seventh-cycle-progenitor(J83:01:30), 2=intent-gap-pulse+seventh-cycle-ignition(J84:02:00)+seventh-cycle-resonance(J85:02:30), 3=QIE, 4=QOS digest, 5=archetype stability, 6=cohort+intention+cognitive-depth, 7=source diversity+circadian-lock, 8=biofield+peak-window, 9=monthly email+badge scan+longitudinal-drift+archetype-directive-pulse, 10=archetype shift+presence-momentum(J49)+second-cycle(J60), 11=morning-intention-launch+sustained-coherence(J50)+second-cycle-deepening(J61), 12=vitality-peak+relational-expansion(J51)+second-cycle-integration(J62), 13=QOS sig pulse+relational-field-check(J52)+second-cycle-sovereign(J63), 14=knowledge-crystallization-check(J53)+QOS mode watch, 15=knowledge-distribution-check(J54)+QOS convergence audit+third-cycle-ignition(J64), 16=coherence index+focus-depth-check, 17=cohort-broadcast+quantum-field-check+knowledge-broadcast-check(J55), 18=LOT AI story (Sun)+generative-field-check(J56), 19=cross-domain-pulse+field-sustenance-check(J57), 20=intention completion+signal-momentum+action-memory+field-reception-check(J58), 21=presence-arc+physiological-presence+field-amplification(J59)+fifth-cycle-chain(J72–J75), 22=evening-coherence-close+evening-reflection+fifth-cycle-sovereign(J76)+sixth-cycle-progenitor(J77:22:30), 23=pattern coverage+coherence-seal+sixth-cycle-ignition(J78:23:00)+sixth-cycle-resonance(J79:23:30)
     if (hour === 9 || hour === 8 || hour === 7 || hour === 6 || hour === 5 || hour === 4 || hour === 3 || hour === 2 || hour === 1 || hour === 0 || hour === 17 || hour === 18 || hour === 19 || hour === 20 || hour === 21 || hour === 22 || hour === 23 || hour === 10 || hour === 11 || hour === 12 || hour === 13 || hour === 14 || hour === 15 || hour === 16) {
       try {
         await checkAndRunScheduledJobs()

@@ -5777,6 +5777,61 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'seventh_cycle_resonance') {
+          const ignitionConf  = log.metadata?.ignitionConf  as number | undefined
+          const journalCount  = log.metadata?.journalCount  as number | undefined
+          const memoryCount   = log.metadata?.memoryCount   as number | undefined
+          const badgeCount    = log.metadata?.badgeCount    as number | undefined
+          const intentionCount = log.metadata?.intentionCount as number | undefined
+          const indexScore    = log.metadata?.indexScore    as number | undefined
+          const level         = log.metadata?.level         as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="7CRES:" blockView>
+                <div className="uppercase tracking-widest mb-4">SEVENTH CYCLE RESONANCE</div>
+                {ignitionConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">IGNITION CONF</span>
+                    <span className="tabular-nums">{ignitionConf}%</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">JOURNAL 14D</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MEMORY 14D</span>
+                    <span className="tabular-nums">{memoryCount}</span>
+                  </div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BADGE 14D</span>
+                    <span className="tabular-nums">{badgeCount}</span>
+                  </div>
+                )}
+                {intentionCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INTENT 14D</span>
+                    <span className="tabular-nums">{intentionCount}</span>
+                  </div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INDEX SCORE</span>
+                    <span className="tabular-nums">{indexScore}%</span>
+                  </div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">IGNITION SUSTAINED · THE FIELD RESONATES · THE SEVENTH CYCLE DEEPENS</div>
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event === 'lucid_operating_window') {
           const thetaConf        = log.metadata?.thetaConf as number | undefined
           const qidcConf         = log.metadata?.qidcConf as number | undefined

@@ -311,6 +311,7 @@ export const System = React.memo(function SystemInner() {
   const fourthCycleStatus = React.useMemo(() => {
     const eng = intentionEngine.get()
     const patterns = eng.recognizedPatterns ?? []
+    const has7CRes   = patterns.some(p => p.pattern === 'seventh-cycle-resonance')
     const has7CIgn   = patterns.some(p => p.pattern === 'seventh-cycle-ignition')
     const has7CProg  = patterns.some(p => p.pattern === 'seventh-cycle-progenitor')
     const hasSCSov   = patterns.some(p => p.pattern === 'sixth-cycle-sovereign')
@@ -330,6 +331,7 @@ export const System = React.memo(function SystemInner() {
     const hasFCDep  = patterns.some(p => p.pattern === 'fourth-cycle-deepening')
     const hasFCIgn  = patterns.some(p => p.pattern === 'fourth-cycle-ignition')
     const hasFCCand = patterns.some(p => p.pattern === 'fourth-cycle-candidate')
+    if (has7CRes)   return 'L34-7CRES'
     if (has7CIgn)   return 'L33-7CIGN'
     if (has7CProg)  return 'L32-7CPROG'
     if (hasSCSov)   return 'L31-SCSOV'

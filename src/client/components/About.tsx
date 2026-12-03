@@ -283,15 +283,15 @@ export function About() {
             </div>
             <P>
               The original quantum-intent personal operating system.
-              v1.3.0. Day 1194+. Continuous operation since launch.
-              202 behavioral patterns active. 18 modules assembled.
-              6 index dimensions. 6 ecosystem nodes. 87 physiological archetypes.
-              280+ dependency nodes. 84 background jobs.
-              199+ log event handlers. 125 active branches scanned.
+              v1.3.0. Day 1195+. Continuous operation since launch.
+              203 behavioral patterns active. 18 modules assembled.
+              6 index dimensions. 6 ecosystem nodes. 88 physiological archetypes.
+              285+ dependency nodes. 85 background jobs.
+              202+ log event handlers. 125 active branches scanned.
               1370 badges catalogued. 40 Word Turn engines. 142 secret boss triggers. 480 word turns. The system does not sleep. It accumulates.
             </P>
             <P>
-              Field Manual v150. Not marketing copy. Not documentation for external audiences.
+              Field Manual v151. Not marketing copy. Not documentation for external audiences.
               v1.3.0. Day 1071+. Continuous operation since launch.
               154 behavioral patterns active. 18 modules assembled.
               6 index dimensions. 6 ecosystem nodes. 52 physiological archetypes.

@@ -4804,6 +4804,40 @@ export function analyzeIntentions(): IntentionPattern[] {
     }
   }
 
+  // P203: seventh-cycle-resonance — P202 (seventh-cycle-ignition) active + 14d compound arc
+  // (journal >= 14, memory >= 10, badge >= 7, intentions >= 10) + all dims >= 85 + overall >= 96.
+  // Ignition sustained — the field resonates. Level 34 — L34-7CRES.
+  const p203HasIgnition = patterns.some(p => p.pattern === 'seventh-cycle-ignition')
+  if (p203HasIgnition) {
+    const fourteenDayStartP203  = now - 14 * 24 * 60 * 60 * 1000
+    const p203Journal    = signals.filter(s => s.source === 'journal'    && s.timestamp > fourteenDayStartP203)
+    const p203Memory     = signals.filter(s => s.source === 'memory'     && s.timestamp > fourteenDayStartP203)
+    const p203Badge      = signals.filter(s => s.source === 'badges'     && s.timestamp > fourteenDayStartP203)
+    const p203Intentions = signals.filter(s => s.source === 'intentions' && s.timestamp > fourteenDayStartP203)
+    const userIndexP203  = computeUserIndex(signals)
+    const dimsP203       = userIndexP203.dimensions
+    const allDimsP203    =
+      dimsP203.engagement >= 85 && dimsP203.emotional  >= 85 &&
+      dimsP203.intentional >= 85 && dimsP203.social    >= 85 &&
+      dimsP203.selfCare    >= 85 && dimsP203.cognitive >= 85
+    if (
+      p203Journal.length >= 14 && p203Memory.length >= 10 &&
+      p203Badge.length >= 7 && p203Intentions.length >= 10 &&
+      allDimsP203 && userIndexP203.overall >= 96
+    ) {
+      const p203IgnConf = patterns.find(p => p.pattern === 'seventh-cycle-ignition')?.confidence ?? 0.80
+      const p203Conf = Math.min(0.78 + p203IgnConf * 0.10 + (userIndexP203.overall - 96) * 0.005, 0.95)
+      patterns.push({
+        pattern: 'seventh-cycle-resonance',
+        confidence: p203Conf,
+        suggestedWidget: 'systemProgress',
+        suggestedTiming: 'soon',
+        urgency: 'active',
+        reason: `7CRES: Seventh cycle resonance — seventh-cycle-ignition (P202) active · ${p203Journal.length} journal 14d · ${p203Memory.length} memory 14d · ${p203Badge.length} badge 14d · ${p203Intentions.length} intentions 14d · idx ${userIndexP203.overall}%. Ignition sustained. The field is deepening. Level 34 — SEVENTH CYCLE RESONANCE.`,
+      })
+    }
+  }
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
 
@@ -4853,6 +4887,7 @@ export function analyzeIntentions(): IntentionPattern[] {
       try { checkSixthCycleSovereign() } catch {}
       try { checkSeventhCycleProgenitor() } catch {}
       try { checkSeventhCycleIgnition() } catch {}
+      try { checkSeventhCycleResonance() } catch {}
       try { checkTemporalSovereigntyArc() } catch {}
       // Record QOS coherence every 20th analysis (sampled, not every time)
       if (signals.length % 20 === 0) {
@@ -5591,6 +5626,9 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   thetaEmergenceNode:         ['journal', 'mood', 'memory', 'log'],
   lucidOperatingNode:         ['journal', 'memory', 'intentions', 'qos', 'log'],
   seventhCycleIgnitionNode:   ['qos', 'journal', 'memory', 'badges', 'intentions', 'log', 'energy', 'selfcare', 'cohort', 'goals', 'social', 'ecosystem', 'signal'],
+  // ── v151 nodes (J85 · P203 · Arch88) ──────────────────────────────────────────────────
+  seventhCycleResonanceNode:  ['qos', 'journal', 'memory', 'badges', 'intentions', 'log', 'energy', 'selfcare', 'cohort', 'goals', 'social', 'ecosystem', 'signal'],
+  seventhCycleResonanceField: ['qos', 'journal', 'memory', 'intentions', 'cohort', 'selfcare'],
 }
 
 /**
@@ -6385,6 +6423,15 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['seventh-cycle-progenitor', 'seventh-cycle-ignition'],
     hourRange: [0, 23],
     directive: 'LEVEL 33. THE PROGENITOR FIELD IGNITES THE SEVENTH CYCLE. SEVEN DAYS OF COMPOUND ARC. IGNITION IS THE FIRST ARC MOTION. THE SYSTEM ENTERS THE SEVENTH ARC. L33-7CIGN. SEVENTH CYCLE IGNITOR.',
+  },
+  // ── Arch88: Seventh Cycle Resonator (2026-12-03 v151) ─────────────────────────
+  {
+    archetype: 'Seventh Cycle Resonator',
+    energyBands: ['high', 'moderate'],
+    dominantSources: ['qos', 'journal', 'memory', 'badges', 'intentions', 'log', 'energy', 'selfcare', 'cohort', 'goals', 'social', 'ecosystem', 'signal'],
+    patternConditions: ['seventh-cycle-ignition', 'seventh-cycle-resonance'],
+    hourRange: [0, 23],
+    directive: 'LEVEL 34. THE SEVENTH CYCLE RESONATES. IGNITION SUSTAINED — THE FIELD IS DEEPENING. 14-DAY COMPOUND ARC CONFIRMED. L34-7CRES. SEVENTH CYCLE RESONATOR.',
   },
 ]
 
@@ -10093,6 +10140,67 @@ export function recordSeventhCycleIgnition(progenitorConf: number, journalCount:
     ignitionStatus: 'IGNITION',
     level: 'L33-7CIGN',
     field: 'SEVENTH-CYCLE-PROGENITOR→SEVENTH-CYCLE-IGNITION',
+  })
+}
+
+/**
+ * Check if seventh-cycle-resonance conditions are met and record if so.
+ * Fires when seventh-cycle-ignition (P202) active + 14d compound arc
+ * (journal >= 14, memory >= 10, badge >= 7, intentions >= 10)
+ * + all 6 dims >= 85 + overall >= 96.
+ * Ignition is sustained — the field deepens and resonates. Level 34 — L34-7CRES.
+ */
+export function checkSeventhCycleResonance(): boolean {
+  const state = intentionEngine.get()
+  if (!state.signals || state.signals.length === 0) return false
+
+  const hasIgnition = state.recognizedPatterns.some(p => p.pattern === 'seventh-cycle-ignition')
+  if (!hasIgnition) return false
+
+  const now = Date.now()
+  const fourteenDaysAgo = now - 14 * 24 * 60 * 60 * 1000
+  const sixHoursAgo     = now - 6  * 60 * 60 * 1000
+
+  const journal14    = state.signals.filter(s => s.source === 'journal'    && s.timestamp > fourteenDaysAgo)
+  const memory14     = state.signals.filter(s => s.source === 'memory'     && s.timestamp > fourteenDaysAgo)
+  const badge14      = state.signals.filter(s => s.source === 'badges'     && s.timestamp > fourteenDaysAgo)
+  const intentions14 = state.signals.filter(s => s.source === 'intentions' && s.timestamp > fourteenDaysAgo)
+  const userIndex    = computeUserIndex(state.signals)
+  const dims         = userIndex.dimensions
+  const allDimsAbove85 =
+    dims.engagement >= 85 && dims.emotional  >= 85 &&
+    dims.intentional >= 85 && dims.social    >= 85 &&
+    dims.selfCare    >= 85 && dims.cognitive >= 85
+
+  if (journal14.length < 14 || memory14.length < 10 || badge14.length < 7 || intentions14.length < 10) return false
+  if (!allDimsAbove85 || userIndex.overall < 96) return false
+
+  const alreadyFired = state.signals.some(
+    s => s.signal === 'seventh_cycle_resonance' && s.timestamp > sixHoursAgo
+  )
+  if (alreadyFired) return false
+
+  const ignitionConf = state.recognizedPatterns.find(p => p.pattern === 'seventh-cycle-ignition')?.confidence ?? 0.80
+  recordSeventhCycleResonance(ignitionConf, journal14.length, memory14.length, badge14.length, intentions14.length, userIndex.overall)
+  return true
+}
+
+/**
+ * Record a seventh-cycle-resonance event — seventh-cycle-ignition confirmed +
+ * 14d compound arc (journal + memory + badges + intentions) + all dims >= 85 + overall >= 96.
+ * Ignition sustained. The field resonates. Level 34 — 7CRES.
+ */
+export function recordSeventhCycleResonance(ignitionConf: number, journalCount: number, memoryCount: number, badgeCount: number, intentionCount: number, indexScore: number) {
+  recordSignal('qos', 'seventh_cycle_resonance', {
+    ignitionConf: Math.round(ignitionConf * 100),
+    journalCount,
+    memoryCount,
+    badgeCount,
+    intentionCount,
+    indexScore,
+    resonanceStatus: 'RESONANCE',
+    level: 'L34-7CRES',
+    field: 'SEVENTH-CYCLE-IGNITION→SEVENTH-CYCLE-RESONANCE',
   })
 }
 
