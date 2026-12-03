@@ -321,6 +321,24 @@ entry — never editing or removing a prior one.
   presence without spectacle, felt before it is seen, physical before it
   is digital.
 
+  USE CASE 02 — THE DISTANT KITCHEN                         2026-12-03
+  ─────────────────────────────────────────────────────────────────
+  Operator profiles: a 74-year-old mother living alone and her son, 41,
+  600 km apart, both Usership operators, linked by mutual consent as
+  KIN in Cohort Connect. Each has a CUBIQ on its pad on the kitchen
+  table. Source: LOT-CUBIQ-VISION.md §04, "real parental loneliness."
+
+  When she completes her morning emotional check-in, his cube performs
+  THE NUDGE — one bit, no content: she has passed through her cubic
+  this morning. Her mood and note never leave her account. If he
+  touches the cube, her cube answers with one HOP (max once per day,
+  firmware-enforced). She laughs alone in her kitchen. On a morning she
+  does not check in, nothing happens — CUBIQ is not a safety or medical
+  alert device, and silence carries no meaning.
+
+  Requires new platform signal `kin_checkin`. First use case that sells
+  CUBIQ in pairs. Full write-up: LOT-CUBIQ-DEV-REPORT-02-20261203.md §10.
+
 --------------------------------------------------------------------------------
 08 // BRAND
 --------------------------------------------------------------------------------
@@ -329,6 +347,24 @@ LOT® Quantum Cube             The object
 CUBIQ™                        The experience — software and hardware,
                                one name, one system
 LOT®† CUBIQ®                  The combined mark
+
+--------------------------------------------------------------------------------
+09 // DEVELOPMENT CYCLE INDEX
+--------------------------------------------------------------------------------
+
+  CYCLE  DATE        REPORT                                  HEADLINE
+  ─────  ────        ──────                                  ────────
+  01     2026-07-28  this document                           v.0 spec, UC 01
+  02     2026-12-03  LOT-CUBIQ-DEV-REPORT-02-20261203.md     physics audit →
+                                                             split actuation
+                                                             proposed; §03
+                                                             "corrective micro-
+                                                             pulse" righting
+                                                             WITHDRAWN (see
+                                                             report §05); UC 02
+
+  Where a later cycle report contradicts a section above, the later
+  report governs until this spec is formally re-versioned.
 
 ================================================================================
 AUTHORIZED BY: S-2 // VADIK MARMELADOV
