@@ -8,6 +8,7 @@
 
 import * as React from 'react'
 import { Block } from './Block'
+import { GhostButton } from './Button'
 
 const widgetTimings: Record<string, number> = {}
 
@@ -63,13 +64,9 @@ export class WidgetErrorBoundary extends React.Component<
         <Block label={`${this.props.name || 'Widget'}:`} blockView>
           <div className="opacity-30">
             Failed to load.{' '}
-            <button
-              onClick={() => this.setState({ hasError: false, error: null })}
-              className="underline cursor-pointer"
-              style={{ background: 'none', border: 'none', color: 'inherit', font: 'inherit', padding: 0 }}
-            >
+            <GhostButton onClick={() => this.setState({ hasError: false, error: null })}>
               Retry
-            </button>
+            </GhostButton>
           </div>
         </Block>
       )
