@@ -36,6 +36,7 @@ import { getEarnedBadges, BADGES } from '#client/utils/badges'
 import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration } from '#client/queries'
 import { useBreathe } from '#client/utils/breathe'
 import { getFastingState } from '#client/utils/fasting'
+import { parseStoryCommand, stripStoryCommand, type StoryPeriod } from '#shared/utils/story-compression'
 
 const localStore = {
   logById: map<Record<string, Log>>({}),
@@ -3706,6 +3707,11 @@ const NoteEditor = ({
   const [prayerLoading, setPrayerLoading] = React.useState(false)
   const [storyResponse, setStoryResponse] = React.useState<string | null>(null)
   const [storyLoading, setStoryLoading] = React.useState(false)
+  const [storyHeader, setStoryHeader] = React.useState<string | null>(null)
+  const [storyPeriod, setStoryPeriod] = React.useState<StoryPeriod | null>(null)
+  // /story waits for the period argument (`/story week`) to settle before firing.
+  const storyPendingRef = React.useRef(false)
+  const storyTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
   const [systemHelp, setSystemHelp] = React.useState<string | null>(null)
   const [breatheEnabled, setBreatheEnabled] = React.useState(false)
   const breatheState = useBreathe(breatheEnabled)
@@ -3742,10 +3748,13 @@ const NoteEditor = ({
   const { mutate: submitStory } = useStoryGeneration({
     onSuccess: (data) => {
       setStoryResponse(data.story)
+      setStoryHeader(data.header || null)
+      setStoryPeriod(data.period || null)
       setStoryLoading(false)
       const current = valueRef.current
       const separator = current.trim() ? '\n\n' : ''
-      const updated = current + separator + '📖 ' + data.story
+      const label = data.period ? `📖 ${data.period.toUpperCase()} — ` : '📖 '
+      const updated = current + separator + label + data.story
       setValue(updated)
       valueRef.current = updated
       onChangeRef.current(updated)
@@ -4122,51 +4131,83 @@ const NoteEditor = ({
         }
       } else if (trigger === 'system-help') {
         const lines = [
-          'AVAILABLE COMMANDS',
+          'LOT® AI — STORY',
+          '/story        Compress your week into a story',
+          '/story day    Compress today (alias: d, today, 24h)',
+          '/story week   Compress the last 7 days (alias: w, 7d)',
+          '/story month  Compress the last 30 days (alias: m, 30d)',
+          '/story year   Compress the last 365 days (alias: y, 365d)',
           '',
-          '/prayer       Generate contextual scripture',
-          '/story        Generate a personal story from recent data',
-          '/scan         System status overview',
+          'INTELLIGENCE',
           '/qi [query]   Ask the Quantum Intelligence engine',
+          '/scan         System status overview',
+          '/qos          Quantum OS state analysis',
           '/assembly     Self-assembly module status',
           '/phys         Physiological cohort report',
-          '/qos          Quantum OS state analysis',
-          '/fast         Orthodox fasting calendar',
+          '/silent       Signal silence check (alias: /sil)',
+          '/how          Open LOT AI check-in (System tab)',
+          '',
+          'SELF-CARE',
           '/breathe      4-2-6 breathing exercise',
           '/freeze       Pause and reflect protocol',
-          '/silent       Signal silence check',
+          '/prayer       Generate contextual scripture',
+          '/fast         Orthodox fasting calendar',
+          '',
+          'ENVIRONMENT',
           '/synth        Toggle keyboard sound',
           '/radio        Toggle radio',
           '/night        Dark mode',
-          '/how          Open LOT AI check-in (System tab)',
-          '/system       This help screen',
+          '/system       This help screen (alias: /commands)',
+          '',
+          'EMOJI KEYS',
+          '📖 story · 🕯️ prayer · 🎹 synth · 🎧 radio · 🌙 night · 🧊 freeze',
           '',
           'SHORTCUTS',
           'Ctrl+Enter    Save log immediately',
+          'Every entry is stamped with weather, place, time and sky.',
         ]
         setSystemHelp(lines.join('\n'))
       } else if (trigger === 'how-checkin') {
         stores.goTo('system')
       } else if (trigger === 'story-mode') {
-        if (!storyLoading) {
-          setStoryLoading(true)
-          setStoryResponse(null)
-          try {
-            const logText = value.replace(/\/story/i, '').replace(/📖/g, '').trim()
-            const state = getUserState()
-            const index = getUserIndex()
-            submitStory({
-              logText,
-              quantumState: state,
-              userIndex: index,
-            })
-          } catch {
-            submitStory({ logText: value })
-          }
-        }
+        // Arm only — the settle effect below fires once the period arg is typed.
+        if (!storyLoading) storyPendingRef.current = true
       }
     }
   }, [value])
+
+  // /story settle: fire 1.2s after the last keystroke so `/story week`,
+  // `/story month`, `/story year` (aliases d/w/m/y, 7d/30d/365d) are read whole.
+  React.useEffect(() => {
+    if (!storyPendingRef.current) return
+    if (storyTimerRef.current) clearTimeout(storyTimerRef.current)
+    storyTimerRef.current = setTimeout(() => {
+      storyPendingRef.current = false
+      const text = valueRef.current
+      // 📖 emoji alone compresses the default period (week).
+      const cmd = parseStoryCommand(text) || (text.includes('📖') ? { period: 'week' as StoryPeriod, explicit: false } : null)
+      if (!cmd) return // command was deleted before it settled
+      setStoryLoading(true)
+      setStoryResponse(null)
+      setStoryHeader(null)
+      setStoryPeriod(cmd.period)
+      const logText = stripStoryCommand(text)
+      try {
+        submitStory({
+          logText,
+          period: cmd.period,
+          quantumState: getUserState(),
+          userIndex: getUserIndex(),
+        })
+      } catch {
+        submitStory({ logText, period: cmd.period })
+      }
+    }, 1200)
+  }, [value])
+
+  React.useEffect(() => () => {
+    if (storyTimerRef.current) clearTimeout(storyTimerRef.current)
+  }, [])
 
   const contextText = React.useMemo(() => {
     if (!log?.context) return ''
@@ -4416,9 +4457,17 @@ const NoteEditor = ({
         )}
         {(storyLoading || storyResponse) && (
           <div className="mt-8">
-            <Block label="📖" blockView>
+            <Block label={storyPeriod ? `📖 ${storyPeriod.toUpperCase()}:` : '📖'} blockView>
               {storyLoading && !storyResponse && (
-                <div className="opacity-40 tracking-widest">...</div>
+                <div className="opacity-40 tracking-widest">COMPRESSING...</div>
+              )}
+              {storyHeader && (
+                <div
+                  className="opacity-40 mb-4"
+                  style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '12px', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}
+                >
+                  {storyHeader}
+                </div>
               )}
               {storyResponse && (
                 <div className="opacity-60">
