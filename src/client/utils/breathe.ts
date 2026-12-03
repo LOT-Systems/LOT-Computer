@@ -98,11 +98,15 @@ export function useBreathe(enabled: boolean) {
       const label = PHASE_LABELS[currentPhase]
       const display = `${ascii} ${label} ${countdown}s`
 
-      setState({
-        phase: currentPhase,
-        count: countdown,
-        display,
-      })
+      // Bail out when nothing visible changed: the interval ticks every
+      // 100ms but the display only changes on ASCII frame / second
+      // boundaries. Returning prev avoids re-rendering every consumer
+      // (System tab root + all child widgets) 10x per second.
+      setState(prev =>
+        prev.display === display && prev.phase === currentPhase
+          ? prev
+          : { phase: currentPhase, count: countdown, display }
+      )
     }
 
     // Update immediately

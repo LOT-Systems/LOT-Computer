@@ -130,6 +130,7 @@ export const System = React.memo(function SystemInner() {
 
   const [isBreatheOn, setIsBreatheOn] = React.useState(false)
   const breatheState = useBreathe(isBreatheOn)
+  const [subscribeRoll] = React.useState(() => Math.random() < 0.2)
   const [showRadio, setShowRadio] = React.useState(false)
   const [astrologyView, setAstrologyView] = React.useState<'astrology' | 'psychology' | 'journey' | 'quantum'>('astrology')
   const [showWeatherSuggestion, setShowWeatherSuggestion] = React.useState(false)
@@ -936,9 +937,10 @@ export const System = React.memo(function SystemInner() {
             return null
           }
 
-          // Random 20% chance to show when all conditions met
-          const shouldShow = Math.random() < 0.2
-          return shouldShow && <div><SubscribeWidget /></div>
+          // Random 20% chance to show when all conditions met — rolled once
+          // per mount (subscribeRoll), not per render, so re-renders from
+          // breathe/weather/online ticks don't make the widget flicker.
+          return subscribeRoll && <div><SubscribeWidget /></div>
         })()}
       </WidgetErrorBoundary>
 

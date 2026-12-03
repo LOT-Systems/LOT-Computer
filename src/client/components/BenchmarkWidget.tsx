@@ -9,7 +9,7 @@
 import * as React from 'react'
 import { Block } from '#client/components/ui'
 import { useLogs } from '#client/queries'
-import { getUserState, getUserIndex } from '#client/stores/intentionEngine'
+import { getUserState, getUserIndex, recordBenchmarkSignal } from '#client/stores/intentionEngine'
 import dayjs from '#client/utils/dayjs'
 
 type BenchmarkTier = 'White' | 'Green' | 'Yellow' | 'Purple' | 'Black'
@@ -99,6 +99,17 @@ export function BenchmarkWidget() {
   const { data: logs = [] } = useLogs()
 
   const { tier, score } = React.useMemo(() => computeBenchmark(logs), [logs])
+
+  // QIE wiring: report the tier once per tier change (not per render) so the
+  // energy module sees benchmark reads. recordBenchmarkSignal had no caller.
+  const lastTierRef = React.useRef<BenchmarkTier | null>(null)
+  React.useEffect(() => {
+    if (!logs.length || lastTierRef.current === tier) return
+    lastTierRef.current = tier
+    try {
+      recordBenchmarkSignal(tier.toLowerCase() as 'white' | 'green' | 'yellow' | 'purple' | 'black', score)
+    } catch (_) {}
+  }, [tier, score, logs.length])
 
   const color = TIER_COLORS[tier]
   const isBlack = tier === 'Black'

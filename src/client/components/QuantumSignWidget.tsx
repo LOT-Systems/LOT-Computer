@@ -11,6 +11,7 @@ import { Block } from '#client/components/ui'
 import { useStore } from '@nanostores/react'
 import * as stores from '#client/stores'
 import { useLogs } from '#client/queries'
+import { recordQuantumSignal } from '#client/stores/intentionEngine'
 
 /**
  * Quantum Sign Widget — For subscribers whose payment is their last money
@@ -110,7 +111,7 @@ export function QuantumSignWidget() {
       {view === 'sign' && (
         <div>
           <div className="mb-16">{quantumSign}</div>
-          <div className="opacity-30" onClick={() => setDismissed(true)}>
+          <div className="opacity-30" onClick={() => { setDismissed(true); try { recordQuantumSignal('sign') } catch (_) {} }}>
             I understand. Let me begin.
           </div>
         </div>
