@@ -1,0 +1,14 @@
+Item #,Designator,Qty,Manufacturer,Mfg Part #,Description / Value,Package/Footprint,Type,Your Instructions / Notes
+1,U1,1,Espressif,ESP32-S3-MINI-1-N4R2,"Wi-Fi/BLE MCU module, 4MB flash, 2MB PSRAM",Module 15.4x20.5x2.4,SMD,Antenna end must sit in keep-out under glass strip
+2,DS1,1,Sharp,LS013B7DH03,"1.28in 128x128 Memory LCD",FPC 10-pin,Manual,Consigned or turnkey; attach after reflow
+3,CAM1,1,Himax,HM01B0,"320x320 mono camera module",FPC,Manual,Through-PCB cutout
+4,U2,1,Bosch,BME688,"Env sensor T/H/P/gas",LGA 3x3,SMD,Vent hole in glass mask; no conformal coat
+5,U3,1,Bosch,BMI270,"6-axis IMU",LGA 2.5x3,SMD,
+6,U4,1,Texas Instruments,BQ51050BRHLR,"Qi receiver + Li-ion charger",VQFN-20,SMD,
+7,U5,1,Texas Instruments,TPS63802DLAR,"Buck-boost 3.3V",VSON-10,SMD,
+8,U6,1,Analog Devices,MAX17048G+T10,"Fuel gauge",TDFN-8,SMD,
+9,L1,1,Wurth Elektronik,WE-WPCC (TBD),"Wireless Rx coil with ferrite <=0.6mm",Coil,Manual,"Sits between LCD and PCB; ferrite toward PCB"
+10,SW1,1,Snaptron,TBD 4mm dome,"Metal dome switch ~200gf",Dome,Manual,
+11,LED1,1,Generic,0402 white,"Camera active indicator",0402,SMD,
+12,J1,1,Mill-Max,0906 series (TBD),"Pogo target pads",SMD pad,SMD,
+13,ESD1-3,3,Texas Instruments,TPD1E10B06DPYR,"ESD diode",X1SON-2,SMD,
