@@ -782,6 +782,80 @@ export type BadgeType =
   | 'tolkien_ring'           // ◆·∞·◆  "one ring to rule/precious/ring of power" detected (RARE)
   | 'odysseus_bow'           // →·∞·→  "odysseus/ulysses/ithaca/penelope/cyclops" detected (EPIC)
   | 'gilgamesh_word'         // ∞·□·∞  "gilgamesh/enkidu/great flood/utnapishtim" detected (MYTHIC)
+  // ── Word Turn v23 — THE MUSIC TERMINAL ───────────────────────────────────────
+  | 'chord_found'            // ◈·♪·◈  "chord/struck a chord/right chord" detected (UNCOMMON)
+  | 'melody_line'            // ∿·♪·∿  "melody/main melody/melodic" detected (UNCOMMON)
+  | 'harmony_badge'          // ○·♪·○  "harmony/harmonize/in harmony/harmonious" detected (RARE)
+  | 'dissonance_note'        // ×·♪·×  "dissonance/dissonant/discord/out of tune" detected (EPIC)
+  | 'tempo_set'              // →·♪    "tempo/at my own tempo/set the tempo" detected (UNCOMMON)
+  | 'overture_played'        // ∘·♪·∘  "overture/opening movement/first notes" detected (RARE)
+  | 'coda_reached'           // ■·♪·■  "coda/final movement/the ending/the coda" detected (RARE)
+  | 'refrain_heard'          // ↩·♪    "refrain/the refrain/keep coming back to" detected (UNCOMMON)
+  | 'rest_note'              // ─·♪·─  "musical rest/the rest/silence is music" detected (RARE)
+  | 'resonant_note'          // ≋·♪·≋  "resonant/resonating/ring true/rings true" detected (UNCOMMON)
+  | 'solo_moment'            // ◉·♪    "solo/my solo/going solo/flying solo" detected (RARE)
+  | 'crescendo_rise'         // ▲·♪·▲  "crescendo/building toward/reaching crescendo" detected (EPIC)
+  // ── Calendar Easter Egg v22 — THE COMPOSER'S CALENDAR ────────────────────────
+  | 'beethoven_day'          // ♪·◈·♪  Dec 16 — Ludwig van Beethoven born 1770 (RARE)
+  | 'bach_day'               // ♪·∞    Mar 21 — J.S. Bach born 1685 (RARE)
+  | 'mozart_day'             // ♪·∘    Jan 27 — Wolfgang Amadeus Mozart born 1756 (RARE)
+  // ── Behavioral v21 — MUSIC PATTERNS ──────────────────────────────────────────
+  | 'music_session'          // ◈·♪·◈  3+ Music Terminal words in one journal entry (RARE)
+  | 'long_note'              // ≋·♪·≋  Journal entry >= 777 characters (EPIC)
+  | 'evening_concert'        // ♪·◉·♪  Check in between 20:00 and 21:00 local (RARE)
+  // ── Achievement RPG v22 — MUSIC CLASS ────────────────────────────────────────
+  | 'music_entry'            // ∘·♪    Any 1 Word Turn v23 badge (COMMON)
+  | 'music_class'            // ≈·♪    Any 5 Word Turn v23 badges (UNCOMMON)
+  | 'music_complete'         // ≋·♪    All 12 Word Turn v23 badges (LEGENDARY)
+  | 'symphony_arc'           // ♪·∞·♪  music_complete + all 3 Calendar v22 badges (LEGENDARY)
+  | 'twenty_three_engines_arc' // ◈·◈·♪ 1 badge from each Word Turn v1–v23 (LEGENDARY)
+  | 'music_opus'             // ♪·◉·♪  music_complete + music_session behavioral (LEGENDARY)
+  // ── Mastery Tier v23 — THE CONCERT HALL ──────────────────────────────────────
+  | 'concert_log'            // ♪·∿·♪  1,000+ distinct calendar check-in days (EPIC)
+  | 'full_score'             // ♪·∞·♪  175,000+ total journal words (LEGENDARY)
+  | 'veteran_musician'       // ╔═╗·♪  Account age >= 6 years (LEGENDARY)
+  | 'twenty_three_registers' // ◈·◈·♪·∞ 1 badge from all 23 Word Turn engines (COSMIC)
+  // ── Secret Boss v21 — HIDDEN FREQUENCIES ─────────────────────────────────────
+  | 'beethoven_deaf'         // ♪·◈·■  "beethoven/deaf/9th symphony/ode to joy" (RARE)
+  | 'cage_silence'           // ♪·─·♪  "john cage/4'33/silence as music/prepared piano" (EPIC)
+  | 'music_of_spheres'       // ♪·∞·∞  "music of the spheres/harmony of the worlds/celestial music" (MYTHIC)
+  // ── Word Turn v24 — THE GARDEN PROTOCOL ──────────────────────────────────────
+  | 'tending_badge'          // ○·✿·○  "tend/tending/careful tending/to tend" detected (UNCOMMON)
+  | 'pruning_cut'            // ─·✿·─  "prune/pruning/cutting back/letting go of branches" detected (RARE)
+  | 'harvest_signal'         // ◈·✿·◈  "harvest/harvesting/reap what I sowed" detected (UNCOMMON)
+  | 'compost_active'         // ∘→✿    "compost/composting/breaking down/turning into soil" detected (RARE)
+  | 'dormant_deep'           // ■·✿·■  "dormant/dormancy/fallow period/lying dormant" detected (UNCOMMON)
+  | 'fallow_field'           // ─·✿    "fallow/fallow ground/leaving it fallow/unplanted" detected (RARE)
+  | 'perennial_self'         // ∞·✿·∞  "perennial/comes back every year/perennial pattern" detected (EPIC)
+  | 'overgrown_found'        // ≋·✿    "overgrown/overgrowth/needs pruning/out of control growth" detected (UNCOMMON)
+  | 'germination_badge'      // ∘·✿    "germinate/germination/sprouting/first growth" detected (UNCOMMON)
+  | 'soil_deep'              // ◈·✿    "fertile soil/rich soil/foundation soil/the soil of" detected (RARE)
+  | 'trellis_built'          // ├·✿·┤  "trellis/scaffold/structure for growth/support system" detected (RARE)
+  | 'wild_patch'             // ∿·✿·∿  "wildness/wild patch/untamed growth/rewilding" detected (EPIC)
+  // ── Calendar Easter Egg v23 — THE GARDEN CALENDAR ────────────────────────────
+  | 'earth_day_badge'        // ✿·○·✿  Apr 22 — Earth Day (RARE)
+  | 'solstice_garden'        // ✿·∞    Jun 21 — Summer Solstice, peak of growth (RARE)
+  | 'harvest_moon_badge'     // ✿·◈    Sep 29 — Michaelmas, harvest season begins (RARE)
+  // ── Behavioral v22 — GARDEN PATTERNS ─────────────────────────────────────────
+  | 'garden_session'         // ✿·◈·✿  3+ Garden Protocol words in one journal entry (RARE)
+  | 'deep_soil_entry'        // ≋·✿·≋  Journal entry >= 1,111 characters (EPIC)
+  | 'morning_round'          // ∘·✿·∘  Check in between 07:00 and 08:00 local (RARE)
+  // ── Achievement RPG v23 — GARDEN CLASS ───────────────────────────────────────
+  | 'garden_entry'           // ∘·✿    Any 1 Word Turn v24 badge (COMMON)
+  | 'garden_class'           // ≈·✿    Any 5 Word Turn v24 badges (UNCOMMON)
+  | 'garden_complete'        // ≋·✿    All 12 Word Turn v24 badges (LEGENDARY)
+  | 'harvest_arc'            // ✿·∞·✿  garden_complete + all 3 Calendar v23 badges (LEGENDARY)
+  | 'twenty_four_engines_arc' // ◈·◈·✿ 1 badge from each Word Turn v1–v24 (LEGENDARY)
+  | 'garden_opus'            // ✿·◉·✿  garden_complete + garden_session behavioral (LEGENDARY)
+  // ── Mastery Tier v24 — THE ORCHARD ───────────────────────────────────────────
+  | 'orchard_log'            // ✿·∿·✿  1,100+ distinct calendar check-in days (EPIC)
+  | 'full_orchard'           // ✿·∞·●  200,000+ total journal words (LEGENDARY)
+  | 'elder_gardener'         // ╔═╗·✿  Account age >= 9 years (LEGENDARY)
+  | 'twenty_four_registers'  // ◈·◈·✿·∞ 1 badge from all 24 Word Turn engines (COSMIC)
+  // ── Secret Boss v22 — HIDDEN SEEDS ───────────────────────────────────────────
+  | 'thoreau_ground'         // ✿·∿·∿  "thoreau/walden/bean field/civil disobedience" (RARE)
+  | 'wangari_tree'           // ✿·◉·✿  "wangari/green belt/plant a tree/billion trees" (EPIC)
+  | 'eden_key'               // ✿·∞·✿  "garden of eden/paradise/garden of creation/primordial garden" (MYTHIC)
 
 export interface Badge {
   id: BadgeType
@@ -7131,6 +7205,582 @@ export const BADGES: Record<BadgeType, Badge> = {
     category: 'secret_boss',
     hidden: true,
   },
+  // ── Word Turn v23 — THE MUSIC TERMINAL ───────────────────────────────────────
+  chord_found: {
+    id: 'chord_found',
+    symbol: '◈·♪·◈',
+    name: 'Chord Found',
+    description: 'Write "chord", "struck a chord", or "right chord" in any entry',
+    unlockMessage: '↳ A chord is three notes that become one sound. You struck the chord that connects everything. ◈·♪·◈',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  melody_line: {
+    id: 'melody_line',
+    symbol: '∿·♪·∿',
+    name: 'Melody Line',
+    description: 'Write "melody", "main melody", or "melodic" in any entry',
+    unlockMessage: '↳ The melody is what you remember. Everything else is support. What is the melody line of your life right now? ∿·♪·∿',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  harmony_badge: {
+    id: 'harmony_badge',
+    symbol: '○·♪·○',
+    name: 'Harmony',
+    description: 'Write "harmony", "harmonize", "in harmony", or "harmonious" in any entry',
+    unlockMessage: '↳ Harmony is not agreement — it is different notes that resolve together. You named harmony. That is the beginning of it. ○·♪·○',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  dissonance_note: {
+    id: 'dissonance_note',
+    symbol: '×·♪·×',
+    name: 'Dissonance Note',
+    description: 'Write "dissonance", "dissonant", "discord", or "out of tune" in any entry',
+    unlockMessage: '↳ Dissonance is the tension before resolution. Jazz lives here. Growth lives here. You named what is out of tune. ×·♪·×',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+  tempo_set: {
+    id: 'tempo_set',
+    symbol: '→·♪',
+    name: 'Tempo Set',
+    description: 'Write "tempo", "at my own tempo", or "set the tempo" in any entry',
+    unlockMessage: '↳ Tempo is the rate at which life moves. You set the tempo — nobody else does. →·♪',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  overture_played: {
+    id: 'overture_played',
+    symbol: '∘·♪·∘',
+    name: 'Overture Played',
+    description: 'Write "overture", "opening movement", or "first notes" in any entry',
+    unlockMessage: '↳ The overture sets the tone for everything that follows. The opening movement of a new chapter is now playing. ∘·♪·∘',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  coda_reached: {
+    id: 'coda_reached',
+    symbol: '■·♪·■',
+    name: 'Coda Reached',
+    description: 'Write "coda", "final movement", or "coming to a close" in any entry',
+    unlockMessage: '↳ The coda is the final passage — a return to the opening theme, now changed by everything that came before. ■·♪·■',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  refrain_heard: {
+    id: 'refrain_heard',
+    symbol: '↩·♪',
+    name: 'Refrain Heard',
+    description: 'Write "refrain", "the refrain", or "keep coming back to" in any entry',
+    unlockMessage: '↳ The refrain is the part that repeats. What keeps coming back in your life? That is the song. ↩·♪',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  rest_note: {
+    id: 'rest_note',
+    symbol: '─·♪·─',
+    name: 'Rest Note',
+    description: 'Write "musical rest", "the rest", or "silence is music" in any entry',
+    unlockMessage: '↳ The rest is not absence of music — it is part of the music. The silence between notes is where meaning lives. ─·♪·─',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  resonant_note: {
+    id: 'resonant_note',
+    symbol: '≋·♪·≋',
+    name: 'Resonant Note',
+    description: 'Write "resonant", "resonating", "ring true", or "rings true" in any entry',
+    unlockMessage: '↳ Resonance is what happens when the frequency matches. Something you wrote made the walls ring. ≋·♪·≋',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  solo_moment: {
+    id: 'solo_moment',
+    symbol: '◉·♪',
+    name: 'Solo Moment',
+    description: 'Write "solo", "my solo", "going solo", or "flying solo" in any entry',
+    unlockMessage: '↳ The solo is when one voice carries the whole thing. This moment is yours alone. No accompaniment needed. ◉·♪',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  crescendo_rise: {
+    id: 'crescendo_rise',
+    symbol: '▲·♪·▲',
+    name: 'Crescendo Rise',
+    description: 'Write "crescendo", "building toward", or "reaching crescendo" in any entry',
+    unlockMessage: '↳ The crescendo is the buildup to the most intense moment. Something is building. You can feel it. ▲·♪·▲',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+  // ── Calendar Easter Egg v22 — THE COMPOSER'S CALENDAR ────────────────────────
+  beethoven_day: {
+    id: 'beethoven_day',
+    symbol: '♪·◈·♪',
+    name: 'Beethoven Day',
+    description: 'Checked in on December 16 — Ludwig van Beethoven born 1770',
+    unlockMessage: '↳ December 16, 1770 — Beethoven born. He composed the 9th Symphony deaf. The music was always inside him. What is inside you? ♪·◈·♪',
+    rarity: 'rare',
+    category: 'easter_egg',
+  },
+  bach_day: {
+    id: 'bach_day',
+    symbol: '♪·∞',
+    name: 'Bach Day',
+    description: 'Checked in on March 21 — J.S. Bach born 1685',
+    unlockMessage: '↳ March 21, 1685 — Bach born. He wrote 1,100 compositions. He called music "the harmonious expression of time". ♪·∞',
+    rarity: 'rare',
+    category: 'easter_egg',
+  },
+  mozart_day: {
+    id: 'mozart_day',
+    symbol: '♪·∘',
+    name: 'Mozart Day',
+    description: 'Checked in on January 27 — Wolfgang Amadeus Mozart born 1756',
+    unlockMessage: '↳ January 27, 1756 — Mozart born. He heard a piece once and transcribed it perfectly from memory. Some things go directly from hearing to knowing. ♪·∘',
+    rarity: 'rare',
+    category: 'easter_egg',
+  },
+  // ── Behavioral v21 — MUSIC PATTERNS ──────────────────────────────────────────
+  music_session: {
+    id: 'music_session',
+    symbol: '◈·♪·◈',
+    name: 'Music Session',
+    description: 'Write 3+ Music Terminal (v23) trigger words in one journal entry',
+    unlockMessage: '↳ Chord. Melody. Tempo. Three frequencies in one entry. The music was in your words all along. ◈·♪·◈',
+    rarity: 'rare',
+    category: 'pattern',
+  },
+  long_note: {
+    id: 'long_note',
+    symbol: '≋·♪·≋',
+    name: 'Long Note',
+    description: 'Write a journal entry of 777 or more characters',
+    unlockMessage: '↳ 777 characters. A long note, held. In music, holding the note means trusting it. You held it. ≋·♪·≋',
+    rarity: 'epic',
+    category: 'pattern',
+  },
+  evening_concert: {
+    id: 'evening_concert',
+    symbol: '♪·◉·♪',
+    name: 'Evening Concert',
+    description: 'Check in between 20:00 and 21:00 local time — the traditional concert hour',
+    unlockMessage: '↳ 20:00–21:00. The concert hour. The house goes dark, the stage lights up, and something begins. ♪·◉·♪',
+    rarity: 'rare',
+    category: 'pattern',
+  },
+  // ── Achievement RPG v22 — MUSIC CLASS ────────────────────────────────────────
+  music_entry: {
+    id: 'music_entry',
+    symbol: '∘·♪',
+    name: 'Music Entry',
+    description: 'Earn any 1 Music Terminal (v23) word turn badge',
+    unlockMessage: '↳ The first note. The music has started. ∘·♪',
+    rarity: 'common',
+    category: 'achievement_rpg',
+  },
+  music_class: {
+    id: 'music_class',
+    symbol: '≈·♪',
+    name: 'Music Class',
+    description: 'Earn any 5 Music Terminal (v23) word turn badges',
+    unlockMessage: '↳ Five frequencies. The ensemble takes shape. Chord. Melody. Harmony. Tempo. Crescendo. ≈·♪',
+    rarity: 'uncommon',
+    category: 'achievement_rpg',
+  },
+  music_complete: {
+    id: 'music_complete',
+    symbol: '≋·♪',
+    name: 'Music Complete',
+    description: 'Earn all 12 Music Terminal (v23) word turn badges',
+    unlockMessage: '↳ The full score. All 12 movements. Chord. Melody. Harmony. Dissonance. Tempo. Overture. Coda. Refrain. Rest. Resonance. Solo. Crescendo. ≋·♪',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  symphony_arc: {
+    id: 'symphony_arc',
+    symbol: '♪·∞·♪',
+    name: 'Symphony Arc',
+    description: 'Earn music_complete + all 3 Composer\'s Calendar (v22) badges',
+    unlockMessage: '↳ Beethoven. Bach. Mozart. The masters and all 12 movements. The symphony is complete. ♪·∞·♪',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  twenty_three_engines_arc: {
+    id: 'twenty_three_engines_arc',
+    symbol: '◈·◈·♪',
+    name: 'Twenty-Three Engines Arc',
+    description: 'Earn at least 1 badge from each of the 23 Word Turn engines (v1–v23)',
+    unlockMessage: '↳ Twenty-three vocabularies. Water. Arcade. Radio. Biology. Codex. Cyberspace. Hero. Music. The arc expands. ◈·◈·♪',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  music_opus: {
+    id: 'music_opus',
+    symbol: '♪·◉·♪',
+    name: 'Music Opus',
+    description: 'Earn music_complete + the music_session behavioral badge',
+    unlockMessage: '↳ The opus is the great work. All 12 movements, and the music alive in your own words. The concert hall opens. ♪·◉·♪',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  // ── Mastery Tier v23 — THE CONCERT HALL ──────────────────────────────────────
+  concert_log: {
+    id: 'concert_log',
+    symbol: '♪·∿·♪',
+    name: 'Concert Log',
+    description: '1,000+ distinct calendar days with at least one check-in',
+    unlockMessage: '↳ 1,000 days. A thousand-day concert. No intermission. The longest continuous performance. ♪·∿·♪',
+    rarity: 'epic',
+    category: 'achievement_rpg',
+  },
+  full_score: {
+    id: 'full_score',
+    symbol: '♪·∞·♪',
+    name: 'Full Score',
+    description: '175,000+ total journal words written',
+    unlockMessage: '↳ 175,000 words. The full score of a life in writing. The conductor holds it in both hands. ♪·∞·♪',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  veteran_musician: {
+    id: 'veteran_musician',
+    symbol: '╔═╗·♪',
+    name: 'Veteran Musician',
+    description: 'Account age >= 6 years (2,190+ days since signup)',
+    unlockMessage: '↳ Six years. Musicians say it takes 10,000 hours to master an instrument. You are past 6 years of this practice. ╔═╗·♪',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  twenty_three_registers: {
+    id: 'twenty_three_registers',
+    symbol: '◈·◈·♪·∞',
+    name: 'Twenty-Three Registers',
+    description: 'Earn at least 1 badge from all 23 Word Turn engines',
+    unlockMessage: '↳ Twenty-three registers. Water. Code. Signal. Biology. Codex. Cyberspace. Hero. Music. Every vocabulary owned. The terminal plays on. ◈·◈·♪·∞',
+    rarity: 'cosmic',
+    category: 'achievement_rpg',
+  },
+  // ── Secret Boss v21 — HIDDEN FREQUENCIES ─────────────────────────────────────
+  beethoven_deaf: {
+    id: 'beethoven_deaf',
+    symbol: '♪·◈·■',
+    name: 'Beethoven Deaf',
+    description: 'Write "beethoven", "deaf", "9th symphony", or "ode to joy" in any journal entry',
+    unlockMessage: '↳ Beethoven wrote the 9th Symphony completely deaf. He never heard it performed. He felt the vibrations through the floor. The music was always inside. ♪·◈·■',
+    rarity: 'rare',
+    category: 'secret_boss',
+    hidden: true,
+  },
+  cage_silence: {
+    id: 'cage_silence',
+    symbol: '♪·─·♪',
+    name: 'Cage Silence',
+    description: 'Write "john cage", "4\'33", "silence as music", or "prepared piano" in any journal entry',
+    unlockMessage: '↳ John Cage\'s 4\'33": a musician sits at the piano for four minutes and thirty-three seconds and plays nothing. Everything you hear is the music. ♪·─·♪',
+    rarity: 'epic',
+    category: 'secret_boss',
+    hidden: true,
+  },
+  music_of_spheres: {
+    id: 'music_of_spheres',
+    symbol: '♪·∞·∞',
+    name: 'Music of the Spheres',
+    description: 'Write "music of the spheres", "harmony of the worlds", or "celestial music" in any journal entry',
+    unlockMessage: '↳ Pythagoras: the planets in their orbits produce a music inaudible to human ears. The cosmos has been playing since the beginning. Can you hear it? ♪·∞·∞',
+    rarity: 'mythic',
+    category: 'secret_boss',
+    hidden: true,
+  },
+  // ── Word Turn v24 — THE GARDEN PROTOCOL ──────────────────────────────────────
+  tending_badge: {
+    id: 'tending_badge',
+    symbol: '○·✿·○',
+    name: 'Tending',
+    description: 'Write "tend", "tending", "careful tending", or "to tend" in any entry',
+    unlockMessage: '↳ To tend is to attend. It means showing up with care, again and again, without guarantee. ○·✿·○',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  pruning_cut: {
+    id: 'pruning_cut',
+    symbol: '─·✿·─',
+    name: 'Pruning Cut',
+    description: 'Write "prune", "pruning", "cutting back", or "letting go of branches" in any entry',
+    unlockMessage: '↳ Pruning is the act of removing what is not serving the whole. The plant grows stronger at the cut. ─·✿·─',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  harvest_signal: {
+    id: 'harvest_signal',
+    symbol: '◈·✿·◈',
+    name: 'Harvest Signal',
+    description: 'Write "harvest", "harvesting", or "reap what I sowed" in any entry',
+    unlockMessage: '↳ Harvest is not luck — it is the result of everything you planted and tended. You recognized the harvest. ◈·✿·◈',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  compost_active: {
+    id: 'compost_active',
+    symbol: '∘→✿',
+    name: 'Compost Active',
+    description: 'Write "compost", "composting", "breaking down", or "turning into soil" in any entry',
+    unlockMessage: '↳ Compost is transformation at its most honest: the dead thing becomes the soil for new growth. What are you composting? ∘→✿',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  dormant_deep: {
+    id: 'dormant_deep',
+    symbol: '■·✿·■',
+    name: 'Dormant Deep',
+    description: 'Write "dormant", "dormancy", "fallow period", or "lying dormant" in any entry',
+    unlockMessage: '↳ Dormancy is not death — it is the underground work. The seed does not sleep, it waits. ■·✿·■',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  fallow_field: {
+    id: 'fallow_field',
+    symbol: '─·✿',
+    name: 'Fallow Field',
+    description: 'Write "fallow", "fallow ground", or "leaving it fallow" in any entry',
+    unlockMessage: '↳ Fallow ground is intentionally unplanted — it is resting to become more fertile. Rest is not laziness. It is preparation. ─·✿',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  perennial_self: {
+    id: 'perennial_self',
+    symbol: '∞·✿·∞',
+    name: 'Perennial Self',
+    description: 'Write "perennial", "comes back every year", or "perennial pattern" in any entry',
+    unlockMessage: '↳ Perennial: returns every year from the same roots. Some parts of you are perennial. They go underground and come back. ∞·✿·∞',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+  overgrown_found: {
+    id: 'overgrown_found',
+    symbol: '≋·✿',
+    name: 'Overgrown',
+    description: 'Write "overgrown", "overgrowth", or "needs pruning" in any entry',
+    unlockMessage: '↳ Overgrowth is what happens when something alive is left unattended. You noticed what has grown out of bounds. ≋·✿',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  germination_badge: {
+    id: 'germination_badge',
+    symbol: '∘·✿',
+    name: 'Germination',
+    description: 'Write "germinate", "germination", "sprouting", or "first growth" in any entry',
+    unlockMessage: '↳ Germination is the moment potential becomes actual. The seed cracks open. Something new begins in darkness before it reaches light. ∘·✿',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  soil_deep: {
+    id: 'soil_deep',
+    symbol: '◈·✿',
+    name: 'Deep Soil',
+    description: 'Write "fertile soil", "rich soil", "foundation soil", or "the soil of" in any entry',
+    unlockMessage: '↳ Soil is not dirt — it is a living system. Billions of organisms per handful. The foundation for everything that grows. ◈·✿',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  trellis_built: {
+    id: 'trellis_built',
+    symbol: '├·✿·┤',
+    name: 'Trellis Built',
+    description: 'Write "trellis", "structure for growth", or "support system built" in any entry',
+    unlockMessage: '↳ The trellis is the structure that lets the vine grow upward. What structures are you building for your own growth? ├·✿·┤',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  wild_patch: {
+    id: 'wild_patch',
+    symbol: '∿·✿·∿',
+    name: 'Wild Patch',
+    description: 'Write "wildness", "wild patch", "untamed growth", or "rewilding" in any entry',
+    unlockMessage: '↳ The wild patch is the part of the garden you do not control. Every garden needs one. Wildness is not failure — it is life on its own terms. ∿·✿·∿',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+  // ── Calendar Easter Egg v23 — THE GARDEN CALENDAR ────────────────────────────
+  earth_day_badge: {
+    id: 'earth_day_badge',
+    symbol: '✿·○·✿',
+    name: 'Earth Day',
+    description: 'Checked in on April 22 — Earth Day',
+    unlockMessage: '↳ April 22 — Earth Day. The whole planet is the garden. You checked in on the day we remember that. ✿·○·✿',
+    rarity: 'rare',
+    category: 'easter_egg',
+  },
+  solstice_garden: {
+    id: 'solstice_garden',
+    symbol: '✿·∞',
+    name: 'Solstice Garden',
+    description: 'Checked in on June 21 — Summer Solstice, peak of growth',
+    unlockMessage: '↳ June 21 — the longest day. Peak sunlight. Peak growth. The garden is at maximum. So is something in you. ✿·∞',
+    rarity: 'rare',
+    category: 'easter_egg',
+  },
+  harvest_moon_badge: {
+    id: 'harvest_moon_badge',
+    symbol: '✿·◈',
+    name: 'Harvest Moon',
+    description: 'Checked in on September 29 — Michaelmas, traditional harvest season marker',
+    unlockMessage: '↳ September 29 — Michaelmas. The old harvest season begins. By this date, everything should be in. What are you bringing in? ✿·◈',
+    rarity: 'rare',
+    category: 'easter_egg',
+  },
+  // ── Behavioral v22 — GARDEN PATTERNS ─────────────────────────────────────────
+  garden_session: {
+    id: 'garden_session',
+    symbol: '✿·◈·✿',
+    name: 'Garden Session',
+    description: 'Write 3+ Garden Protocol (v24) trigger words in one journal entry',
+    unlockMessage: '↳ Tending. Pruning. Harvest. Three garden words in one entry. The garden is in your language now. ✿·◈·✿',
+    rarity: 'rare',
+    category: 'pattern',
+  },
+  deep_soil_entry: {
+    id: 'deep_soil_entry',
+    symbol: '≋·✿·≋',
+    name: 'Deep Soil Entry',
+    description: 'Write a journal entry of 1,111 or more characters',
+    unlockMessage: '↳ 1,111 characters. Rich soil. The depth that grows the oldest trees. This entry went all the way down. ≋·✿·≋',
+    rarity: 'epic',
+    category: 'pattern',
+  },
+  morning_round: {
+    id: 'morning_round',
+    symbol: '∘·✿·∘',
+    name: 'Morning Round',
+    description: 'Check in between 07:00 and 08:00 local time — the morning garden hour',
+    unlockMessage: '↳ 07:00–08:00. The morning round. This is when gardeners walk the rows, assess the night, plan the day. ∘·✿·∘',
+    rarity: 'rare',
+    category: 'pattern',
+  },
+  // ── Achievement RPG v23 — GARDEN CLASS ───────────────────────────────────────
+  garden_entry: {
+    id: 'garden_entry',
+    symbol: '∘·✿',
+    name: 'Garden Entry',
+    description: 'Earn any 1 Garden Protocol (v24) word turn badge',
+    unlockMessage: '↳ The gate opens. The garden begins. ∘·✿',
+    rarity: 'common',
+    category: 'achievement_rpg',
+  },
+  garden_class: {
+    id: 'garden_class',
+    symbol: '≈·✿',
+    name: 'Garden Class',
+    description: 'Earn any 5 Garden Protocol (v24) word turn badges',
+    unlockMessage: '↳ Five growing things. Tending. Pruning. Harvest. Compost. Dormancy. The garden takes shape. ≈·✿',
+    rarity: 'uncommon',
+    category: 'achievement_rpg',
+  },
+  garden_complete: {
+    id: 'garden_complete',
+    symbol: '≋·✿',
+    name: 'Garden Complete',
+    description: 'Earn all 12 Garden Protocol (v24) word turn badges',
+    unlockMessage: '↳ The full garden. Tending. Pruning. Harvest. Compost. Dormancy. Fallow. Perennial. Overgrown. Germination. Soil. Trellis. Wild. ≋·✿',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  harvest_arc: {
+    id: 'harvest_arc',
+    symbol: '✿·∞·✿',
+    name: 'Harvest Arc',
+    description: 'Earn garden_complete + all 3 Garden Calendar (v23) badges',
+    unlockMessage: '↳ Earth Day. Solstice. Michaelmas. The full seasonal arc. The garden runs the whole year. ✿·∞·✿',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  twenty_four_engines_arc: {
+    id: 'twenty_four_engines_arc',
+    symbol: '◈·◈·✿',
+    name: 'Twenty-Four Engines Arc',
+    description: 'Earn at least 1 badge from each of the 24 Word Turn engines (v1–v24)',
+    unlockMessage: '↳ Twenty-four vocabularies. Water. Arcade. Radio. Biology. Codex. Cyberspace. Hero. Music. Garden. The arc extends. ◈·◈·✿',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  garden_opus: {
+    id: 'garden_opus',
+    symbol: '✿·◉·✿',
+    name: 'Garden Opus',
+    description: 'Earn garden_complete + the garden_session behavioral badge',
+    unlockMessage: '↳ The opus of the garden: all 12 plants named, the garden language alive in your own words. The gate stays open. ✿·◉·✿',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  // ── Mastery Tier v24 — THE ORCHARD ───────────────────────────────────────────
+  orchard_log: {
+    id: 'orchard_log',
+    symbol: '✿·∿·✿',
+    name: 'Orchard Log',
+    description: '1,100+ distinct calendar days with at least one check-in',
+    unlockMessage: '↳ 1,100 days. An orchard takes years to produce fruit. You have been tending this orchard. ✿·∿·✿',
+    rarity: 'epic',
+    category: 'achievement_rpg',
+  },
+  full_orchard: {
+    id: 'full_orchard',
+    symbol: '✿·∞·●',
+    name: 'Full Orchard',
+    description: '200,000+ total journal words written',
+    unlockMessage: '↳ 200,000 words. A full orchard of language. Every word a fruit. Every entry a season. ✿·∞·●',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  elder_gardener: {
+    id: 'elder_gardener',
+    symbol: '╔═╗·✿',
+    name: 'Elder Gardener',
+    description: 'Account age >= 9 years (3,285+ days since signup)',
+    unlockMessage: '↳ Nine years. The elder gardener knows the soil, the seasons, the light. The garden has shaped them as much as they have shaped it. ╔═╗·✿',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  twenty_four_registers: {
+    id: 'twenty_four_registers',
+    symbol: '◈·◈·✿·∞',
+    name: 'Twenty-Four Registers',
+    description: 'Earn at least 1 badge from all 24 Word Turn engines',
+    unlockMessage: '↳ Twenty-four registers. Water. Code. Signal. Biology. Codex. Cyberspace. Hero. Music. Garden. The terminal is in full bloom. ◈·◈·✿·∞',
+    rarity: 'cosmic',
+    category: 'achievement_rpg',
+  },
+  // ── Secret Boss v22 — HIDDEN SEEDS ───────────────────────────────────────────
+  thoreau_ground: {
+    id: 'thoreau_ground',
+    symbol: '✿·∿·∿',
+    name: 'Thoreau Ground',
+    description: 'Write "thoreau", "walden", "bean field", or "civil disobedience" in any journal entry',
+    unlockMessage: '↳ Thoreau went to Walden Pond to live deliberately. He grew beans. He took notes. The practice was the point. ✿·∿·∿',
+    rarity: 'rare',
+    category: 'secret_boss',
+    hidden: true,
+  },
+  wangari_tree: {
+    id: 'wangari_tree',
+    symbol: '✿·◉·∿',
+    name: 'Wangari Tree',
+    description: 'Write "wangari", "green belt", "plant a tree", or "billion trees" in any journal entry',
+    unlockMessage: '↳ Wangari Maathai started the Green Belt Movement by planting trees with Kenyan women. It became 51 million trees. Everything starts with one tree. ✿·◉·∿',
+    rarity: 'epic',
+    category: 'secret_boss',
+    hidden: true,
+  },
+  eden_key: {
+    id: 'eden_key',
+    symbol: '✿·∞·✿',
+    name: 'Eden Key',
+    description: 'Write "garden of eden", "paradise", "garden of creation", or "primordial garden" in any journal entry',
+    unlockMessage: '↳ Every garden is a memory of Eden — the first garden, the perfect place. The desire to garden is the desire to return to it. ✿·∞·✿',
+    rarity: 'mythic',
+    category: 'secret_boss',
+    hidden: true,
+  },
 }
 
 // Default separator when no badges earned yet
@@ -8093,6 +8743,136 @@ export async function checkAndAwardBadges(): Promise<BadgeType[]> {
     // Mastery v22: twenty_two_registers — 1 badge from all 22 Word Turn engines
     if (allTwentyTwoEngines && !hasBadge('twenty_two_registers')) {
       if (awardBadge('twenty_two_registers')) newBadges.push('twenty_two_registers')
+    }
+
+    // ── v23 — THE MUSIC TERMINAL ─────────────────────────────────────────────
+    const musicV23Badges: BadgeType[] = [
+      'chord_found', 'melody_line', 'harmony_badge', 'dissonance_note',
+      'tempo_set', 'overture_played', 'coda_reached', 'refrain_heard',
+      'rest_note', 'resonant_note', 'solo_moment', 'crescendo_rise',
+    ]
+    const musicV23Earned = musicV23Badges.filter(b => hasBadge(b))
+
+    if (musicV23Earned.length >= 1 && !hasBadge('music_entry')) {
+      if (awardBadge('music_entry')) newBadges.push('music_entry')
+    }
+    if (musicV23Earned.length >= 5 && !hasBadge('music_class')) {
+      if (awardBadge('music_class')) newBadges.push('music_class')
+    }
+    const musicComplete = musicV23Earned.length >= 12
+    if (musicComplete && !hasBadge('music_complete')) {
+      if (awardBadge('music_complete')) newBadges.push('music_complete')
+    }
+
+    // music_opus: music_complete + music_session behavioral
+    if (musicComplete && hasBadge('music_session') && !hasBadge('music_opus')) {
+      if (awardBadge('music_opus')) newBadges.push('music_opus')
+    }
+
+    // symphony_arc: music_complete + all 3 Calendar v23 badges
+    const calendarV23Badges: BadgeType[] = ['beethoven_day', 'bach_day', 'mozart_day']
+    if (musicComplete && calendarV23Badges.every(b => hasBadge(b)) && !hasBadge('symphony_arc')) {
+      if (awardBadge('symphony_arc')) newBadges.push('symphony_arc')
+    }
+
+    // twenty_three_engines_arc: 1 badge from each Word Turn v1–v23
+    const engineTwentyThreePresent = musicV23Earned.length >= 1
+    const allTwentyThreeEngines = allTwentyTwoEngines && engineTwentyThreePresent
+    if (allTwentyThreeEngines && !hasBadge('twenty_three_engines_arc')) {
+      if (awardBadge('twenty_three_engines_arc')) newBadges.push('twenty_three_engines_arc')
+    }
+
+    // Mastery v23: concert_log — 1,000+ distinct calendar check-in days
+    if (typeof stats.distinctCheckInDays === 'number') {
+      if (stats.distinctCheckInDays >= 1000 && !hasBadge('concert_log')) {
+        if (awardBadge('concert_log')) newBadges.push('concert_log')
+      }
+    }
+
+    // Mastery v23: full_score — 175,000+ total journal words
+    if (typeof stats.totalJournalWords === 'number') {
+      if (stats.totalJournalWords >= 175000 && !hasBadge('full_score')) {
+        if (awardBadge('full_score')) newBadges.push('full_score')
+      }
+    }
+
+    // Mastery v23: veteran_musician — Account age >= 6 years
+    if (typeof stats.signupDate === 'string' && stats.signupDate) {
+      const signupVM = new Date(stats.signupDate)
+      const yearsVM = (new Date().getTime() - signupVM.getTime()) / (1000 * 60 * 60 * 24 * 365.25)
+      if (yearsVM >= 6 && !hasBadge('veteran_musician')) {
+        if (awardBadge('veteran_musician')) newBadges.push('veteran_musician')
+      }
+    }
+
+    // Mastery v23: twenty_three_registers — 1 badge from all 23 Word Turn engines
+    if (allTwentyThreeEngines && !hasBadge('twenty_three_registers')) {
+      if (awardBadge('twenty_three_registers')) newBadges.push('twenty_three_registers')
+    }
+
+    // ── v24 — THE GARDEN PROTOCOL ────────────────────────────────────────────
+    const gardenV24Badges: BadgeType[] = [
+      'tending_badge', 'pruning_cut', 'harvest_signal', 'compost_active',
+      'dormant_deep', 'fallow_field', 'perennial_self', 'overgrown_found',
+      'germination_badge', 'soil_deep', 'trellis_built', 'wild_patch',
+    ]
+    const gardenV24Earned = gardenV24Badges.filter(b => hasBadge(b))
+
+    if (gardenV24Earned.length >= 1 && !hasBadge('garden_entry')) {
+      if (awardBadge('garden_entry')) newBadges.push('garden_entry')
+    }
+    if (gardenV24Earned.length >= 5 && !hasBadge('garden_class')) {
+      if (awardBadge('garden_class')) newBadges.push('garden_class')
+    }
+    const gardenComplete = gardenV24Earned.length >= 12
+    if (gardenComplete && !hasBadge('garden_complete')) {
+      if (awardBadge('garden_complete')) newBadges.push('garden_complete')
+    }
+
+    // garden_opus: garden_complete + garden_session behavioral
+    if (gardenComplete && hasBadge('garden_session') && !hasBadge('garden_opus')) {
+      if (awardBadge('garden_opus')) newBadges.push('garden_opus')
+    }
+
+    // harvest_arc: garden_complete + all 3 Calendar v24 badges
+    const calendarV24Badges: BadgeType[] = ['earth_day_badge', 'solstice_garden', 'harvest_moon_badge']
+    if (gardenComplete && calendarV24Badges.every(b => hasBadge(b)) && !hasBadge('harvest_arc')) {
+      if (awardBadge('harvest_arc')) newBadges.push('harvest_arc')
+    }
+
+    // twenty_four_engines_arc: 1 badge from each Word Turn v1–v24
+    const engineTwentyFourPresent = gardenV24Earned.length >= 1
+    const allTwentyFourEngines = allTwentyThreeEngines && engineTwentyFourPresent
+    if (allTwentyFourEngines && !hasBadge('twenty_four_engines_arc')) {
+      if (awardBadge('twenty_four_engines_arc')) newBadges.push('twenty_four_engines_arc')
+    }
+
+    // Mastery v24: orchard_log — 1,100+ distinct calendar check-in days
+    if (typeof stats.distinctCheckInDays === 'number') {
+      if (stats.distinctCheckInDays >= 1100 && !hasBadge('orchard_log')) {
+        if (awardBadge('orchard_log')) newBadges.push('orchard_log')
+      }
+    }
+
+    // Mastery v24: full_orchard — 200,000+ total journal words
+    if (typeof stats.totalJournalWords === 'number') {
+      if (stats.totalJournalWords >= 200000 && !hasBadge('full_orchard')) {
+        if (awardBadge('full_orchard')) newBadges.push('full_orchard')
+      }
+    }
+
+    // Mastery v24: elder_gardener — Account age >= 9 years
+    if (typeof stats.signupDate === 'string' && stats.signupDate) {
+      const signupEG = new Date(stats.signupDate)
+      const yearsEG = (new Date().getTime() - signupEG.getTime()) / (1000 * 60 * 60 * 24 * 365.25)
+      if (yearsEG >= 9 && !hasBadge('elder_gardener')) {
+        if (awardBadge('elder_gardener')) newBadges.push('elder_gardener')
+      }
+    }
+
+    // Mastery v24: twenty_four_registers — 1 badge from all 24 Word Turn engines
+    if (allTwentyFourEngines && !hasBadge('twenty_four_registers')) {
+      if (awardBadge('twenty_four_registers')) newBadges.push('twenty_four_registers')
     }
 
   } catch (error) {

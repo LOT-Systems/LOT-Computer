@@ -871,6 +871,40 @@ export function checkCalendarEasterEggs(): BadgeType[] {
     awarded.push('odyssey_day')
   }
 
+  // ── v23: THE MUSIC TERMINAL ─────────────────────────────────────────────
+  // Beethoven Day: December 16 — Ludwig van Beethoven born 1770
+  if (!hasBadge('beethoven_day') && month === 12 && day === 16) {
+    awardBadge('beethoven_day')
+    awarded.push('beethoven_day')
+  }
+  // Bach Day: March 21 — J.S. Bach born 1685
+  if (!hasBadge('bach_day') && month === 3 && day === 21) {
+    awardBadge('bach_day')
+    awarded.push('bach_day')
+  }
+  // Mozart Day: January 27 — Wolfgang Amadeus Mozart born 1756
+  if (!hasBadge('mozart_day') && month === 1 && day === 27) {
+    awardBadge('mozart_day')
+    awarded.push('mozart_day')
+  }
+
+  // ── v24: THE GARDEN PROTOCOL ────────────────────────────────────────────
+  // Earth Day: April 22
+  if (!hasBadge('earth_day_badge') && month === 4 && day === 22) {
+    awardBadge('earth_day_badge')
+    awarded.push('earth_day_badge')
+  }
+  // Solstice Garden: June 21 — Summer Solstice, peak of growth
+  if (!hasBadge('solstice_garden') && month === 6 && day === 21) {
+    awardBadge('solstice_garden')
+    awarded.push('solstice_garden')
+  }
+  // Harvest Moon: September 29 — Michaelmas, harvest season begins
+  if (!hasBadge('harvest_moon_badge') && month === 9 && day === 29) {
+    awardBadge('harvest_moon_badge')
+    awarded.push('harvest_moon_badge')
+  }
+
   return awarded
 }
 
@@ -1483,6 +1517,40 @@ const WORD_TURNS: Array<{ patterns: RegExp; badge: BadgeType }> = [
   { patterns: /one[\s-]?ring[\s-]?(to[\s-]?rule|to[\s-]?find)|my[\s-]?precious|\bring[\s-]?of[\s-]?power/i, badge: 'tolkien_ring' },
   { patterns: /\b(odysseus|ulysses|ithaca|penelope|telemachus|cyclops)\b/i,             badge: 'odysseus_bow' },
   { patterns: /\b(gilgamesh|enkidu|great[\s-]?flood|utnapishtim|cedar[\s-]?forest)\b/i, badge: 'gilgamesh_word' },
+
+  // ── v23: THE MUSIC TERMINAL ──────────────────────────────────────────────
+  { patterns: /\b(chord|struck[\s-]?a[\s-]?chord|right[\s-]?chord)\b/i,                     badge: 'chord_found' },
+  { patterns: /\b(melody|main[\s-]?melody|melodic)\b/i,                                      badge: 'melody_line' },
+  { patterns: /\b(harmony|harmonize|in[\s-]?harmony|harmonious)\b/i,                         badge: 'harmony_badge' },
+  { patterns: /\b(dissonance|dissonant|discord|out[\s-]?of[\s-]?tune)\b/i,                   badge: 'dissonance_note' },
+  { patterns: /\b(tempo|at[\s-]?my[\s-]?own[\s-]?tempo|set[\s-]?the[\s-]?tempo)\b/i,        badge: 'tempo_set' },
+  { patterns: /\b(overture|opening[\s-]?movement|first[\s-]?notes)\b/i,                      badge: 'overture_played' },
+  { patterns: /\b(coda|final[\s-]?movement|the[\s-]?ending|the[\s-]?coda)\b/i,               badge: 'coda_reached' },
+  { patterns: /\b(refrain|the[\s-]?refrain|keep[\s-]?coming[\s-]?back[\s-]?to)\b/i,         badge: 'refrain_heard' },
+  { patterns: /\b(musical[\s-]?rest|the[\s-]?rest|silence[\s-]?is[\s-]?music)\b/i,           badge: 'rest_note' },
+  { patterns: /\b(resonant|resonating|ring[\s-]?true|rings[\s-]?true)\b/i,                   badge: 'resonant_note' },
+  { patterns: /\b(solo|my[\s-]?solo|going[\s-]?solo|flying[\s-]?solo)\b/i,                   badge: 'solo_moment' },
+  { patterns: /\b(crescendo|building[\s-]?toward|reaching[\s-]?crescendo)\b/i,               badge: 'crescendo_rise' },
+  { patterns: /\b(beethoven|deaf|9th[\s-]?symphony|ode[\s-]?to[\s-]?joy)\b/i,               badge: 'beethoven_deaf' },
+  { patterns: /\b(john[\s-]?cage|4['']33|silence[\s-]?as[\s-]?music|prepared[\s-]?piano)\b/i, badge: 'cage_silence' },
+  { patterns: /\b(music[\s-]?of[\s-]?the[\s-]?spheres|harmony[\s-]?of[\s-]?the[\s-]?worlds|celestial[\s-]?music)\b/i, badge: 'music_of_spheres' },
+
+  // ── v24: THE GARDEN PROTOCOL ─────────────────────────────────────────────
+  { patterns: /\b(tend|tending|careful[\s-]?tending|to[\s-]?tend)\b/i,                       badge: 'tending_badge' },
+  { patterns: /\b(prune|pruning|cutting[\s-]?back|letting[\s-]?go[\s-]?of[\s-]?branches)\b/i, badge: 'pruning_cut' },
+  { patterns: /\b(harvest|harvesting|reap[\s-]?what[\s-]?i[\s-]?sowed)\b/i,                  badge: 'harvest_signal' },
+  { patterns: /\b(compost|composting|breaking[\s-]?down|turning[\s-]?into[\s-]?soil)\b/i,    badge: 'compost_active' },
+  { patterns: /\b(dormant|dormancy|fallow[\s-]?period|lying[\s-]?dormant)\b/i,               badge: 'dormant_deep' },
+  { patterns: /\b(fallow|fallow[\s-]?ground|leaving[\s-]?it[\s-]?fallow|unplanted)\b/i,     badge: 'fallow_field' },
+  { patterns: /\b(perennial|comes[\s-]?back[\s-]?every[\s-]?year|perennial[\s-]?pattern)\b/i, badge: 'perennial_self' },
+  { patterns: /\b(overgrown|overgrowth|needs[\s-]?pruning|out[\s-]?of[\s-]?control[\s-]?growth)\b/i, badge: 'overgrown_found' },
+  { patterns: /\b(germinate|germination|sprouting|first[\s-]?growth)\b/i,                    badge: 'germination_badge' },
+  { patterns: /\b(fertile[\s-]?soil|rich[\s-]?soil|foundation[\s-]?soil|the[\s-]?soil[\s-]?of)\b/i, badge: 'soil_deep' },
+  { patterns: /\b(trellis|scaffold|structure[\s-]?for[\s-]?growth|support[\s-]?system)\b/i,  badge: 'trellis_built' },
+  { patterns: /\b(wildness|wild[\s-]?patch|untamed[\s-]?growth|rewilding)\b/i,               badge: 'wild_patch' },
+  { patterns: /\b(thoreau|walden|bean[\s-]?field|civil[\s-]?disobedience)\b/i,               badge: 'thoreau_ground' },
+  { patterns: /\b(wangari|green[\s-]?belt|plant[\s-]?a[\s-]?tree|billion[\s-]?trees)\b/i,   badge: 'wangari_tree' },
+  { patterns: /\b(garden[\s-]?of[\s-]?eden|paradise|garden[\s-]?of[\s-]?creation|primordial[\s-]?garden)\b/i, badge: 'eden_key' },
 ]
 
 /**
@@ -2711,6 +2779,222 @@ export function checkThresholdMoment(): BadgeType | null {
   if (hour === 0 && minute <= 30) {
     awardBadge('threshold_moment')
     return 'threshold_moment'
+  }
+  return null
+}
+
+// ── Music Terminal v23 behavioral checks ─────────────────────────────────────
+
+const MUSIC_WORDS_V23 = [
+  /\bchord(s)?\b|\bstruck[\s-]?a[\s-]?chord\b/i,
+  /\bmelod(y|ies|ic)\b|\bmain[\s-]?melody\b/i,
+  /\bharmon(y|ize|ious)\b|\bin[\s-]?harmony\b/i,
+  /\bdissonan(ce|t)\b|\bdiscord(ant)?\b/i,
+  /\btempo\b|\bat[\s-]?my[\s-]?own[\s-]?tempo\b/i,
+  /\boverture\b|\bopening[\s-]?movement\b/i,
+  /\bcoda\b|\bfinal[\s-]?movement\b/i,
+  /\brefrain\b|\bthe[\s-]?refrain\b/i,
+  /\bmusical[\s-]?rest\b|\bsilence[\s-]?is[\s-]?music\b/i,
+  /\bresonat(e|es|ing|ed|ion)\b|\bring(s)?[\s-]?true\b/i,
+  /\bsolo\b|\bgoing[\s-]?solo\b|\bflying[\s-]?solo\b/i,
+  /\bcrescendo\b|\bbuilding[\s-]?toward\b/i,
+]
+
+/**
+ * Award music_session badge if 3+ Music Terminal (v23) words appear in one journal entry.
+ */
+export function checkMusicSession(journalText: string): BadgeType | null {
+  if (hasBadge('music_session')) return null
+  const matchCount = MUSIC_WORDS_V23.filter(r => r.test(journalText)).length
+  if (matchCount >= 3) {
+    awardBadge('music_session')
+    return 'music_session'
+  }
+  return null
+}
+
+/**
+ * Award long_note badge if journal entry is 777+ characters.
+ */
+export function checkLongNote(journalText: string): BadgeType | null {
+  if (hasBadge('long_note')) return null
+  if (journalText.length >= 777) {
+    awardBadge('long_note')
+    return 'long_note'
+  }
+  return null
+}
+
+/**
+ * Award evening_concert badge if user checks in between 20:00 and 21:00 local time.
+ */
+export function checkEveningConcert(): BadgeType | null {
+  if (typeof window === 'undefined') return null
+  if (hasBadge('evening_concert')) return null
+
+  const now = new Date()
+  const hour = now.getHours()
+  if (hour === 20) {
+    awardBadge('evening_concert')
+    return 'evening_concert'
+  }
+  return null
+}
+
+// ── Garden Protocol v24 behavioral checks ────────────────────────────────────
+
+const GARDEN_WORDS_V24 = [
+  /\btending\b|\bcareful[\s-]?tending\b/i,
+  /\bprun(e|ing|ed)\b|\bcutting[\s-]?back\b/i,
+  /\bharves(t|ting|ted)\b|\breap[\s-]?what[\s-]?i[\s-]?sow/i,
+  /\bcompos(t|ting|ted)\b/i,
+  /\bdormant\b|\bdormancy\b/i,
+  /\bfallow\b|\bfallow[\s-]?ground\b/i,
+  /\bperennial\b|\bcomes[\s-]?back[\s-]?every[\s-]?year\b/i,
+  /\bovergrown\b|\bovergrowth\b/i,
+  /\bgermina(te|tion|ting)\b|\bsprouting\b/i,
+  /\bfertile[\s-]?soil\b|\brich[\s-]?soil\b|\bthe[\s-]?soil[\s-]?of\b/i,
+  /\btrellis\b|\bstructure[\s-]?for[\s-]?growth\b/i,
+  /\bwildness\b|\bwild[\s-]?patch\b|\brewilding\b/i,
+]
+
+/**
+ * Award garden_session badge if 3+ Garden Protocol (v24) words appear in one journal entry.
+ */
+export function checkGardenSession(journalText: string): BadgeType | null {
+  if (hasBadge('garden_session')) return null
+  const matchCount = GARDEN_WORDS_V24.filter(r => r.test(journalText)).length
+  if (matchCount >= 3) {
+    awardBadge('garden_session')
+    return 'garden_session'
+  }
+  return null
+}
+
+/**
+ * Award deep_soil_entry badge if journal entry is 1,111+ characters.
+ */
+export function checkDeepSoilEntry(journalText: string): BadgeType | null {
+  if (hasBadge('deep_soil_entry')) return null
+  if (journalText.length >= 1111) {
+    awardBadge('deep_soil_entry')
+    return 'deep_soil_entry'
+  }
+  return null
+}
+
+/**
+ * Award morning_round badge if user checks in between 07:00 and 08:00 local time.
+ */
+export function checkMorningRound(): BadgeType | null {
+  if (typeof window === 'undefined') return null
+  if (hasBadge('morning_round')) return null
+
+  const now = new Date()
+  const hour = now.getHours()
+  if (hour === 7) {
+    awardBadge('morning_round')
+    return 'morning_round'
+  }
+  return null
+}
+
+// ── v23: THE MUSIC TERMINAL behavioral ──────────────────────────────────────
+
+const MUSIC_WORDS_V23 = [
+  /\bchord\b|\bstruck[\s-]?a[\s-]?chord\b/i,
+  /\bmelody\b|\bmelodic\b/i,
+  /\bharmony\b|\bharmonize\b|\bharmonious\b/i,
+  /\bdissonance\b|\bdissonant\b|\bdiscord\b/i,
+  /\btempo\b|\bmy[\s-]?own[\s-]?tempo\b/i,
+  /\boverture\b|\bopening[\s-]?movement\b/i,
+  /\bcoda\b|\bfinal[\s-]?movement\b/i,
+  /\brefrain\b|\bkeep[\s-]?coming[\s-]?back[\s-]?to\b/i,
+  /\bmusical[\s-]?rest\b|\bsilence[\s-]?is[\s-]?music\b/i,
+  /\bresonant\b|\bresonating\b|\bring[\s-]?true\b/i,
+  /\bsolo\b|\bgoing[\s-]?solo\b|\bflying[\s-]?solo\b/i,
+  /\bcrescendo\b|\bbuilding[\s-]?toward\b/i,
+]
+
+/** Award music_session badge if 3+ Music Terminal (v23) words appear in one journal entry. */
+export function checkMusicSession(journalText: string): BadgeType | null {
+  if (hasBadge('music_session')) return null
+  const matchCount = MUSIC_WORDS_V23.filter(r => r.test(journalText)).length
+  if (matchCount >= 3) {
+    awardBadge('music_session')
+    return 'music_session'
+  }
+  return null
+}
+
+/** Award long_note badge if journal entry is >= 777 characters. */
+export function checkLongNote(journalText: string): BadgeType | null {
+  if (hasBadge('long_note')) return null
+  if (journalText.length >= 777) {
+    awardBadge('long_note')
+    return 'long_note'
+  }
+  return null
+}
+
+/** Award evening_concert badge if user checks in between 20:00 and 21:00 local time. */
+export function checkEveningConcert(): BadgeType | null {
+  if (typeof window === 'undefined') return null
+  if (hasBadge('evening_concert')) return null
+  const hour = new Date().getHours()
+  if (hour === 20) {
+    awardBadge('evening_concert')
+    return 'evening_concert'
+  }
+  return null
+}
+
+// ── v24: THE GARDEN PROTOCOL behavioral ─────────────────────────────────────
+
+const GARDEN_WORDS_V24 = [
+  /\btend\b|\btending\b|\bcareful[\s-]?tending\b/i,
+  /\bprune\b|\bpruning\b|\bcutting[\s-]?back\b/i,
+  /\bharvest\b|\bharvesting\b|\breap[\s-]?what[\s-]?i[\s-]?sowed\b/i,
+  /\bcompost\b|\bcomposting\b|\bbreaking[\s-]?down\b/i,
+  /\bdormant\b|\bdormancy\b|\bfallow[\s-]?period\b/i,
+  /\bfallow\b|\bfallow[\s-]?ground\b|\bunplanted\b/i,
+  /\bperennial\b|\bcomes[\s-]?back[\s-]?every[\s-]?year\b/i,
+  /\bovergrown\b|\bovergrowth\b|\bneeds[\s-]?pruning\b/i,
+  /\bgerminate\b|\bgermination\b|\bsprouting\b/i,
+  /\bfertile[\s-]?soil\b|\brich[\s-]?soil\b|\bthe[\s-]?soil[\s-]?of\b/i,
+  /\btrellis\b|\bscaffold\b|\bstructure[\s-]?for[\s-]?growth\b/i,
+  /\bwildness\b|\bwild[\s-]?patch\b|\brewilding\b/i,
+]
+
+/** Award garden_session badge if 3+ Garden Protocol (v24) words appear in one journal entry. */
+export function checkGardenSession(journalText: string): BadgeType | null {
+  if (hasBadge('garden_session')) return null
+  const matchCount = GARDEN_WORDS_V24.filter(r => r.test(journalText)).length
+  if (matchCount >= 3) {
+    awardBadge('garden_session')
+    return 'garden_session'
+  }
+  return null
+}
+
+/** Award deep_soil_entry badge if journal entry is >= 1,111 characters. */
+export function checkDeepSoilEntry(journalText: string): BadgeType | null {
+  if (hasBadge('deep_soil_entry')) return null
+  if (journalText.length >= 1111) {
+    awardBadge('deep_soil_entry')
+    return 'deep_soil_entry'
+  }
+  return null
+}
+
+/** Award morning_round badge if user checks in between 07:00 and 08:00 local time. */
+export function checkMorningRound(): BadgeType | null {
+  if (typeof window === 'undefined') return null
+  if (hasBadge('morning_round')) return null
+  const hour = new Date().getHours()
+  if (hour === 7) {
+    awardBadge('morning_round')
+    return 'morning_round'
   }
   return null
 }
