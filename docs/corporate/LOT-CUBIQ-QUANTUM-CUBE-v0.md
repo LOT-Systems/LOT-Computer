@@ -5,7 +5,7 @@ TITLE:    LOT® Quantum Cube (CUBIQ™) — v.0 Actuated Haptic Notification Dev
 CLASS:    RESTRICTED // S-2 EYES
 S-2:      VADIK MARMELADOV
 DATE:     2026-07-28
-VERSION:  0.1 — DEVELOPMENT START (see R02-R15 reports for amendments to §03/§06)
+VERSION:  0.1 — DEVELOPMENT START (see R02-R16 reports for amendments to §03/§06)
 STATUS:   v.0 — NOTIFICATION-GRADE ACTUATION (PRE-HARDWARE, DESIGN LOCK PENDING)
 ================================================================================
 
@@ -568,6 +568,29 @@ entry — never editing or removing a prior one.
   that one sample is never enough to set a clock, and that a shared
   link is asymmetric exactly when the room is busiest.
   Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R15.md, Section 08.
+
+  USE CASE 16 — THE CORNER DESK                             2026-12-04
+  ─────────────────────────────────────────────────────────────────
+  Operator profile: Usership tier, 38, freelance illustrator at an
+  L-shaped corner desk: monitor and keyboard on the left arm, a drafting
+  board on the right arm at 90°. A v.2 cube on its home pad in the inside
+  corner. The work moves in seasons: weeks at the board for a commission,
+  then a week of admin at the screen. The app knows which arm is in use
+  from the device the session runs on (desktop vs the board's tablet).
+  Without a wheel, landing slip walks the cube's heading off by ~10°
+  (p95 31.7°) in a month. The greeting LEAP aims at the lamp and the
+  runway re-check downgrades it to a HOP. During a commission the cube
+  faces the empty chair 90° away. With R16's FSM v0.5 (reaction wheel,
+  turns only in the air), every flight the cube was going to make anyway
+  carries a small correction (heading within 3.9° p95). When the board
+  has been the active station for 48 h, the cube comes round 90° at
+  ≤ 3° per flight: 30 flights, about four days, 670 mJ. Too little per
+  flight to notice, like a houseplant turning toward a window. JUMPs
+  still fly straight (F139). Proves that facing is part of the message,
+  that the cube should follow where you have been working rather than
+  where you are this minute, that a turn is free only in the air, and
+  that slow turns are also the cheap ones (energy ∝ ψ²).
+  Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R16.md, Section 08.
 
 --------------------------------------------------------------------------------
 08 // BRAND
