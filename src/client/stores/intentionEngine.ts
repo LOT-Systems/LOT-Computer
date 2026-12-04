@@ -3428,6 +3428,73 @@ export function analyzeIntentions(): IntentionPattern[] {
     }
   }
 
+  // Pattern 152: Signal Reboot — 72h silence followed by high-depth journal entry (>80 words).
+  // The system went still, then restarted from deep reflection. Not an absence — a reset.
+  // Distinct from P55 (signal-drought: intervention) — P152 fires when the restart has already happened.
+  const seventyTwoHoursMs = 72 * 60 * 60 * 1000
+  const reboot152Window = signals.filter(s => now - s.timestamp < 7 * dayMs)
+  const sortedReboot = [...reboot152Window].sort((a, b) => b.timestamp - a.timestamp)
+  if (sortedReboot.length >= 2) {
+    const latestSignal = sortedReboot[0]
+    const prevSignal   = sortedReboot[1]
+    const silenceGap   = latestSignal.timestamp - prevSignal.timestamp
+    const isDeepJournal = latestSignal.source === 'journal' ||
+      (latestSignal.source === 'log' && (latestSignal.metadata?.wordCount ?? 0) > 80)
+    if (silenceGap >= seventyTwoHoursMs && isDeepJournal) {
+      const silenceHours = Math.round(silenceGap / (60 * 60 * 1000))
+      const depthBonus = Math.min(((latestSignal.metadata?.wordCount ?? 80) - 80) / 500, 0.08)
+      patterns.push({
+        pattern: 'signal-reboot',
+        confidence: Math.min(0.70 + depthBonus, 0.88),
+        suggestedWidget: 'memory',
+        suggestedTiming: 'soon',
+        reason: `REBOOT: Signal reboot — ${silenceHours}h silence ended by deep journal entry. System self-restarted from reflection. The reset is recorded.`,
+      })
+    }
+  }
+
+  // Pattern 153: Care Integration Peak — self-care + mood checkin + journal entry all within 2h.
+  // The inner maintenance loop closed in compressed time. Highest integration velocity.
+  // Extends P64 (cross-domain-coherence) and P151 (recovery-intelligence-arc) —
+  // P153 fires proactively (without prior depletion) when care is fast and complete.
+  const twoHoursMs153 = 2 * 60 * 60 * 1000
+  const recent2h153 = signals.filter(s => now - s.timestamp < twoHoursMs153)
+  const care153      = recent2h153.filter(s => s.source === 'selfcare')
+  const mood153      = recent2h153.filter(s => s.source === 'mood')
+  const journal153   = recent2h153.filter(s => s.source === 'journal' || (s.source === 'log' && (s.metadata?.wordCount ?? 0) > 30))
+  if (care153.length >= 1 && mood153.length >= 1 && journal153.length >= 1) {
+    const sourceCount153 = recent2h153.length
+    const densityBonus = Math.min((sourceCount153 - 3) * 0.03, 0.08)
+    patterns.push({
+      pattern: 'care-integration-peak',
+      confidence: Math.min(0.72 + densityBonus, 0.90),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'soon',
+      reason: `CINTPK: Care integration peak — care · mood · journal all fired within 2h. Inner maintenance loop closed in compressed time. Highest integration velocity.`,
+    })
+  }
+
+  // Pattern 154: Quantum Field Expansion — 7 consecutive days each with 4+ unique signal sources.
+  // Sustained full-spectrum engagement. The field is not peaking — it is expanding as a baseline.
+  // Distinct from P80 (signal-momentum-lock: 5 of 7 days with 3+ sources) — P154 requires all 7 days and 4+ sources each.
+  const sevenDayBuckets: Set<string>[] = Array.from({ length: 7 }, () => new Set<string>())
+  signals.forEach(s => {
+    const daysAgo = Math.floor((now - s.timestamp) / dayMs)
+    if (daysAgo >= 0 && daysAgo < 7) sevenDayBuckets[daysAgo].add(s.source)
+  })
+  const allDaysFull154 = sevenDayBuckets.every(daySet => daySet.size >= 4)
+  if (allDaysFull154) {
+    const minSources = Math.min(...sevenDayBuckets.map(d => d.size))
+    const expansionBonus = Math.min((minSources - 4) * 0.04, 0.12)
+    patterns.push({
+      pattern: 'quantum-field-expansion',
+      confidence: Math.min(0.80 + expansionBonus, 0.92),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'passive',
+      reason: `QFEXP: Quantum field expansion — 7/7 days with ${minSources}+ unique sources each. The field is expanding as a sustained baseline. Full-spectrum engagement confirmed across the full week.`,
+    })
+  }
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
 
@@ -4064,6 +4131,10 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   quantumPresenceCrystalNode: ['qos', 'cohort', 'intentions', 'journal', 'log', 'energy'],
   totalFieldCoherenceNode:    ['mood', 'memory', 'planner', 'intentions', 'selfcare', 'journal', 'energy', 'cohort', 'qos', 'log'],
   recoveryIntelligenceNode:   ['mood', 'selfcare', 'journal', 'energy', 'log'],
+  // ── v114 nodes (J49 · P152–P154 · Arch52) ───────────────────────────────────────
+  signalRebootNode:           ['journal', 'log', 'energy'],
+  careIntegrationNode:        ['selfcare', 'mood', 'journal', 'energy', 'log'],
+  fieldExpansionNode:         ['log', 'intentions', 'selfcare', 'journal', 'memory', 'planner', 'energy', 'mood', 'cohort', 'qos'],
 }
 
 /**
@@ -4510,6 +4581,14 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['quantum-presence-crystallization', 'dimensional-saturation', 'quantum-identity-crystallization'],
     hourRange: [6, 23],
     directive: 'Presence confirmed. Identity crystallized. The field is both inhabited and known. Execute from clarity — no searching required. The OS is operating from its highest confirmed state.',
+  },
+  // ── Arch52: Field Expander (2026-12-04 v114) ─────────────────────────────────────
+  {
+    archetype: 'Field Expander',
+    energyBands: ['high', 'moderate', 'low', 'depleted', 'unknown'],
+    dominantSources: ['journal', 'selfcare', 'memory', 'mood'],
+    patternConditions: ['care-integration-peak', 'quantum-field-expansion', 'recovery-intelligence-arc'],
+    directive: 'Full-spectrum field sustained. All channels open and contributing. Expand further — the system rewards consistent presence.',
   },
 ]
 
@@ -6498,6 +6577,49 @@ export function recordRecoveryIntelligenceArc(negMoodCount: number, careCount: n
     recoveryVelocityMs,
     arc: 'FELT→TENDED→RECOVERED→REFLECTED',
     loopStatus: 'COMPLETE',
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Record a signal-reboot event — 72h+ silence ended by deep journal entry.
+ * The system self-restarted from reflection. Feeds P152 detection.
+ */
+export function recordSignalReboot(silenceHours: number, wordCount: number) {
+  recordSignal('journal', 'signal_reboot', {
+    silenceHours,
+    wordCount,
+    restartSource: 'journal',
+    rebootType: silenceHours >= 120 ? 'DEEP' : 'STANDARD',
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Record a care-integration-peak event — self-care + mood + journal all within 2h.
+ * Inner maintenance loop closed at maximum velocity. Feeds P153 detection.
+ */
+export function recordCareIntegrationPeak(careCount: number, moodSignal: string, journalWords: number) {
+  recordSignal('selfcare', 'care_integration_peak', {
+    careCount,
+    moodSignal,
+    journalWords,
+    integrationWindow: '2H',
+    velocity: 'PEAK',
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Record a quantum-field-expansion event — 7 consecutive days with 4+ unique sources each.
+ * Full-spectrum engagement sustained as baseline. Feeds P154 detection.
+ */
+export function recordQuantumFieldExpansion(minSourcesPerDay: number, totalDays: number) {
+  recordSignal('qos', 'quantum_field_expansion', {
+    minSourcesPerDay,
+    totalDays,
+    expansionStatus: 'SUSTAINED',
+    baseline: 'FULL_SPECTRUM',
     hour: new Date().getHours(),
   })
 }

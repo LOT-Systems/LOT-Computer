@@ -1747,6 +1747,10 @@ export async function checkAndRunScheduledJobs(): Promise<void> {
   if (shouldRunDailyTotalFieldCoherenceCheck()) {
     await executeDailyTotalFieldCoherenceCheck()
   }
+  // Check daily quantum field expansion check (09:00 UTC every day) — Job 49
+  if (shouldRunDailyQuantumFieldExpansionCheck()) {
+    await executeDailyQuantumFieldExpansionCheck()
+  }
 }
 
 // ─── Daily Morning Coherence Check (Job 38 — 06:00 UTC every day) ────────────
@@ -3522,6 +3526,107 @@ async function executeDailyTotalFieldCoherenceCheck(): Promise<JobResult> {
   } catch (error: any) {
     console.error('Daily total field coherence check failed:', error.message)
     isDailyTotalFieldCoherenceRunning = false
+    return { jobName, executedAt, success: false, error: error.message }
+  }
+}
+
+// ─── Daily Quantum Field Expansion Check (Job 49 — 09:00 UTC every day) ─────
+// Scans each user's logs over the last 7 days (one bucket per calendar day).
+// A bucket "passes" when it contains 4+ distinct event types (sources as proxy).
+// When all 7 buckets pass, writes quantum_field_expansion — full-spectrum baseline confirmed.
+
+let isDailyQuantumFieldExpansionRunning = false
+let lastDailyQuantumFieldExpansionRun: Date | null = null
+
+function shouldRunDailyQuantumFieldExpansionCheck(): boolean {
+  const now = dayjs()
+  if (isDailyQuantumFieldExpansionRunning) return false
+  if (lastDailyQuantumFieldExpansionRun) {
+    const lastRun = dayjs(lastDailyQuantumFieldExpansionRun)
+    if (lastRun.isSame(now, 'day')) return false
+  }
+  return now.hour() === 9 // 09:00 UTC daily (grouped with J48)
+}
+
+async function executeDailyQuantumFieldExpansionCheck(): Promise<JobResult> {
+  const jobName = 'daily-quantum-field-expansion-check'
+  const executedAt = new Date().toISOString()
+  if (isDailyQuantumFieldExpansionRunning) return { jobName, executedAt, success: false, error: 'Already running' }
+  isDailyQuantumFieldExpansionRunning = true
+
+  console.log('─'.repeat(60))
+  console.log('DAILY QUANTUM FIELD EXPANSION CHECK — 09:00 UTC')
+  console.log('─'.repeat(60))
+
+  try {
+    const { User } = await import('#server/models/user.js')
+    const { Log } = await import('#server/models/log.js')
+    const { Op } = await import('sequelize')
+
+    const sevenDaysAgo = dayjs().subtract(7, 'day').startOf('day').toDate()
+
+    const activeUsers = await User.findAll({
+      where: { lastSeenAt: { [Op.gte]: dayjs().subtract(3, 'day').toDate() } },
+      order: [['lastSeenAt', 'DESC']],
+      limit: 2000,
+    })
+    console.log(`  Active users (3d): ${activeUsers.length}`)
+    let written = 0
+
+    for (const user of activeUsers) {
+      try {
+        const userId = (user as any).id
+
+        const userLogs = await (Log as any).findAll({
+          where: {
+            userId,
+            createdAt: { [Op.gte]: sevenDaysAgo },
+            event: { [Op.ne]: 'note' as any },
+          },
+          attributes: ['event', 'createdAt'],
+          order: [['createdAt', 'ASC']],
+        })
+
+        if (userLogs.length < 7) continue
+
+        // Build 7 day buckets (index 0 = today, 6 = 6 days ago)
+        const buckets: Set<string>[] = Array.from({ length: 7 }, () => new Set<string>())
+        const now = dayjs()
+        userLogs.forEach((log: any) => {
+          const daysAgo = now.diff(dayjs(log.createdAt), 'day')
+          if (daysAgo >= 0 && daysAgo < 7) buckets[daysAgo].add(log.event as string)
+        })
+
+        const allDaysFull = buckets.every(b => b.size >= 4)
+        if (!allDaysFull) continue
+
+        const minSources = Math.min(...buckets.map(b => b.size))
+
+        await (Log as any).create({
+          userId,
+          event: 'quantum_field_expansion',
+          text: `Quantum field expansion: 7/7 days with ${minSources}+ unique event types each. Full-spectrum engagement confirmed as a sustained baseline.`,
+          metadata: {
+            minSourcesPerDay: minSources,
+            totalDays: 7,
+            expansionStatus: 'SUSTAINED',
+            baseline: 'FULL_SPECTRUM',
+            window: '7d',
+            hour: 9,
+          },
+        })
+        written++
+        console.log(`  [${userId}] QFEXP written — min ${minSources} sources/day`)
+      } catch {}
+    }
+
+    console.log(`  Quantum field expansion events written: ${written}`)
+    lastDailyQuantumFieldExpansionRun = new Date()
+    isDailyQuantumFieldExpansionRunning = false
+    return { jobName, executedAt, success: true, signalsCreated: written }
+  } catch (error: any) {
+    console.error('Daily quantum field expansion check failed:', error.message)
+    isDailyQuantumFieldExpansionRunning = false
     return { jobName, executedAt, success: false, error: error.message }
   }
 }

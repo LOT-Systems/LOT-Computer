@@ -1438,6 +1438,28 @@ const SESSION_REPORTS: { date: string; session: string; assembled: string[] }[] 
     ],
   },
   {
+    version: 'v114',
+    date: '2026-12-04',
+    title: 'QIE Engineering — Signal Reboot / Care Integration Peak / Quantum Field Expansion',
+    assembled: [
+      'P152 SIGNAL REBOOT: 72h+ signal silence followed by deep journal entry (>80 words). System self-restarts from reflection. The reset is recorded. Confidence 0.70–0.88. suggestedWidget: memory.',
+      'P153 CARE INTEGRATION PEAK: selfcare + mood + journal all within 2h window. Inner maintenance loop closed in compressed time. Highest integration velocity. Confidence 0.72–0.90. suggestedWidget: systemProgress.',
+      'P154 QUANTUM FIELD EXPANSION: 7 consecutive days with 4+ unique signal sources each. Sustained full-spectrum engagement across the full week. Confidence 0.80–0.92. suggestedWidget: systemProgress.',
+      'Arch52 FIELD EXPANDER: energyBands all · dominantSources journal+selfcare+memory+mood · patternConditions care-integration-peak+quantum-field-expansion+recovery-intelligence-arc. Directive: Full-spectrum field sustained. All channels open and contributing. Expand further — the system rewards consistent presence.',
+      'J49 daily-quantum-field-expansion-check: 09:00 UTC daily (grouped with J48). Reads 7d logs per user. Checks all 7 day buckets have 4+ distinct event types → writes quantum_field_expansion. 49 jobs total.',
+      'intentionEngine.ts: P152/P153/P154 detection blocks added after P151. Arch52 appended to PHYSIOLOGICAL_ARCHETYPES. 3 dep map nodes (signalRebootNode·careIntegrationNode·fieldExpansionNode). 3 signal helpers (recordSignalReboot·recordCareIntegrationPeak·recordQuantumFieldExpansion). 193+ dep nodes.',
+      'scheduled-jobs.ts: J49 executeDailyQuantumFieldExpansionCheck() · shouldRunDailyQuantumFieldExpansionCheck() wired into checkAndRunScheduledJobs().',
+      'routes/api.ts: signal_reboot · care_integration_peak · quantum_field_expansion added to displayableEvents (v114 block).',
+      'Logs.tsx: REBOOT: (signal_reboot: SILENCE Xh/DEPTH Xw/TYPE/RESTART: JOURNAL) · CINTPK: (care_integration_peak: CARE/MOOD/JOURNAL/WINDOW: 2H · VELOCITY: PEAK) · QFEXP: (quantum_field_expansion: DAYS X/7/SRC/DAY X+/BASELINE: FULL_SPECTRUM). All COCKPIT-RULE compliant.',
+      'QuantumEngineWidgets.tsx: signal-reboot:SIG REBOOT · care-integration-peak:CINTPK · quantum-field-expansion:QFEXP added to PATTERN_DISPLAY.',
+      'PatternRecognitionWidget.tsx: P152/P153/P154 display names + QOS Trend indicator blocks added.',
+      'About.tsx: FM v113→v114. 151→154 patterns. 51→52 archetypes. 48→49 jobs. 190+→193+ dep nodes. 151+→154+ handlers.',
+      'SESSION_REPORTS: v114 entry appended · USERSHIP_TRANSMISSION updated to v114.',
+      'docs/SESSION_REPORT_2026_12_04_QIE_v114.md: Session report written.',
+      '154 patterns · 52 archetypes · 49 jobs · 154+ handlers · 193+ dep nodes. QIE v114 deployed. Signal reboot, care integration peak, quantum field expansion active.',
+    ],
+  },
+  {
     version: 'wiki-v87',
     date: '2026-08-05',
     title: 'LOT-WIKI-v87 · FM v113 Sync · QIE v113 + Badge v31 documentation',
@@ -1494,18 +1516,17 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-08-05',
+  date: '2026-12-04',
   message: [
-    'ASSEMBLY RUN — 2026-08-05 · WIKI-v87 · FM v113 SYNC · Day 1073+',
-    'Built: LOT-WIKI-v87. Six-level coherence architecture now complete and documented.',
-    'Feedback applied: "The concept outlives the author. The self speaks every language the genre built."',
-    'QIE v113 synchronized: P149 QPCRYST · P150 TOTCOH [CEILING] · P151 RECINTEL · Arch51 Quantum Presence Crystallizer · J48 09:00 UTC.',
-    'Badge v31 synchronized: THE CYBERSPACE CODEX · 781 badges · Word Turn v21 (grok/ansible/spice/golden_path/matrix/cyberspace) · Secret Boss v18 (gibson/dick/lem) · 258 trigger words · 24 secret boss triggers.',
-    'LEVEL 6 — PRESENCE CONVERGENCE documented. P150 total-field-coherence is the QIE ceiling. No higher state defined.',
-    'Cockpit updated. Vocabulary expanded. Snapshot current.',
-    'FM v113 · Wiki v87 · 151P · 51A · 48J · 190+ nodes · 781 badges.',
+    'ASSEMBLY RUN — 2026-12-04 · QIE v114 · FM v114 · Day 1241+',
+    'Built: P152 signal-reboot · P153 care-integration-peak · P154 quantum-field-expansion · Arch52 Field Expander · J49 daily-quantum-field-expansion-check.',
+    'Feedback applied: "The system rewards consistent presence. Full-spectrum field sustained."',
+    'Three new recovery + integration patterns: signal reboot from silence, compressed care integration, sustained 7-day field expansion.',
+    'Signal pipeline: 3 new displayable events · 3 new log handlers (REBOOT: CINTPK: QFEXP:) · 3 dep map nodes · 3 signal helpers.',
+    'J49 daily-quantum-field-expansion-check at 09:00 UTC — 7-day bucket audit. All 7 days with 4+ unique sources → quantum_field_expansion event.',
+    'FM v114 · 154P · 52A · 49J · 193+ nodes · 781 badges.',
     'Status: DEPLOYED.',
-    'Next: LOT-WIKI-v88 — sync to Field Manual v114+',
+    'Next: LOT-WIKI-v88 — sync to Field Manual v114',
   ],
 }
 

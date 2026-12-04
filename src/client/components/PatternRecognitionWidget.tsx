@@ -182,6 +182,9 @@ export function PatternRecognitionWidget() {
       'quantum-presence-crystallization': 'Quantum presence crystallization — presence field + identity crystallized co-active, maximum clarity (P149)',
       'total-field-coherence':            'Total field coherence — all three meta-seals open simultaneously, absolute convergence (P150)',
       'recovery-intelligence-arc':        'Recovery intelligence arc — depletion → care → restoration → reflection loop completed within 6h (P151)',
+      'signal-reboot':                    'Signal reboot — 72h+ silence ended by deep journal entry. System self-restarted from reflection (P152)',
+      'care-integration-peak':            'Care integration peak — care + mood + journal within 2h. Inner loop closed at maximum velocity (P153)',
+      'quantum-field-expansion':          'Quantum field expansion — 7 consecutive days with 4+ sources each. Full-spectrum baseline confirmed (P154)',
     }
     return names[pattern] || pattern.replace(/-/g, ' ')
   }
@@ -544,6 +547,27 @@ export function PatternRecognitionWidget() {
               {patterns.some(p => p.pattern === 'resilience-cascade') && (
                 <div className="mt-4 uppercase tracking-widest text-xs">
                   Resilience cascade. Recovery + knowledge arc closed.
+                </div>
+              )}
+
+              {/* Signal reboot — P152 */}
+              {patterns.some(p => p.pattern === 'signal-reboot') && (
+                <div className="mt-4 uppercase tracking-widest text-xs">
+                  Signal reboot. System restarted from reflection.
+                </div>
+              )}
+
+              {/* Care integration peak — P153 */}
+              {patterns.some(p => p.pattern === 'care-integration-peak') && (
+                <div className="mt-4 uppercase tracking-widest text-xs">
+                  Inner loop closed at peak velocity.
+                </div>
+              )}
+
+              {/* Quantum field expansion — P154 */}
+              {patterns.some(p => p.pattern === 'quantum-field-expansion') && (
+                <div className="mt-4 uppercase tracking-widest text-xs">
+                  Full-spectrum baseline. 7-day expansion confirmed.
                 </div>
               )}
 

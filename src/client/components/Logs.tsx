@@ -3629,6 +3629,84 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'signal_reboot') {
+          const silenceHours = log.metadata?.silenceHours as number | undefined
+          const wordCount    = log.metadata?.wordCount as number | undefined
+          const rebootType   = log.metadata?.rebootType as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="REBOOT:" blockView>
+                {silenceHours !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">SILENCE</span>
+                    <span className="tabular-nums">{silenceHours}H</span>
+                  </div>
+                )}
+                {wordCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">DEPTH</span>
+                    <span className="tabular-nums">{wordCount}W</span>
+                  </div>
+                )}
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">TYPE</span>
+                  <span>{rebootType ?? 'STANDARD'}</span>
+                </div>
+                <div className="opacity-40">RESTART: JOURNAL</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'care_integration_peak') {
+          const careCount    = log.metadata?.careCount as number | undefined
+          const moodSignal   = log.metadata?.moodSignal as string | undefined
+          const journalWords = log.metadata?.journalWords as number | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="CINTPK:" blockView>
+                {careCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">CARE</span>
+                    <span className="tabular-nums">{careCount}</span>
+                  </div>
+                )}
+                {moodSignal && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MOOD</span>
+                    <span className="capitalize">{moodSignal}</span>
+                  </div>
+                )}
+                {journalWords !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">JOURNAL</span>
+                    <span className="tabular-nums">{journalWords}W</span>
+                  </div>
+                )}
+                <div className="opacity-40">WINDOW: 2H · VELOCITY: PEAK</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'quantum_field_expansion') {
+          const minSources = log.metadata?.minSourcesPerDay as number | undefined
+          const totalDays  = log.metadata?.totalDays as number | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="QFEXP:" blockView>
+                {totalDays !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">DAYS</span>
+                    <span className="tabular-nums">{totalDays}/7</span>
+                  </div>
+                )}
+                {minSources !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">SRC/DAY</span>
+                    <span className="tabular-nums">{minSources}+</span>
+                  </div>
+                )}
+                <div className="opacity-40">BASELINE: FULL_SPECTRUM</div>
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event !== 'note') {
           if (!log.text) return null
           return (
