@@ -80,16 +80,15 @@ export function getHourlyZodiac(date: Date): string {
  * Simplified calculation based on Gregorian calendar
  */
 export function getRokuyo(date: Date): string {
-  // Known starting point: January 1, 2000 was Sensho (index 0)
-  const knownDate = new Date('2000-01-01')
-  const knownRokuyoIndex = 0
-
-  // Calculate days since known date
-  const daysDiff = Math.floor((date.getTime() - knownDate.getTime()) / (1000 * 60 * 60 * 24))
-
-  // Calculate Rokuyo index (6-day cycle)
-  const rokuyoIndex = (knownRokuyoIndex + daysDiff) % 6
-
+  // Known starting point: January 1, 2000 was Sensho (index 0).
+  // Count whole calendar days from the date's own local Y/M/D (not its UTC
+  // instant) so the reading flips at the viewer's midnight. The previous
+  // getTime()-based diff against a UTC anchor flipped at UTC midnight —
+  // mid-evening in the Americas, mid-morning in Asia. (2026-12-04 fix)
+  const dayIndex = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())
+  const anchor = Date.UTC(2000, 0, 1)
+  const daysDiff = Math.round((dayIndex - anchor) / 86400000)
+  const rokuyoIndex = ((daysDiff % 6) + 6) % 6
   return ROKUYO[rokuyoIndex]
 }
 
@@ -176,4 +175,101 @@ export function getMoonEmoji(phaseName: string): string {
     'Waning Crescent': '🌘',
   }
   return emojiMap[phaseName] || '🌑'
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Personalized ambient reading (2026-12-04)
+// ─────────────────────────────────────────────────────────────────────────
+
+/**
+ * Re-express an instant as a Date whose *local* getters (getHours, getDate…)
+ * return the wall-clock fields in `timeZone`. Uses Intl only, so it works
+ * identically on client and server without a dayjs timezone plugin.
+ * Falls back to the input Date if timeZone is empty or invalid.
+ */
+export function toZonedWallClock(date: Date, timeZone?: string | null): Date {
+  if (!timeZone) return date
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric', month: 'numeric', day: 'numeric',
+      hour: 'numeric', minute: 'numeric', second: 'numeric',
+    }).formatToParts(date)
+    const get = (type: string) => Number(parts.find(p => p.type === type)?.value ?? NaN)
+    const wall = new Date(get('year'), get('month') - 1, get('day'), get('hour') % 24, get('minute'), get('second'))
+    return isNaN(wall.getTime()) ? date : wall
+  } catch {
+    return date
+  }
+}
+
+export interface AstrologyReading {
+  westernZodiac: string
+  hourlyZodiac: string
+  rokuyo: string
+  moonPhase: string
+  moonIllumination: number
+  /** Taian (大安) — the most auspicious rokuyo day */
+  auspicious: boolean
+  /** YYYY-MM-DD in the reading's timeZone — stable per-day key */
+  dayKey: string
+  /** timeZone the reading was anchored to, or null for device-local */
+  timeZone: string | null
+}
+
+/**
+ * Single source of truth for the ambient reading. Calendar-based parts
+ * (sign, zodiac hour, rokuyo) follow the user's saved timeZone; the moon
+ * phase follows the absolute instant (the Moon is the same everywhere).
+ * Shared by the System dashboard and server-side Logs context snapshots
+ * so both always agree.
+ */
+export function getAstrologyReading(date: Date = new Date(), timeZone?: string | null): AstrologyReading {
+  const wall = toZonedWallClock(date, timeZone)
+  const moon = getMoonPhase(date)
+  const rokuyo = getRokuyo(wall)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return {
+    westernZodiac: getWesternZodiac(wall),
+    hourlyZodiac: getHourlyZodiac(wall),
+    rokuyo,
+    moonPhase: moon.phase,
+    moonIllumination: moon.illumination,
+    auspicious: rokuyo === 'Taian',
+    dayKey: `${wall.getFullYear()}-${pad(wall.getMonth() + 1)}-${pad(wall.getDate())}`,
+    // null when absent or invalid (toZonedWallClock fell back to device time)
+    timeZone: timeZone && wall !== date ? timeZone : null,
+  }
+}
+
+/** Minimal structural shape — accepts shared `Log` without importing it */
+interface AstroTaggedLog {
+  context?: { astroRokuyo?: string | null; astroMoonPhase?: string | null } | null
+}
+
+export interface AstroLogResonance {
+  /** Logs carrying an ambient astrology snapshot at all */
+  tagged: number
+  /** Logs written on the same rokuyo as today */
+  sameRokuyo: number
+  /** Logs written under the same moon phase as now */
+  sameMoonPhase: number
+}
+
+/**
+ * Logs synchronization — how much of the user's own journal was written
+ * under the same ambient conditions as right now. Personal history, not a
+ * natal chart: it reads only the `astro*` snapshot each log already carries.
+ */
+export function getAstroLogResonance(logs: AstroTaggedLog[], reading: Pick<AstrologyReading, 'rokuyo' | 'moonPhase'>): AstroLogResonance {
+  let tagged = 0, sameRokuyo = 0, sameMoonPhase = 0
+  for (const log of logs) {
+    const ctx = log?.context
+    if (!ctx?.astroRokuyo) continue
+    tagged++
+    if (ctx.astroRokuyo === reading.rokuyo) sameRokuyo++
+    if (ctx.astroMoonPhase === reading.moonPhase) sameMoonPhase++
+  }
+  return { tagged, sameRokuyo, sameMoonPhase }
 }

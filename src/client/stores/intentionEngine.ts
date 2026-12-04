@@ -4880,7 +4880,17 @@ export function recordAstrologySignal(
   moonPhase: string,
   moonIllumination: number,
   hourlyZodiac: string,
-  westernZodiac: string
+  westernZodiac: string,
+  // (2026-12-04) personalization + Logs sync: which timeZone anchored the
+  // reading, and how much of the user's own journal shares today's
+  // rokuyo / moon phase. Lets downstream patterns weigh "familiar" vs
+  // "novel" ambient days without any natal-chart data.
+  personal: {
+    timeZone?: string | null
+    logsTagged?: number
+    logsSameRokuyo?: number
+    logsSameMoonPhase?: number
+  } = {}
 ) {
   recordSignal('astrology', 'ambient_reading', {
     rokuyo,
@@ -4889,6 +4899,10 @@ export function recordAstrologySignal(
     hourlyZodiac,
     westernZodiac,
     auspicious: rokuyo === 'Taian',
+    timeZone: personal.timeZone ?? null,
+    logsTagged: personal.logsTagged ?? 0,
+    logsSameRokuyo: personal.logsSameRokuyo ?? 0,
+    logsSameMoonPhase: personal.logsSameMoonPhase ?? 0,
   })
 }
 
