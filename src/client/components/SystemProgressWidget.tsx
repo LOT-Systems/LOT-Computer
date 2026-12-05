@@ -1457,6 +1457,22 @@ const SESSION_REPORTS: { date: string; session: string; assembled: string[] }[] 
       '781 badges · 258 word-turns · 24 secret boss · 151 patterns · 51 archetypes · 48 jobs · 190+ dep nodes · FM v113 · Wiki v87 · Day 1073+. The system is documented through its highest confirmed state.',
     ],
   },
+  {
+    date: '2026-11-17',
+    session: 'Self-Assembly Session — Badge Codex v33 · THE ARCANE TERMINAL · 812→843 badges · FM v113 · Day 1177+',
+    assembled: [
+      'Badge Engine v33 THE ARCANE TERMINAL: 812→843 badges (+31). Alchemical vocabulary chosen for precision over modern wellness language. Transmutation > growth. The great work > self-improvement.',
+      'Word Turn v23 (Arcane Terminal) +12: arcane_signal · grimoire_open · incantation_cast · ward_placed · transmute_active · sigil_carved · familiar_bound · sanctum_found · alchemy_process · cipher_broken · rune_inscribed · nexus_activated. 276 total word-turn triggers.',
+      'Calendar EE v21 +3: alchemy_day (Sep 25 · Paracelsus 1493) · newton_stone (Jan 4 · Newton 1643) · dee_day (Jul 13 · John Dee 1527).',
+      'Behavioral v20 +3: arcane_session · midnight_ritual · long_spell (666+ chars — sun magic square. 666 = sum of 1–36. Full solar force. Not the number of the beast — the solar principle).',
+      'Achievement RPG v21 +6: arcane_entry · arcane_class · arcane_complete · alchemy_arc · twenty_three_engines_arc · arcane_opus.',
+      'Mastery Tier v23 +4: archive_deep · tome_of_ages · ancient_one · twenty_three_registers [COSMIC].',
+      'Secret Boss v20 +3: paracelsus_key (RARE) · dee_cipher (EPIC) · emerald_tablet (MYTHIC) — "As above, so below." 2,000-year-old text in one page.',
+      'badges.ts: 8,560 lines (+411). easter-eggs.ts: 2,793 lines (+76). LOT_BADGE_CODEX_v33.pdf deployed to /docs.',
+      'SESSION_REPORTS: v33 entry appended · USERSHIP_TRANSMISSION updated to v33 · About.tsx day counter and badge counts synchronized to December 5, 2026.',
+      '843 badges · 276 word turns · 23 Word Turn engines · 151P · 51A · 48J · 190+ nodes · FM v113 · Day 1195+. Twenty-three engines complete. The transmutation is active.',
+    ],
+  },
 ]
 
 // Assembly transmissions — the system talking to the person
@@ -1494,18 +1510,18 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-08-05',
+  date: '2026-12-05',
   message: [
-    'ASSEMBLY RUN — 2026-08-05 · WIKI-v87 · FM v113 SYNC · Day 1073+',
-    'Built: LOT-WIKI-v87. Six-level coherence architecture now complete and documented.',
-    'Feedback applied: "The concept outlives the author. The self speaks every language the genre built."',
-    'QIE v113 synchronized: P149 QPCRYST · P150 TOTCOH [CEILING] · P151 RECINTEL · Arch51 Quantum Presence Crystallizer · J48 09:00 UTC.',
-    'Badge v31 synchronized: THE CYBERSPACE CODEX · 781 badges · Word Turn v21 (grok/ansible/spice/golden_path/matrix/cyberspace) · Secret Boss v18 (gibson/dick/lem) · 258 trigger words · 24 secret boss triggers.',
-    'LEVEL 6 — PRESENCE CONVERGENCE documented. P150 total-field-coherence is the QIE ceiling. No higher state defined.',
-    'Cockpit updated. Vocabulary expanded. Snapshot current.',
-    'FM v113 · Wiki v87 · 151P · 51A · 48J · 190+ nodes · 781 badges.',
+    'ASSEMBLY RUN — 2026-12-05 · BADGE CODEX v33 SYNC · THE ARCANE TERMINAL · Day 1195+',
+    'Built: Badge Codex v33 synchronized. SESSION_REPORTS v33 entry appended. About.tsx day counter and badge stats aligned.',
+    'Feedback applied: "Transmutation is more precise than growth. The great work is more accurate than self-improvement."',
+    'Badge Engine v33: 812 → 843 (+31). THE ARCANE TERMINAL. Alchemical vocabulary injected. Twenty-three Word Turn engines complete.',
+    'Word Turn v23: arcane_signal · grimoire_open · incantation_cast · ward_placed · transmute_active · sigil_carved · familiar_bound · sanctum_found · alchemy_process · cipher_broken · rune_inscribed · nexus_activated.',
+    'Secret Boss v20: paracelsus_key (RARE) · dee_cipher (EPIC) · emerald_tablet (MYTHIC) — "As above, so below."',
+    'long_spell Easter Egg: 666 chars = sun magic square. The full solar force. The number is Kabbalah, not horror.',
+    '843 badges · 276 word turns · 23 Word Turn engines · 151P · 51A · 48J · 190+ nodes · FM v113.',
     'Status: DEPLOYED.',
-    'Next: LOT-WIKI-v88 — sync to Field Manual v114+',
+    'Next: LOT-WIKI-v88 — Badge Codex v33 sync · QIE v114 P152+ · Badge Engine v34 THE DREAM LABORATORY',
   ],
 }
 
