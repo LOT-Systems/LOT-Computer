@@ -34,6 +34,17 @@ import {
 import { sync } from '../sync.js'
 import * as weather from '#server/utils/weather'
 import { getLogContext } from '#server/utils/logs'
+import {
+  STORY_PERIODS,
+  type StoryPeriod,
+  parseStoryPeriod,
+  stripStoryCommand,
+  periodStart,
+  compressLogsForStory,
+  formatLedgerHeader,
+  formatLedgerForPrompt,
+  buildFallbackStory,
+} from '#shared/utils/story-compression'
 import { defaultQuestions, defaultReplies } from '#server/utils/questions'
 import { buildPrompt, completeAndExtractQuestion, generateMemoryStory, generateRecipeSuggestion, extractUserTraits, determineUserCohort, calculateIntelligentPacing } from '#server/utils/memory'
 import { analyzeUserPatterns, findCohortMatches, type PatternInsight } from '#server/utils/patterns'
@@ -5490,6 +5501,7 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
       req: FastifyRequest<{
         Body: {
           logText: string
+          period?: string
           quantumState?: {
             energy?: string
             clarity?: string
@@ -5513,31 +5525,34 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
         })
       }
 
-      const { logText, quantumState, userIndex } = req.body
+      const { quantumState, userIndex } = req.body
+      // Period: explicit body field wins, else parsed from "/story <period>" in the text.
+      const period: StoryPeriod = (STORY_PERIODS as string[]).includes(req.body.period || '')
+        ? (req.body.period as StoryPeriod)
+        : parseStoryPeriod(req.body.logText)
+      const logText = stripStoryCommand(req.body.logText)
+      const now = new Date()
 
+      // LOT User data — period-scoped. Journal entries are stored as event 'note'
+      // (the previous filter looked for 'log_entry'/'journal', which never matched).
       const logs = await fastify.models.Log.findAll({
-        where: { userId: req.user.id },
+        where: {
+          userId: req.user.id,
+          event: { [Op.in]: ['note', 'emotional_checkin', 'answer', 'self_care', 'self_care_complete'] },
+          createdAt: { [Op.gte]: periodStart(period, now) },
+        },
         order: [['createdAt', 'DESC']],
-        limit: 200,
+        limit: period === 'year' ? 1500 : 500,
       })
 
-      const recentEntries = logs
-        .filter(l => l.event === 'log_entry' || l.event === 'journal')
-        .slice(0, 10)
-        .map(l => (l.text || '').substring(0, 200))
-        .filter(Boolean)
+      // Compression — deterministic ledger: context, peaks, arcade evolution.
+      const ledger = compressLogsForStory(logs as any, period, now)
+      const header = formatLedgerHeader(ledger)
 
-      const moodLogs = logs.filter(l => l.event === 'emotional_checkin').slice(0, 10)
-      const recentMoods = moodLogs.map(l => (l.metadata?.emotionalState as string || '').toUpperCase()).filter(Boolean)
-
-      const selfCareLogs = logs.filter(l =>
-        l.event === 'memory_answer' || l.event === 'self_care_checkin' || l.event === 'energy_checkin'
-      ).slice(0, 10)
-      const selfCareNotes = selfCareLogs.map(l => {
-        const q = (l.metadata?.question as string || '')
-        const a = (l.metadata?.option as string || l.metadata?.answer as string || '')
-        return q && a ? `${q}: ${a}` : ''
-      }).filter(Boolean)
+      // Empty period → deterministic answer, no vendor call.
+      if (ledger.entryCount === 0 && !ledger.dominantMood && ledger.selfCare.length === 0) {
+        return { story: buildFallbackStory(ledger), logId: null, period, header, source: 'ledger' }
+      }
 
       let stateBlock = ''
       if (quantumState && quantumState.energy) {
@@ -5547,33 +5562,25 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
         stateBlock += `\nUSER INDEX: ${userIndex.overall}/100 (trend: ${userIndex.trend || '—'})`
       }
 
-      const systemPrompt = `You are the Story module of LOT Systems — a personal operating system that weaves the operator's recent data into a short narrative.
+      const wordBudget = { day: '80-140', week: '120-200', month: '150-240', year: '180-280' }[period]
+      const systemPrompt = `You are the Story module of LOT Systems — a personal operating system that compresses the operator's recorded life into a short narrative.
 
-The operator typed a log entry and invoked /story. Your task: write 1-2 paragraphs (100-200 words) that reflect their recent journey, mood trajectory, and self-care patterns. The story should feel personal, grounded, and real — not generic motivational writing.
+The operator invoked /story ${period}. Below is a compressed ledger of their ${period}: journal entries with the environment context of the moment they were written (weather, humidity, place, moon), mood check-ins, self-care answers, and detected high/low peaks.
+
+Your task: write a compressed story of their ${period} in ${wordBudget} words.
 
 RULES:
-- Write in second person ("You...")
-- Draw from their actual log entries, moods, and self-care answers below
-- Reference specific details from their data — make it feel like THEIR story
-- If they've been consistent with check-ins, acknowledge the discipline
-- If there are gaps or struggle, acknowledge that with compassion
-- The tone should match their current energy: reflective if low, energized if high
-- End with a single forward-looking sentence — not a pep talk, just a quiet truth
-- Return ONLY the story paragraphs. No title. No commentary. No preamble.
-- Keep it under 200 words.`
+- Second person ("You...")
+- Ground every sentence in the ledger — paraphrase their real words, name the real places and weather
+- Surface the high and low peaks honestly; name the low with compassion, the high without hype
+- If a pattern changed (mood shift, writing spike, silence), say so plainly
+- Tone matches the dominant mood: quiet if low, brighter if high
+- End with ONE short question that follows up on the most significant peak — the machine asks first
+- Return ONLY the story. No title, no preamble, no lists.`
 
-      const dataBlock = `
-OPERATOR LOG ENTRY: "${logText || '(no text)'}"
+      const dataBlock = `${logText ? `CURRENT LOG LINE: "${logText.substring(0, 300)}"\n\n` : ''}${stateBlock || 'STATE: unknown'}
 
-${stateBlock ? stateBlock : 'STATE: unknown'}
-
-RECENT MOODS: ${recentMoods.slice(0, 5).join(', ') || 'NO DATA'}
-
-RECENT LOG ENTRIES:
-${recentEntries.slice(0, 5).map(e => `- ${e}`).join('\n') || '- (none)'}
-
-SELF-CARE DATA:
-${selfCareNotes.slice(0, 5).map(n => `- ${n}`).join('\n') || '- (none)'}`
+${formatLedgerForPrompt(ledger)}`
 
       const fullPrompt = `${systemPrompt}\n\n${dataBlock}`
 
@@ -5581,9 +5588,9 @@ ${selfCareNotes.slice(0, 5).map(n => `- ${n}`).join('\n') || '- (none)'}`
         const { aiEngineManager } = await import('#server/utils/ai-engines.js')
         const engine = aiEngineManager.getEngine('together')
 
-        console.log(`📖 Story generation for ${req.user.email}: "${(logText || '').substring(0, 80)}"`)
+        console.log(`📖 Story [${period}] user ${req.user.id}: ${ledger.entryCount} entries / ${ledger.activeDays} days`)
 
-        const story = await engine.generateCompletion(fullPrompt, 512)
+        const story = await engine.generateCompletion(fullPrompt, period === 'day' ? 384 : 640)
 
         const cleaned = story.trim().replace(/^["']|["']$/g, '')
 
@@ -5595,22 +5602,28 @@ ${selfCareNotes.slice(0, 5).map(n => `- ${n}`).join('\n') || '- (none)'}`
           context,
           metadata: {
             story: cleaned,
+            period,
+            header,
+            ledger: {
+              from: ledger.from,
+              to: ledger.to,
+              entryCount: ledger.entryCount,
+              wordCount: ledger.wordCount,
+              activeDays: ledger.activeDays,
+              dominantMood: ledger.dominantMood,
+              peaks: ledger.peaks,
+              arcade: ledger.arcade,
+            },
             logText: (logText || '').substring(0, 500),
             quantumState: quantumState || null,
-            timestamp: new Date().toISOString(),
+            timestamp: now.toISOString(),
           },
         })
 
-        return {
-          story: cleaned,
-          logId: storyLog.id,
-        }
+        return { story: cleaned, logId: storyLog.id, period, header, source: 'ai' }
       } catch (error: any) {
         console.error('Story generation failed:', error)
-        return {
-          story: 'The system holds your data quietly. When the engine returns, your story will be here.',
-          logId: null,
-        }
+        return { story: buildFallbackStory(ledger), logId: null, period, header, source: 'ledger' }
       }
     }
   )

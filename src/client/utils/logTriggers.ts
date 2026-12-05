@@ -115,3 +115,70 @@ export function detectNewTriggers(
   current.forEach(t => { if (!prior.has(t)) fresh.push(t) })
   return fresh
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// COMMAND REGISTRY — single source of truth for /system
+//
+// Every slash command the Log understands is listed here exactly once.
+// The /system help screen is rendered from this table, so a new trigger
+// cannot ship without appearing in help (see docs/technical/LOG-COMMAND-SYSTEM.md).
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type LogCommandGroup = 'NARRATIVE' | 'INTELLIGENCE' | 'SELF-CARE' | 'ENVIRONMENT' | 'SYSTEM'
+
+export interface LogCommand {
+  syntax: string
+  trigger: LogTrigger
+  group: LogCommandGroup
+  description: string
+}
+
+export const LOG_COMMANDS: LogCommand[] = [
+  { syntax: '/story',        trigger: 'story-mode',     group: 'NARRATIVE',    description: 'Compressed story of your week (default)' },
+  { syntax: '/story day',    trigger: 'story-mode',     group: 'NARRATIVE',    description: 'Compress today' },
+  { syntax: '/story month',  trigger: 'story-mode',     group: 'NARRATIVE',    description: 'Compress the last 30 days' },
+  { syntax: '/story year',   trigger: 'story-mode',     group: 'NARRATIVE',    description: 'Compress the last 365 days' },
+  { syntax: '/prayer',       trigger: 'prayer-mode',    group: 'NARRATIVE',    description: 'Contextual scripture for this entry' },
+  { syntax: '/qi [query]',   trigger: 'qi-rfi',         group: 'INTELLIGENCE', description: 'Ask the Quantum Intelligence engine' },
+  { syntax: '/scan',         trigger: 'ai-scan',        group: 'INTELLIGENCE', description: 'System status overview' },
+  { syntax: '/qos',          trigger: 'qos-report',     group: 'INTELLIGENCE', description: 'Quantum OS state analysis' },
+  { syntax: '/assembly',     trigger: 'assembly-check', group: 'INTELLIGENCE', description: 'Self-assembly directive' },
+  { syntax: '/phys',         trigger: 'phys-report',    group: 'INTELLIGENCE', description: 'Physiological cohort report' },
+  { syntax: '/how',          trigger: 'how-checkin',    group: 'SELF-CARE',    description: 'Open LOT AI check-in (System tab)' },
+  { syntax: '/breathe',      trigger: 'breathe',        group: 'SELF-CARE',    description: '4-2-6 breathing exercise' },
+  { syntax: '/freeze',       trigger: 'freeze-widgets', group: 'SELF-CARE',    description: 'Pause and reflect protocol' },
+  { syntax: '/fast',         trigger: 'force-fast',     group: 'SELF-CARE',    description: 'Orthodox fasting calendar' },
+  { syntax: '/silent',       trigger: 'silent-mode',    group: 'SELF-CARE',    description: 'Signal silence check' },
+  { syntax: '/sil',          trigger: 'sil-check',      group: 'SELF-CARE',    description: 'Alias of /silent' },
+  { syntax: '/synth',        trigger: 'toggle-synth',   group: 'ENVIRONMENT',  description: 'Toggle keyboard sound (🎹)' },
+  { syntax: '/radio',        trigger: 'radio-toggle',   group: 'ENVIRONMENT',  description: 'Toggle radio (🎧)' },
+  { syntax: '/night',        trigger: 'night-mode',     group: 'ENVIRONMENT',  description: 'Dark mode (🌙)' },
+  { syntax: '/system',       trigger: 'system-help',    group: 'SYSTEM',       description: 'This help screen' },
+]
+
+const GROUP_ORDER: LogCommandGroup[] = ['NARRATIVE', 'INTELLIGENCE', 'SELF-CARE', 'ENVIRONMENT', 'SYSTEM']
+
+/** Renders the /system help screen as terminal-grid lines. */
+export function formatSystemHelp(): string[] {
+  const width = Math.max(...LOG_COMMANDS.map(c => c.syntax.length)) + 3
+  const lines: string[] = ['AVAILABLE COMMANDS']
+  for (const group of GROUP_ORDER) {
+    const cmds = LOG_COMMANDS.filter(c => c.group === group)
+    if (!cmds.length) continue
+    lines.push('', group)
+    for (const c of cmds) lines.push(c.syntax.padEnd(width, ' ') + c.description)
+  }
+  lines.push(
+    '',
+    'SIGNALS',
+    '❗ · ‼️'.padEnd(width, ' ') + 'Cohort support signal',
+    '📖 · 🕯️ · 🧊'.padEnd(width, ' ') + '/story · /prayer · /freeze',
+    '',
+    'SHORTCUTS',
+    'Ctrl+Enter'.padEnd(width, ' ') + 'Save log immediately',
+    '',
+    'Every entry is stamped with time, weather, place and sky.',
+    'Write freely — the machine follows up when it sees a pattern.',
+  )
+  return lines
+}
