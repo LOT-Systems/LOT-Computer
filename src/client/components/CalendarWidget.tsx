@@ -7,159 +7,268 @@
  */
 
 import * as React from 'react'
-import { useQueryClient } from 'react-query'
+import { useStore } from '@nanostores/react'
 import { Block, Button } from '#client/components/ui'
 import { useCreateLog, useLogs } from '#client/queries'
 import { cn } from '#client/utils'
 import dayjs from '#client/utils/dayjs'
-import type { Dayjs } from '#client/utils/dayjs'
 import { recordCalendarSignal } from '#client/stores/intentionEngine'
-
-type EntryType = 'note' | 'task' | 'call'
-
-type CalendarEntry = {
-  date: string
-  text: string
-  type: EntryType
-}
+import {
+  ENTRY_TYPES,
+  buildCalendarState,
+  entryStart,
+  formatCountdown,
+  getMonthGrid,
+  isValidTime,
+  militaryTime,
+  nextTimedEntry,
+  toDateKey,
+  type CalendarEntry,
+  type EntryType,
+} from '#client/utils/calendar'
+import {
+  $calendarAlertsArmed,
+  notificationsSupported,
+  requestNotificationPermission,
+} from '#client/stores/calendarAlerts'
+import { useCalendarActions } from './CalendarAlerts'
 
 const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+const UPCOMING_LIMIT = 10
+/** Show the live countdown line when the next timed entry is within this window. */
+const COUNTDOWN_WINDOW_MS = 24 * 60 * 60 * 1000
 
-function getMonthWeeks(year: number, month: number): Dayjs[][] {
-  const first = dayjs().year(year).month(month).startOf('month')
-  const last = dayjs().year(year).month(month).endOf('month')
+/** Wall clock that ticks every second only when a countdown under 1h is on screen. */
+function useClock(fast: boolean): Date {
+  const [now, setNow] = React.useState(() => new Date())
+  React.useEffect(() => {
+    setNow(new Date())
+    const id = window.setInterval(() => setNow(new Date()), fast ? 1000 : 30_000)
+    return () => window.clearInterval(id)
+  }, [fast])
+  return now
+}
 
-  let isoDay = first.day() === 0 ? 6 : first.day() - 1
-  const start = first.subtract(isoDay, 'day')
-
-  const weeks: Dayjs[][] = []
-  let current = start
-
-  while (current.isBefore(last) || current.isSame(last, 'day') || weeks.length < 5) {
-    const week: Dayjs[] = []
-    for (let i = 0; i < 7; i++) {
-      week.push(current)
-      current = current.add(1, 'day')
-    }
-    weeks.push(week)
-    if (weeks.length >= 6) break
-  }
-
-  return weeks
+function EntryLine({
+  entry,
+  showDate,
+  isOpen,
+  onToggle,
+  onStatus,
+}: {
+  entry: CalendarEntry
+  showDate: boolean
+  isOpen: boolean
+  onToggle: () => void
+  onStatus: (phase: 'DONE' | 'CANCEL') => void
+}) {
+  const closed = entry.status !== 'open'
+  return (
+    <div>
+      <button
+        className={cn(
+          'w-full flex justify-between gap-16 text-left transition-opacity',
+          closed ? 'text-acc/30' : 'text-acc hover:opacity-80'
+        )}
+        onClick={onToggle}
+        aria-expanded={isOpen}
+      >
+        <span className="whitespace-nowrap tabular-nums">
+          {showDate && <>{dayjs(entry.date).format('ddd, MMM D')} </>}
+          <span className={showDate ? 'text-acc/40' : undefined}>{entry.time ?? '—'}</span>
+        </span>
+        <span className={cn('text-right', entry.status === 'cancel' && 'line-through')}>
+          {entry.status === 'done' && '✓ '}
+          {entry.text}
+        </span>
+      </button>
+      {isOpen && (
+        <div className="flex justify-end gap-16 text-acc/40 mb-4 uppercase tracking-widest">
+          <span>{entry.type}</span>
+          {entry.status === 'open' ? (
+            <>
+              <button className="hover:text-acc transition-opacity" onClick={() => onStatus('DONE')}>
+                Done
+              </button>
+              <button className="hover:text-acc transition-opacity" onClick={() => onStatus('CANCEL')}>
+                Cancel
+              </button>
+            </>
+          ) : (
+            <span>{entry.status === 'done' ? 'Done' : 'Cancelled'}</span>
+          )}
+        </div>
+      )}
+    </div>
+  )
 }
 
 export function CalendarWidget() {
-  const queryClient = useQueryClient()
   const { data: logs = [] } = useLogs()
-  const { mutate: createLog } = useCreateLog()
+  const { mutate: createLog, isLoading: isSaving } = useCreateLog()
+  const { setStatus, insertLog } = useCalendarActions()
+  const armed = useStore($calendarAlertsArmed)
+  const [fastClock, setFastClock] = React.useState(false)
+  const now = useClock(fastClock)
 
   const [isCalendarOpen, setIsCalendarOpen] = React.useState(false)
-  const [viewMonth, setViewMonth] = React.useState(() => dayjs())
+  const [viewMonth, setViewMonth] = React.useState(() => ({ y: now.getFullYear(), m: now.getMonth() }))
   const [selectedDate, setSelectedDate] = React.useState<string | null>(null)
   const [isAddingEntry, setIsAddingEntry] = React.useState(false)
   const [entryText, setEntryText] = React.useState('')
+  const [entryTime, setEntryTime] = React.useState('')
   const [entryType, setEntryType] = React.useState<EntryType>('note')
+  const [openEntryId, setOpenEntryId] = React.useState<string | null>(null)
+  const [error, setError] = React.useState<string | null>(null)
 
-  const entries = React.useMemo<CalendarEntry[]>(() => {
-    return logs
-      .filter(log => log.event === 'calendar_entry' && log.metadata)
-      .map(log => ({
-        date: log.metadata?.date as string,
-        text: log.metadata?.text as string || log.text || '',
-        type: (log.metadata?.entryType as EntryType) || 'note',
-      }))
-      .filter(e => e.date && e.text)
-      .sort((a, b) => a.date.localeCompare(b.date))
-  }, [logs])
+  const { entries } = React.useMemo(() => buildCalendarState(logs), [logs])
 
-  const upcomingEntries = React.useMemo(() => {
-    const today = dayjs().format('YYYY-MM-DD')
-    return entries
-      .filter(e => e.date >= today)
-      .slice(0, 10)
-  }, [entries])
+  const today = toDateKey(now)
 
-  const entriesOnDate = React.useMemo(() => {
-    if (!selectedDate) return []
-    return entries.filter(e => e.date === selectedDate)
-  }, [entries, selectedDate])
+  const upcomingEntries = React.useMemo(
+    () => entries.filter((e) => e.date >= today && e.status === 'open').slice(0, UPCOMING_LIMIT),
+    [entries, today]
+  )
+
+  const entriesOnDate = React.useMemo(
+    () => (selectedDate ? entries.filter((e) => e.date === selectedDate) : []),
+    [entries, selectedDate]
+  )
 
   const datesWithEntries = React.useMemo(() => {
     const set = new Set<string>()
-    entries.forEach(e => set.add(e.date))
+    entries.forEach((e) => e.status === 'open' && set.add(e.date))
     return set
   }, [entries])
 
-  const today = dayjs().format('YYYY-MM-DD')
-  const weeks = React.useMemo(
-    () => getMonthWeeks(viewMonth.year(), viewMonth.month()),
-    [viewMonth]
-  )
+  const weeks = React.useMemo(() => getMonthGrid(viewMonth.y, viewMonth.m), [viewMonth])
 
-  const handleDateClick = (d: Dayjs) => {
-    const key = d.format('YYYY-MM-DD')
+  const next = nextTimedEntry(entries, now)
+  const nextStartMs = next ? entryStart(next).getTime() : 0
+  const msToNext = next ? nextStartMs - now.getTime() : Infinity
+  const showCountdown = next && msToNext <= COUNTDOWN_WINDOW_MS
+  const wantFast = msToNext <= 60 * 60 * 1000
+  React.useEffect(() => {
+    if (wantFast !== fastClock) setFastClock(wantFast)
+  }, [wantFast, fastClock])
+
+  const shiftMonth = (delta: number) => {
+    setViewMonth(({ y, m }) => {
+      const d = new Date(y, m + delta, 1)
+      return { y: d.getFullYear(), m: d.getMonth() }
+    })
+  }
+
+  const handleDateClick = (key: string) => {
+    setError(null)
+    setOpenEntryId(null)
     if (selectedDate === key) {
       setSelectedDate(null)
+      setIsAddingEntry(false)
     } else {
       setSelectedDate(key)
     }
   }
 
   const handleAddEntry = () => {
-    if (!selectedDate || !entryText.trim()) return
+    const text = entryText.trim()
+    if (!selectedDate || !text || isSaving) return
+    const time = entryTime.trim() || null
+    if (time && !isValidTime(time)) {
+      setError('Time must be HH:MM (24h).')
+      return
+    }
+    if (time && selectedDate === today && entryStart({ date: selectedDate, time }).getTime() < now.getTime()) {
+      setError('That time has already passed today.')
+      return
+    }
+    setError(null)
 
     const dateLabel = dayjs(selectedDate).format('dddd, MMMM D, YYYY')
+    const date = selectedDate
 
-    createLog({
-      text: `[SCHEDULE] ${entryType}: ${entryText.trim()} (${dateLabel})`,
-      event: 'calendar_entry',
-      metadata: {
-        date: selectedDate,
-        text: entryText.trim(),
-        entryType,
+    createLog(
+      {
+        text: `[SCHEDULE] ${entryType}: ${text} (${dateLabel}${time ? ` ${time}` : ''})`,
+        event: 'calendar_entry',
+        metadata: { date, text, entryType, time },
       },
-    }, {
-      onSuccess: () => {
-        queryClient.refetchQueries(['/api/logs'])
-        try { recordCalendarSignal(entryType, selectedDate!) } catch (_) {}
-      },
-    })
-
-    setEntryText('')
-    setIsAddingEntry(false)
+      {
+        onSuccess: (log) => {
+          insertLog(log)
+          try { recordCalendarSignal(entryType, date) } catch (_) {}
+          setEntryText('')
+          setEntryTime('')
+          setIsAddingEntry(false)
+        },
+        onError: () => setError('Not saved. Check connection and retry.'),
+      }
+    )
   }
 
   const handleToggleCalendar = () => {
     if (!isCalendarOpen) {
-      setViewMonth(dayjs())
+      setViewMonth({ y: now.getFullYear(), m: now.getMonth() })
     }
     setIsCalendarOpen(!isCalendarOpen)
   }
 
+  const handleToggleArmed = async () => {
+    if (armed) {
+      $calendarAlertsArmed.set(false)
+      return
+    }
+    // Permission prompt must originate from this click.
+    await requestNotificationPermission()
+    $calendarAlertsArmed.set(true)
+  }
+
+  const permission = notificationsSupported() ? Notification.permission : 'unsupported'
+
   return (
     <Block label="Calendar:" blockView onLabelClick={handleToggleCalendar}>
       <div className="w-full">
-        <div className="mb-16">
-          <Button onClick={handleToggleCalendar}>
-            Add date
-          </Button>
+        <div className="mb-16 flex items-center gap-16">
+          <Button onClick={handleToggleCalendar}>{isCalendarOpen ? 'Close' : 'Add date'}</Button>
+          <button
+            className={cn('transition-opacity', armed ? 'text-acc' : 'text-acc/40 hover:text-acc/60')}
+            onClick={handleToggleArmed}
+            title={
+              armed && permission === 'denied'
+                ? 'Sound on. System notifications blocked by the browser.'
+                : 'Sound + system notifications for upcoming entries'
+            }
+          >
+            Alerts {armed ? 'On' : 'Off'}
+          </button>
         </div>
+
+        {showCountdown && next && (
+          <div className="mb-16 flex justify-between gap-16 tabular-nums">
+            <span className="text-acc uppercase tracking-widest">
+              {formatCountdown(nextStartMs, now.getTime())}
+            </span>
+            <span className="text-acc/60 text-right truncate">
+              {militaryTime(next.time)} · {next.text}
+            </span>
+          </div>
+        )}
 
         {isCalendarOpen && (
           <div className="mb-16">
             <div className="flex items-center gap-8 mb-8">
               <button
                 className="text-acc/40 hover:text-acc transition-opacity"
-                onClick={() => setViewMonth(viewMonth.subtract(1, 'month'))}
+                onClick={() => shiftMonth(-1)}
+                aria-label="Previous month"
               >
                 {'<—'}
               </button>
-              <span className="text-acc">
-                {viewMonth.format('MMMM, YYYY')}
-              </span>
+              <span className="text-acc">{dayjs(new Date(viewMonth.y, viewMonth.m, 1)).format('MMMM, YYYY')}</span>
               <button
                 className="text-acc/40 hover:text-acc transition-opacity"
-                onClick={() => setViewMonth(viewMonth.add(1, 'month'))}
+                onClick={() => shiftMonth(1)}
+                aria-label="Next month"
               >
                 {'—>'}
               </button>
@@ -169,16 +278,18 @@ export function CalendarWidget() {
               {weeks.map((week, wi) => (
                 <div key={wi} className="flex gap-0">
                   {week.map((d, di) => {
-                    const key = d.format('YYYY-MM-DD')
+                    const key = toDateKey(d)
                     const isToday = key === today
-                    const isCurrentMonth = d.month() === viewMonth.month()
+                    const isCurrentMonth = d.getMonth() === viewMonth.m
                     const isSelected = key === selectedDate
                     const hasEntry = datesWithEntries.has(key)
 
                     return (
                       <button
                         key={key}
-                        onClick={() => handleDateClick(d)}
+                        onClick={() => handleDateClick(key)}
+                        aria-label={dayjs(d).format('dddd, MMMM D, YYYY')}
+                        aria-pressed={isSelected}
                         className={cn(
                           'py-0.5 px-0.5 transition-opacity whitespace-nowrap',
                           'min-w-[2.5em] text-left',
@@ -187,10 +298,12 @@ export function CalendarWidget() {
                           !isCurrentMonth && 'text-acc/20',
                           isCurrentMonth && !isToday && 'text-acc/40',
                           isToday && 'text-acc',
-                          hasEntry && isCurrentMonth && !isToday && 'text-acc/60',
+                          hasEntry && isCurrentMonth && !isToday && 'text-acc/80'
                         )}
                       >
-                        {DAY_LETTERS[di]}{d.date()}
+                        {DAY_LETTERS[di]}
+                        {d.getDate()}
+                        {hasEntry ? '·' : ''}
                       </button>
                     )
                   })}
@@ -214,7 +327,7 @@ export function CalendarWidget() {
             {isAddingEntry && selectedDate && (
               <div className="mt-8">
                 <div className="flex gap-8 mb-8">
-                  {(['note', 'task', 'call'] as EntryType[]).map(t => (
+                  {ENTRY_TYPES.map((t) => (
                     <button
                       key={t}
                       onClick={() => setEntryType(t)}
@@ -229,28 +342,47 @@ export function CalendarWidget() {
                 </div>
                 <div className="flex gap-8 items-center">
                   <input
+                    type="time"
+                    value={entryTime}
+                    onChange={(e) => setEntryTime(e.target.value)}
+                    aria-label="Time (optional)"
+                    className="bg-transparent border border-acc/20 text-acc px-4 py-2 outline-none focus:border-acc/40 tabular-nums"
+                  />
+                  <input
                     type="text"
                     value={entryText}
-                    onChange={e => setEntryText(e.target.value)}
-                    onKeyDown={e => { if (e.key === 'Enter') handleAddEntry() }}
+                    onChange={(e) => setEntryText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleAddEntry()
+                      if (e.key === 'Escape') setIsAddingEntry(false)
+                    }}
                     placeholder={`Add ${entryType}...`}
-                    className="bg-transparent border border-acc/20 text-acc px-4 py-2 flex-1 outline-none focus:border-acc/40"
+                    maxLength={280}
+                    className="bg-transparent border border-acc/20 text-acc px-4 py-2 flex-1 min-w-0 outline-none focus:border-acc/40"
                     autoFocus
                   />
-                  <Button onClick={handleAddEntry}>Add</Button>
+                  <Button onClick={handleAddEntry}>{isSaving ? '...' : 'Add'}</Button>
+                </div>
+                <div className="text-acc/30 mt-4">
+                  {entryTime ? `Alert at T-15 and T-0.` : `No time: one alert on the day, 08:00.`}
                 </div>
               </div>
             )}
 
+            {error && <div className="text-acc mt-8">{error}</div>}
+
             {selectedDate && entriesOnDate.length > 0 && (
               <div className="mt-8">
-                <div className="text-acc/40 mb-4">
-                  {dayjs(selectedDate).format('dddd, MMMM D')}
-                </div>
-                {entriesOnDate.map((e, i) => (
-                  <div key={i} className="text-acc/80 mb-1">
-                    {e.text}
-                  </div>
+                <div className="text-acc/40 mb-4">{dayjs(selectedDate).format('dddd, MMMM D')}</div>
+                {entriesOnDate.map((e) => (
+                  <EntryLine
+                    key={e.id}
+                    entry={e}
+                    showDate={false}
+                    isOpen={openEntryId === e.id}
+                    onToggle={() => setOpenEntryId(openEntryId === e.id ? null : e.id)}
+                    onStatus={(phase) => setStatus(e, phase)}
+                  />
                 ))}
               </div>
             )}
@@ -259,22 +391,20 @@ export function CalendarWidget() {
 
         {upcomingEntries.length > 0 && (
           <div className="space-y-1">
-            {upcomingEntries.map((entry, i) => (
-              <div key={i} className="flex justify-between gap-16">
-                <span className="text-acc whitespace-nowrap">
-                  {dayjs(entry.date).format('dddd, MMMM D, YYYY')}
-                </span>
-                <span className="text-acc text-right">
-                  {entry.text}
-                </span>
-              </div>
+            {upcomingEntries.map((entry) => (
+              <EntryLine
+                key={entry.id}
+                entry={entry}
+                showDate
+                isOpen={openEntryId === entry.id}
+                onToggle={() => setOpenEntryId(openEntryId === entry.id ? null : entry.id)}
+                onStatus={(phase) => setStatus(entry, phase)}
+              />
             ))}
           </div>
         )}
 
-        {upcomingEntries.length === 0 && !isCalendarOpen && (
-          <div className="text-acc/40">No upcoming dates.</div>
-        )}
+        {upcomingEntries.length === 0 && !isCalendarOpen && <div className="text-acc/40">No upcoming dates.</div>}
       </div>
     </Block>
   )

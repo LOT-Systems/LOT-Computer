@@ -2079,11 +2079,41 @@ export const Logs: React.FC = React.memo(function LogsInner() {
         } else if (log.event === 'calendar_entry') {
           const entryType = log.metadata?.entryType as string | undefined
           const date = log.metadata?.date as string | undefined
+          const time = log.metadata?.time as string | null | undefined
+          const entryText = log.metadata?.text as string | undefined
           return (
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
               <Block label="CAL:" blockView>
                 <div className="uppercase tracking-widest">{entryType || 'ENTRY'}</div>
-                {date && <div className="opacity-40 mt-8">{date}</div>}
+                {entryText && <div className="mt-8">{entryText}</div>}
+                {date && (
+                  <div className="opacity-40 mt-8 tabular-nums">
+                    {date} {time ? `${time.replace(':', '')}L` : 'ALL-DAY'}
+                  </div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'calendar_alert') {
+          const phase = (log.metadata?.phase as string | undefined) || 'ALERT'
+          const entryType = log.metadata?.entryType as string | undefined
+          const date = log.metadata?.date as string | undefined
+          const time = log.metadata?.time as string | null | undefined
+          const entryText = log.metadata?.text as string | undefined
+          const isStatus = phase === 'DONE' || phase === 'CANCEL'
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label={isStatus ? 'CAL·ST:' : 'CAL·ALR:'} blockView>
+                <div className="flex justify-between items-baseline uppercase tracking-widest tabular-nums">
+                  <span>{phase}</span>
+                  <span className="opacity-40">{entryType || 'ENTRY'}</span>
+                </div>
+                {entryText && <div className={isStatus && phase === 'CANCEL' ? 'mt-8 line-through opacity-60' : 'mt-8'}>{entryText}</div>}
+                {date && (
+                  <div className="opacity-40 mt-8 tabular-nums">
+                    {date} {time ? `${time.replace(':', '')}L` : 'ALL-DAY'}
+                  </div>
+                )}
               </Block>
             </LogContainer>
           )
