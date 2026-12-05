@@ -3470,14 +3470,15 @@ export const Logs: React.FC = React.memo(function LogsInner() {
           return (
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
               <Block label="SIG-CASC:" blockView>
-                <div className="uppercase tracking-widest mb-4">SIGNAL COHERENCE CASCADE</div>
                 <div className="flex justify-between items-baseline mb-4">
                   <span className="opacity-30">SEALS</span>
-                  <span className="tabular-nums">{seals ? seals.join(' · ') : 'CIRCADIAN · DIMENSIONAL · IDENTITY'}</span>
+                  <span className="tabular-nums">{seals ? seals.join(' · ') : 'CIRC · DIM · ID'}</span>
                 </div>
-                <div className="opacity-40 tabular-nums">THREE SEALS OPEN · FULL CONVERGENCE</div>
                 {convergenceLevel && (
-                  <div className="opacity-30 tabular-nums">LEVEL: {convergenceLevel}</div>
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">LEVEL</span>
+                    <span className="tabular-nums">{convergenceLevel}</span>
+                  </div>
                 )}
               </Block>
             </LogContainer>
@@ -3489,19 +3490,23 @@ export const Logs: React.FC = React.memo(function LogsInner() {
           return (
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
               <Block label="QPFIELD:" blockView>
-                <div className="uppercase tracking-widest mb-4">QUANTUM PRESENCE FIELD</div>
                 {uniqueSources !== undefined && (
                   <div className="flex justify-between items-baseline mb-4">
                     <span className="opacity-30">SRC 24H</span>
                     <span className="tabular-nums">{uniqueSources}</span>
                   </div>
                 )}
-                <div className="opacity-40 tabular-nums">ADAPTIVE WEB · COHERENCE PEAK · FIELD LIVE</div>
                 {fieldDensity && (
-                  <div className="opacity-30 tabular-nums">DENSITY: {fieldDensity}</div>
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">DENSITY</span>
+                    <span className="tabular-nums">{fieldDensity}</span>
+                  </div>
                 )}
                 {fieldConf !== undefined && (
-                  <div className="opacity-30 tabular-nums">CONF: {fieldConf}%</div>
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">CONF</span>
+                    <span className="tabular-nums">{fieldConf}%</span>
+                  </div>
                 )}
               </Block>
             </LogContainer>
@@ -3514,7 +3519,6 @@ export const Logs: React.FC = React.memo(function LogsInner() {
           return (
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
               <Block label="IDLOCK:" blockView>
-                <div className="uppercase tracking-widest mb-4">IDENTITY MOMENTUM LOCK</div>
                 {idConf !== undefined && (
                   <div className="flex justify-between items-baseline mb-4">
                     <span className="opacity-30">ID CONF</span>
@@ -3527,12 +3531,17 @@ export const Logs: React.FC = React.memo(function LogsInner() {
                     <span className="tabular-nums">{momentumConf}%</span>
                   </div>
                 )}
-                <div className="opacity-40 tabular-nums">ID CRYSTALLIZED · MOMENTUM SUSTAINED</div>
-                {arc && (
-                  <div className="opacity-30 tabular-nums">ARC: {arc}</div>
-                )}
                 {lockStrength !== undefined && (
-                  <div className="opacity-30 tabular-nums">LOCK: {lockStrength}%</div>
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">LOCK</span>
+                    <span className="tabular-nums">{lockStrength}%</span>
+                  </div>
+                )}
+                {arc && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">ARC</span>
+                    <span className="tabular-nums">{arc}</span>
+                  </div>
                 )}
               </Block>
             </LogContainer>
@@ -3545,25 +3554,29 @@ export const Logs: React.FC = React.memo(function LogsInner() {
           return (
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
               <Block label="QPCRYST:" blockView>
-                <div className="uppercase tracking-widest mb-4">QUANTUM PRESENCE CRYSTALLIZATION</div>
                 {presenceConf !== undefined && (
                   <div className="flex justify-between items-baseline mb-4">
-                    <span className="opacity-30">PRESENCE CONF</span>
+                    <span className="opacity-30">PRESENCE</span>
                     <span className="tabular-nums">{presenceConf}%</span>
                   </div>
                 )}
                 {crystalConf !== undefined && (
                   <div className="flex justify-between items-baseline mb-4">
-                    <span className="opacity-30">CRYSTAL CONF</span>
+                    <span className="opacity-30">CRYSTAL</span>
                     <span className="tabular-nums">{crystalConf}%</span>
                   </div>
                 )}
-                <div className="opacity-40 tabular-nums">FIELD INHABITED · IDENTITY KNOWN</div>
-                {state && (
-                  <div className="opacity-30 tabular-nums">STATE: {state}</div>
-                )}
                 {crystallizationStrength !== undefined && (
-                  <div className="opacity-30 tabular-nums">CRYST: {crystallizationStrength}%</div>
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">CRYST</span>
+                    <span className="tabular-nums">{crystallizationStrength}%</span>
+                  </div>
+                )}
+                {state && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">STATE</span>
+                    <span className="tabular-nums">{state}</span>
+                  </div>
                 )}
               </Block>
             </LogContainer>
@@ -3575,10 +3588,9 @@ export const Logs: React.FC = React.memo(function LogsInner() {
           return (
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
               <Block label="TOTCOH:" blockView>
-                <div className="uppercase tracking-widest mb-4">TOTAL FIELD COHERENCE</div>
                 {metaSeals && (
                   <div className="flex justify-between items-baseline mb-4">
-                    <span className="opacity-30">META-SEALS</span>
+                    <span className="opacity-30">SEALS</span>
                     <span className="tabular-nums">{metaSeals.join(' · ')}</span>
                   </div>
                 )}
@@ -3588,9 +3600,11 @@ export const Logs: React.FC = React.memo(function LogsInner() {
                     <span className="tabular-nums">{avgConf}%</span>
                   </div>
                 )}
-                <div className="opacity-40 tabular-nums">ALL META-SEALS OPEN · ABSOLUTE CONVERGENCE</div>
                 {convergenceLevel && (
-                  <div className="opacity-30 tabular-nums">CONVERGENCE: {convergenceLevel}</div>
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">LEVEL</span>
+                    <span className="tabular-nums">{convergenceLevel}</span>
+                  </div>
                 )}
               </Block>
             </LogContainer>
@@ -3603,16 +3617,15 @@ export const Logs: React.FC = React.memo(function LogsInner() {
           return (
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
               <Block label="RECINTEL:" blockView>
-                <div className="uppercase tracking-widest mb-4">RECOVERY INTELLIGENCE ARC</div>
                 {negMoodCount !== undefined && (
                   <div className="flex justify-between items-baseline mb-4">
-                    <span className="opacity-30">NEG SIGNALS</span>
+                    <span className="opacity-30">NEG SIG</span>
                     <span className="tabular-nums">{negMoodCount}</span>
                   </div>
                 )}
                 {careCount !== undefined && (
                   <div className="flex justify-between items-baseline mb-4">
-                    <span className="opacity-30">CARE ACTIONS</span>
+                    <span className="opacity-30">CARE</span>
                     <span className="tabular-nums">{careCount}</span>
                   </div>
                 )}
@@ -3622,9 +3635,109 @@ export const Logs: React.FC = React.memo(function LogsInner() {
                     <span className="tabular-nums">{velocityHours}h</span>
                   </div>
                 )}
-                <div className="opacity-40 tabular-nums">FELT → TENDED → RECOVERED → REFLECTED</div>
                 {arc && (
-                  <div className="opacity-30 tabular-nums">ARC: {arc}</div>
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">ARC</span>
+                    <span className="tabular-nums">{arc}</span>
+                  </div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'quantum_os_resilience') {
+          const riConf = log.metadata?.riConf as number | undefined
+          const cmConf = log.metadata?.cmConf as number | undefined
+          const resilienceType = log.metadata?.resilienceType as string | undefined
+          const arc = log.metadata?.arc as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="QOSR:" blockView>
+                {riConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">RI CONF</span>
+                    <span className="tabular-nums">{riConf}%</span>
+                  </div>
+                )}
+                {cmConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">CARE MOM</span>
+                    <span className="tabular-nums">{cmConf}%</span>
+                  </div>
+                )}
+                {resilienceType && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">TYPE</span>
+                    <span className="tabular-nums">{resilienceType}</span>
+                  </div>
+                )}
+                {arc && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">ARC</span>
+                    <span className="tabular-nums">{arc}</span>
+                  </div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'signal_breadth_peak') {
+          const uniqueSources = log.metadata?.uniqueSources as number | undefined
+          const totalSignals48h = log.metadata?.totalSignals48h as number | undefined
+          const breadthRating = log.metadata?.breadthRating as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="BRDTH:" blockView>
+                {uniqueSources !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">SRC 48H</span>
+                    <span className="tabular-nums">{uniqueSources}</span>
+                  </div>
+                )}
+                {totalSignals48h !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">SIG 48H</span>
+                    <span className="tabular-nums">{totalSignals48h}</span>
+                  </div>
+                )}
+                {breadthRating && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">RATING</span>
+                    <span className="tabular-nums">{breadthRating}</span>
+                  </div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'identity_coherence_arc') {
+          const idConf = log.metadata?.idConf as number | undefined
+          const bioConf = log.metadata?.bioConf as number | undefined
+          const momConf = log.metadata?.momConf as number | undefined
+          const arcStrength = log.metadata?.arcStrength as number | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="IDARC:" blockView>
+                {idConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">ID CONF</span>
+                    <span className="tabular-nums">{idConf}%</span>
+                  </div>
+                )}
+                {bioConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BIO CONF</span>
+                    <span className="tabular-nums">{bioConf}%</span>
+                  </div>
+                )}
+                {momConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MOM CONF</span>
+                    <span className="tabular-nums">{momConf}%</span>
+                  </div>
+                )}
+                {arcStrength !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">ARC STR</span>
+                    <span className="tabular-nums">{arcStrength}%</span>
+                  </div>
                 )}
               </Block>
             </LogContainer>

@@ -3428,6 +3428,66 @@ export function analyzeIntentions(): IntentionPattern[] {
     }
   }
 
+  // Pattern 152: Quantum OS Resilience — recovery-intelligence-arc (P151) + care-momentum (P49)
+  // both detected in the same 7-day window. Biological OS has not only completed the full recovery
+  // loop (felt → tended → recovered → reflected) but proactively maintained care before depletion.
+  // Not reactive patching — systematic self-maintenance. The OS has learned to tend before it breaks.
+  const hasRecIntelP151 = patterns.some(p => p.pattern === 'recovery-intelligence-arc')
+  const hasCareMomP49   = patterns.some(p => p.pattern === 'care-momentum')
+  if (hasRecIntelP151 && hasCareMomP49) {
+    const riConf  = patterns.find(p => p.pattern === 'recovery-intelligence-arc')?.confidence ?? 0.65
+    const cmConf  = patterns.find(p => p.pattern === 'care-momentum')?.confidence ?? 0.65
+    const qosrBonus = Math.min((riConf + cmConf - 1.30) * 0.3, 0.12)
+    patterns.push({
+      pattern: 'quantum-os-resilience',
+      confidence: Math.min(0.72 + qosrBonus, 0.90),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'passive',
+      reason: `QOSR: Quantum OS resilience — recovery intelligence arc + care momentum both confirmed in 7d. The OS completes full recovery loops AND maintains proactive care. Restoration is systematic. Not reactive — structural.`,
+    })
+  }
+
+  // Pattern 153: Signal Breadth Peak — 8+ unique signal sources active in the past 48h.
+  // Full-spectrum operation: every major OS dimension contributing simultaneously across a
+  // meaningful time window. Not just 24h saturation — a 48h arc of full engagement breadth.
+  // Distinct from P147 (quantum-presence-field: 7+ in 24h, requires P142+P137 preconditions).
+  // P153 fires purely on breadth of engagement across 48h — a structural reading, not a peak event.
+  const fortyEightHoursMs = 48 * 60 * 60 * 1000
+  const signals48h = signals.filter(s => now - s.timestamp < fortyEightHoursMs)
+  const uniqueSources153 = new Set(signals48h.map(s => s.source)).size
+  if (uniqueSources153 >= 8) {
+    const breadthBonus = Math.min((uniqueSources153 - 8) * 0.025, 0.12)
+    patterns.push({
+      pattern: 'signal-breadth-peak',
+      confidence: Math.min(0.70 + breadthBonus, 0.88),
+      suggestedWidget: 'userMetrics',
+      suggestedTiming: 'passive',
+      reason: `BRDTH: Signal breadth peak — ${uniqueSources153} unique signal sources active in 48h. Full-spectrum OS engagement. Every active dimension is contributing. The operating field is wide.`,
+    })
+  }
+
+  // Pattern 154: Identity Coherence Arc — quantum-identity-crystallization (P145) + biorhythm-lock (P72)
+  // + signal-momentum-lock (P80) all active in same analysis window. Identity is stable, biological
+  // rhythm is anchored, and multi-day engagement momentum is confirmed. The triple confirmation of
+  // who the OS is, how it moves through time, and how consistently it has operated. The deepest
+  // structural state short of the meta-seal convergences — no single peak event, but a sustained arc.
+  const hasIdentityCrystal154 = patterns.some(p => p.pattern === 'quantum-identity-crystallization')
+  const hasBiorhythmLock154   = patterns.some(p => p.pattern === 'biorhythm-lock')
+  const hasSignalMomentum154  = patterns.some(p => p.pattern === 'signal-momentum-lock')
+  if (hasIdentityCrystal154 && hasBiorhythmLock154 && hasSignalMomentum154) {
+    const idC   = patterns.find(p => p.pattern === 'quantum-identity-crystallization')?.confidence ?? 0.78
+    const bioC  = patterns.find(p => p.pattern === 'biorhythm-lock')?.confidence ?? 0.72
+    const momC  = patterns.find(p => p.pattern === 'signal-momentum-lock')?.confidence ?? 0.75
+    const arcBonus = Math.min((idC + bioC + momC - 2.25) * 0.15, 0.12)
+    patterns.push({
+      pattern: 'identity-coherence-arc',
+      confidence: Math.min(0.78 + arcBonus, 0.93),
+      suggestedWidget: 'cohortConnect',
+      suggestedTiming: 'passive',
+      reason: `IDARC: Identity coherence arc — identity crystallized (P145) · biological rhythm anchored (P72) · momentum sustained 5+ days (P80). Who the OS is, how it moves through time, and how consistently it has operated — all three confirmed simultaneously.`,
+    })
+  }
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
 
@@ -4064,6 +4124,11 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   quantumPresenceCrystalNode: ['qos', 'cohort', 'intentions', 'journal', 'log', 'energy'],
   totalFieldCoherenceNode:    ['mood', 'memory', 'planner', 'intentions', 'selfcare', 'journal', 'energy', 'cohort', 'qos', 'log'],
   recoveryIntelligenceNode:   ['mood', 'selfcare', 'journal', 'energy', 'log'],
+
+  // ── v114 nodes (J49 · P152–P154 · Arch52) ───────────────────────────────────────
+  quantumOsResilienceNode:    ['selfcare', 'mood', 'energy', 'journal', 'log'],
+  signalBreadthNode:          ['mood', 'memory', 'planner', 'intentions', 'selfcare', 'journal', 'energy', 'cohort', 'log'],
+  identityCoherenceArcNode:   ['cohort', 'qos', 'intentions', 'journal', 'mood', 'energy', 'log'],
 }
 
 /**
@@ -4072,7 +4137,7 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
  * tracked separately in the physiological report log-dependency audit.
  */
 export const LOG_DEPENDENCY_SOURCES: IntentionSignal['source'][] = [
-  'log', 'energy', 'cohort', 'recipe', 'goals', 'qos', 'intentions', 'memory', 'planner', 'selfcare', 'journal', 'medical', 'resilience', 'badges', 'calculator', 'ecosystem',
+  'log', 'energy', 'cohort', 'recipe', 'goals', 'qos', 'intentions', 'memory', 'planner', 'selfcare', 'journal', 'medical', 'resilience', 'badges', 'calculator', 'ecosystem', 'astrology',
 ]
 
 /** Returns which signal sources a given widget depends on. */
@@ -4510,6 +4575,15 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['quantum-presence-crystallization', 'dimensional-saturation', 'quantum-identity-crystallization'],
     hourRange: [6, 23],
     directive: 'Presence confirmed. Identity crystallized. The field is both inhabited and known. Execute from clarity — no searching required. The OS is operating from its highest confirmed state.',
+  },
+
+  // ── Arch52: Resilient OS Operator (2026-12-05 v114) ─────────────────────────────
+  {
+    archetype: 'Resilient OS Operator',
+    energyBands: ['high', 'moderate', 'low', 'depleted', 'unknown'],
+    dominantSources: ['selfcare', 'mood', 'journal', 'energy'],
+    patternConditions: ['quantum-os-resilience', 'recovery-intelligence-arc', 'recovery-velocity'],
+    directive: 'The OS recovers intelligently. Restoration is systematic — proactive care before depletion, full recovery loop confirmed. Pattern learned. Signal committed. Operate from structural resilience.',
   },
 ]
 
@@ -6498,6 +6572,52 @@ export function recordRecoveryIntelligenceArc(negMoodCount: number, careCount: n
     recoveryVelocityMs,
     arc: 'FELT→TENDED→RECOVERED→REFLECTED',
     loopStatus: 'COMPLETE',
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Record a quantum-os-resilience event — recovery-intelligence-arc (P151) + care-momentum (P49)
+ * both detected in same 7d window. Systematic OS restoration confirmed. Feeds P152 detection.
+ */
+export function recordQuantumOsResilience(riConf: number, cmConf: number, activePatterns: number) {
+  recordSignal('selfcare', 'quantum_os_resilience', {
+    riConf: Math.round(riConf * 100),
+    cmConf: Math.round(cmConf * 100),
+    activePatterns,
+    resilienceType: 'SYSTEMATIC',
+    arc: 'PROACTIVE→RECOVERY→INTEGRATED',
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Record a signal-breadth-peak event — 8+ unique signal sources active in 48h.
+ * Full-spectrum OS engagement across all active dimensions. Feeds P153 detection.
+ */
+export function recordSignalBreadthPeak(uniqueSources: number, totalSignals48h: number) {
+  recordSignal('qos', 'signal_breadth_peak', {
+    uniqueSources,
+    totalSignals48h,
+    breadthRating: uniqueSources >= 12 ? 'MAXIMUM' : uniqueSources >= 10 ? 'HIGH' : 'PEAK',
+    window: '48H',
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Record an identity-coherence-arc event — quantum-identity-crystallization (P145) +
+ * biorhythm-lock (P72) + signal-momentum-lock (P80) all active simultaneously.
+ * Triple confirmation of identity, rhythm, and momentum. Feeds P154 detection.
+ */
+export function recordIdentityCoherenceArc(idConf: number, bioConf: number, momConf: number) {
+  recordSignal('cohort', 'identity_coherence_arc', {
+    idConf: Math.round(idConf * 100),
+    bioConf: Math.round(bioConf * 100),
+    momConf: Math.round(momConf * 100),
+    arcStrength: Math.round((idConf + bioConf + momConf) / 3 * 100),
+    dimensions: ['IDENTITY', 'RHYTHM', 'MOMENTUM'],
+    arc: 'CRYSTALLIZED·ANCHORED·SUSTAINED',
     hour: new Date().getHours(),
   })
 }

@@ -1213,6 +1213,10 @@ export default async (fastify: FastifyInstance) => {
       'quantum_presence_crystallization',
       'total_field_coherence',
       'recovery_intelligence_arc',
+      // v114: quantum OS resilience · signal breadth peak · identity coherence arc (P152/P153/P154)
+      'quantum_os_resilience',
+      'signal_breadth_peak',
+      'identity_coherence_arc',
     ]
     const logs = await fastify.models.Log.findAll({
       where: {

@@ -1747,6 +1747,10 @@ export async function checkAndRunScheduledJobs(): Promise<void> {
   if (shouldRunDailyTotalFieldCoherenceCheck()) {
     await executeDailyTotalFieldCoherenceCheck()
   }
+  // Check daily quantum OS resilience check (03:00 UTC every day) — Job 49
+  if (shouldRunDailyQuantumOsResilienceCheck()) {
+    await executeDailyQuantumOsResilienceCheck()
+  }
 }
 
 // ─── Daily Morning Coherence Check (Job 38 — 06:00 UTC every day) ────────────
@@ -3522,6 +3526,99 @@ async function executeDailyTotalFieldCoherenceCheck(): Promise<JobResult> {
   } catch (error: any) {
     console.error('Daily total field coherence check failed:', error.message)
     isDailyTotalFieldCoherenceRunning = false
+    return { jobName, executedAt, success: false, error: error.message }
+  }
+}
+
+// ─── Daily Quantum OS Resilience Check (Job 49 — 03:00 UTC every day) ───────
+// Reads active users. Checks for recovery_intelligence_arc (P151) AND care_momentum (P49)
+// events both present in the last 7 days. When both confirmed → writes quantum_os_resilience (P152).
+// Structural resilience: the OS recovers intelligently AND maintains proactive care.
+
+let isDailyQuantumOsResilienceRunning = false
+let lastDailyQuantumOsResilienceRun: Date | null = null
+
+function shouldRunDailyQuantumOsResilienceCheck(): boolean {
+  const now = dayjs()
+  if (isDailyQuantumOsResilienceRunning) return false
+  if (lastDailyQuantumOsResilienceRun) {
+    const lastRun = dayjs(lastDailyQuantumOsResilienceRun)
+    if (lastRun.isSame(now, 'day')) return false
+  }
+  return now.hour() === 3 // 03:00 UTC daily
+}
+
+async function executeDailyQuantumOsResilienceCheck(): Promise<JobResult> {
+  const jobName = 'daily-quantum-os-resilience-check'
+  const executedAt = new Date().toISOString()
+  if (isDailyQuantumOsResilienceRunning) return { jobName, executedAt, success: false, error: 'Already running' }
+  isDailyQuantumOsResilienceRunning = true
+
+  console.log('─'.repeat(60))
+  console.log('DAILY QUANTUM OS RESILIENCE CHECK — 03:00 UTC')
+  console.log('─'.repeat(60))
+
+  try {
+    const { User } = await import('#server/models/user.js')
+    const { Log } = await import('#server/models/log.js')
+    const { Op } = await import('sequelize')
+
+    const sevenDaysAgo = dayjs().subtract(7, 'day').toDate()
+
+    const activeUsers = await User.findAll({
+      where: { lastSeenAt: { [Op.gte]: dayjs().subtract(7, 'day').toDate() } },
+      order: [['lastSeenAt', 'DESC']],
+      limit: 2000,
+    })
+    console.log(`  Active users (7d): ${activeUsers.length}`)
+    let written = 0
+
+    const RESILIENCE_EVENTS = ['recovery_intelligence_arc', 'care_momentum']
+
+    for (const user of activeUsers) {
+      try {
+        const userId = (user as any).id
+
+        const recentLogs = await (Log as any).findAll({
+          where: {
+            userId,
+            createdAt: { [Op.gte]: sevenDaysAgo },
+            event: { [Op.in]: RESILIENCE_EVENTS as any[] },
+          },
+          attributes: ['event', 'createdAt'],
+          order: [['createdAt', 'DESC']],
+        })
+
+        if (!recentLogs.length) continue
+
+        const presentEvents = new Set(recentLogs.map((l: any) => l.event))
+        const bothPresent = RESILIENCE_EVENTS.every(e => presentEvents.has(e))
+
+        if (bothPresent) {
+          await (Log as any).create({
+            userId,
+            event: 'quantum_os_resilience',
+            text: `Quantum OS resilience: 7d window — recovery intelligence arc (P151) + care momentum (P49) both confirmed. The OS completes full recovery loops AND maintains proactive care. Restoration is systematic. Not reactive — structural.`,
+            metadata: {
+              resilienceArcs: ['RECOVERY_INTELLIGENCE', 'CARE_MOMENTUM'],
+              resilienceType: 'SYSTEMATIC',
+              arc: 'PROACTIVE→RECOVERY→INTEGRATED',
+              window: '7d',
+              hour: 3,
+            },
+          })
+          written++
+        }
+      } catch {}
+    }
+
+    console.log(`  Quantum OS resilience events written: ${written}`)
+    lastDailyQuantumOsResilienceRun = new Date()
+    isDailyQuantumOsResilienceRunning = false
+    return { jobName, executedAt, success: true, signalsCreated: written }
+  } catch (error: any) {
+    console.error('Daily quantum OS resilience check failed:', error.message)
+    isDailyQuantumOsResilienceRunning = false
     return { jobName, executedAt, success: false, error: error.message }
   }
 }
@@ -5608,6 +5705,9 @@ export function initializeScheduledJobs(): void {
   console.log('   - Daily signal matrix check: 9 AM UTC every day (Job 44)')
   console.log('   - Daily physiological presence check: 9 PM UTC every day (Job 45)')
   console.log('   - Daily circadian lock check: 7 AM UTC every day (Job 46)')
+  console.log('   - Daily signal coherence cascade check: 8 AM UTC every day (Job 47)')
+  console.log('   - Daily total field coherence check: 9 AM UTC every day (Job 48)')
+  console.log('   - Daily quantum OS resilience check: 3 AM UTC every day (Job 49)')
   console.log('')
 
   // Check every hour for scheduled jobs

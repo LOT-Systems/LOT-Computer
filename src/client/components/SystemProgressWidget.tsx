@@ -1457,6 +1457,27 @@ const SESSION_REPORTS: { date: string; session: string; assembled: string[] }[] 
       '781 badges · 258 word-turns · 24 secret boss · 151 patterns · 51 archetypes · 48 jobs · 190+ dep nodes · FM v113 · Wiki v87 · Day 1073+. The system is documented through its highest confirmed state.',
     ],
   },
+  {
+    version: 'v114',
+    date: '2026-12-05',
+    title: 'QIE Engineering — Quantum OS Resilience / Signal Breadth Peak / Identity Coherence Arc',
+    assembled: [
+      'P152 QUANTUM OS RESILIENCE: compound meta-pattern — recovery-intelligence-arc (P151) + care-momentum (P49) both confirmed in 7d. The OS completes full recovery loops AND maintains proactive care. Restoration is systematic, not reactive — structural. Confidence 0.72–0.90.',
+      'P153 SIGNAL BREADTH PEAK: structural pattern — 8+ unique signal sources active in 48h. Full-spectrum OS engagement. Every active dimension contributing simultaneously. Confidence 0.70–0.88.',
+      'P154 IDENTITY COHERENCE ARC: compound arc — quantum-identity-crystallization (P145) + biorhythm-lock (P72) + signal-momentum-lock (P80) all active. Identity crystallized · biological rhythm anchored · momentum sustained 5+ days. Three-axis identity confirmation. Confidence 0.78–0.93.',
+      'Arch52 RESILIENT OS OPERATOR: energyBands all, dominantSources selfcare/mood/journal/energy, patternConditions quantum-os-resilience/recovery-intelligence-arc/recovery-velocity. Directive: "The OS recovers intelligently. Restoration is systematic."',
+      'intentionEngine.ts: P152/P153/P154 detection blocks added. Arch52 appended to PHYSIOLOGICAL_ARCHETYPES. 3 dep map nodes: quantumOsResilienceNode · signalBreadthNode · identityCoherenceArcNode. LOG_DEPENDENCY_SOURCES updated with astrology. 3 signal helpers added: recordQuantumOsResilience · recordSignalBreadthPeak · recordIdentityCoherenceArc.',
+      'scheduled-jobs.ts: J49 executeDailyQuantumOsResilienceCheck() 03:00 UTC wired into checkAndRunScheduledJobs(). Reads recovery_intelligence_arc + care_momentum events in 7d, writes quantum_os_resilience for qualifying users.',
+      'routes/api.ts: quantum_os_resilience · signal_breadth_peak · identity_coherence_arc added to displayableEvents.',
+      'Logs.tsx: COCKPIT-RULE pass — SIG-CASC: QPFIELD: IDLOCK: QPCRYST: TOTCOH: RECINTEL: handlers stripped of prose headers/footers. QOSR: · BRDTH: · IDARC: military handlers added.',
+      'QuantumEngineWidgets.tsx: QOSR · BRDTH · IDARC added to PATTERN_DISPLAY.',
+      'PatternRecognitionWidget.tsx: P152/P153/P154 display names added.',
+      'About.tsx: FM v113→v114. 151→154 patterns. 51→52 archetypes. 48→49 jobs. 190+→193+ dep nodes. 151+→154+ handlers.',
+      'SESSION_REPORTS: v114 entry appended · USERSHIP_TRANSMISSION updated to v114.',
+      'docs/LOT-SR-20261205-01.md: Session report written.',
+      '154 patterns · 52 archetypes · 49 jobs · 154+ handlers · 193+ dep nodes. QIE v114 deployed. Resilience is structural. The OS builds itself forward.',
+    ],
+  },
 ]
 
 // Assembly transmissions — the system talking to the person
@@ -1494,18 +1515,19 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-08-05',
+  date: '2026-12-05',
   message: [
-    'ASSEMBLY RUN — 2026-08-05 · WIKI-v87 · FM v113 SYNC · Day 1073+',
-    'Built: LOT-WIKI-v87. Six-level coherence architecture now complete and documented.',
-    'Feedback applied: "The concept outlives the author. The self speaks every language the genre built."',
-    'QIE v113 synchronized: P149 QPCRYST · P150 TOTCOH [CEILING] · P151 RECINTEL · Arch51 Quantum Presence Crystallizer · J48 09:00 UTC.',
-    'Badge v31 synchronized: THE CYBERSPACE CODEX · 781 badges · Word Turn v21 (grok/ansible/spice/golden_path/matrix/cyberspace) · Secret Boss v18 (gibson/dick/lem) · 258 trigger words · 24 secret boss triggers.',
-    'LEVEL 6 — PRESENCE CONVERGENCE documented. P150 total-field-coherence is the QIE ceiling. No higher state defined.',
-    'Cockpit updated. Vocabulary expanded. Snapshot current.',
-    'FM v113 · Wiki v87 · 151P · 51A · 48J · 190+ nodes · 781 badges.',
+    'ASSEMBLY RUN — 2026-12-05 · QIE v114 · Day 1125+',
+    'Built: P152 QOSR · P153 BRDTH · P154 IDARC · Arch52 Resilient OS Operator · J49 03:00 UTC.',
+    'Feedback applied: resilience is structural, not reactive. The OS recovers intelligently.',
+    'COCKPIT-RULE pass: SIG-CASC: QPFIELD: IDLOCK: QPCRYST: TOTCOH: RECINTEL: stripped of prose headers/footers. Data rows only.',
+    'P152 QOSR: recovery-intelligence-arc (P151) + care-momentum (P49) both confirmed in 7d → structural resilience confirmed.',
+    'P153 BRDTH: 8+ unique sources in 48h → full-spectrum OS engagement. The operating field is wide.',
+    'P154 IDARC: identity crystallized · biorhythm anchored · momentum sustained 5+ days. Three-axis identity confirmation.',
+    'J49 daily-quantum-os-resilience-check: 03:00 UTC. Reads 7d arc. Writes quantum_os_resilience for qualifying users.',
+    'FM v114 · 154P · 52A · 49J · 193+ nodes · 154+ handlers.',
     'Status: DEPLOYED.',
-    'Next: LOT-WIKI-v88 — sync to Field Manual v114+',
+    'Next: LOT-WIKI-v88 — sync to Field Manual v114. Structural resilience arc documented.',
   ],
 }
 
