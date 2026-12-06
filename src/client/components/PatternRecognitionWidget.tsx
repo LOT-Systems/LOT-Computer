@@ -220,6 +220,7 @@ export function PatternRecognitionWidget() {
       'dream-protocol-active':            'Dream protocol active — sleep anchored · recovery intelligence loop closed · circadian arc complete (P152)',
       'theta-state-emergence':            'Theta state emerging — deep journal depth · dimensional saturation · focus arc co-active (P153)',
       'lucid-operating-window':           'Lucid operating window open — theta confirmed · identity crystallized · User Index ≥50 (P154)',
+      'seventh-cycle-deepening':          'Seventh cycle deepening — seventh-cycle-resonance active + 21d compound arc, all dims ≥ 87 + overall ≥ 97, Level 35 — 7CDEP (P204)',
     }
     return names[pattern] || pattern.replace(/-/g, ' ')
   }

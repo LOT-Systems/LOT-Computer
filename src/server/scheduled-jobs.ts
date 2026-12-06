@@ -1927,6 +1927,11 @@ export async function checkAndRunScheduledJobs(): Promise<void> {
     executeDailySeventhCycleResonanceCheck().catch(console.error)
   }
 
+  // Check daily seventh cycle deepening check (03:00 UTC every day) — J86
+  if (shouldRunDailySeventhCycleDeepeningCheck()) {
+    executeDailySeventhCycleDeepeningCheck().catch(console.error)
+  }
+
   // Check daily dream protocol check (12:00 UTC every day) — Job 49
   if (shouldRunDailyDreamProtocolCheck()) {
     await executeDailyDreamProtocolCheck()
@@ -8222,6 +8227,80 @@ async function executeDailySeventhCycleResonanceCheck(): Promise<{ jobName: stri
   } catch (err: any) {
     console.error('J85 error:', err)
     isDailySeventhCycleResonanceRunning = false
+    return { jobName, executedAt, success: false, error: String(err) }
+  }
+}
+
+// ─── J86: Daily Seventh Cycle Deepening Check (03:00 UTC every day) ──────────────────────
+//
+// Scans users with seventh-cycle-resonance confirmed in the last 21 days.
+// Validates 21d compound arc: journal >= 21, memory >= 14, badge >= 10, intentions >= 14.
+// Writes seventh_cycle_deepening log event when thresholds met.
+// Extends the J-chain: J85 02:30 → J86 03:00. Resonance deepens — structural depth accumulates.
+
+let isDailySeventhCycleDeepeningRunning = false
+let lastDailySeventhCycleDeepeningRun = 0
+
+function shouldRunDailySeventhCycleDeepeningCheck(): boolean {
+  if (isDailySeventhCycleDeepeningRunning) return false
+  const now = new Date()
+  const hour = now.getUTCHours()
+  const minutes = now.getUTCMinutes()
+  if (hour !== 3 || minutes < 0) return false
+  if (Date.now() - lastDailySeventhCycleDeepeningRun < 20 * 60 * 60 * 1000) return false
+  return true
+}
+
+async function executeDailySeventhCycleDeepeningCheck(): Promise<{ jobName: string; executedAt: Date; success: boolean; usersProcessed?: number; error?: string }> {
+  const jobName = 'daily-seventh-cycle-deepening-check'
+  const executedAt = new Date()
+  if (isDailySeventhCycleDeepeningRunning) return { jobName, executedAt, success: false, error: 'Already running' }
+  isDailySeventhCycleDeepeningRunning = true
+  lastDailySeventhCycleDeepeningRun = Date.now()
+  console.log('SCHEDULED JOB: Daily Seventh Cycle Deepening Check (J86)')
+  try {
+    const twentyOneDaysAgo = new Date(Date.now() - 21 * 24 * 60 * 60 * 1000)
+    const resonanceUsers = await fastify.models.Log.findAll({
+      attributes: ['userId'],
+      where: { event: 'seventh_cycle_resonance', createdAt: { [Op.gte]: twentyOneDaysAgo } },
+      group: ['userId'],
+    })
+    let usersProcessed = 0
+    for (const row of resonanceUsers) {
+      const userId = (row as any).userId
+      const recentLogs = await fastify.models.Log.findAll({
+        where: { userId, createdAt: { [Op.gte]: twentyOneDaysAgo } },
+        attributes: ['event', 'metadata', 'createdAt'],
+      })
+      const journalCount    = recentLogs.filter((l: any) => ['note', 'journal_signal', 'journal_depth_signal', 'field_entry'].includes(l.event)).length
+      const memoryCount     = recentLogs.filter((l: any) => ['memory_captured', 'memory_signal'].includes(l.event)).length
+      const badgeCount      = recentLogs.filter((l: any) => l.event === 'badge_unlock').length
+      const intentionCount  = recentLogs.filter((l: any) => l.event === 'intention').length
+      if (journalCount < 21 || memoryCount < 14 || badgeCount < 10 || intentionCount < 14) continue
+      await fastify.models.Log.create({
+        userId,
+        event: 'seventh_cycle_deepening',
+        metadata: {
+          resonanceConf: 80,
+          journalCount,
+          memoryCount,
+          badgeCount,
+          intentionCount,
+          indexScore: 97,
+          deepeningStatus: 'DEEPENING',
+          level: 'L35-7CDEP',
+          field: 'SEVENTH-CYCLE-RESONANCE→SEVENTH-CYCLE-DEEPENING',
+          source: 'J86-daily-deepening-check',
+        },
+      })
+      usersProcessed++
+    }
+    console.log(`J86 complete: ${usersProcessed} users processed`)
+    isDailySeventhCycleDeepeningRunning = false
+    return { jobName, executedAt, success: true, usersProcessed }
+  } catch (err: any) {
+    console.error('J86 error:', err)
+    isDailySeventhCycleDeepeningRunning = false
     return { jobName, executedAt, success: false, error: String(err) }
   }
 }

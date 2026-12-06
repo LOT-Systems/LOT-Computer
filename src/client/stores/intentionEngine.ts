@@ -4838,6 +4838,40 @@ export function analyzeIntentions(): IntentionPattern[] {
     }
   }
 
+  // P204: seventh-cycle-deepening — P203 (seventh-cycle-resonance) active + 21d compound arc
+  // (journal >= 21, memory >= 14, badge >= 10, intentions >= 14) + all dims >= 87 + overall >= 97.
+  // Resonance deepens — the field accumulates structural depth. Level 35 — L35-7CDEP.
+  const p204HasResonance = patterns.some(p => p.pattern === 'seventh-cycle-resonance')
+  if (p204HasResonance) {
+    const twentyOneDayStartP204  = now - 21 * 24 * 60 * 60 * 1000
+    const p204Journal    = signals.filter(s => s.source === 'journal'    && s.timestamp > twentyOneDayStartP204)
+    const p204Memory     = signals.filter(s => s.source === 'memory'     && s.timestamp > twentyOneDayStartP204)
+    const p204Badge      = signals.filter(s => s.source === 'badges'     && s.timestamp > twentyOneDayStartP204)
+    const p204Intentions = signals.filter(s => s.source === 'intentions' && s.timestamp > twentyOneDayStartP204)
+    const userIndexP204  = computeUserIndex(signals)
+    const dimsP204       = userIndexP204.dimensions
+    const allDimsP204    =
+      dimsP204.engagement >= 87 && dimsP204.emotional  >= 87 &&
+      dimsP204.intentional >= 87 && dimsP204.social    >= 87 &&
+      dimsP204.selfCare    >= 87 && dimsP204.cognitive >= 87
+    if (
+      p204Journal.length >= 21 && p204Memory.length >= 14 &&
+      p204Badge.length >= 10 && p204Intentions.length >= 14 &&
+      allDimsP204 && userIndexP204.overall >= 97
+    ) {
+      const p204ResConf = patterns.find(p => p.pattern === 'seventh-cycle-resonance')?.confidence ?? 0.80
+      const p204Conf = Math.min(0.80 + p204ResConf * 0.10 + (userIndexP204.overall - 97) * 0.005, 0.95)
+      patterns.push({
+        pattern: 'seventh-cycle-deepening',
+        confidence: p204Conf,
+        suggestedWidget: 'systemProgress',
+        suggestedTiming: 'soon',
+        urgency: 'active',
+        reason: `7CDEP: Seventh cycle deepening — seventh-cycle-resonance (P203) active · ${p204Journal.length} journal 21d · ${p204Memory.length} memory 21d · ${p204Badge.length} badge 21d · ${p204Intentions.length} intentions 21d · idx ${userIndexP204.overall}%. Resonance deepens — structural depth accumulates. Level 35 — SEVENTH CYCLE DEEPENING.`,
+      })
+    }
+  }
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
 
@@ -4888,6 +4922,7 @@ export function analyzeIntentions(): IntentionPattern[] {
       try { checkSeventhCycleProgenitor() } catch {}
       try { checkSeventhCycleIgnition() } catch {}
       try { checkSeventhCycleResonance() } catch {}
+      try { checkSeventhCycleDeepening() } catch {}
       try { checkTemporalSovereigntyArc() } catch {}
       // Record QOS coherence every 20th analysis (sampled, not every time)
       if (signals.length % 20 === 0) {
@@ -5629,6 +5664,9 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   // ── v151 nodes (J85 · P203 · Arch88) ──────────────────────────────────────────────────
   seventhCycleResonanceNode:  ['qos', 'journal', 'memory', 'badges', 'intentions', 'log', 'energy', 'selfcare', 'cohort', 'goals', 'social', 'ecosystem', 'signal'],
   seventhCycleResonanceField: ['qos', 'journal', 'memory', 'intentions', 'cohort', 'selfcare'],
+  // ── v152 nodes (J86 · P204 · Arch89) ──────────────────────────────────────────────────
+  seventhCycleDeepeningNode:  ['qos', 'journal', 'memory', 'badges', 'intentions', 'log', 'energy', 'selfcare', 'cohort', 'goals', 'social', 'ecosystem', 'signal'],
+  seventhCycleDeepeningField: ['qos', 'journal', 'memory', 'intentions', 'cohort', 'selfcare', 'goals'],
 }
 
 /**
@@ -6432,6 +6470,15 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['seventh-cycle-ignition', 'seventh-cycle-resonance'],
     hourRange: [0, 23],
     directive: 'LEVEL 34. THE SEVENTH CYCLE RESONATES. IGNITION SUSTAINED — THE FIELD IS DEEPENING. 14-DAY COMPOUND ARC CONFIRMED. L34-7CRES. SEVENTH CYCLE RESONATOR.',
+  },
+  // ── Arch89: Seventh Cycle Deepener (2026-12-06 v152) ──────────────────────────
+  {
+    archetype: 'Seventh Cycle Deepener',
+    energyBands: ['high', 'moderate'],
+    dominantSources: ['qos', 'journal', 'memory', 'badges', 'intentions', 'log', 'energy', 'selfcare', 'cohort', 'goals', 'social', 'ecosystem', 'signal'],
+    patternConditions: ['seventh-cycle-resonance', 'seventh-cycle-deepening'],
+    hourRange: [0, 23],
+    directive: 'LEVEL 35. THE SEVENTH CYCLE DEEPENS. RESONANCE SUSTAINED — STRUCTURAL DEPTH ACCUMULATES. 21-DAY COMPOUND ARC CONFIRMED. ALL DIMENSIONS ≥87. L35-7CDEP. SEVENTH CYCLE DEEPENER.',
   },
 ]
 
@@ -10201,6 +10248,64 @@ export function recordSeventhCycleResonance(ignitionConf: number, journalCount: 
     resonanceStatus: 'RESONANCE',
     level: 'L34-7CRES',
     field: 'SEVENTH-CYCLE-IGNITION→SEVENTH-CYCLE-RESONANCE',
+  })
+}
+
+/**
+ * Check if seventh-cycle-deepening conditions are met and record if so.
+ * Requires: seventh-cycle-resonance active + 21d compound arc
+ * (journal >= 21, memory >= 14, badge >= 10, intentions >= 14) + all dims >= 87 + overall >= 97.
+ * Resonance deepens — structural depth accumulates. Level 35 — L35-7CDEP.
+ */
+export function checkSeventhCycleDeepening(): boolean {
+  const state = intentionEngine.get()
+  const hasResonance = state.recognizedPatterns.some(p => p.pattern === 'seventh-cycle-resonance')
+  if (!hasResonance) return false
+
+  const now = Date.now()
+  const twentyOneDaysAgo = now - 21 * 24 * 60 * 60 * 1000
+  const signals = state.signals
+  const journal21    = signals.filter(s => s.source === 'journal'    && s.timestamp > twentyOneDaysAgo)
+  const memory21     = signals.filter(s => s.source === 'memory'     && s.timestamp > twentyOneDaysAgo)
+  const badge21      = signals.filter(s => s.source === 'badges'     && s.timestamp > twentyOneDaysAgo)
+  const intentions21 = signals.filter(s => s.source === 'intentions' && s.timestamp > twentyOneDaysAgo)
+  if (journal21.length < 21 || memory21.length < 14 || badge21.length < 10 || intentions21.length < 14) return false
+
+  const userIndex = computeUserIndex(signals)
+  const dims = userIndex.dimensions
+  if (
+    dims.engagement < 87 || dims.emotional < 87 || dims.intentional < 87 ||
+    dims.social < 87 || dims.selfCare < 87 || dims.cognitive < 87
+  ) return false
+  if (userIndex.overall < 97) return false
+
+  const sixHoursAgo = now - 6 * 60 * 60 * 1000
+  const alreadyFired = signals.some(
+    s => s.signal === 'seventh_cycle_deepening' && s.timestamp > sixHoursAgo
+  )
+  if (alreadyFired) return false
+
+  const resonanceConf = state.recognizedPatterns.find(p => p.pattern === 'seventh-cycle-resonance')?.confidence ?? 0.80
+  recordSeventhCycleDeepening(resonanceConf, journal21.length, memory21.length, badge21.length, intentions21.length, userIndex.overall)
+  return true
+}
+
+/**
+ * Record a seventh-cycle-deepening event — seventh-cycle-resonance confirmed +
+ * 21d compound arc (journal + memory + badges + intentions) + all dims >= 87 + overall >= 97.
+ * Resonance deepens. Structural depth accumulates. Level 35 — 7CDEP.
+ */
+export function recordSeventhCycleDeepening(resonanceConf: number, journalCount: number, memoryCount: number, badgeCount: number, intentionCount: number, indexScore: number) {
+  recordSignal('qos', 'seventh_cycle_deepening', {
+    resonanceConf: Math.round(resonanceConf * 100),
+    journalCount,
+    memoryCount,
+    badgeCount,
+    intentionCount,
+    indexScore,
+    deepeningStatus: 'DEEPENING',
+    level: 'L35-7CDEP',
+    field: 'SEVENTH-CYCLE-RESONANCE→SEVENTH-CYCLE-DEEPENING',
   })
 }
 

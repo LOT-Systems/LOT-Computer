@@ -5832,6 +5832,43 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'seventh_cycle_deepening') {
+          const resonanceConf   = log.metadata?.resonanceConf as number | undefined
+          const journalCount    = log.metadata?.journalCount  as number | undefined
+          const memoryCount     = log.metadata?.memoryCount   as number | undefined
+          const badgeCount      = log.metadata?.badgeCount    as number | undefined
+          const intentionCount  = log.metadata?.intentionCount as number | undefined
+          const indexScore      = log.metadata?.indexScore    as number | undefined
+          const level           = log.metadata?.level         as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="7CDEP:" blockView>
+                <div className="uppercase tracking-widest mb-4">SEVENTH CYCLE DEEPENING</div>
+                {resonanceConf !== undefined && (
+                  <div className="opacity-60 tabular-nums">RESONANCE CONF: {resonanceConf}%</div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="opacity-60 tabular-nums">JOURNAL 21D: {journalCount}</div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="opacity-60 tabular-nums">MEMORY 21D: {memoryCount}</div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="opacity-60 tabular-nums">BADGE 21D: {badgeCount}</div>
+                )}
+                {intentionCount !== undefined && (
+                  <div className="opacity-60 tabular-nums">INTENT 21D: {intentionCount}</div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="opacity-40 tabular-nums">INDEX SCORE: {indexScore}%</div>
+                )}
+                {level && (
+                  <div className="opacity-40 tabular-nums">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">RESONANCE DEEPENS · STRUCTURAL DEPTH ACCUMULATES · THE SEVENTH CYCLE BUILDS</div>
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event === 'lucid_operating_window') {
           const thetaConf        = log.metadata?.thetaConf as number | undefined
           const qidcConf         = log.metadata?.qidcConf as number | undefined
