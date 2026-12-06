@@ -36,6 +36,7 @@ import { getEarnedBadges, BADGES } from '#client/utils/badges'
 import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration } from '#client/queries'
 import { useBreathe } from '#client/utils/breathe'
 import { getFastingState } from '#client/utils/fasting'
+import { entryRef as calEntryRef, formatDTG as calFormatDTG } from '#client/utils/calendar'
 
 const localStore = {
   logById: map<Record<string, Log>>({}),
@@ -2079,11 +2080,71 @@ export const Logs: React.FC = React.memo(function LogsInner() {
         } else if (log.event === 'calendar_entry') {
           const entryType = log.metadata?.entryType as string | undefined
           const date = log.metadata?.date as string | undefined
+          const time = log.metadata?.time as string | undefined
+          const entryText = log.metadata?.text as string | undefined
           return (
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
               <Block label="CAL:" blockView>
-                <div className="uppercase tracking-widest">{entryType || 'ENTRY'}</div>
-                {date && <div className="opacity-40 mt-8">{date}</div>}
+                <div className="flex justify-between gap-16 tracking-widest">
+                  <span className="uppercase">{entryType || 'ENTRY'}</span>
+                  <span className="opacity-40 tabular-nums">{calEntryRef(log.id)}</span>
+                </div>
+                {entryText && <div className="mt-8">{entryText}</div>}
+                {date && (
+                  <div className="opacity-40 mt-8 tabular-nums">
+                    {date}{time ? ` · ${time.replace(':', '')}` : ' · ALL DAY'}
+                  </div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'calendar_alert') {
+          const prec = (log.metadata?.precedence as string | undefined) || 'ALERT'
+          const stage = log.metadata?.stage as string | undefined
+          const late = !!log.metadata?.late
+          const entryType = log.metadata?.entryType as string | undefined
+          const entryText = log.metadata?.text as string | undefined
+          const ref = log.metadata?.ref as string | undefined
+          const scheduledAt = log.metadata?.scheduledAt as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="CAL-ALRT:" blockView>
+                <div className="flex justify-between gap-16 tracking-widest">
+                  <span>■ {prec}</span>
+                  {ref && <span className="opacity-40 tabular-nums">{ref}</span>}
+                </div>
+                {entryText && (
+                  <div className="mt-8">
+                    {entryType && <span className="opacity-40 uppercase mr-8">{entryType}</span>}
+                    {entryText}
+                  </div>
+                )}
+                <div className="opacity-40 mt-8 tabular-nums">
+                  {stage || '—'}{late ? ' · LATE' : ''}
+                  {scheduledAt ? ` · ${calFormatDTG(new Date(scheduledAt).getTime())}` : ''}
+                </div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'calendar_status') {
+          const status = log.metadata?.status as string | undefined
+          const entryId = log.metadata?.entryId as string | undefined
+          const entryType = log.metadata?.entryType as string | undefined
+          const entryText = log.metadata?.text as string | undefined
+          const word = status === 'done' ? 'COMPLETE' : status === 'cancelled' ? 'SCRUBBED' : 'REOPENED'
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="CAL-STAT:" blockView>
+                <div className="flex justify-between gap-16 tracking-widest">
+                  <span>{word}</span>
+                  {entryId && <span className="opacity-40 tabular-nums">{calEntryRef(entryId)}</span>}
+                </div>
+                {entryText && (
+                  <div className={status === 'done' ? 'mt-8 opacity-60 line-through' : 'mt-8'}>
+                    {entryType && <span className="opacity-40 uppercase mr-8">{entryType}</span>}
+                    {entryText}
+                  </div>
+                )}
               </Block>
             </LogContainer>
           )
