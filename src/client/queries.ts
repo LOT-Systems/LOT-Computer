@@ -101,6 +101,7 @@ export interface DirectMessageRecord {
   createdAt: string
   updatedAt: string
   isMine: boolean
+  subject?: string | null
 }
 
 export const useDirectMessages = (userId: string) =>
@@ -119,6 +120,40 @@ export const useSendDirectMessage = createMutation<
   { receiverId: string; message: string },
   void
 >('post', '/api/direct-messages')
+
+// LOT® Email — compose in Log with "/email to Hitomi", inbox in Sync
+export interface EmailRecord {
+  id: string
+  senderId: string
+  senderName: string
+  subject: string | null
+  message: string
+  readAt: string | null
+  createdAt: string
+}
+
+export interface EmailRecipient {
+  id: string
+  name: string
+}
+
+export interface SentEmail {
+  id: string
+  receiverId: string
+  receiverName: string
+  subject: string | null
+  createdAt: string
+}
+
+export const useEmailInbox = createQuery<{ emails: EmailRecord[]; unread: number }>(
+  '/api/email/inbox',
+  { refetchOnWindowFocus: true, staleTime: 30 * 1000 }
+)
+
+export const useSendEmail = createMutation<
+  { to?: string; toUserId?: string; subject?: string; body: string },
+  SentEmail
+>('post', '/api/email')
 
 export const useWeather = createQuery<WeatherRecord | null>('/api/weather', {
   refetchOnWindowFocus: false,

@@ -28,12 +28,12 @@ import {
   playSynthActivationChime,
   playSynthDeactivationChime,
 } from '#client/utils/sovietKeyboard'
-import { detectNewTriggers, type LogTrigger } from '#client/utils/logTriggers'
+import { detectNewTriggers, parseEmailDraft, type LogTrigger } from '#client/utils/logTriggers'
 import { runJournalEasterEggs } from '#client/utils/easter-eggs'
 import { recordLogSignal, recordJournalSignal, recordBadgeSignal, analyzeIntentions, getUserState, getUserIndex, intentionEngine } from '#client/stores/intentionEngine'
 import { getAssemblyState } from '#client/stores/selfAssembly'
 import { getEarnedBadges, BADGES } from '#client/utils/badges'
-import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration } from '#client/queries'
+import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration, useSendEmail, type EmailRecipient } from '#client/queries'
 import { useBreathe } from '#client/utils/breathe'
 import { getFastingState } from '#client/utils/fasting'
 
@@ -3739,6 +3739,49 @@ const NoteEditor = ({
       setIsSaved(true)
     },
   })
+  // LOT® Email — "/email to Hitomi" in the log composes; body is the rest of the log
+  const [emailMode, setEmailMode] = React.useState(() => !!parseEmailDraft(log.text || ''))
+  const [emailStatus, setEmailStatus] = React.useState<string | null>(null)
+  const [emailCandidates, setEmailCandidates] = React.useState<EmailRecipient[] | null>(null)
+  const emailDraft = React.useMemo(
+    () => (emailMode ? parseEmailDraft(value) : null),
+    [emailMode, value]
+  )
+  const { mutate: sendEmail, isLoading: emailSending } = useSendEmail({
+    onSuccess: (data) => {
+      setEmailCandidates(null)
+      setEmailStatus(`SENT → ${data.receiverName.toUpperCase()} · ${dayjs(data.createdAt).format('HH:mm')}`)
+      // Replace the command line with a quiet receipt so the trigger does not re-fire
+      const current = valueRef.current
+      const draft = parseEmailDraft(current)
+      if (draft) {
+        const updated = current.replace(draft.commandLine, `✉ Email to ${data.receiverName} · sent`)
+        setValue(updated)
+        valueRef.current = updated
+        onChangeRef.current(updated)
+        setIsSaved(true)
+      }
+    },
+    onError: (err) => {
+      const res: any = err?.response?.data
+      if (err?.response?.status === 409 && res?.candidates?.length) {
+        setEmailCandidates(res.candidates)
+        setEmailStatus('SELECT RECIPIENT')
+      } else {
+        setEmailCandidates(null)
+        setEmailStatus((res?.error || 'DELIVERY FAILED').toUpperCase())
+      }
+    },
+  })
+  const onSendEmail = React.useCallback(
+    (toUserId?: string) => {
+      const draft = parseEmailDraft(valueRef.current)
+      if (!draft || !draft.body || (!draft.to && !toUserId)) return
+      setEmailStatus('TRANSMITTING...')
+      sendEmail(toUserId ? { toUserId, body: draft.body } : { to: draft.to, body: draft.body })
+    },
+    [sendEmail]
+  )
   const { mutate: submitStory } = useStoryGeneration({
     onSuccess: (data) => {
       setStoryResponse(data.story)
@@ -4139,12 +4182,17 @@ const NoteEditor = ({
           '/radio        Toggle radio',
           '/night        Dark mode',
           '/how          Open LOT AI check-in (System tab)',
+          '/email to X   LOT Email a community member (body below)',
           '/system       This help screen',
           '',
           'SHORTCUTS',
           'Ctrl+Enter    Save log immediately',
         ]
         setSystemHelp(lines.join('\n'))
+      } else if (trigger === 'email-compose') {
+        setEmailMode(true)
+        setEmailStatus(null)
+        setEmailCandidates(null)
       } else if (trigger === 'how-checkin') {
         stores.goTo('system')
       } else if (trigger === 'story-mode') {
@@ -4384,6 +4432,43 @@ const NoteEditor = ({
           <div className="mt-8">
             <Block label="PHYS:" blockView>
               <div className="opacity-60" style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '14px', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>{physResult}</div>
+            </Block>
+          </div>
+        )}
+        {emailMode && (emailDraft || emailStatus) && (
+          <div className="mt-8">
+            <Block label="EMAIL:" blockView>
+              <div className="opacity-60 tabular-nums" style={{ whiteSpace: 'pre-wrap' }}>
+                {emailDraft && !emailStatus?.startsWith('SENT') && (
+                  <>
+                    <div>{`TO              ${emailDraft.to ? emailDraft.to.toUpperCase() : '—  /email to Name'}`}</div>
+                    <div>{`SUBJECT         ${emailDraft.body ? emailDraft.body.split('\n')[0].slice(0, 60) : '—  write below the command'}`}</div>
+                    <div>{`LENGTH          ${emailDraft.body.length}/2000`}</div>
+                  </>
+                )}
+                {emailStatus && <div>{`STATUS          ${emailStatus}`}</div>}
+              </div>
+              {emailCandidates && (
+                <div className="flex flex-wrap gap-8 mt-8">
+                  {emailCandidates.map((c) => (
+                    <Button key={c.id} kind="secondary" size="small" onClick={() => onSendEmail(c.id)} disabled={emailSending}>
+                      {c.name}
+                    </Button>
+                  ))}
+                </div>
+              )}
+              {emailDraft && !emailCandidates && !emailStatus?.startsWith('SENT') && (
+                <div className="mt-8">
+                  <Button
+                    kind="secondary"
+                    size="small"
+                    onClick={() => onSendEmail()}
+                    disabled={emailSending || !emailDraft.to || !emailDraft.body}
+                  >
+                    Send
+                  </Button>
+                </div>
+              )}
             </Block>
           </div>
         )}

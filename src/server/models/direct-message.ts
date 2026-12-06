@@ -13,7 +13,7 @@ import { DirectMessage as DirectMessageModel } from '#shared/types'
 type DirectMessageCreateFields = Pick<
   DirectMessageModel,
   'senderId' | 'receiverId' | 'message'
->
+> & Partial<Pick<DirectMessageModel, 'subject' | 'readAt'>>
 
 export class DirectMessage
   extends Model<DirectMessageModel, DirectMessageCreateFields>
@@ -23,6 +23,8 @@ export class DirectMessage
   declare senderId: DirectMessageModel['senderId']
   declare receiverId: DirectMessageModel['receiverId']
   declare message: DirectMessageModel['message']
+  declare subject: DirectMessageModel['subject']
+  declare readAt: DirectMessageModel['readAt']
   declare createdAt: DirectMessageModel['createdAt']
   declare updatedAt: DirectMessageModel['updatedAt']
 }
@@ -56,6 +58,15 @@ DirectMessage.init(
     message: {
       type: DataTypes.TEXT,
       allowNull: false,
+    },
+    // LOT® Email: non-null subject marks a message as an email
+    subject: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+    },
+    readAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
     },
     createdAt: DataTypes.DATE,
     updatedAt: DataTypes.DATE,

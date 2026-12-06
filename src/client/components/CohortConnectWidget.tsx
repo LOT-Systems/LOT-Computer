@@ -123,7 +123,8 @@ export const CohortConnectWidget: React.FC = () => {
       connectionReadiness,
       hour: new Date().getHours()
     })
-    stores.goTo('sync')
+    // LOT® Email: private thread with this cohort member (lands in their Sync inbox)
+    stores.goTo('dm', { userId })
   }
 
   const handleToggleExpand = (userId: string) => {

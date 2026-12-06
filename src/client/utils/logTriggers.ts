@@ -41,6 +41,7 @@ export type LogTrigger =
   | 'system-help'       // /system — list all available slash commands
   | 'story-mode'        // /story — generate contextual story from recent data
   | 'how-checkin'       // /how — open LOT AI check-in (navigates to System tab)
+  | 'email-compose'     // /email to Hitomi — compose a LOT® Email from the log
 
 interface TriggerRule {
   trigger: LogTrigger
@@ -67,6 +68,7 @@ const RULES: TriggerRule[] = [
   { trigger: 'system-help',    emojis: [],        keywords: ['system', 'commands'] },
   { trigger: 'story-mode',     emojis: ['📖'],    keywords: ['story'] },
   { trigger: 'how-checkin',    emojis: [],        keywords: ['how'] },
+  { trigger: 'email-compose',  emojis: [],        keywords: ['email', 'mail'] },
 ]
 
 /**
@@ -114,4 +116,32 @@ export function detectNewTriggers(
   const fresh: LogTrigger[] = []
   current.forEach(t => { if (!prior.has(t)) fresh.push(t) })
   return fresh
+}
+
+/**
+ * LOT® Email draft parser.
+ *
+ * The first "/email to <Name>" (or "/mail to <Name>") line addresses the
+ * message; everything else in the log is the body. "to" is optional —
+ * "/email Hitomi" works too. Returns null when no command is present.
+ */
+export interface EmailDraft {
+  to: string
+  body: string
+  commandLine: string
+}
+
+export function parseEmailDraft(text: string): EmailDraft | null {
+  if (!text) return null
+  const lines = text.split('\n')
+  const idx = lines.findIndex(l => /(^|\s)\/(e?mail)(\s|$)/i.test(l))
+  if (idx === -1) return null
+  const commandLine = lines[idx]
+  const m = commandLine.match(/\/(?:e?mail)\s+(?:to\s+)?([^\n:,.!?—]+?)\s*(?:[:,.!?—]\s*(.*))?$/i)
+  const to = (m?.[1] || '').trim()
+  const inline = (m?.[2] || '').trim()
+  const before = commandLine.slice(0, commandLine.search(/\/(?:e?mail)/i)).trim()
+  const rest = lines.filter((_, i) => i !== idx)
+  const body = [before, inline, ...rest].filter(Boolean).join('\n').trim()
+  return { to, body, commandLine }
 }

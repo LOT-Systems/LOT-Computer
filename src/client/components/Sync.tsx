@@ -24,6 +24,7 @@ import {
   useCreateChatMessage,
   useChatMessages,
   useLikeChatMessage,
+  useEmailInbox,
 } from '#client/queries'
 import { sync } from '../sync'
 import { PublicChatMessage, UserTag } from '#shared/types'
@@ -71,6 +72,8 @@ export const Sync = React.memo(function SyncInner() {
   }, [me])
 
   const { data: fetchedMessages } = useChatMessages()
+  // LOT® Email inbox — messages composed in Log with "/email to Name"
+  const { data: inbox } = useEmailInbox()
   const { mutate: createChatMessage } = useCreateChatMessage({
     onSuccess: () => setMessage(''),
   })
@@ -117,9 +120,19 @@ export const Sync = React.memo(function SyncInner() {
         queryClient.invalidateQueries(['/api/chat-messages'])
       }
     )
+    // New LOT® Email / direct message for me → refresh the inbox strip
+    const { dispose: disposeEmailListener } = (sync as any).listen(
+      'direct_message',
+      (data: any) => {
+        if (data?.receiverId === me?.id) {
+          queryClient.invalidateQueries(['/api/email/inbox'])
+        }
+      }
+    )
     return () => {
       disposeChatMessageListener()
       disposeChatMessageLikeListener()
+      disposeEmailListener()
     }
   }, [me?.id])
 
@@ -213,6 +226,38 @@ export const Sync = React.memo(function SyncInner() {
           </div>
         </form>
       </div>
+
+      {!!inbox?.emails?.length && (
+        <div className="mb-80">
+          <div className="text-acc/40 mb-8 select-none">
+            {`Mail${inbox.unread ? ` · ${inbox.unread} new` : ''}`}
+          </div>
+          {inbox.emails.slice(0, 5).map((e) => (
+            <div
+              key={e.id}
+              className={cn(
+                'group flex items-start gap-x-8 cursor-pointer grid-fill-hover -mx-4 px-4 py-2 rounded',
+                e.readAt && 'text-acc/40'
+              )}
+              onClick={() => stores.goTo('dm', { userId: e.senderId })}
+              title="Open thread to read and reply"
+            >
+              <span className="whitespace-nowrap pr-4">{`${e.subject ? '✉ ' : ''}${e.senderName}`}</span>
+              <div
+                className="whitespace-breakspaces"
+                style={{ wordWrap: 'break-word', wordBreak: 'break-word' }}
+              >
+                {e.subject || e.message.split('\n')[0].slice(0, 120)}
+              </div>
+              {!isTouchDevice && (
+                <div className="text-acc/0 transition-opacity select-none pointer-events-none whitespace-nowrap group-hover:text-acc/40">
+                  <MessageTimeLabel dateString={e.createdAt} isTimeFormat12h={isTimeFormat12h} />
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
 
       <div>
         {messages.map((x, i) => {

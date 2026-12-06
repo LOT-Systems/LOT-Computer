@@ -380,6 +380,13 @@ export default async (fastify: FastifyInstance) => {
           write({ event, data: { ...payload, isLiked: !!myLike } })
           break
         }
+        case 'direct_message': {
+          // Private: only the two parties of a DM / LOT Email receive it
+          if (data.receiverId === req.user.id || data.senderId === req.user.id) {
+            write({ event, data })
+          }
+          break
+        }
         case 'settings_updated': {
           if (data.userId === req.user.id) {
             write({ event, data: {} })
@@ -3995,12 +4002,19 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
         limit: 100
       })
 
+      // Opening a thread marks LOT Emails received from this member as read
+      fastify.models.DirectMessage.update(
+        { readAt: new Date() },
+        { where: { senderId: otherUserId, receiverId: req.user.id, readAt: null } }
+      ).catch((err) => console.error('Error marking messages read:', err))
+
       return reply.send({
         messages: messages.map(m => ({
           id: m.id,
           senderId: m.senderId,
           receiverId: m.receiverId,
           message: m.message,
+          subject: m.subject ?? null,
           createdAt: m.createdAt,
           updatedAt: m.updatedAt,
           isMine: m.senderId === req.user.id
@@ -4082,6 +4096,179 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
     } catch (error) {
       console.error('Error sending direct message:', error)
       return reply.status(500).send({ error: 'Failed to send message' })
+    }
+  })
+
+  // ============================================================================
+  // LOT® EMAIL — the simplest mail layer on LOT Community.
+  // Compose in Log: "/email to Hitomi" (first line), body below.
+  // Stored as a direct message with a subject; inbox surfaces in Sync;
+  // replies continue in the /dm/:userId thread.
+  // ============================================================================
+
+  const MAX_EMAIL_SUBJECT_LENGTH = 120
+  const MAX_EMAIL_BODY_LENGTH = 2000
+
+  const isSuspendedUser = (u: { tags?: string[] | null }) =>
+    (u.tags || []).some((t: string) => t.toLowerCase() === 'suspended')
+
+  const isCommunityMember = (u: InstanceType<typeof fastify.models.User>) =>
+    !isSuspendedUser(u) && (u.isAdmin() || canAccessChat(u.tags || []))
+
+  const emailDisplayName = (u: { firstName?: string | null; lastName?: string | null }) =>
+    `${u.firstName || ''} ${u.lastName || ''}`.trim() || 'Member'
+
+  /** Find LOT Community members by name. Exact first-name / full-name match wins, prefix match is the fallback. */
+  async function findEmailRecipients(query: string, excludeUserId: string) {
+    const q = query.trim().replace(/[%_\\]/g, '').slice(0, 60)
+    if (q.length < 1) return { exact: [], partial: [] }
+    const first = q.split(/\s+/)[0]
+    const rows = await fastify.models.User.findAll({
+      where: {
+        id: { [Op.ne]: excludeUserId },
+        firstName: { [Op.iLike]: `${first}%` },
+      },
+      limit: 50,
+    })
+    const members = rows.filter(isCommunityMember)
+    const lq = q.toLowerCase()
+    const exact = members.filter(
+      (u) =>
+        (u.firstName || '').toLowerCase() === lq ||
+        emailDisplayName(u).toLowerCase() === lq
+    )
+    const partial = members.filter((u) => emailDisplayName(u).toLowerCase().startsWith(lq))
+    return { exact, partial }
+  }
+
+  fastify.get('/email/recipients', async (req: FastifyRequest<{
+    Querystring: { q?: string }
+  }>, reply) => {
+    if (!isCommunityMember(req.user)) {
+      return reply.status(403).send({ error: 'LOT Email requires LOT Community membership' })
+    }
+    const { exact, partial } = await findEmailRecipients(req.query.q || '', req.user.id)
+    const list = (exact.length ? exact : partial).slice(0, 6)
+    return reply.send({
+      recipients: list.map((u) => ({ id: u.id, name: emailDisplayName(u) })),
+    })
+  })
+
+  fastify.post('/email', async (req: FastifyRequest<{
+    Body: { to?: string; toUserId?: string; subject?: string; body?: string }
+  }>, reply) => {
+    try {
+      if (!isCommunityMember(req.user)) {
+        return reply.status(403).send({ error: 'LOT Email requires LOT Community membership' })
+      }
+      const body = String(req.body?.body || '').trim().slice(0, MAX_EMAIL_BODY_LENGTH)
+      if (!body) {
+        return reply.status(400).send({ error: 'Email body is empty' })
+      }
+
+      let receiver: InstanceType<typeof fastify.models.User> | null = null
+      if (req.body?.toUserId) {
+        const u = await fastify.models.User.findByPk(req.body.toUserId)
+        if (u && u.id !== req.user.id && isCommunityMember(u)) receiver = u
+      } else if (req.body?.to) {
+        const { exact, partial } = await findEmailRecipients(req.body.to, req.user.id)
+        const pool = exact.length ? exact : partial
+        if (pool.length === 1) {
+          receiver = pool[0]
+        } else if (pool.length > 1) {
+          return reply.status(409).send({
+            error: 'AMBIGUOUS RECIPIENT',
+            candidates: pool.slice(0, 6).map((u) => ({ id: u.id, name: emailDisplayName(u) })),
+          })
+        }
+      }
+      if (!receiver) {
+        return reply.status(404).send({ error: 'NO SUCH MEMBER IN LOT COMMUNITY' })
+      }
+
+      const firstLine = body.split('\n')[0].trim()
+      const subject = (String(req.body?.subject || '').trim() || firstLine)
+        .slice(0, MAX_EMAIL_SUBJECT_LENGTH)
+
+      const email = await fastify.models.DirectMessage.create({
+        senderId: req.user.id,
+        receiverId: receiver.id,
+        message: body,
+        subject,
+      })
+
+      const payload = {
+        id: email.id,
+        senderId: req.user.id,
+        receiverId: receiver.id,
+        message: email.message,
+        subject: email.subject,
+        senderName: emailDisplayName(req.user),
+        receiverName: emailDisplayName(receiver),
+        createdAt: email.createdAt,
+      }
+      sync.emit('direct_message', payload)
+
+      process.nextTick(async () => {
+        try {
+          const context = await getLogContext(req.user)
+          await fastify.models.Log.create({
+            userId: req.user.id,
+            event: 'email_sent',
+            text: '',
+            metadata: { directMessageId: email.id, receiverId: receiver!.id, subject },
+            context,
+          })
+        } catch (logError) {
+          console.error('Error logging email:', logError)
+        }
+      })
+
+      return reply.send(payload)
+    } catch (error) {
+      console.error('Error sending email:', error)
+      return reply.status(500).send({ error: 'Failed to send email' })
+    }
+  })
+
+  fastify.get('/email/inbox', async (req: FastifyRequest, reply) => {
+    if (!isCommunityMember(req.user)) {
+      return reply.send({ emails: [], unread: 0 })
+    }
+    try {
+      const [rows, unread] = await Promise.all([
+        fastify.models.DirectMessage.findAll({
+          where: { receiverId: req.user.id },
+          order: [['createdAt', 'DESC']],
+          limit: 20,
+        }),
+        fastify.models.DirectMessage.count({
+          where: { receiverId: req.user.id, readAt: null },
+        }),
+      ])
+      const senderIds = [...new Set(rows.map((r) => r.senderId))]
+      const senders = senderIds.length
+        ? await fastify.models.User.findAll({ where: { id: senderIds } })
+        : []
+      const byId = new Map(senders.map((u) => [u.id, u]))
+      const emails = rows
+        .filter((r) => {
+          const s = byId.get(r.senderId)
+          return s && !isSuspendedUser(s)
+        })
+        .map((r) => ({
+          id: r.id,
+          senderId: r.senderId,
+          senderName: emailDisplayName(byId.get(r.senderId)!),
+          subject: r.subject ?? null,
+          message: r.message,
+          readAt: r.readAt,
+          createdAt: r.createdAt,
+        }))
+      return reply.send({ emails, unread })
+    } catch (error) {
+      console.error('Error fetching email inbox:', error)
+      return reply.send({ emails: [], unread: 0 })
     }
   })
 

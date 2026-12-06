@@ -196,6 +196,8 @@ export type DirectMessage = {
   senderId: string;
   receiverId: string;
   message: string;
+  subject?: string | null; // LOT® Email — non-null marks an email
+  readAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 };

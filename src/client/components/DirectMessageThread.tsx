@@ -65,6 +65,8 @@ export const DirectMessageThread: React.FC<DirectMessageThreadProps> = ({ userId
   React.useEffect(() => {
     return () => {
       hasInitiallyLoaded.current = false
+      // Thread was opened → its messages are now read; refresh the Sync inbox
+      queryClient.invalidateQueries(['/api/email/inbox'])
     }
   }, [])
 
@@ -84,6 +86,7 @@ export const DirectMessageThread: React.FC<DirectMessageThreadProps> = ({ userId
               senderId: data.senderId,
               receiverId: data.receiverId,
               message: data.message,
+              subject: data.subject ?? null,
               createdAt: data.createdAt,
               updatedAt: data.createdAt,
               isMine: data.senderId === me?.id,
@@ -186,6 +189,12 @@ export const DirectMessageThread: React.FC<DirectMessageThreadProps> = ({ userId
                   wordBreak: 'break-word',
                 }}
               >
+                {x.subject && (
+                  <span className="opacity-60 select-none">{'✉ '}</span>
+                )}
+                {x.subject && !x.message.startsWith(x.subject) && (
+                  <div className="opacity-60">{x.subject}</div>
+                )}
                 {x.message}
               </div>
 
