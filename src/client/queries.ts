@@ -895,6 +895,8 @@ export const usePrayerScripture = createMutation<
 export const useStoryGeneration = createMutation<
   {
     logText: string
+    /** Compression horizon. Defaults to 'day' server-side. */
+    horizon?: 'day' | 'week' | 'month' | 'year'
     quantumState?: {
       energy?: string
       clarity?: string
@@ -910,5 +912,10 @@ export const useStoryGeneration = createMutation<
   {
     story: string
     logId: string | null
+    horizon?: 'day' | 'week' | 'month' | 'year'
+    /** Terminal-Grid header lines (records, peaks, shift, arcade). */
+    header?: string[]
+    source?: 'together' | 'fallback'
+    packet?: Record<string, any> | null
   }
 >('post', '/api/story')

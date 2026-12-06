@@ -63,9 +63,10 @@ const RULES: TriggerRule[] = [
   { trigger: 'assembly-check', emojis: [],        keywords: ['assembly', 'assemble'] },
   { trigger: 'phys-report',    emojis: [],        keywords: ['phys', 'cohort-report'] },
   { trigger: 'sil-check',      emojis: [],        keywords: ['sil', 'silence-check'] },
-  { trigger: 'qi-rfi',         emojis: [],        keywords: ['qi'] },
+  // qi-rfi and story-mode take arguments → committed on Enter, see
+  // detectNewCommittedCommands(). Only the 📖 emoji fires story instantly.
   { trigger: 'system-help',    emojis: [],        keywords: ['system', 'commands'] },
-  { trigger: 'story-mode',     emojis: ['📖'],    keywords: ['story'] },
+  { trigger: 'story-mode',     emojis: ['📖'],    keywords: [] },
   { trigger: 'how-checkin',    emojis: [],        keywords: ['how'] },
 ]
 
@@ -114,4 +115,129 @@ export function detectNewTriggers(
   const fresh: LogTrigger[] = []
   current.forEach(t => { if (!prior.has(t)) fresh.push(t) })
   return fresh
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// Argument commands — committed on Enter
+// ────────────────────────────────────────────────────────────────────────────
+//
+// `/story week` and `/qi what is my pattern` carry arguments. Firing on the
+// first keystroke after "/story" would lock the horizon to `day` before the
+// operator finishes typing. These commands therefore fire only when the
+// command line is COMMITTED: the operator presses Enter and the line is
+// followed by a newline. Delta detection works on occurrence counts so the
+// machine-appended output (📖 …) never re-fires the command.
+
+export type CommittedCommand =
+  | { trigger: 'story-mode'; horizon: 'day' | 'week' | 'month' | 'year' }
+  | { trigger: 'qi-rfi'; query: string }
+
+const HORIZON_TOKENS: Record<string, 'day' | 'week' | 'month' | 'year'> = {
+  d: 'day', day: 'day', today: 'day',
+  w: 'week', week: 'week',
+  m: 'month', month: 'month',
+  y: 'year', year: 'year',
+}
+
+/** All committed argument-commands in `text`, in order of appearance. */
+export function parseCommittedCommands(text: string): CommittedCommand[] {
+  if (!text) return []
+  const out: CommittedCommand[] = []
+  const re = /(^|\n)[ \t]*\/(story|qi)\b([^\n]*)\n/gi
+  let m: RegExpExecArray | null
+  while ((m = re.exec(text)) !== null) {
+    const cmd = m[2].toLowerCase()
+    const arg = m[3].trim()
+    if (cmd === 'story') {
+      const h = HORIZON_TOKENS[arg.split(/\s+/)[0]?.toLowerCase() || ''] || 'day'
+      out.push({ trigger: 'story-mode', horizon: h })
+    } else if (arg.length >= 2) {
+      out.push({ trigger: 'qi-rfi', query: arg })
+    }
+    // Step back one char so a newline can terminate one line and start the next.
+    re.lastIndex = Math.max(re.lastIndex - 1, m.index + 1)
+  }
+  return out
+}
+
+function commandKey(c: CommittedCommand): string {
+  return c.trigger === 'story-mode' ? `story:${c.horizon}` : `qi:${c.query.toLowerCase()}`
+}
+
+/**
+ * Committed commands present in `text` that were not present in
+ * `previousText` (multiset difference by command+argument).
+ */
+export function detectNewCommittedCommands(
+  text: string,
+  previousText: string
+): CommittedCommand[] {
+  const prior = new Map<string, number>()
+  for (const c of parseCommittedCommands(previousText)) {
+    prior.set(commandKey(c), (prior.get(commandKey(c)) || 0) + 1)
+  }
+  const fresh: CommittedCommand[] = []
+  for (const c of parseCommittedCommands(text)) {
+    const k = commandKey(c)
+    const n = prior.get(k) || 0
+    if (n > 0) prior.set(k, n - 1)
+    else fresh.push(c)
+  }
+  return fresh
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// Command registry — single source of truth for `/system`
+// ────────────────────────────────────────────────────────────────────────────
+
+export interface SystemCommand {
+  cmd: string
+  args?: string
+  desc: string
+  group: 'STORY' | 'INTELLIGENCE' | 'SELF-CARE' | 'ENVIRONMENT' | 'SYSTEM'
+  emoji?: string
+  /** Fires on Enter rather than instantly. */
+  committed?: boolean
+}
+
+export const SYSTEM_COMMANDS: SystemCommand[] = [
+  { cmd: '/story', args: '[day|week|month|year]', desc: 'Compressed story of your day, week, month or year', group: 'STORY', emoji: '📖', committed: true },
+  { cmd: '/prayer', desc: 'Contextual scripture', group: 'STORY', emoji: '🕯️' },
+  { cmd: '/qi', args: '<query>', desc: 'Ask the Quantum Intelligence engine', group: 'INTELLIGENCE', committed: true },
+  { cmd: '/scan', desc: 'System status overview', group: 'INTELLIGENCE' },
+  { cmd: '/qos', desc: 'Quantum OS state analysis', group: 'INTELLIGENCE' },
+  { cmd: '/phys', desc: 'Physiological cohort report', group: 'INTELLIGENCE' },
+  { cmd: '/assembly', desc: 'Self-assembly module status', group: 'INTELLIGENCE' },
+  { cmd: '/how', desc: 'Open LOT AI check-in (System tab)', group: 'INTELLIGENCE' },
+  { cmd: '/breathe', desc: '4-2-6 breathing exercise', group: 'SELF-CARE' },
+  { cmd: '/freeze', desc: 'Pause and reflect protocol', group: 'SELF-CARE', emoji: '🧊' },
+  { cmd: '/silent', desc: 'Signal silence check', group: 'SELF-CARE' },
+  { cmd: '/fast', desc: 'Orthodox fasting calendar', group: 'SELF-CARE' },
+  { cmd: '/radio', desc: 'Toggle radio', group: 'ENVIRONMENT', emoji: '🎧' },
+  { cmd: '/synth', desc: 'Toggle keyboard sound', group: 'ENVIRONMENT', emoji: '🎹' },
+  { cmd: '/night', desc: 'Dark mode', group: 'ENVIRONMENT', emoji: '🌙' },
+  { cmd: '/system', desc: 'This command index', group: 'SYSTEM' },
+]
+
+/**
+ * Render the `/system` help screen as lines. Lines starting with "/" are
+ * command rows (command and description separated by 2+ spaces); other
+ * non-empty lines are section labels.
+ */
+export function renderSystemHelp(): string[] {
+  const groups: SystemCommand['group'][] = ['STORY', 'INTELLIGENCE', 'SELF-CARE', 'ENVIRONMENT', 'SYSTEM']
+  const lines: string[] = []
+  for (const g of groups) {
+    const cmds = SYSTEM_COMMANDS.filter(c => c.group === g)
+    if (!cmds.length) continue
+    if (lines.length) lines.push('')
+    lines.push(g)
+    for (const c of cmds) {
+      const head = c.args ? `${c.cmd} ${c.args}` : c.cmd
+      const tail = [c.desc, c.committed ? '(↵)' : '', c.emoji ? `· ${c.emoji}` : ''].filter(Boolean).join(' ')
+      lines.push(`${head}  ${tail}`)
+    }
+  }
+  lines.push('', 'SHORTCUTS', '↵ after /story or /qi  Run command', 'Ctrl+Enter  Save log immediately')
+  return lines
 }
