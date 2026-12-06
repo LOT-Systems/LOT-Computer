@@ -321,6 +321,23 @@ entry — never editing or removing a prior one.
   presence without spectacle, felt before it is seen, physical before it
   is digital.
 
+  USE CASE 02 — THE KITCHEN TABLE, TWO CITIES APART          2026-12-06
+  ─────────────────────────────────────────────────────────────────
+  Full text and engineering notes: LOT-CUBIQ-QUANTUM-CUBE-v0-R02.md, §10.
+
+  A widowed father (68, lives alone) and his daughter (34, three time
+  zones away) each own a CUBIQ, joined by an opt-in two-person COHORT
+  LINK. When she finishes her morning cubic session, his cube on the
+  kitchen table does one HOP. No message, no content, no read receipt.
+  The only thing shared is that she just took care of herself. When he
+  finishes his, her cube does a NUDGE, which she chose because her days
+  are loud. Quiet hours queue the gesture and the firmware cadence cap
+  (two a day each way) keeps the link a pulse, not a channel. The cube
+  carries "I'm here, I'm fine, you don't need to worry" without words,
+  from someone who would never say it to someone who would never ask.
+  Product consequence: COHORT LINK as a v.0 software feature, a two-cube
+  gift SKU, and a one-bit payload written in as a hard privacy rule.
+
 --------------------------------------------------------------------------------
 08 // BRAND
 --------------------------------------------------------------------------------
