@@ -229,8 +229,12 @@ export const ContextualPromptsWidget = () => {
     })
 
     try {
+      // Typed event (not a default 'note') so skips don't pollute the
+      // journal or inflate the public profile's note count.
       await axios.post('/api/logs', {
-        text: `Skipped prompt: ${topPrompt.message}`
+        text: `Skipped prompt: ${topPrompt.message}`,
+        event: 'prompt_skipped',
+        metadata: { type: topPrompt.type, triggeredBy: topPrompt.triggeredBy },
       })
     } catch (error) {
       console.error('Failed to log skip action:', error)

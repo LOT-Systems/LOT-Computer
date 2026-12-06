@@ -86,10 +86,39 @@ import { useInViewport } from '#client/hooks/useInViewport'
 // Defers mount of children until element first enters the viewport.
 // Once mounted, stays mounted — no unmount on scroll away.
 // Prevents heavy store subscriptions from running before the widget is needed.
-function LazyMount({ children }: { children: React.ReactNode }) {
+// The placeholder keeps a min-height so stacked LazyMounts don't collapse onto
+// the same y-coordinate and all intersect at once.
+function LazyMount({ children, placeholderHeight = 24 }: { children: React.ReactNode; placeholderHeight?: number }) {
   const ref = React.useRef<HTMLDivElement>(null)
   const inViewport = useInViewport(ref)
-  return <div ref={ref}>{inViewport ? children : null}</div>
+  return (
+    <div ref={ref} style={inViewport ? undefined : { minHeight: placeholderHeight }}>
+      {inViewport ? children : null}
+    </div>
+  )
+}
+
+// Leaf component: the breathe tick re-renders only this text node,
+// not the entire System widget tree.
+function BreatheDisplay({ enabled }: { enabled: boolean }) {
+  const breatheState = useBreathe(enabled)
+  return <>{enabled ? breatheState.display : 'Off'}</>
+}
+
+// Leaf component: the radio countdown updates radioTrackName every second;
+// subscribing here keeps that tick from re-rendering the whole System tree.
+function SoundStatus({ showRadio }: { showRadio: boolean }) {
+  const isSoundOn = useStore(stores.isSoundOn)
+  const soundDescription = useStore(stores.soundDescription)
+  const isRadioOn = useStore(stores.isRadioOn)
+  const radioTrackName = useStore(stores.radioTrackName)
+  return (
+    <>
+      {showRadio
+        ? (isRadioOn ? (radioTrackName ? `On (${radioTrackName})` : 'On') : 'Off')
+        : (isSoundOn ? (soundDescription ? `On (${soundDescription})` : 'On') : 'Off')}
+    </>
+  )
 }
 
 function LoadingDots() {
@@ -121,15 +150,34 @@ export const System = React.memo(function SystemInner() {
   const isTimeFormat12h = useStore(stores.isTimeFormat12h)
   const isMirrorOn = useStore(stores.isMirrorOn)
   const isSoundOn = useStore(stores.isSoundOn)
-  const soundDescription = useStore(stores.soundDescription)
   const isRadioOn = useStore(stores.isRadioOn)
-  const radioTrackName = useStore(stores.radioTrackName)
 
   // Layout density — progressive condensation from breathable to instrument
   const density = useStore($layoutDensity)
 
+  // Stable per-mount roll for the Subscribe nudge (see Subscribe block below)
+  const [subscribeRoll] = React.useState(() => Math.random())
+
+  // Intentions periodic prompt: decide the 2-3 day cooldown once per mount
+  const [intentionsCooldownPassed] = React.useState(() => {
+    try {
+      const lastShown = localStorage.getItem('intentions-last-shown')
+      const twoDaysMs = 2 * 24 * 60 * 60 * 1000
+      const threeDaysMs = 3 * 24 * 60 * 60 * 1000
+      const cooldownPeriod = twoDaysMs + Math.random() * (threeDaysMs - twoDaysMs)
+      return !lastShown || (Date.now() - parseInt(lastShown)) >= cooldownPeriod
+    } catch {
+      return false
+    }
+  })
+  React.useEffect(() => {
+    if (!intentionsCooldownPassed) return
+    try {
+      localStorage.setItem('intentions-last-shown', Date.now().toString())
+    } catch {}
+  }, [intentionsCooldownPassed])
+
   const [isBreatheOn, setIsBreatheOn] = React.useState(false)
-  const breatheState = useBreathe(isBreatheOn)
   const [showRadio, setShowRadio] = React.useState(false)
   const [astrologyView, setAstrologyView] = React.useState<'astrology' | 'psychology' | 'journey' | 'quantum'>('astrology')
   const [showWeatherSuggestion, setShowWeatherSuggestion] = React.useState(false)
@@ -501,13 +549,10 @@ export const System = React.memo(function SystemInner() {
               }
             }}
           >
-            {showRadio
-              ? (isRadioOn ? (radioTrackName ? `On (${radioTrackName})` : 'On') : 'Off')
-              : (isSoundOn ? (soundDescription ? `On (${soundDescription})` : 'On') : 'Off')
-            }
+            <SoundStatus showRadio={showRadio} />
           </Block>
           <Block label="Breathe:" onClick={() => setIsBreatheOn(!isBreatheOn)}>
-            {isBreatheOn ? breatheState.display : 'Off'}
+            <BreatheDisplay enabled={isBreatheOn} />
           </Block>
         </div>
 
@@ -805,13 +850,10 @@ export const System = React.memo(function SystemInner() {
             }
           }}
         >
-          {showRadio
-            ? (isRadioOn ? (radioTrackName ? `On (${radioTrackName})` : 'On') : 'Off')
-            : (isSoundOn ? (soundDescription ? `On (${soundDescription})` : 'On') : 'Off')
-          }
+          <SoundStatus showRadio={showRadio} />
         </Block>
         <Block label="Breathe:" onClick={() => setIsBreatheOn(!isBreatheOn)}>
-          {isBreatheOn ? breatheState.display : 'Off'}
+          <BreatheDisplay enabled={isBreatheOn} />
         </Block>
       </div>
 
@@ -882,14 +924,10 @@ export const System = React.memo(function SystemInner() {
         {(() => {
           const hasIntention = !!localStorage.getItem('current-intention')
 
-          // Check cooldown (2-3 days since last shown)
-          const lastShown = localStorage.getItem('intentions-last-shown')
-          const twoDaysMs = 2 * 24 * 60 * 60 * 1000
-          const threeDaysMs = 3 * 24 * 60 * 60 * 1000
-
-          // Random cooldown between 2-3 days
-          const cooldownPeriod = twoDaysMs + Math.random() * (threeDaysMs - twoDaysMs)
-          const cooldownPassed = !lastShown || (Date.now() - parseInt(lastShown)) >= cooldownPeriod
+          // Cooldown (random 2-3 days) is decided once per mount — see
+          // intentionsCooldownPassed. Deciding it here re-rolled on every render
+          // and the write below hid the widget on the very next re-render.
+          const cooldownPassed = intentionsCooldownPassed
 
           const intentionSuggestsIntentions = optimalWidget?.widget === 'intentions'
 
@@ -898,8 +936,8 @@ export const System = React.memo(function SystemInner() {
           // 2. Intention engine detects seeking-direction or morning-clarity patterns, OR
           // 3. Cooldown passed (fallback for periodic prompting)
           if (hasIntention || intentionSuggestsIntentions || cooldownPassed) {
-            // Update last shown time
-            if (!lastShown || cooldownPassed || intentionSuggestsIntentions) {
+            // Update last shown time (cooldown case is recorded in an effect)
+            if (intentionSuggestsIntentions) {
               localStorage.setItem('intentions-last-shown', Date.now().toString())
             }
 
@@ -936,9 +974,9 @@ export const System = React.memo(function SystemInner() {
             return null
           }
 
-          // Random 20% chance to show when all conditions met
-          const shouldShow = Math.random() < 0.2
-          return shouldShow && <div><SubscribeWidget /></div>
+          // 20% chance to show when all conditions met — rolled once per mount
+          // (rolling inside render made the widget flicker on every re-render)
+          return subscribeRoll < 0.2 && <div><SubscribeWidget /></div>
         })()}
       </WidgetErrorBoundary>
 
@@ -1009,6 +1047,7 @@ export const System = React.memo(function SystemInner() {
 
       {/* CQGS Biofield Engine Widgets */}
       <WidgetErrorBoundary name="Biofield Engine">
+        <LazyMount>
         <div className={cn('flex flex-col', density.sectionGap)}>
           <QuantumStateWidget />
           <PatternRecognitionWidget />
@@ -1016,10 +1055,12 @@ export const System = React.memo(function SystemInner() {
           <SignalStreamWidget />
           <IntegrityWidget />
         </div>
+        </LazyMount>
       </WidgetErrorBoundary>
 
       {/* CQGS Dashboard stack */}
       <WidgetErrorBoundary name="Dashboard">
+        <LazyMount>
         <div className={cn('flex flex-col', density.stackGap)}>
           {/* CQGS Dashboard - Bioethics health, performance, version */}
           <UserMetricsWidget />
@@ -1033,15 +1074,19 @@ export const System = React.memo(function SystemInner() {
           {/* System Pulse - Real-time system metrics */}
           <SystemPulseWidget />
         </div>
+        </LazyMount>
       </WidgetErrorBoundary>
 
       {/* Architect — executive self-assembly telemetry, paid users only */}
       <WidgetErrorBoundary name="Architect">
+        <LazyMount>
         <ArchitectWidget />
+        </LazyMount>
       </WidgetErrorBoundary>
 
       {/* Stats stack */}
       <WidgetErrorBoundary name="Stats">
+        <LazyMount>
         <div className={cn('flex flex-col', density.sectionGap)}>
           <IntentionPatterns />
           <CollectiveConsciousness />
@@ -1050,15 +1095,20 @@ export const System = React.memo(function SystemInner() {
           <GrowthMilestones />
           <BadgeUnlockFeed />
         </div>
+        </LazyMount>
       </WidgetErrorBoundary>
 
       {/* Calendar — Personal date planner */}
       <WidgetErrorBoundary name="Calendar">
+        <LazyMount>
         <CalendarWidget />
+        </LazyMount>
       </WidgetErrorBoundary>
 
       <WidgetErrorBoundary name="Benchmark">
+        <LazyMount>
         <BenchmarkWidget />
+        </LazyMount>
       </WidgetErrorBoundary>
 
       {/* The original. Imitation is the sincerest form of flattery, but the quantum field knows. */}

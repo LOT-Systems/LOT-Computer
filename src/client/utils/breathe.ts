@@ -98,11 +98,13 @@ export function useBreathe(enabled: boolean) {
       const label = PHASE_LABELS[currentPhase]
       const display = `${ascii} ${label} ${countdown}s`
 
-      setState({
-        phase: currentPhase,
-        count: countdown,
-        display,
-      })
+      // Skip no-op updates: the 100ms tick only changes visible text a few
+      // times per second, so returning prev avoids needless re-renders.
+      setState((prev) =>
+        prev.display === display && prev.phase === currentPhase
+          ? prev
+          : { phase: currentPhase, count: countdown, display }
+      )
     }
 
     // Update immediately

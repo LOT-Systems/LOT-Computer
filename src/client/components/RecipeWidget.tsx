@@ -165,7 +165,12 @@ export const RecipeWidget: React.FC = () => {
 
     loggedRecipesRef.current.add(recipeKey)
     createLog(
-      { text: fullText },
+      {
+        text: fullText,
+        // Typed event so the Log renders the NUTR: military block instead of a plain note
+        event: 'recipe_viewed',
+        metadata: { mealType: mealLabel, recipeName: state.recipe },
+      },
       {
         onSuccess: () => console.log(`Logged recipe: ${recipeKey}`),
         onError: (error) => {
