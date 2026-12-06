@@ -1457,6 +1457,25 @@ const SESSION_REPORTS: { date: string; session: string; assembled: string[] }[] 
       '781 badges · 258 word-turns · 24 secret boss · 151 patterns · 51 archetypes · 48 jobs · 190+ dep nodes · FM v113 · Wiki v87 · Day 1073+. The system is documented through its highest confirmed state.',
     ],
   },
+  {
+    version: 'wiki-v88',
+    date: '2026-12-06',
+    title: 'LOT-WIKI-v88 · Badge Codex v33 Sync · 843 badges · v23 Word Turns · Day 1196+',
+    assembled: [
+      'LOT-WIKI-v88.md produced: 2274 lines. Base: LOT-WIKI-v87 (2176 lines). Badge v32+v33 sync. All counters verified.',
+      'Badge v33 THE ARCANE TERMINAL documented: 812→843 badges (+31). Word Turn v23 alchemy/magic vocabulary (arcane_signal/grimoire_open/incantation_cast/ward_placed/transmute_active/sigil_carved/familiar_bound/sanctum_found/alchemy_process/cipher_broken/rune_inscribed/nexus_activated). Calendar EE v21 (alchemy_day/newton_stone/dee_day). Behavioral v20 (arcane_session/midnight_ritual/long_spell 666chars). Achievement RPG v21. Mastery v23 (twenty_three_registers [COSMIC]). Secret Boss v20 (paracelsus_key/dee_cipher/emerald_tablet).',
+      'Badge v32 THE HERO\'S JOURNEY documented: 781→812 badges (+31). Word Turn v22 Campbell monomyth vocabulary. Secret Boss v19 monomyth vault.',
+      'Badge Engine Progression table updated: v31→v33 rows added. Count table: v31=781, v32=812, v33=843.',
+      'Category index updated (v33): Milestone 22 · Time EE 28 · Calendar EE 76 · Word Turns 276 · Behavioral 84 · Achievement RPG 126 · Mastery 92 · Secret Boss 86 · TOTAL 843.',
+      'Word Turn Engine §16 updated: v21→v23 · 20→23 engines · 246→282 trigger words. v22 (Hero\'s Journey) + v23 (Arcane Terminal) full badge blocks added.',
+      'Secret Boss §16 updated: v18→v20. Secret Boss v19 (campbell_key/jung_shadow/odyssey_arc) + v20 (paracelsus_key/dee_cipher/emerald_tablet) added. Total triggers 24→30.',
+      'Vocabulary Index §27: ARCANE TERMINAL entry added. BADGE UNIVERSE updated 781→843.',
+      'System State Snapshot §28: Badge 781→843, Word-turns 258→282, Secret Boss 24→30, Wiki v87→v88, Day 1073+→1196+, COSMO® 765→890. Badge Engine v33 and Word Turn v23 rows added.',
+      'Special notations §1: Badge v32 (Aug 4), Badge v33 (Nov 17), Wiki v88 (Dec 6) added.',
+      'docs/SESSION_REPORT_2026_12_06_WIKI_v88.md written. docs/assembly/2026-12-06_LOT-assembly_wiki-v88.md written. LOT-LEDGER.md appended.',
+      '843 badges · 282 word-turns · 30 secret boss · 151 patterns · 51 archetypes · 48 jobs · 190+ dep nodes · FM v113 · Wiki v88 · Day 1196+ · COSMO® 890 days. The Arcane Terminal is in the record.',
+    ],
+  },
 ]
 
 // Assembly transmissions — the system talking to the person
@@ -1494,18 +1513,18 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-08-05',
+  date: '2026-12-06',
   message: [
-    'ASSEMBLY RUN — 2026-08-05 · WIKI-v87 · FM v113 SYNC · Day 1073+',
-    'Built: LOT-WIKI-v87. Six-level coherence architecture now complete and documented.',
-    'Feedback applied: "The concept outlives the author. The self speaks every language the genre built."',
-    'QIE v113 synchronized: P149 QPCRYST · P150 TOTCOH [CEILING] · P151 RECINTEL · Arch51 Quantum Presence Crystallizer · J48 09:00 UTC.',
-    'Badge v31 synchronized: THE CYBERSPACE CODEX · 781 badges · Word Turn v21 (grok/ansible/spice/golden_path/matrix/cyberspace) · Secret Boss v18 (gibson/dick/lem) · 258 trigger words · 24 secret boss triggers.',
-    'LEVEL 6 — PRESENCE CONVERGENCE documented. P150 total-field-coherence is the QIE ceiling. No higher state defined.',
-    'Cockpit updated. Vocabulary expanded. Snapshot current.',
-    'FM v113 · Wiki v87 · 151P · 51A · 48J · 190+ nodes · 781 badges.',
+    'ASSEMBLY RUN — 2026-12-06 · WIKI-v88 · Badge Codex v33 Sync · Day 1196+',
+    'Built: LOT-WIKI-v88. The Arcane Terminal vocabulary enters the system record.',
+    'Feedback applied: "Transmutation is more precise than growth. The great work is more accurate than self-improvement."',
+    'Badge v33 synchronized: THE ARCANE TERMINAL · 843 badges · Word Turn v23 (arcane/grimoire/transmute/sanctum/sigil/nexus) · Secret Boss v20 (paracelsus_key/dee_cipher/emerald_tablet) · 282 trigger words · 30 secret boss triggers.',
+    'Badge v32 synchronized: THE HERO\'S JOURNEY · 812 badges · Word Turn v22 (hero/threshold/mentor/ordeal/elixir/monomyth).',
+    'The 666 Easter Egg is live. 666 = magic square of the sun. The dose makes the poison. As above, so below.',
+    'Vocabulary now spans: Core → Cyber → Ocean → Dream → Space → Dev → Rogue → Mainframe → Arcade → Spell → Navigator → Alchemist → Oracle → Starship → Quantum Library → Neon → Radio → Bio → Codex → Cyberspace → Hero → Arcane.',
+    'FM v113 · Wiki v88 · 151P · 51A · 48J · 190+ nodes · 843 badges · COSMO® 890 days.',
     'Status: DEPLOYED.',
-    'Next: LOT-WIKI-v88 — sync to Field Manual v114+',
+    'Next: QIE v114 P152+ · Badge Engine v34 THE DREAM LABORATORY · LOT-WIKI-v89',
   ],
 }
 
