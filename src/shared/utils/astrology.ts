@@ -80,17 +80,37 @@ export function getHourlyZodiac(date: Date): string {
  * Simplified calculation based on Gregorian calendar
  */
 export function getRokuyo(date: Date): string {
-  // Known starting point: January 1, 2000 was Sensho (index 0)
-  const knownDate = new Date('2000-01-01')
-  const knownRokuyoIndex = 0
+  // Known starting point: January 1, 2000 was Sensho (index 0).
+  // Count whole *local calendar* days (the date's own y/m/d fields, which on
+  // the server are the user's wall-clock fields — see toWallClockDate in
+  // server/utils/logs.ts) rather than raw UTC milliseconds, so the reading
+  // flips at the user's local midnight instead of at UTC midnight.
+  const knownDay = Date.UTC(2000, 0, 1)
+  const localDay = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())
+  const daysDiff = Math.round((localDay - knownDay) / 86400000)
 
-  // Calculate days since known date
-  const daysDiff = Math.floor((date.getTime() - knownDate.getTime()) / (1000 * 60 * 60 * 24))
-
-  // Calculate Rokuyo index (6-day cycle)
-  const rokuyoIndex = (knownRokuyoIndex + daysDiff) % 6
+  // Positive modulo so pre-2000 dates never produce a negative index
+  const rokuyoIndex = (((daysDiff) % 6) + 6) % 6
 
   return ROKUYO[rokuyoIndex]
+}
+
+// Short, plain-language guidance for each rokuyo day — the traditional
+// reading of the six-day cycle, phrased as an ambient condition.
+const ROKUYO_GUIDANCE: Record<string, string> = {
+  Sensho: 'Morning favored',
+  Tomobiki: 'Good for shared plans',
+  Senpu: 'Afternoon favored',
+  Butsumetsu: 'Rest, keep it simple',
+  Taian: 'Auspicious all day',
+  Shakku: 'Midday only, take care',
+}
+
+/**
+ * Plain-language guidance for a rokuyo day name.
+ */
+export function getRokuyoGuidance(rokuyo: string): string {
+  return ROKUYO_GUIDANCE[rokuyo] || ''
 }
 
 /**
@@ -176,4 +196,138 @@ export function getMoonEmoji(phaseName: string): string {
     'Waning Crescent': '🌘',
   }
   return emojiMap[phaseName] || '🌑'
+}
+
+// ---------------------------------------------------------------------------
+// Ambient reading + personal resonance (2026-12-06)
+// ---------------------------------------------------------------------------
+
+export type AmbientAstrology = {
+  hourlyZodiac: string
+  westernZodiac: string
+  rokuyo: string
+  rokuyoGuidance: string
+  moonPhase: string
+  moonIllumination: number
+  auspicious: boolean
+}
+
+/**
+ * One ambient astrology reading for a moment in time — the single source
+ * both the dashboard (client) and log context snapshots (server) use, so
+ * the widget and Logs entries always agree.
+ */
+export function getAmbientAstrology(date: Date): AmbientAstrology {
+  const moon = getMoonPhase(date)
+  const rokuyo = getRokuyo(date)
+  return {
+    hourlyZodiac: getHourlyZodiac(date),
+    westernZodiac: getWesternZodiac(date),
+    rokuyo,
+    rokuyoGuidance: getRokuyoGuidance(rokuyo),
+    moonPhase: moon.phase,
+    moonIllumination: moon.illumination,
+    auspicious: rokuyo === 'Taian',
+  }
+}
+
+// Check-in states counted as "lighter" when reading mood against the cycle
+const POSITIVE_STATES = new Set([
+  'energized', 'calm', 'hopeful', 'fulfilled', 'grateful',
+  'content', 'peaceful', 'excited',
+])
+
+/** Minimum astro-tagged log entries before a personal rhythm is shown */
+export const ASTROLOGY_RESONANCE_MIN_LOGS = 7
+/** Minimum check-ins under one rokuyo before its mood ratio counts */
+const MOOD_MIN_PER_BUCKET = 3
+
+type AstroLogLike = {
+  event?: string
+  context?: Record<string, any> | null
+  metadata?: Record<string, any> | null
+}
+
+export type AstrologyResonance = {
+  /** Log entries carrying an ambient astro snapshot */
+  sampleSize: number
+  /** Rokuyo day the user writes the most logs on */
+  activeRokuyo: string | null
+  /** Moon phase the user writes the most logs under */
+  activeMoonPhase: string | null
+  /** Rokuyo day with the highest share of positive check-ins (if enough data) */
+  brightRokuyo: string | null
+  /** Positive check-in share on brightRokuyo, 0–100 */
+  brightRatio: number | null
+  /** Whether the user has enough history for a personal reading */
+  ready: boolean
+}
+
+function topKey(counts: Map<string, number>): string | null {
+  let best: string | null = null
+  let bestCount = 0
+  counts.forEach((count, key) => {
+    if (count > bestCount) {
+      best = key
+      bestCount = count
+    }
+  })
+  return best
+}
+
+/**
+ * Personal resonance from Logs entries: reads the ambient snapshot each log
+ * was written under (context.astroRokuyo / astroMoonPhase, captured server
+ * side since 2026-07-27) and finds the user's own rhythm — which rokuyo and
+ * moon phase they are most active in, and which rokuyo their check-ins are
+ * lightest on. Derived purely from the user's own entries; no birth data.
+ */
+export function computeAstrologyResonance(logs: AstroLogLike[]): AstrologyResonance {
+  const rokuyoCounts = new Map<string, number>()
+  const moonCounts = new Map<string, number>()
+  const moodTotals = new Map<string, number>()
+  const moodPositive = new Map<string, number>()
+  let sampleSize = 0
+
+  for (const log of logs) {
+    const rokuyo = log.context?.astroRokuyo
+    if (!rokuyo || typeof rokuyo !== 'string') continue
+    sampleSize++
+    rokuyoCounts.set(rokuyo, (rokuyoCounts.get(rokuyo) || 0) + 1)
+
+    const moon = log.context?.astroMoonPhase
+    if (moon && typeof moon === 'string') {
+      moonCounts.set(moon, (moonCounts.get(moon) || 0) + 1)
+    }
+
+    if (log.event === 'emotional_checkin') {
+      const state = log.metadata?.emotionalState
+      if (state && typeof state === 'string') {
+        moodTotals.set(rokuyo, (moodTotals.get(rokuyo) || 0) + 1)
+        if (POSITIVE_STATES.has(state)) {
+          moodPositive.set(rokuyo, (moodPositive.get(rokuyo) || 0) + 1)
+        }
+      }
+    }
+  }
+
+  let brightRokuyo: string | null = null
+  let brightRatio: number | null = null
+  moodTotals.forEach((total, rokuyo) => {
+    if (total < MOOD_MIN_PER_BUCKET) return
+    const ratio = Math.round(((moodPositive.get(rokuyo) || 0) / total) * 100)
+    if (brightRatio === null || ratio > brightRatio) {
+      brightRatio = ratio
+      brightRokuyo = rokuyo
+    }
+  })
+
+  return {
+    sampleSize,
+    activeRokuyo: topKey(rokuyoCounts),
+    activeMoonPhase: topKey(moonCounts),
+    brightRokuyo,
+    brightRatio,
+    ready: sampleSize >= ASTROLOGY_RESONANCE_MIN_LOGS,
+  }
 }

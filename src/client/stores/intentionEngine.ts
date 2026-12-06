@@ -4880,7 +4880,13 @@ export function recordAstrologySignal(
   moonPhase: string,
   moonIllumination: number,
   hourlyZodiac: string,
-  westernZodiac: string
+  westernZodiac: string,
+  resonance?: {
+    rhythmDay: boolean
+    activeRokuyo: string | null
+    brightRokuyo: string | null
+    sampleSize: number
+  }
 ) {
   recordSignal('astrology', 'ambient_reading', {
     rokuyo,
@@ -4889,6 +4895,13 @@ export function recordAstrologySignal(
     hourlyZodiac,
     westernZodiac,
     auspicious: rokuyo === 'Taian',
+    // Personal resonance read back from Logs entries (2026-12-06) —
+    // rhythmDay = today's rokuyo matches the user's most active or
+    // lightest-mood rokuyo. Lets cosmic/system widgets key off it.
+    rhythmDay: resonance?.rhythmDay ?? false,
+    activeRokuyo: resonance?.activeRokuyo ?? null,
+    brightRokuyo: resonance?.brightRokuyo ?? null,
+    resonanceSample: resonance?.sampleSize ?? 0,
   })
 }
 
