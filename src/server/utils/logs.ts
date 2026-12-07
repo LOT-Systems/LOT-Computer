@@ -25,7 +25,9 @@ function toWallClockDate(moment: dayjs.Dayjs): Date {
 export async function getLogContext(user: User): Promise<LogContext> {
   const localMoment = user.timeZone ? dayjs().tz(user.timeZone) : dayjs()
   const localDate = toWallClockDate(localMoment)
-  const moonPhase = getMoonPhase(localDate)
+  // Moon phase is an absolute-instant quantity — feed it the real now, not
+  // the wall-clock-shifted Date (which skews it by the server↔user offset).
+  const moonPhase = getMoonPhase(new Date())
 
   const context: LogContext = {
     temperature: null,

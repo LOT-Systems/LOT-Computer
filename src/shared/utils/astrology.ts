@@ -80,17 +80,106 @@ export function getHourlyZodiac(date: Date): string {
  * Simplified calculation based on Gregorian calendar
  */
 export function getRokuyo(date: Date): string {
-  // Known starting point: January 1, 2000 was Sensho (index 0)
-  const knownDate = new Date('2000-01-01')
-  const knownRokuyoIndex = 0
+  // Known starting point: January 1, 2000 was Sensho (index 0).
+  // Day index is derived from the date's LOCAL calendar fields (projected
+  // onto UTC midnights) rather than raw epoch-ms against a UTC anchor.
+  // The old epoch-ms diff flipped the rokuyo at UTC midnight instead of
+  // local midnight — e.g. 19:00 in New York already showed tomorrow, and
+  // Tokyo showed yesterday until 09:00. (2026-12-07 fix)
+  const knownDay = Date.UTC(2000, 0, 1)
+  const localDay = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())
+  const daysDiff = Math.round((localDay - knownDay) / (1000 * 60 * 60 * 24))
 
-  // Calculate days since known date
-  const daysDiff = Math.floor((date.getTime() - knownDate.getTime()) / (1000 * 60 * 60 * 24))
-
-  // Calculate Rokuyo index (6-day cycle)
-  const rokuyoIndex = (knownRokuyoIndex + daysDiff) % 6
+  // Calculate Rokuyo index (6-day cycle); keep it non-negative pre-2000
+  const rokuyoIndex = ((daysDiff % 6) + 6) % 6
 
   return ROKUYO[rokuyoIndex]
+}
+
+/**
+ * Rokuyo timing guidance — each of the six days traditionally favors a
+ * different window of the day. Combined with the current hour this tells the
+ * user (and the QIE) whether "now" sits inside the day's favored window.
+ *
+ *   Sensho      先勝  morning favored (before 14:00)
+ *   Tomobiki    友引  favored except around noon (11:00–13:00)
+ *   Senpu       先負  afternoon favored (from 14:00)
+ *   Butsumetsu  仏滅  quiet day — nothing favored, good for rest/endings
+ *   Taian       大安  favored all day
+ *   Shakku      赤口  only noon favored (11:00–13:00)
+ */
+export type RokuyoWindow = 'morning' | 'not-noon' | 'afternoon' | 'none' | 'all-day' | 'noon'
+
+export interface RokuyoGuidance {
+  window: RokuyoWindow
+  label: string
+  isFavoredNow: boolean
+}
+
+const ROKUYO_WINDOWS: Record<string, { window: RokuyoWindow; label: string }> = {
+  Sensho: { window: 'morning', label: 'Morning favored' },
+  Tomobiki: { window: 'not-noon', label: 'Favored except noon' },
+  Senpu: { window: 'afternoon', label: 'Afternoon favored' },
+  Butsumetsu: { window: 'none', label: 'Quiet day' },
+  Taian: { window: 'all-day', label: 'Favored all day' },
+  Shakku: { window: 'noon', label: 'Noon favored' },
+}
+
+export function getRokuyoGuidance(rokuyo: string, hour: number): RokuyoGuidance {
+  const entry = ROKUYO_WINDOWS[rokuyo] ?? { window: 'none' as RokuyoWindow, label: 'Quiet day' }
+  const isNoon = hour >= 11 && hour < 13
+  let isFavoredNow: boolean
+  switch (entry.window) {
+    case 'morning': isFavoredNow = hour < 14; break
+    case 'afternoon': isFavoredNow = hour >= 14; break
+    case 'not-noon': isFavoredNow = !isNoon; break
+    case 'noon': isFavoredNow = isNoon; break
+    case 'all-day': isFavoredNow = true; break
+    default: isFavoredNow = false
+  }
+  return { window: entry.window, label: entry.label, isFavoredNow }
+}
+
+/**
+ * Logs ↔ Astrology resonance — reads back the ambient astro snapshot that
+ * getLogContext() stamps onto every Log.context, and summarizes how the
+ * user's own entries distribute across moon phases / rokuyo days.
+ * Personalization without birth data: it learns from what the user wrote
+ * and when, not from a natal chart.
+ */
+export interface AstroLogContext {
+  astroRokuyo?: string | null
+  astroMoonPhase?: string | null
+}
+
+export interface AstroLogResonance {
+  tagged: number          // entries carrying an astro snapshot
+  phaseCount: number      // entries written under the current moon phase
+  rokuyoCount: number     // entries written on the current rokuyo day
+  topPhase: string | null // the moon phase the user writes under most
+}
+
+export function getAstroLogResonance(
+  contexts: Array<AstroLogContext | null | undefined>,
+  current: { moonPhase: string; rokuyo: string }
+): AstroLogResonance {
+  let tagged = 0
+  let phaseCount = 0
+  let rokuyoCount = 0
+  const byPhase: Record<string, number> = {}
+  for (const ctx of contexts) {
+    if (!ctx || !ctx.astroMoonPhase) continue
+    tagged++
+    byPhase[ctx.astroMoonPhase] = (byPhase[ctx.astroMoonPhase] || 0) + 1
+    if (ctx.astroMoonPhase === current.moonPhase) phaseCount++
+    if (ctx.astroRokuyo === current.rokuyo) rokuyoCount++
+  }
+  let topPhase: string | null = null
+  let topCount = 0
+  for (const [phase, count] of Object.entries(byPhase)) {
+    if (count > topCount) { topPhase = phase; topCount = count }
+  }
+  return { tagged, phaseCount, rokuyoCount, topPhase }
 }
 
 /**

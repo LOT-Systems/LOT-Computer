@@ -4880,9 +4880,11 @@ export function recordAstrologySignal(
   moonPhase: string,
   moonIllumination: number,
   hourlyZodiac: string,
-  westernZodiac: string
+  westernZodiac: string,
+  extra?: { favoredWindow?: string; phaseResonance?: number; topPhase?: string | null }
 ) {
   recordSignal('astrology', 'ambient_reading', {
+    ...extra,
     rokuyo,
     moonPhase,
     moonIllumination,

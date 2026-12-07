@@ -22,7 +22,7 @@ import { cn, formatNumberWithCommas } from '#client/utils'
 import dayjs from '#client/utils/dayjs'
 import { getUserTagByIdCaseInsensitive } from '#shared/constants'
 import { toCelsius, toFahrenheit } from '#shared/utils'
-import { getHourlyZodiac, getWesternZodiac, getMoonPhase, getRokuyo } from '#shared/utils/astrology'
+import { getHourlyZodiac, getWesternZodiac, getMoonPhase, getRokuyo, getRokuyoGuidance, getAstroLogResonance } from '#shared/utils/astrology'
 import { useBreathe } from '#client/utils/breathe'
 import { useProfile, useLogs, useCommunityEmotion } from '#client/queries'
 import { useEvolutionSync } from '#client/hooks/useEvolutionSync'
@@ -210,6 +210,7 @@ export const System = React.memo(function SystemInner() {
     const westernZodiac = getWesternZodiac(now)
     const moonPhase = getMoonPhase(now)
     const rokuyo = getRokuyo(now)
+    const guidance = getRokuyoGuidance(rokuyo, now.getHours())
 
     return {
       hourlyZodiac,
@@ -217,9 +218,22 @@ export const System = React.memo(function SystemInner() {
       moonPhase: moonPhase.phase,
       moonIllumination: moonPhase.illumination,
       rokuyo,
+      guidance,
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [astrologyTick])
+
+  // Logs ↔ Astrology read-back — how the user's own entries (journal notes,
+  // check-ins, answers) distribute across the ambient reading stamped on
+  // each Log.context by getLogContext(). System/auth/settings events are
+  // excluded so the count reflects writing, not housekeeping.
+  const astroResonance = React.useMemo(() => {
+    const ignored = new Set(['user_login', 'user_logout', 'settings_change', 'theme_change', 'weather_update'])
+    const contexts = logs
+      .filter(log => !ignored.has(log.event as string))
+      .map(log => log.context as { astroRokuyo?: string | null; astroMoonPhase?: string | null } | null)
+    return getAstroLogResonance(contexts, { moonPhase: astrology.moonPhase, rokuyo: astrology.rokuyo })
+  }, [logs, astrology.moonPhase, astrology.rokuyo])
 
   // Synchronize the ambient astrology reading into the QIE signal bus once
   // per calendar day, so other widgets (cosmic, system) can react to it.
@@ -233,9 +247,11 @@ export const System = React.memo(function SystemInner() {
       astrology.moonPhase,
       astrology.moonIllumination,
       astrology.hourlyZodiac,
-      astrology.westernZodiac
+      astrology.westernZodiac,
+      { favoredWindow: astrology.guidance.window, phaseResonance: astroResonance.phaseCount, topPhase: astroResonance.topPhase }
     )
     localStorage.setItem(lastRecordedKey, today)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [astrology.rokuyo, astrology.moonPhase, astrology.moonIllumination, astrology.hourlyZodiac, astrology.westernZodiac])
 
   const answerLogs = React.useMemo(() => {
@@ -466,6 +482,15 @@ export const System = React.memo(function SystemInner() {
           <Block label="Astrology:">
             <div>
               {astrology.westernZodiac} • {astrology.hourlyZodiac} • {astrology.rokuyo} • {astrology.moonPhase} ({astrology.moonIllumination}%)
+              <div>
+                {astrology.guidance.label}{astrology.guidance.isFavoredNow ? ' • Now' : ''}
+              </div>
+              {astroResonance.tagged > 0 && (
+                <div>
+                  Logs: {astroResonance.phaseCount} under {astrology.moonPhase} • {astroResonance.rokuyoCount} on {astrology.rokuyo}
+                  {astroResonance.topPhase && astroResonance.topPhase !== astrology.moonPhase && ` • Most under ${astroResonance.topPhase}`}
+                </div>
+              )}
             </div>
           </Block>
         </div>
@@ -672,6 +697,15 @@ export const System = React.memo(function SystemInner() {
           {astrologyView === 'astrology' ? (
             <div>
               {astrology.westernZodiac} • {astrology.hourlyZodiac} • {astrology.rokuyo} • {astrology.moonPhase} ({astrology.moonIllumination}%)
+              <div>
+                {astrology.guidance.label}{astrology.guidance.isFavoredNow ? ' • Now' : ''}
+              </div>
+              {astroResonance.tagged > 0 && (
+                <div>
+                  Logs: {astroResonance.phaseCount} under {astrology.moonPhase} • {astroResonance.rokuyoCount} on {astrology.rokuyo}
+                  {astroResonance.topPhase && astroResonance.topPhase !== astrology.moonPhase && ` • Most under ${astroResonance.topPhase}`}
+                </div>
+              )}
             </div>
           ) : astrologyView === 'psychology' ? (
             <div>
