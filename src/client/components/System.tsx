@@ -92,6 +92,20 @@ function LazyMount({ children }: { children: React.ReactNode }) {
   return <div ref={ref}>{inViewport ? children : null}</div>
 }
 
+// Breathe lives in its own component: useBreathe ticks every 100ms, and when
+// that state lived in SystemInner it re-rendered the entire System tab (~45
+// widgets, none memoized) 10x/second while Breathe was on — the main source of
+// input lag on the System tab. Isolated here, a tick re-renders one Block.
+function BreatheBlock() {
+  const [isBreatheOn, setIsBreatheOn] = React.useState(false)
+  const breatheState = useBreathe(isBreatheOn)
+  return (
+    <Block label="Breathe:" onClick={() => setIsBreatheOn(on => !on)}>
+      {isBreatheOn ? breatheState.display : 'Off'}
+    </Block>
+  )
+}
+
 function LoadingDots() {
   const [dots, setDots] = React.useState(1)
   React.useEffect(() => {
@@ -128,8 +142,10 @@ export const System = React.memo(function SystemInner() {
   // Layout density — progressive condensation from breathable to instrument
   const density = useStore($layoutDensity)
 
-  const [isBreatheOn, setIsBreatheOn] = React.useState(false)
-  const breatheState = useBreathe(isBreatheOn)
+  // Gating rolls are drawn once per mount, not on every render — re-rolling in
+  // render made Subscribe/Intentions flicker in and out on unrelated updates.
+  const [subscribeRoll] = React.useState(() => Math.random())
+  const [intentionsCooldownJitter] = React.useState(() => Math.random())
   const [showRadio, setShowRadio] = React.useState(false)
   const [astrologyView, setAstrologyView] = React.useState<'astrology' | 'psychology' | 'journey' | 'quantum'>('astrology')
   const [showWeatherSuggestion, setShowWeatherSuggestion] = React.useState(false)
@@ -506,9 +522,7 @@ export const System = React.memo(function SystemInner() {
               : (isSoundOn ? (soundDescription ? `On (${soundDescription})` : 'On') : 'Off')
             }
           </Block>
-          <Block label="Breathe:" onClick={() => setIsBreatheOn(!isBreatheOn)}>
-            {isBreatheOn ? breatheState.display : 'Off'}
-          </Block>
+          <BreatheBlock />
         </div>
 
         {!!liveMessage && (
@@ -810,9 +824,7 @@ export const System = React.memo(function SystemInner() {
             : (isSoundOn ? (soundDescription ? `On (${soundDescription})` : 'On') : 'Off')
           }
         </Block>
-        <Block label="Breathe:" onClick={() => setIsBreatheOn(!isBreatheOn)}>
-          {isBreatheOn ? breatheState.display : 'Off'}
-        </Block>
+        <BreatheBlock />
       </div>
 
       {!!liveMessage && (
@@ -888,7 +900,7 @@ export const System = React.memo(function SystemInner() {
           const threeDaysMs = 3 * 24 * 60 * 60 * 1000
 
           // Random cooldown between 2-3 days
-          const cooldownPeriod = twoDaysMs + Math.random() * (threeDaysMs - twoDaysMs)
+          const cooldownPeriod = twoDaysMs + intentionsCooldownJitter * (threeDaysMs - twoDaysMs)
           const cooldownPassed = !lastShown || (Date.now() - parseInt(lastShown)) >= cooldownPeriod
 
           const intentionSuggestsIntentions = optimalWidget?.widget === 'intentions'
@@ -937,7 +949,7 @@ export const System = React.memo(function SystemInner() {
           }
 
           // Random 20% chance to show when all conditions met
-          const shouldShow = Math.random() < 0.2
+          const shouldShow = subscribeRoll < 0.2
           return shouldShow && <div><SubscribeWidget /></div>
         })()}
       </WidgetErrorBoundary>
