@@ -141,6 +141,18 @@ export const useCreateLog = createMutation<{ text: string; event?: string; metad
   '/api/logs'
 )
 
+// Calendar — dedicated feed (not subject to the 500-row /api/logs window)
+export const useCalendarLogs = createQuery<Log[]>('/api/calendar', {
+  refetchOnWindowFocus: true,
+  staleTime: 60 * 1000,
+  refetchInterval: 5 * 60 * 1000,
+})
+
+export const useCalendarAction = createMutation<
+  { entryId: string; action: 'done' | 'cancelled' | 'open' | 'alert'; stage?: 't-15' | 't-0' },
+  Log
+>('post', (data) => `/api/calendar/${data.entryId}/${data.action}`)
+
 export const useUpdateLog = createMutation<{ id: string; text: string }, Log>(
   'put',
   (data) => `/api/logs/${data.id}`

@@ -419,3 +419,18 @@ td:last-child {
   content: 'built different since day one';
   display: none;
 }
+
+/* Calendar alerts — military-grade notification frame */
+.cal-alert {
+  animation: cal-alert-in 220ms steps(4, end) both;
+}
+.cal-alert-flash .cal-alert-bar {
+  animation: 0.9s soft-blink infinite;
+}
+@keyframes cal-alert-in {
+  0% { opacity: 0; transform: translateY(-6px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cal-alert, .cal-alert-flash .cal-alert-bar { animation: none; }
+}

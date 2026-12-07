@@ -85,3 +85,17 @@ export const lastAnsweredMemoryQuestionId = persistentAtom<string | null>(
 
 // computed
 export const isLoggedIn = computed(me, (m) => !!m)
+
+/**
+ * Calendar alerts — when armed, scheduled entries raise on-screen alerts at
+ * T-15 and T-0 (all-day entries at 0900 local), plus a system notification
+ * when the tab is in the background and permission was granted.
+ */
+export const isCalendarAlertsArmed = persistentAtom<boolean>(
+  'isCalendarAlertsArmed',
+  true,
+  {
+    encode: (value) => value.toString(),
+    decode: (value) => value !== 'false',
+  }
+)

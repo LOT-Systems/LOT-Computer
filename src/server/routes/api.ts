@@ -1213,6 +1213,9 @@ export default async (fastify: FastifyInstance) => {
       'quantum_presence_crystallization',
       'total_field_coherence',
       'recovery_intelligence_arc',
+      // Calendar lifecycle — entry closed (done/cancelled) · alert delivered
+      'calendar_status',
+      'calendar_alert',
     ]
     const logs = await fastify.models.Log.findAll({
       where: {
@@ -1248,6 +1251,82 @@ export default async (fastify: FastifyInstance) => {
     // Already have an empty log at top, just return existing logs
     return logs
   })
+
+  // ============================================================================
+  // CALENDAR — dedicated feed of calendar lifecycle events.
+  // /logs is capped at 500 rows, so a future-dated entry scheduled weeks ago
+  // could silently drop out of the widget. This feed reads only calendar
+  // events (entries · status changes · delivered alerts) for the user.
+  // ============================================================================
+  fastify.get('/calendar', async (req: FastifyRequest) => {
+    return fastify.models.Log.findAll({
+      where: {
+        userId: req.user.id,
+        event: { [Op.in]: ['calendar_entry', 'calendar_status', 'calendar_alert'] },
+      },
+      attributes: ['id', 'event', 'text', 'metadata', 'createdAt'],
+      order: [['createdAt', 'DESC']],
+      limit: 3000,
+    })
+  })
+
+  // Close / reopen an entry, or record a delivered alert. Validates that the
+  // referenced entry belongs to the caller so the Log stays consistent.
+  fastify.post(
+    '/calendar/:entryId/:action',
+    async (
+      req: FastifyRequest<{
+        Params: { entryId: string; action: string }
+        Body: { stage?: string }
+      }>,
+      reply
+    ) => {
+      const { entryId, action } = req.params
+      if (!/^[0-9a-f-]{36}$/i.test(entryId)) return reply.throw.badParams('Invalid entry id')
+      const entry = await fastify.models.Log.findOne({
+        where: { id: entryId, userId: req.user.id, event: 'calendar_entry' },
+      })
+      if (!entry) return reply.throw.notFound()
+      const md = (entry.metadata || {}) as Record<string, any>
+      const label = `${String(md.entryType || 'note').toUpperCase()} · ${String(md.text || '').slice(0, 200)}`
+      const context = await getLogContext(req.user)
+
+      if (action === 'done' || action === 'cancelled' || action === 'open') {
+        const verb = action === 'done' ? 'COMPLETE' : action === 'cancelled' ? 'CANCELLED' : 'REOPENED'
+        return fastify.models.Log.create({
+          userId: req.user.id,
+          text: `[CAL] ${verb} · ${label}`,
+          event: 'calendar_status',
+          metadata: { entryId, status: action, date: md.date, time: md.time || null, entryType: md.entryType },
+          context,
+        })
+      }
+
+      if (action === 'alert') {
+        const stage = req.body?.stage
+        if (stage !== 't-15' && stage !== 't-0') return reply.throw.badParams('Invalid stage')
+        // Idempotent — one alert log per entry/stage across all devices
+        const existing = await fastify.models.Log.findOne({
+          where: {
+            userId: req.user.id,
+            event: 'calendar_alert',
+            'metadata.entryId': entryId,
+            'metadata.stage': stage,
+          } as any,
+        })
+        if (existing) return existing
+        return fastify.models.Log.create({
+          userId: req.user.id,
+          text: `[CAL] ALERT ${stage.toUpperCase()} · ${label}`,
+          event: 'calendar_alert',
+          metadata: { entryId, stage, date: md.date, time: md.time || null, entryType: md.entryType },
+          context,
+        })
+      }
+
+      return reply.throw.badParams('Unknown action')
+    }
+  )
 
   // Diagnostic endpoint to manually cleanup empty logs
   fastify.post('/logs/cleanup', async (req: FastifyRequest, reply) => {
@@ -1596,7 +1675,9 @@ export default async (fastify: FastifyInstance) => {
       reply
     ) => {
       const text = (req.body.text || '').trim().slice(0, MAX_LOG_TEXT_LENGTH)
-      const log = await fastify.models.Log.findByPk(req.params.id)
+      const log = await fastify.models.Log.findOne({
+        where: { id: req.params.id, userId: req.user.id },
+      })
       if (!log) return reply.throw.notFound()
       if (log.event !== 'note') return log
 
