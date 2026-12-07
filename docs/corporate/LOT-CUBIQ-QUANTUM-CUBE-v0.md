@@ -592,6 +592,24 @@ entry — never editing or removing a prior one.
   that slow turns are also the cheap ones (energy ∝ ψ²).
   Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R16.md, Section 08.
 
+  USE CASE 17 — THE REACH                                   2026-12-07
+  ─────────────────────────────────────────────────────────────────
+  Operator profile: Usership tier, 61, retired geography teacher. After
+  a stroke, reduced reach on the left side. Uses a wheelchair indoors,
+  and lives at the kitchen table. A carer wipes the table twice a day
+  and puts the cube back by eye. Without a wheel, the greeting LEAP's
+  40 mm go wherever the cube happens to face: across the table, or
+  toward the side the operator cannot reach. With R17 (v.2 wheel in the
+  main loop) the operator sets "face my right hand" once (D93). After
+  each lift the cube re-aims at ≤ 3° per flight and never snaps round
+  right after a hand has set it down (F149). Between wipes it holds its
+  heading within about 5° (F151). The LEAP lands inside the right
+  hand's reach. Each flight's turn report shows the household's routine
+  and stays operator-private (D90). Proves that the heading can come
+  from the operator's body, that most re-aims are caused by other
+  people, and that 40 mm toward the good hand can be a reason to buy.
+  Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R17.md, Section 08.
+
 --------------------------------------------------------------------------------
 08 // BRAND
 --------------------------------------------------------------------------------

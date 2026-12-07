@@ -28,7 +28,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 FW = os.path.join(ROOT, "firmware", "cubiq")
-SRC = ["cubiq_json.c", "cubiq_contract.c", "cubiq_g12.c", "cubiq_fsm.c", "cubiq_loop.c", "cubiq_r13_test.c"]
+SRC = ["cubiq_json.c", "cubiq_contract.c", "cubiq_g12.c", "cubiq_fsm.c", "cubiq_yaw.c", "cubiq_loop.c", "cubiq_r13_test.c"]  # R17: the loop links the wheel region
 R12_COMMIT = "4f4ed4497aada3cf1b1671a2bc5f4ec76560ca2a"
 FAIL = []
 

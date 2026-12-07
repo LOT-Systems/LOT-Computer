@@ -1,7 +1,8 @@
 /*
  * CUBIQ(tm) Quantum Cube — main loop, firmware reference (C99).
  * Spec: docs/corporate/LOT-CUBIQ-QUANTUM-CUBE-v0-R13.md §02-§04 (F103-F112),
- *       docs/corporate/LOT-CUBIQ-QUANTUM-CUBE-v0-R14.md §02-§04 (F114-F123: clock steps, bounded pass).
+ *       docs/corporate/LOT-CUBIQ-QUANTUM-CUBE-v0-R14.md §02-§04 (F114-F123: clock steps, bounded pass),
+ *       docs/corporate/LOT-CUBIQ-QUANTUM-CUBE-v0-R17.md §02-§04 (F145-F152: the v.2 wheel wired in).
  *
  * R12 §10 asked for "decide() + G12 + FSM + the TTL queue as one cubiq_tick(): everything the cube
  * does except the drivers". This is that file. It owns:
@@ -31,6 +32,7 @@
 #include "cubiq_fsm.h"
 #include "cubiq_g12.h"
 #include "cubiq_json.h"
+#include "cubiq_yaw.h"
 
 #define CUBIQ_Q_N 16                        /* queue slots */
 #define CUBIQ_WIRE_MAX 384                  /* longest wire signal accepted, bytes */
@@ -98,7 +100,21 @@ typedef struct {
     int64_t mono;
     int64_t now_us;  /* R14: the `now` decide() was given (PERFORMED); for CLOCK, the step in us */
     char id[CUBIQ_ID_MAX + 1];
+    /* R17 D82: on DONE with the wheel on, what the turn did. 0 / YAW_R_NONE otherwise. */
+    int32_t turn_req_mdeg, turn_mdeg, td_rate_mdps;
+    uint8_t turn_reason;
 } cubiq_out;
+
+/* R17: the v.2 reaction wheel in the loop (R16 D82). Off by default; with on == 0 the loop is R14
+ * byte-for-byte (F145). Values marked EST are placeholders until B55/B56 measure them. */
+typedef struct {
+    uint8_t on;
+    int32_t km_unm;      /* wheel motor constant, uN·m/sqrt(W) (EST 2800, R16 D84) */
+    int32_t budget_uj;   /* supercap energy left for a turn after the HOP stroke (F147), uJ */
+    int32_t step_mdeg;   /* R16 D87: largest re-aim per flight (3000) */
+    int32_t band_mdeg;   /* no turn for a heading error at or below this (EST 500) */
+} cubiq_wheel_cfg;
+#define CUBIQ_HEADING_UNKNOWN INT32_MIN
 
 typedef struct {
     uint8_t used, last_kind, cls; /* cls: class index, or CUBIQ_N_CLASS if unknown */
@@ -160,6 +176,18 @@ typedef struct {
     int64_t pass_t0;                   /* mono when the current pass began */
     int64_t max_pass_span;             /* longest pass, first decision to last, in us */
 
+    /* R17: the wheel region and the heading it holds (F145-F150) */
+    cubiq_wheel_cfg wheel;
+    cubiq_yaw yaw;
+    int32_t heading_mdeg;              /* the cube's estimate, (-180000, 180000]; CUBIQ_HEADING_UNKNOWN */
+    int32_t target_mdeg;               /* where it should face; CUBIQ_HEADING_UNKNOWN = no target */
+    uint8_t reaim;                     /* the error came from a new target, not from slip: D87 steps */
+    int32_t wheel_cmd;                 /* torque for the wheel driver after this tick, uN·m */
+    int32_t turn_req;                  /* request attached to the active gesture, mdeg */
+    int yaw_turns_seen;                /* y.turns already booked into heading */
+    uint32_t turns_requested, turns_energy_clipped, turns_step_clipped, turns_lost;
+    int64_t turn_e_max_uj;             /* the most copper energy any one turn could have drawn */
+
     cj_node nodes[160];
     char pool[1024];
     char buf[CUBIQ_WIRE_MAX + 448];
@@ -180,6 +208,21 @@ int cubiq_loop_queued(const cubiq_loop *L);
 int64_t cubiq_loop_wall(const cubiq_loop *L, int64_t mono); /* INT64_MIN if unsynced */
 /* R14: 1 while a pass is part-way through; the driver must keep ticking at 1 kHz until it is 0. */
 int cubiq_loop_pass_open(const cubiq_loop *L);
+
+/* R17 — the wheel. set_wheel before the first signal. The driver applies cubiq_loop_wheel_cmd() after
+ * every tick, and must tick at 1 kHz while cubiq_loop_wheel_busy() is 1 (a turn is planned or running). */
+void cubiq_loop_set_wheel(cubiq_loop *L, const cubiq_wheel_cfg *w);
+/* D86: where the platform says the operator has been working, mapped by the cube to a heading. */
+void cubiq_loop_heading_target(cubiq_loop *L, int32_t mdeg);
+/* D85: an absolute heading from the ToF table-edge fit (or CUBIQ_HEADING_UNKNOWN after a lift, G7). */
+void cubiq_loop_heading_fix(cubiq_loop *L, int32_t mdeg);
+int32_t cubiq_loop_wheel_cmd(const cubiq_loop *L);
+int cubiq_loop_wheel_busy(const cubiq_loop *L);
+/* F147: the largest turn a budget allows on a flight of nominal length flight_us, mdeg (>= 0). */
+int32_t cubiq_turn_energy_limit_mdeg(int64_t budget_uj, int32_t km_unm, int64_t flight_us);
+/* F142: copper energy of a planned turn, uJ: T^2 * tau / Km^2. */
+int64_t cubiq_turn_energy_uj(int32_t torque_unm, int64_t flight_us, int32_t km_unm);
+int32_t cubiq_wrap_mdeg(int64_t mdeg);
 
 /* "YYYY-MM-DDTHH:MM:SS.ffffffZ" (27 bytes + NUL). 0 if out of the 0001-9999 profile. */
 int cubiq_format_ts(int64_t us, char out[28]);

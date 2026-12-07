@@ -340,10 +340,12 @@ def main():
         r = subprocess.run(["node", os.path.join(HERE, ts), *args], capture_output=True, text=True, cwd=ROOT)
         check(r.returncode == 0, f"{ts}: {r.stdout[-400:]}{r.stderr[-400:]}")
         print(f"   {ts} {' '.join(args)}:", "PASS" if r.returncode == 0 else "FAIL")
+    # R17 wired the wheel into cubiq_loop.c (D82). scripts/cubiq-r17-wheel-loop.py proves that a loop with the
+    # wheel off behaves byte-for-byte like the R16 loop, so this check now covers the FSM and the contract only.
     r = subprocess.run(["git", "diff", "--quiet", "519afa74f", "--", "firmware/cubiq/cubiq_fsm.c",
-                        "firmware/cubiq/cubiq_fsm.h", "firmware/cubiq/cubiq_loop.c", "src/shared/cubiq"], cwd=ROOT)
-    check(r.returncode == 0, "FSM / loop / contract changed since R15")
-    print("   cubiq_fsm.[ch], cubiq_loop.c, src/shared/cubiq unchanged since R15:", "yes" if r.returncode == 0 else "NO")
+                        "firmware/cubiq/cubiq_fsm.h", "src/shared/cubiq"], cwd=ROOT)
+    check(r.returncode == 0, "FSM / contract changed since R15")
+    print("   cubiq_fsm.[ch], src/shared/cubiq unchanged since R15:", "yes" if r.returncode == 0 else "NO")
 
     print()
     print("RESULT:", "PASS" if not FAIL else f"FAIL ({len(FAIL)})")

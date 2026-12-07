@@ -1,4 +1,4 @@
-/* CUBIQ(tm) — main loop, firmware reference. Spec in cubiq_loop.h, R13 §02-§04 and R14 §02-§04. */
+/* CUBIQ(tm) — main loop, firmware reference. Spec in cubiq_loop.h, R13 §02-§04, R14 §02-§04, R17 §02-§04. */
 #include "cubiq_loop.h"
 
 #include <string.h>
@@ -68,6 +68,8 @@ static void emit(cubiq_loop *L, cubiq_out_kind k, const char *id, cubiq_gesture 
     o->reason = why;
     o->mono = L->mono;
     o->now_us = 0;
+    o->turn_req_mdeg = o->turn_mdeg = o->td_rate_mdps = 0;
+    o->turn_reason = YAW_R_NONE;
     size_t n = id ? strlen(id) : 0;
     if (n > CUBIQ_ID_MAX) n = CUBIQ_ID_MAX;
     if (n) memcpy(o->id, id, n);
@@ -349,6 +351,123 @@ static void wake_at(cubiq_loop *L, int64_t t) {
     if (L->wake < 0 || t < L->wake) L->wake = t;
 }
 
+/* ------------------------------------------------------------------------- R17: the wheel */
+
+int32_t cubiq_wrap_mdeg(int64_t m) {
+    m %= 360000;
+    if (m < 0) m += 360000;
+    if (m > 180000) m -= 360000;
+    return (int32_t)m;
+}
+
+static int64_t isqrt64(int64_t v) {
+    if (v <= 0) return 0;
+    int64_t x = v, y = (x + 1) / 2;
+    while (y < x) { x = y; y = (x + v / x) / 2; }
+    return x;
+}
+
+static int64_t tau_us(int64_t flight_us) { return flight_us * (YAW_WIN_END_PPM - YAW_WIN_START_PPM) / 1000000; }
+
+int64_t cubiq_turn_energy_uj(int32_t torque_unm, int64_t flight_us, int32_t km_unm) {
+    if (km_unm <= 0) return INT64_MAX;
+    int64_t t = torque_unm < 0 ? -(int64_t)torque_unm : torque_unm;
+    /* (uN·m)^2 / (uN·m/sqrt W)^2 = W; W * us = uJ (F142: E = T^2 tau / Km^2) */
+    return t * t * tau_us(flight_us) / ((int64_t)km_unm * km_unm);
+}
+
+int32_t cubiq_turn_energy_limit_mdeg(int64_t budget_uj, int32_t km_unm, int64_t flight_us) {
+    int64_t tau = tau_us(flight_us);
+    if (budget_uj <= 0 || km_unm <= 0 || tau <= 0) return 0;
+    int64_t t = isqrt64(budget_uj * km_unm / tau * km_unm); /* uN·m; floor, so E(t) <= budget */
+    while (t > 0 && cubiq_turn_energy_uj((int32_t)t, flight_us, km_unm) > budget_uj) t--;
+    if (t > YAW_T_MAX_UNM) t = YAW_T_MAX_UNM;
+    return (int32_t)(t * tau * tau / (4LL * YAW_I_BODY_GMM2) / YAW_MDEG_TO_NRAD); /* nrad -> mdeg, floor */
+}
+
+void cubiq_loop_set_wheel(cubiq_loop *L, const cubiq_wheel_cfg *w) {
+    L->wheel = *w;
+    cubiq_yaw_init(&L->yaw);
+}
+
+void cubiq_loop_heading_target(cubiq_loop *L, int32_t mdeg) {
+    if (mdeg == CUBIQ_HEADING_UNKNOWN) { L->target_mdeg = mdeg; L->reaim = 0; return; }
+    mdeg = cubiq_wrap_mdeg(mdeg);
+    if (L->heading_mdeg != CUBIQ_HEADING_UNKNOWN) {
+        int32_t e = cubiq_wrap_mdeg((int64_t)mdeg - L->heading_mdeg);
+        if (e > L->wheel.step_mdeg || e < -L->wheel.step_mdeg) L->reaim = 1; /* D87: a new target is a re-aim */
+    }
+    L->target_mdeg = mdeg;
+}
+
+void cubiq_loop_heading_fix(cubiq_loop *L, int32_t mdeg) {
+    int was_unknown = L->heading_mdeg == CUBIQ_HEADING_UNKNOWN;
+    L->heading_mdeg = mdeg == CUBIQ_HEADING_UNKNOWN ? mdeg : cubiq_wrap_mdeg(mdeg);
+    if (was_unknown && L->heading_mdeg != CUBIQ_HEADING_UNKNOWN && L->target_mdeg != CUBIQ_HEADING_UNKNOWN) {
+        /* F149: the first fix after a lift (G7) is a re-aim, not a correction: someone put the cube down
+         * facing this way, and the cube turns back slowly rather than snapping round on its next HOP */
+        int32_t e = cubiq_wrap_mdeg((int64_t)L->target_mdeg - L->heading_mdeg);
+        if (e > L->wheel.step_mdeg || e < -L->wheel.step_mdeg) L->reaim = 1;
+    }
+}
+
+int32_t cubiq_loop_wheel_cmd(const cubiq_loop *L) { return L->wheel_cmd; }
+
+static int wheel_moving(const cubiq_loop *L) {
+    return L->wheel.on && (L->yaw.phase == Y_SPIN || L->yaw.phase == Y_BRAKE || L->yaw.phase == Y_STOP);
+}
+
+int cubiq_loop_wheel_busy(const cubiq_loop *L) { return L->wheel.on && L->yaw.phase != Y_OFF; }
+
+/* F146-F148: the turn this gesture asks for. Called just before the FSM starts it (F141: one gesture). */
+static void request_turn(cubiq_loop *L, cubiq_gesture g) {
+    L->turn_req = 0;
+    if (!L->wheel.on || g < G_HOP) return;
+    if (L->heading_mdeg == CUBIQ_HEADING_UNKNOWN || L->target_mdeg == CUBIQ_HEADING_UNKNOWN) return;
+    if (L->yaw.phase != Y_OFF) { L->turns_lost++; return; } /* cannot happen with F146; counted if it does */
+    int32_t e = cubiq_wrap_mdeg((int64_t)L->target_mdeg - L->heading_mdeg);
+    if (e <= L->wheel.band_mdeg && e >= -L->wheel.band_mdeg) { L->reaim = 0; return; }
+    int32_t want = e;
+#ifndef CUBIQ_R17_MUT_NO_STEP
+    if (L->reaim) { /* D87: a re-aim is done in steps too small to see */
+        if (want > L->wheel.step_mdeg) { want = L->wheel.step_mdeg; L->turns_step_clipped++; }
+        if (want < -L->wheel.step_mdeg) { want = -L->wheel.step_mdeg; L->turns_step_clipped++; }
+    }
+#endif
+    /* F148: the budget is checked on the SHORTEST flight this gesture can still become. A LEAP that the
+     * re-check downgrades flies as a HOP, and the same turn on a HOP costs (118/90)^3 = 2.25x as much. */
+#ifdef CUBIQ_R17_MUT_ENERGY_ON_DECIDED
+    int64_t fl = g == G_HOP ? T_FLIGHT_HOP_US : g == G_LEAP ? T_FLIGHT_LEAP_US : T_FLIGHT_J150_US;
+#else
+    int64_t fl = T_FLIGHT_HOP_US;
+#endif
+    int32_t emax = cubiq_turn_energy_limit_mdeg(L->wheel.budget_uj, L->wheel.km_unm, fl);
+    if (want > emax) { want = emax; L->turns_energy_clipped++; }
+    if (want < -emax) { want = -emax; L->turns_energy_clipped++; }
+    if (want == 0) return;
+    L->turn_req = want;
+    L->turns_requested++;
+    cubiq_yaw_request(&L->yaw, want);
+}
+
+/* a finished turn moves the heading estimate by what the body actually turned (F150), not by the plan */
+static void book_turn(cubiq_loop *L) {
+    if (L->yaw.phase != Y_OFF || L->yaw.turns == L->yaw_turns_seen) return;
+    L->yaw_turns_seen = L->yaw.turns;
+    if (L->heading_mdeg == CUBIQ_HEADING_UNKNOWN) return;
+#ifdef CUBIQ_R17_MUT_HEADING_PLAN
+    int32_t d = L->yaw.plan_mdeg;
+#else
+    int32_t d = L->yaw.achieved_mdeg;
+#endif
+    if (L->yaw.reason == YAW_R_NO_FLIGHT || L->yaw.reason == YAW_R_POLICY_ZERO) d = 0;
+    L->heading_mdeg = cubiq_wrap_mdeg((int64_t)L->heading_mdeg + d);
+    if (L->target_mdeg != CUBIQ_HEADING_UNKNOWN) {
+        int32_t e = cubiq_wrap_mdeg((int64_t)L->target_mdeg - L->heading_mdeg);
+        if (e <= L->wheel.band_mdeg && e >= -L->wheel.band_mdeg) L->reaim = 0;
+    }
+}
+
 static void start(cubiq_loop *L, cubiq_slot *s, cubiq_decision d, int64_t wall, int64_t now) {
     int credit = pad_credit(L);
     cubiq_plan p;
@@ -363,7 +482,9 @@ static void start(cubiq_loop *L, cubiq_slot *s, cubiq_decision d, int64_t wall, 
     cubiq_inputs none;
     memset(&none, 0, sizeof none);
     L->moved = G_NONE;
+    request_turn(L, d.gesture);
     if (cubiq_fsm_start(&L->fsm, &p, &none) != 0) { /* the pass checked IDLE: this is a loop bug */
+        if (L->turn_req) { L->yaw.phase = Y_OFF; L->yaw.request_mdeg = 0; L->turn_req = 0; }
         L->faults++;
         emit(L, OUT_FAULT, s->id, G_NONE, "loop_fsm_busy");
         return;
@@ -498,6 +619,13 @@ int cubiq_loop_pass_open(const cubiq_loop *L) { return L->pass_on; }
 
 static void on_enter(void *ctx, cubiq_fsm *f, cubiq_state s) {
     cubiq_loop *L = (cubiq_loop *)ctx;
+    if (L->wheel.on) { /* R16 F136: the region rides on the FSM's enter hook, chained here (D82) */
+        cubiq_yaw_on_enter(&L->yaw, f, s);
+        if (s == S_FLIGHT && L->yaw.phase == Y_SPIN) {
+            int64_t e = cubiq_turn_energy_uj(L->yaw.torque_unm, f->flight_nom, L->wheel.km_unm);
+            if (e > L->turn_e_max_uj) L->turn_e_max_uj = e;
+        }
+    }
     if (s == S_SETTLE) L->moved = G_SETTLE;
     else if (s == S_NUDGE) L->moved = G_NUDGE;
     else if (s == S_HOP_STROKE) L->moved = G_HOP;
@@ -513,6 +641,9 @@ void cubiq_loop_init(cubiq_loop *L, cubiq_version v, cubiq_policy pol, const cub
     for (int k = 0; k < CUBIQ_N_CLASS; k++) L->class_last_wall[k] = INT64_MIN;
     L->wake = -1;
     L->was_rest = 1;
+    L->heading_mdeg = CUBIQ_HEADING_UNKNOWN;
+    L->target_mdeg = CUBIQ_HEADING_UNKNOWN;
+    cubiq_yaw_init(&L->yaw);
     cubiq_g12_reset(&L->g12);
     cubiq_fsm_init(&L->fsm, env->v1 ? &L->g12 : NULL, on_enter, L);
 }
@@ -599,9 +730,27 @@ void cubiq_loop_tick(cubiq_loop *L, const cubiq_inputs *in, int64_t mono) {
         cubiq_fsm_redirect(&L->fsm, g);
         cubiq_fsm_poll(&L->fsm, in, mono);
     }
+    if (L->wheel.on) {
+        L->wheel_cmd = cubiq_yaw_poll(&L->yaw, &L->fsm, in->airborne, mono);
+        book_turn(L);
+    }
     int rest = cubiq_fsm_at_rest(&L->fsm);
+#ifndef CUBIQ_R17_MUT_DONE_EARLY
+    /* F146: the cube is not at rest while its wheel still brakes. DONE (and with it the next gesture,
+     * and the next turn request) waits for the wheel. */
+    if (wheel_moving(L)) rest = 0;
+#endif
     if (rest && !L->was_rest && L->has_active) {
-        emit(L, OUT_DONE, L->active.id, (cubiq_gesture)L->moved, L->fsm.reason);
+        cubiq_out_kind k = OUT_DONE;
+        emit(L, k, L->active.id, (cubiq_gesture)L->moved, L->fsm.reason);
+        if (L->turn_req) { /* D82: every flight reports its turn */
+            cubiq_out *o = &L->out[(L->out_head + L->out_n - 1) % CUBIQ_OUT_N];
+            o->turn_req_mdeg = L->turn_req;
+            o->turn_mdeg = L->yaw.reason == YAW_R_NO_FLIGHT || L->yaw.reason == YAW_R_POLICY_ZERO ? 0 : L->yaw.achieved_mdeg;
+            o->td_rate_mdps = L->yaw.td_rate_mdps;
+            o->turn_reason = (uint8_t)L->yaw.reason;
+            L->turn_req = 0;
+        }
         L->has_active = 0;
         L->dirty = 1;
     }
@@ -611,7 +760,7 @@ void cubiq_loop_tick(cubiq_loop *L, const cubiq_inputs *in, int64_t mono) {
     if (L->pass_on) {
         pass_step(L, L->pol.pass_k);
         cubiq_fsm_poll(&L->fsm, in, mono);
-        L->was_rest = cubiq_fsm_at_rest(&L->fsm);
+        L->was_rest = cubiq_fsm_at_rest(&L->fsm) && !wheel_moving(L);
     }
     if (L->tick_decides > L->max_tick_decides) L->max_tick_decides = L->tick_decides;
 }
