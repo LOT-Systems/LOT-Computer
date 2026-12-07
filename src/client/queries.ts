@@ -895,6 +895,7 @@ export const usePrayerScripture = createMutation<
 export const useStoryGeneration = createMutation<
   {
     logText: string
+    scope?: 'day' | 'week' | 'month' | 'year'
     quantumState?: {
       energy?: string
       clarity?: string
@@ -910,5 +911,26 @@ export const useStoryGeneration = createMutation<
   {
     story: string
     logId: string | null
+    scope?: 'day' | 'week' | 'month' | 'year'
+    digestLines?: string[]
+    followUps?: string[]
   }
 >('post', '/api/story')
+
+// ============================================================================
+// LOG DIGEST — deterministic Story Compression Engine output (no AI).
+// Used by /arcade and as the non-Usership fallback for /story.
+// ============================================================================
+
+export type LogDigestResponse = {
+  digest: unknown
+  lines: string[]
+  arcadeLines: string[]
+}
+
+export async function fetchLogDigest(
+  scope: 'day' | 'week' | 'month' | 'year'
+): Promise<LogDigestResponse> {
+  const res = await api.get<LogDigestResponse>('/api/log-digest', { params: { scope } })
+  return res.data
+}

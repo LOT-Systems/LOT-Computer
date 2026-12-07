@@ -41,6 +41,11 @@ export type LogTrigger =
   | 'system-help'       // /system — list all available slash commands
   | 'story-mode'        // /story — generate contextual story from recent data
   | 'how-checkin'       // /how — open LOT AI check-in (navigates to System tab)
+  | 'story-day'         // /day   — compressed story of the last 24h
+  | 'story-week'        // /week  — compressed story of the last 7 days
+  | 'story-month'       // /month — compressed story of the last 30 days
+  | 'story-year'        // /year  — compressed story of the last 365 days
+  | 'arcade-status'     // /arcade — Arcade evolution: level, XP, streak
 
 interface TriggerRule {
   trigger: LogTrigger
@@ -67,7 +72,80 @@ const RULES: TriggerRule[] = [
   { trigger: 'system-help',    emojis: [],        keywords: ['system', 'commands'] },
   { trigger: 'story-mode',     emojis: ['📖'],    keywords: ['story'] },
   { trigger: 'how-checkin',    emojis: [],        keywords: ['how'] },
+  { trigger: 'story-day',      emojis: [],        keywords: ['day'] },
+  { trigger: 'story-week',     emojis: [],        keywords: ['week'] },
+  { trigger: 'story-month',    emojis: [],        keywords: ['month'] },
+  { trigger: 'story-year',     emojis: [],        keywords: ['year'] },
+  { trigger: 'arcade-status',  emojis: ['🕹️', '🕹'], keywords: ['arcade', 'xp', 'level'] },
 ]
+
+/**
+ * Story scope for a story trigger. `/story` (📖) defaults to WEEK —
+ * the smallest window that reliably holds a pattern.
+ */
+export function storyScopeOf(
+  trigger: LogTrigger
+): 'day' | 'week' | 'month' | 'year' | null {
+  switch (trigger) {
+    case 'story-mode':  return 'week'
+    case 'story-day':   return 'day'
+    case 'story-week':  return 'week'
+    case 'story-month': return 'month'
+    case 'story-year':  return 'year'
+    default:            return null
+  }
+}
+
+/**
+ * /system registry — the single source of truth for the help screen.
+ * Every slash command in RULES must have an entry here (enforced by
+ * scripts/tests/test-log-commands.ts). Groups render as section headers.
+ */
+export interface CommandHelp {
+  command: string
+  description: string
+  group: 'STORY' | 'INTELLIGENCE' | 'PRACTICE' | 'ENVIRONMENT' | 'SYSTEM'
+}
+
+export const COMMAND_HELP: CommandHelp[] = [
+  { group: 'STORY',        command: '/story',       description: 'Compressed story of your week (📖)' },
+  { group: 'STORY',        command: '/day',         description: 'Compressed story of the last 24 hours' },
+  { group: 'STORY',        command: '/week',        description: 'Compressed story of the last 7 days' },
+  { group: 'STORY',        command: '/month',       description: 'Compressed story of the last 30 days' },
+  { group: 'STORY',        command: '/year',        description: 'Compressed story of the last 365 days' },
+  { group: 'STORY',        command: '/arcade',      description: 'Arcade evolution — level, XP, streak (🕹️)' },
+  { group: 'INTELLIGENCE', command: '/qi [query]',  description: 'Ask the Quantum Intelligence engine' },
+  { group: 'INTELLIGENCE', command: '/scan',        description: 'System status overview' },
+  { group: 'INTELLIGENCE', command: '/qos',         description: 'Quantum OS state analysis' },
+  { group: 'INTELLIGENCE', command: '/assembly',    description: 'Self-assembly module status' },
+  { group: 'INTELLIGENCE', command: '/phys',        description: 'Physiological cohort report' },
+  { group: 'INTELLIGENCE', command: '/how',         description: 'Open LOT AI check-in (System tab)' },
+  { group: 'PRACTICE',     command: '/prayer',      description: 'Contextual scripture (🕯️)' },
+  { group: 'PRACTICE',     command: '/breathe',     description: '4-2-6 breathing exercise' },
+  { group: 'PRACTICE',     command: '/freeze',      description: 'Pause and reflect protocol (🧊)' },
+  { group: 'PRACTICE',     command: '/fast',        description: 'Orthodox fasting calendar' },
+  { group: 'PRACTICE',     command: '/silent',      description: 'Signal silence check' },
+  { group: 'ENVIRONMENT',  command: '/synth',       description: 'Toggle keyboard sound (🎹)' },
+  { group: 'ENVIRONMENT',  command: '/radio',       description: 'Toggle radio (🎧)' },
+  { group: 'ENVIRONMENT',  command: '/night',       description: 'Dark mode (🌙)' },
+  { group: 'SYSTEM',       command: '/system',      description: 'This help screen' },
+]
+
+/** Help-screen lines consumed by the SYSTEM: block renderer in Logs.tsx. */
+export function buildSystemHelpLines(): string[] {
+  const lines: string[] = []
+  let group: string | null = null
+  for (const c of COMMAND_HELP) {
+    if (c.group !== group) {
+      if (group !== null) lines.push('')
+      lines.push(c.group)
+      group = c.group
+    }
+    lines.push(`${c.command.padEnd(14)}${c.description}`)
+  }
+  lines.push('', 'SHORTCUTS', 'Ctrl+Enter    Save log immediately')
+  return lines
+}
 
 /**
  * Returns every trigger present in `text`. An empty array means the

@@ -34,6 +34,17 @@ import {
 import { sync } from '../sync.js'
 import * as weather from '#server/utils/weather'
 import { getLogContext } from '#server/utils/logs'
+import {
+  compressLogs,
+  digestToLines,
+  digestToPromptBlock,
+  digestToFallbackStory,
+  arcadeToLines,
+  isStoryScope,
+  STORY_SCOPE_DAYS,
+  type StoryScope,
+  type CompressionLog,
+} from '#shared/utils/story-compression'
 import { defaultQuestions, defaultReplies } from '#server/utils/questions'
 import { buildPrompt, completeAndExtractQuestion, generateMemoryStory, generateRecipeSuggestion, extractUserTraits, determineUserCohort, calculateIntelligentPacing } from '#server/utils/memory'
 import { analyzeUserPatterns, findCohortMatches, type PatternInsight } from '#server/utils/patterns'
@@ -5483,6 +5494,57 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
   // Generates a 1-2 paragraph story based on recent logs, self-care events,
   // and widget data. The story reflects the operator's recent journey.
   // ============================================================================
+  // Story Compression Engine helpers — load the user's Log stream for a
+  // window and compress it in the user's local wall clock.
+  const loadDigest = async (user: any, scope: StoryScope) => {
+    const since = dayjs().subtract(STORY_SCOPE_DAYS[scope] + 1, 'day').toDate()
+    const rows = await fastify.models.Log.findAll({
+      where: {
+        userId: user.id,
+        event: ['note', 'answer', 'emotional_checkin', 'self_care', 'energy_checkin', 'self_care_checkin'],
+        createdAt: { [Op.gte]: since },
+      },
+      order: [['createdAt', 'DESC']],
+      limit: 3000,
+    })
+    const logs: CompressionLog[] = rows.map((l: any) => ({
+      event: l.event,
+      text: l.text,
+      createdAt: l.createdAt,
+      context: l.context,
+      metadata: l.metadata,
+    }))
+    const tz = user.timeZone
+    return compressLogs(logs, scope, {
+      dayKey: d => (tz ? dayjs(d).tz(tz) : dayjs(d)).format('YYYY-MM-DD'),
+      hourOf: d => (tz ? dayjs(d).tz(tz) : dayjs(d)).hour(),
+    })
+  }
+
+  // ============================================================================
+  // LOG DIGEST — deterministic compression (no AI). Powers /arcade and the
+  // digest header of /story. Available to every operator.
+  // GET /api/log-digest?scope=day|week|month|year
+  // ============================================================================
+  fastify.get(
+    '/log-digest',
+    { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } },
+    async (req: FastifyRequest<{ Querystring: { scope?: string } }>, reply) => {
+      const scope: StoryScope = isStoryScope(req.query.scope) ? req.query.scope : 'week'
+      try {
+        const digest = await loadDigest(req.user, scope)
+        return {
+          digest,
+          lines: digestToLines(digest),
+          arcadeLines: arcadeToLines(digest.arcade),
+        }
+      } catch (error: any) {
+        console.error('Log digest failed:', error)
+        return reply.code(500).send({ digest: null, lines: ['DIGEST UNAVAILABLE'], arcadeLines: ['ARCADE UNAVAILABLE'] })
+      }
+    }
+  )
+
   fastify.post(
     '/story',
     { config: { rateLimit: { max: 5, timeWindow: '1 minute' } } },
@@ -5490,6 +5552,7 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
       req: FastifyRequest<{
         Body: {
           logText: string
+          scope?: StoryScope
           quantumState?: {
             energy?: string
             clarity?: string
@@ -5514,6 +5577,13 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
       }
 
       const { logText, quantumState, userIndex } = req.body
+      const scope: StoryScope = isStoryScope(req.body.scope) ? req.body.scope : 'week'
+      let digest: Awaited<ReturnType<typeof loadDigest>> | null = null
+      try {
+        digest = await loadDigest(req.user, scope)
+      } catch (e) {
+        console.error('Story digest failed (continuing without):', e)
+      }
 
       const logs = await fastify.models.Log.findAll({
         where: { userId: req.user.id },
@@ -5522,7 +5592,8 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
       })
 
       const recentEntries = logs
-        .filter(l => l.event === 'log_entry' || l.event === 'journal')
+        // Journal entries are stored as event 'note' (see POST /logs).
+        .filter(l => l.event === 'note' && !!(l.text || '').trim())
         .slice(0, 10)
         .map(l => (l.text || '').substring(0, 200))
         .filter(Boolean)
@@ -5531,7 +5602,7 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
       const recentMoods = moodLogs.map(l => (l.metadata?.emotionalState as string || '').toUpperCase()).filter(Boolean)
 
       const selfCareLogs = logs.filter(l =>
-        l.event === 'memory_answer' || l.event === 'self_care_checkin' || l.event === 'energy_checkin'
+        l.event === 'answer' || l.event === 'self_care' || l.event === 'self_care_checkin' || l.event === 'energy_checkin'
       ).slice(0, 10)
       const selfCareNotes = selfCareLogs.map(l => {
         const q = (l.metadata?.question as string || '')
@@ -5549,7 +5620,7 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
 
       const systemPrompt = `You are the Story module of LOT Systems — a personal operating system that weaves the operator's recent data into a short narrative.
 
-The operator typed a log entry and invoked /story. Your task: write 1-2 paragraphs (100-200 words) that reflect their recent journey, mood trajectory, and self-care patterns. The story should feel personal, grounded, and real — not generic motivational writing.
+The operator typed a log entry and invoked /story for the ${scope.toUpperCase()} window. Your task: write 1-2 paragraphs (100-200 words) that compress this ${scope} into a story — their journey, mood trajectory, self-care patterns, and the most intimate high and low peaks found in the COMPRESSED DIGEST. The story should feel personal, grounded, and real — not generic motivational writing.
 
 RULES:
 - Write in second person ("You...")
@@ -5564,6 +5635,9 @@ RULES:
 
       const dataBlock = `
 OPERATOR LOG ENTRY: "${logText || '(no text)'}"
+
+COMPRESSED DIGEST (Story Compression Engine):
+${digest ? digestToPromptBlock(digest) : '(unavailable)'}
 
 ${stateBlock ? stateBlock : 'STATE: unknown'}
 
@@ -5595,6 +5669,8 @@ ${selfCareNotes.slice(0, 5).map(n => `- ${n}`).join('\n') || '- (none)'}`
           context,
           metadata: {
             story: cleaned,
+            scope,
+            digest: digest || null,
             logText: (logText || '').substring(0, 500),
             quantumState: quantumState || null,
             timestamp: new Date().toISOString(),
@@ -5604,12 +5680,21 @@ ${selfCareNotes.slice(0, 5).map(n => `- ${n}`).join('\n') || '- (none)'}`
         return {
           story: cleaned,
           logId: storyLog.id,
+          scope,
+          digestLines: digest ? digestToLines(digest) : [],
+          followUps: digest ? digest.followUps : [],
         }
       } catch (error: any) {
         console.error('Story generation failed:', error)
+        // Offline path: the deterministic digest still tells the story.
         return {
-          story: 'The system holds your data quietly. When the engine returns, your story will be here.',
+          story: digest
+            ? digestToFallbackStory(digest)
+            : 'The system holds your data quietly. When the engine returns, your story will be here.',
           logId: null,
+          scope,
+          digestLines: digest ? digestToLines(digest) : [],
+          followUps: digest ? digest.followUps : [],
         }
       }
     }
