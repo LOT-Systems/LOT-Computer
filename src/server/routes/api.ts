@@ -4101,6 +4101,10 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
   const EMAIL_RATE_LIMIT = 30 // per sender per hour
   const isSuspendedUser = (u: any) =>
     Array.isArray(u?.tags) && u.tags.some((t: string) => String(t).toLowerCase() === 'suspended')
+  // LOT Community gate: mail travels only between members who can use
+  // LOT Chat (Sync) — Admin, R&D, Usership, Onyx, Legacy.
+  const isMailMember = (u: any) =>
+    !!u && !isSuspendedUser(u) && canAccessChat(Array.isArray(u.tags) ? u.tags : [])
 
   fastify.post('/email', async (req: FastifyRequest<{
     Body: { to?: string; receiverId?: string; message: string; source?: string }
@@ -4110,7 +4114,9 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
       const message = String(req.body?.message || '').trim().slice(0, 2000)
       if (!message) return reply.status(400).send({ error: 'Message is empty' })
       if (!to && !receiverId) return reply.status(400).send({ error: 'Recipient is required' })
-      if (isSuspendedUser(req.user)) return reply.status(403).send({ error: 'Mail unavailable' })
+      if (!isMailMember(req.user) && !(req.user.isAdmin() && !isSuspendedUser(req.user))) {
+        return reply.status(403).send({ error: 'LOT Email requires LOT Community membership (Usership, Onyx, Legacy, R&D, or Admin)' })
+      }
 
       const now = Date.now()
       const recent = (emailRate.get(req.user.id) || []).filter((t) => now - t < 3600e3)
@@ -4131,7 +4137,7 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
           attributes: ['id', 'firstName', 'lastName', 'tags', 'lastSeenAt'],
           order: [['lastSeenAt', 'DESC NULLS LAST']],
           limit: 10,
-        })).filter((u: any) => !isSuspendedUser(u) && u.id !== req.user.id)
+        })).filter((u: any) => isMailMember(u) && u.id !== req.user.id)
         if (found.length > 1) {
           return reply.status(409).send({
             error: 'More than one member has that name. Add a last initial.',
@@ -4143,7 +4149,10 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
         }
         receiver = found[0] || null
       }
-      if (!receiver || isSuspendedUser(receiver)) {
+      if (receiver && receiver.id === req.user.id) {
+        return reply.status(400).send({ error: 'You cannot email yourself' })
+      }
+      if (!receiver || !isMailMember(receiver)) {
         return reply.status(404).send({ error: `No member named ${to || 'that'}` })
       }
 
