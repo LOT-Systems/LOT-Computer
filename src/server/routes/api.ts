@@ -1213,6 +1213,10 @@ export default async (fastify: FastifyInstance) => {
       'quantum_presence_crystallization',
       'total_field_coherence',
       'recovery_intelligence_arc',
+      // v114: signal integration arc · temporal coherence peak · recovery mastery seal (P152/P153/P154)
+      'signal_integration_arc',
+      'temporal_coherence_peak',
+      'recovery_mastery_seal',
     ]
     const logs = await fastify.models.Log.findAll({
       where: {

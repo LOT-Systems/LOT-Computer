@@ -1747,6 +1747,10 @@ export async function checkAndRunScheduledJobs(): Promise<void> {
   if (shouldRunDailyTotalFieldCoherenceCheck()) {
     await executeDailyTotalFieldCoherenceCheck()
   }
+  // Check daily signal integration check (20:00 UTC every day) — Job 49
+  if (shouldRunDailySignalIntegrationCheck()) {
+    await executeDailySignalIntegrationCheck()
+  }
 }
 
 // ─── Daily Morning Coherence Check (Job 38 — 06:00 UTC every day) ────────────
@@ -3522,6 +3526,116 @@ async function executeDailyTotalFieldCoherenceCheck(): Promise<JobResult> {
   } catch (error: any) {
     console.error('Daily total field coherence check failed:', error.message)
     isDailyTotalFieldCoherenceRunning = false
+    return { jobName, executedAt, success: false, error: error.message }
+  }
+}
+
+// ─── Daily Signal Integration Check (Job 49 — 20:00 UTC every day) ───────────
+// Reads active users. Checks whether the current calendar day has signal events
+// from 5+ distinct sources (mood, energy, journal, intentions, memory, selfcare,
+// cohort, qos). When confirmed → writes signal_integration_arc (P152).
+// Full multi-domain integration: body, mind, memory, intention, care all active.
+
+let isDailySignalIntegrationRunning = false
+let lastDailySignalIntegrationRun: Date | null = null
+
+function shouldRunDailySignalIntegrationCheck(): boolean {
+  const now = dayjs()
+  if (isDailySignalIntegrationRunning) return false
+  if (lastDailySignalIntegrationRun) {
+    const lastRun = dayjs(lastDailySignalIntegrationRun)
+    if (lastRun.isSame(now, 'day')) return false
+  }
+  return now.hour() === 20 // 20:00 UTC daily
+}
+
+async function executeDailySignalIntegrationCheck(): Promise<JobResult> {
+  const jobName = 'daily-signal-integration-check'
+  const executedAt = new Date().toISOString()
+  if (isDailySignalIntegrationRunning) return { jobName, executedAt, success: false, error: 'Already running' }
+  isDailySignalIntegrationRunning = true
+
+  console.log('─'.repeat(60))
+  console.log('DAILY SIGNAL INTEGRATION CHECK — 20:00 UTC')
+  console.log('─'.repeat(60))
+
+  try {
+    const { User } = await import('#server/models/user.js')
+    const { Log } = await import('#server/models/log.js')
+    const { Op } = await import('sequelize')
+
+    const todayStart = dayjs().startOf('day').toDate()
+    const todayEnd   = dayjs().endOf('day').toDate()
+
+    const activeUsers = await User.findAll({
+      where: { lastSeenAt: { [Op.gte]: dayjs().subtract(2, 'day').toDate() } },
+      order: [['lastSeenAt', 'DESC']],
+      limit: 2000,
+    })
+    console.log(`  Active users (48h): ${activeUsers.length}`)
+    let written = 0
+
+    // Source event categories mapped to their domain labels
+    const SOURCE_MAP: Record<string, string> = {
+      'emotional_checkin': 'mood',
+      'energy_checkin': 'energy',
+      'note': 'journal',
+      'intention_set': 'intentions',
+      'memory_created': 'memory',
+      'selfcare_logged': 'selfcare',
+      'physiological_cohort': 'cohort',
+      'qos_state': 'qos',
+      'journal_entry': 'journal',
+      'archetype_shift': 'cohort',
+    }
+    const MIN_SOURCES = 5
+
+    for (const user of activeUsers) {
+      try {
+        const userId = (user as any).id
+
+        const todayLogs = await (Log as any).findAll({
+          where: {
+            userId,
+            createdAt: { [Op.gte]: todayStart, [Op.lte]: todayEnd },
+          },
+          attributes: ['event'],
+        })
+
+        if (!todayLogs.length) continue
+
+        const activeSources = new Set<string>()
+        for (const log of todayLogs) {
+          const domain = SOURCE_MAP[log.event as string]
+          if (domain) activeSources.add(domain)
+        }
+
+        if (activeSources.size >= MIN_SOURCES) {
+          const sourceList = Array.from(activeSources)
+          await (Log as any).create({
+            userId,
+            event: 'signal_integration_arc',
+            text: `Signal integration arc: ${sourceList.length} distinct signal domains active today — ${sourceList.join(' · ')}. Full multi-domain integration confirmed. The OS is reading from the unified field.`,
+            metadata: {
+              sourceCount: sourceList.length,
+              sourceList,
+              integrationLevel: sourceList.length >= 7 ? 'FULL' : 'CONFIRMED',
+              window: '24h-today',
+              hour: 20,
+            },
+          })
+          written++
+        }
+      } catch {}
+    }
+
+    console.log(`  Signal integration arc events written: ${written}`)
+    lastDailySignalIntegrationRun = new Date()
+    isDailySignalIntegrationRunning = false
+    return { jobName, executedAt, success: true, signalsCreated: written }
+  } catch (error: any) {
+    console.error('Daily signal integration check failed:', error.message)
+    isDailySignalIntegrationRunning = false
     return { jobName, executedAt, success: false, error: error.message }
   }
 }
@@ -5608,6 +5722,7 @@ export function initializeScheduledJobs(): void {
   console.log('   - Daily signal matrix check: 9 AM UTC every day (Job 44)')
   console.log('   - Daily physiological presence check: 9 PM UTC every day (Job 45)')
   console.log('   - Daily circadian lock check: 7 AM UTC every day (Job 46)')
+  console.log('   - Daily signal integration check: 8 PM UTC every day (Job 49)')
   console.log('')
 
   // Check every hour for scheduled jobs
@@ -5617,7 +5732,7 @@ export function initializeScheduledJobs(): void {
     const now = dayjs()
     const hour = now.hour()
 
-    // Jobs by hour: 0=OS snapshot, 1=systemic-readiness, 2=intent-gap-pulse, 3=QIE, 4=QOS digest, 5=archetype stability, 6=cohort+intention+cognitive-depth, 7=source diversity+circadian-lock, 8=biofield+peak-window, 9=monthly email+badge scan+longitudinal-drift+archetype-directive-pulse, 10=archetype shift, 11=morning-intention-launch, 12=vitality-peak, 13=QOS sig pulse, 14=QOS mode watch, 15=QOS convergence audit, 16=coherence index+focus-depth-check, 17=cohort-broadcast+quantum-field-check, 18=LOT AI story (Sun), 19=cross-domain-pulse, 20=intention completion+signal-momentum+action-memory, 21=presence-arc+physiological-presence, 22=evening-coherence-close+evening-reflection, 23=pattern coverage+coherence-seal
+    // Jobs by hour: 0=OS snapshot, 1=systemic-readiness, 2=intent-gap-pulse, 3=QIE, 4=QOS digest, 5=archetype stability, 6=cohort+intention+cognitive-depth, 7=source diversity+circadian-lock, 8=biofield+peak-window+signal-coherence-cascade, 9=monthly email+badge scan+longitudinal-drift+archetype-directive-pulse+total-field-coherence+signal-matrix, 10=archetype shift+temporal-alignment, 11=morning-intention-launch+embodied-cognition, 12=vitality-peak, 13=QOS sig pulse, 14=QOS mode watch, 15=QOS convergence audit+vitality-cascade, 16=coherence index+focus-depth-check, 17=cohort-broadcast+quantum-field-check, 18=LOT AI story (Sun)+quantum-presence, 19=cross-domain-pulse, 20=intention completion+signal-momentum+action-memory+signal-integration, 21=presence-arc+physiological-presence, 22=evening-coherence-close+evening-reflection, 23=pattern coverage+coherence-seal
     if (hour === 9 || hour === 8 || hour === 7 || hour === 6 || hour === 5 || hour === 4 || hour === 3 || hour === 2 || hour === 1 || hour === 0 || hour === 17 || hour === 18 || hour === 19 || hour === 20 || hour === 21 || hour === 22 || hour === 23 || hour === 10 || hour === 11 || hour === 12 || hour === 13 || hour === 14 || hour === 15 || hour === 16) {
       try {
         await checkAndRunScheduledJobs()

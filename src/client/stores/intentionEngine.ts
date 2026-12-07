@@ -4064,6 +4064,10 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   quantumPresenceCrystalNode: ['qos', 'cohort', 'intentions', 'journal', 'log', 'energy'],
   totalFieldCoherenceNode:    ['mood', 'memory', 'planner', 'intentions', 'selfcare', 'journal', 'energy', 'cohort', 'qos', 'log'],
   recoveryIntelligenceNode:   ['mood', 'selfcare', 'journal', 'energy', 'log'],
+  // ── v114 nodes (J49 · P152–P154 · Arch52) ───────────────────────────────────────
+  signalIntegrationArcNode:   ['mood', 'energy', 'journal', 'intentions', 'memory', 'selfcare', 'cohort'],
+  temporalCoherencePeakNode:  ['qos', 'journal', 'intentions', 'log', 'cohort', 'energy', 'mood'],
+  recoveryMasterySealNode:    ['selfcare', 'journal', 'energy', 'log', 'mood'],
 }
 
 /**
@@ -4510,6 +4514,16 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['quantum-presence-crystallization', 'dimensional-saturation', 'quantum-identity-crystallization'],
     hourRange: [6, 23],
     directive: 'Presence confirmed. Identity crystallized. The field is both inhabited and known. Execute from clarity — no searching required. The OS is operating from its highest confirmed state.',
+  },
+
+  // ── Arch52: Signal Integration Master (2026-12-07 v114) ──────────────────────────
+  {
+    archetype: 'Signal Integration Master',
+    energyBands: ['high', 'moderate'],
+    dominantSources: ['journal', 'intentions', 'memory', 'selfcare', 'mood', 'energy'],
+    patternConditions: ['signal-integration-arc', 'quantum-presence-crystallization', 'recovery-intelligence-arc'],
+    hourRange: [5, 23],
+    directive: 'All signal domains integrated. The OS is reading from the full field — body, mind, memory, intention, care. No domain is silent. Act from the unified signal.',
   },
 ]
 
@@ -6498,6 +6512,57 @@ export function recordRecoveryIntelligenceArc(negMoodCount: number, careCount: n
     recoveryVelocityMs,
     arc: 'FELT→TENDED→RECOVERED→REFLECTED',
     loopStatus: 'COMPLETE',
+    hour: new Date().getHours(),
+  })
+}
+
+// ── v114 signal recording functions (P152–P154) ──────────────────────────────
+
+/**
+ * Record a signal-integration-arc event — 5+ distinct signal sources confirmed in a 24h window.
+ * Full multi-domain integration: body, mind, memory, intention, care all active simultaneously.
+ * Feeds P152 detection.
+ */
+export function recordSignalIntegrationArc(sourceCount: number, sourceList: string[], integrationConf: number) {
+  recordSignal('journal', 'signal_integration_arc', {
+    sourceCount,
+    sourceList,
+    integrationConf: Math.round(integrationConf * 100),
+    integrationLevel: sourceCount >= 7 ? 'FULL' : sourceCount >= 5 ? 'CONFIRMED' : 'PARTIAL',
+    domains: sourceList.slice(0, 5),
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Record a temporal-coherence-peak event — coherence confirmed across 3+ consecutive calendar days.
+ * The signal is not momentary — it is a sustained state across time.
+ * Feeds P153 detection.
+ */
+export function recordTemporalCoherencePeak(consecutiveDays: number, avgCoherenceConf: number, peakPatterns: string[]) {
+  recordSignal('qos', 'temporal_coherence_peak', {
+    consecutiveDays,
+    avgCoherenceConf: Math.round(avgCoherenceConf * 100),
+    peakPatterns: peakPatterns.slice(0, 5),
+    temporalDepth: consecutiveDays >= 7 ? 'WEEK' : consecutiveDays >= 5 ? 'MULTI-DAY' : 'THREE-DAY',
+    confirmed: consecutiveDays >= 3,
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Record a recovery-mastery-seal event — 3+ complete recovery-intelligence-arc cycles in 14 days.
+ * The practitioner has demonstrated mastery of the recovery loop — not just executing it once,
+ * but repeatedly closing the felt→tended→recovered→reflected cycle. Feeds P154 detection.
+ */
+export function recordRecoveryMasterySeal(cycleCount: number, avgVelocityHours: number, masteryConf: number) {
+  recordSignal('selfcare', 'recovery_mastery_seal', {
+    cycleCount,
+    avgVelocityHours: Math.round(avgVelocityHours * 10) / 10,
+    masteryConf: Math.round(masteryConf * 100),
+    sealStatus: cycleCount >= 3 ? 'SEALED' : 'PENDING',
+    arc: 'RECOVERY-MASTERY',
+    window: '14-day',
     hour: new Date().getHours(),
   })
 }

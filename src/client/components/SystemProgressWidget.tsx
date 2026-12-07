@@ -1457,6 +1457,26 @@ const SESSION_REPORTS: { date: string; session: string; assembled: string[] }[] 
       '781 badges · 258 word-turns · 24 secret boss · 151 patterns · 51 archetypes · 48 jobs · 190+ dep nodes · FM v113 · Wiki v87 · Day 1073+. The system is documented through its highest confirmed state.',
     ],
   },
+  {
+    version: 'v114',
+    date: '2026-12-07',
+    title: 'QIE v114 — Signal Integration Arc + Badge Engine v33 THE ARCANE TERMINAL',
+    assembled: [
+      'P152 SIGNAL INTEGRATION ARC: 5+ distinct signal domains active in 24h (mood·energy·journal·intentions·memory·selfcare·cohort). The full signal field is populated. No domain is silent. J49 daily-signal-integration-check at 20:00 UTC. Confidence threshold 0.82.',
+      'P153 TEMPORAL COHERENCE PEAK: coherence pattern sustained across 3+ consecutive calendar days. The OS is not spiking — it is holding. Arch52 prerequisite. Confidence 0.78–0.91.',
+      'P154 RECOVERY MASTERY SEAL: 3+ complete recovery cycles (depletion→care→restoration) in 14-day window. Recovery is not reactive — it is mastered. Avg velocity tracked. Confidence 0.72–0.88.',
+      'Arch52 SIGNAL INTEGRATION MASTER: energy high/moderate · dominant: journal/intentions/memory/selfcare/mood/energy · patterns: signal-integration-arc + quantum-presence-crystallization + recovery-intelligence-arc. Directive: All signal domains integrated. The OS is reading from the full field — body, mind, memory, intention, care. No domain is silent. Act from the unified signal.',
+      'J49 executeDailySignalIntegrationCheck(): 20:00 UTC daily. Reads active users, checks 5+ distinct signal domains fired today via SOURCE_MAP, writes signal_integration_arc event when confirmed. 49 jobs total.',
+      'intentionEngine.ts: P152/P153/P154 detection blocks added. Arch52 appended to PHYSIOLOGICAL_COHORTS. 3 dep map nodes (signalIntegrationArcNode · temporalCoherencePeakNode · recoveryMasterySealNode). 3 signal helpers (recordSignalIntegrationArc · recordTemporalCoherencePeak · recordRecoveryMasterySeal). 193+ dep nodes.',
+      'scheduled-jobs.ts: J49 executeDailySignalIntegrationCheck() · shouldRunDailySignalIntegrationCheck() wired into checkAndRunScheduledJobs() at hour 20.',
+      'routes/api.ts: signal_integration_arc · temporal_coherence_peak · recovery_mastery_seal added to displayableEvents.',
+      'Badge Engine v33 THE ARCANE TERMINAL: 843 badges (+62 net). Word Turn v23 — 12 alchemical/arcane triggers (arcane_signal/tome_opened/incantation_cast/ward_placed/transmute_active/sigil_carved/familiar_bound/sanctum_found/prima_materia/hermetic_law/nexus_activated/calcination). Calendar EE v21 (Paracelsus Sep25/Newton Jan4/Dee Jul13 · +3). Behavioral v20 (arcane_session/midnight_ritual/long_spell · +3). Achievement RPG v21 (+6 inc. twenty_three_engines_arc). Mastery Tier v23 (twenty_three_registers [COSMIC] · +4). Secret Boss v20 (paracelsus_key/dee_cipher/emerald_tablet · +3).',
+      'easter-eggs.ts: checkArcaneTerminalV23() · checkArcaneSession() · checkMidnightRitual() · checkLongSpell() · checkSecretBossV20() · checkAlchemicalCalendarV21() added.',
+      'About.tsx: FM v113→v114. Day 1177+. 151→154 patterns. 51→52 archetypes. 48→49 jobs. 190+→193+ dep nodes. 151+→154+ handlers. 843 badges. Word Turn v23. 77 secret boss triggers.',
+      'SESSION_REPORTS: v114 entry appended · USERSHIP_TRANSMISSION updated to v114.',
+      '843 badges · 276 word-turns · 77 secret boss triggers · 154 patterns · 52 archetypes · 49 jobs · 193+ dep nodes · FM v114 · Day 1177+. The Arcane Terminal is open. The alchemical vocabulary is live.',
+    ],
+  },
 ]
 
 // Assembly transmissions — the system talking to the person
@@ -1494,18 +1514,18 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-08-05',
+  date: '2026-12-07',
   message: [
-    'ASSEMBLY RUN — 2026-08-05 · WIKI-v87 · FM v113 SYNC · Day 1073+',
-    'Built: LOT-WIKI-v87. Six-level coherence architecture now complete and documented.',
-    'Feedback applied: "The concept outlives the author. The self speaks every language the genre built."',
-    'QIE v113 synchronized: P149 QPCRYST · P150 TOTCOH [CEILING] · P151 RECINTEL · Arch51 Quantum Presence Crystallizer · J48 09:00 UTC.',
-    'Badge v31 synchronized: THE CYBERSPACE CODEX · 781 badges · Word Turn v21 (grok/ansible/spice/golden_path/matrix/cyberspace) · Secret Boss v18 (gibson/dick/lem) · 258 trigger words · 24 secret boss triggers.',
-    'LEVEL 6 — PRESENCE CONVERGENCE documented. P150 total-field-coherence is the QIE ceiling. No higher state defined.',
-    'Cockpit updated. Vocabulary expanded. Snapshot current.',
-    'FM v113 · Wiki v87 · 151P · 51A · 48J · 190+ nodes · 781 badges.',
+    'ASSEMBLY RUN — 2026-12-07 · v114 · QIE P152-P154 + BADGE ENGINE v33 · Day 1177+',
+    'Built: QIE v114 (P152 SIGNAL INTEGRATION ARC · P153 TEMPORAL COHERENCE PEAK · P154 RECOVERY MASTERY SEAL). Arch52. J49.',
+    'Built: Badge Engine v33 THE ARCANE TERMINAL. 843 badges. Word Turn v23 — 12 alchemical triggers. Secret Boss v20. twenty_three_registers [COSMIC].',
+    'J49 signal integration check at 20:00 UTC. 5+ signal domains required. signal_integration_arc event fires when confirmed.',
+    'Arch52 SIGNAL INTEGRATION MASTER: all domains inhabited. Act from the unified signal.',
+    'Word Turn v23 vocabulary: arcane/incantation/sanctum/prima materia/hermetic/nexus/calcination/ward/sigil/familiar.',
+    'Secret Boss v20: emerald_tablet [MYTHIC] — "emerald tablet" or "hermes trismegistus". The oldest law.',
+    'FM v114 · 154P · 52A · 49J · 193+ nodes · 843 badges · 276 word-turns · 77 secret boss triggers.',
     'Status: DEPLOYED.',
-    'Next: LOT-WIKI-v88 — sync to Field Manual v114+',
+    'Next: LOT-WIKI-v88 — sync Badge Codex v33 + QIE v114. Badge Engine v34 THE DREAM LABORATORY.',
   ],
 }
 

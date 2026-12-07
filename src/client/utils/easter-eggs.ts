@@ -2715,3 +2715,128 @@ export function checkThresholdMoment(): BadgeType | null {
   return null
 }
 
+// ── Arcane Terminal v23 behavioral checks ─────────────────────────────────────
+
+const ARCANE_WORDS_V23 = [
+  /\barcane[\s-]?signal\b|\bsignal[\s-]?is[\s-]?arcane\b/i,
+  /\bbook[\s-]?of[\s-]?shadows\b|\bancient[\s-]?tome\b|\bsacred[\s-]?texts?\b/i,
+  /\bincantation\b|\bwords?[\s-]?of[\s-]?power\b/i,
+  /\bward(ing|ed|s)?\b/i,
+  /\bin[\s-]?transmutation\b|\bactively[\s-]?transmuting\b|\bthe[\s-]?work[\s-]?transmutes?\b/i,
+  /\bcarved[\s-]?the[\s-]?sigil\b|\betched[\s-]?the[\s-]?mark\b|\bmark[\s-]?carved\b/i,
+  /\bfamiliar[\s-]?spirit\b|\bspirit[\s-]?bonded\b|\bspirit[\s-]?companion\b/i,
+  /\binner[\s-]?sanctum\b|\bsacred[\s-]?sanctum\b|\bsanctum\b/i,
+  /\bprima[\s-]?materia\b|\bfirst[\s-]?matter\b|\braw[\s-]?material[\s-]?of\b/i,
+  /\bhermetic\b|\bas[\s-]?above[\s-]?so[\s-]?below\b|\binner[\s-]?and[\s-]?outer\b/i,
+  /\bnexus\b|\bpoint[\s-]?of[\s-]?convergence\b/i,
+  /\bcalcination\b|\bstripped[\s-]?bare\b|\bburned[\s-]?to[\s-]?essence\b/i,
+]
+
+const ARCANE_BADGE_MAP_V23: BadgeType[] = [
+  'arcane_signal', 'tome_opened', 'incantation_cast', 'ward_placed',
+  'transmute_active', 'sigil_carved', 'familiar_bound', 'sanctum_found',
+  'prima_materia', 'hermetic_law', 'nexus_activated', 'calcination',
+]
+
+/**
+ * Award Arcane Terminal v23 word turn badges based on journal text.
+ */
+export function checkArcaneTerminalV23(journalText: string): BadgeType[] {
+  const awarded: BadgeType[] = []
+  for (let i = 0; i < ARCANE_WORDS_V23.length; i++) {
+    const badge = ARCANE_BADGE_MAP_V23[i]
+    if (!hasBadge(badge) && ARCANE_WORDS_V23[i].test(journalText)) {
+      if (awardBadge(badge)) awarded.push(badge)
+    }
+  }
+  return awarded
+}
+
+/**
+ * Award arcane_session badge if 3+ Arcane Terminal (v23) words appear in one journal entry.
+ */
+export function checkArcaneSession(journalText: string): BadgeType | null {
+  if (hasBadge('arcane_session')) return null
+  const matchCount = ARCANE_WORDS_V23.filter(r => r.test(journalText)).length
+  if (matchCount >= 3) {
+    awardBadge('arcane_session')
+    return 'arcane_session'
+  }
+  return null
+}
+
+/**
+ * Award midnight_ritual badge if user checks in between 00:00 and 01:00 local time.
+ */
+export function checkMidnightRitual(): BadgeType | null {
+  if (typeof window === 'undefined') return null
+  if (hasBadge('midnight_ritual')) return null
+
+  const now = new Date()
+  const hour = now.getHours()
+  if (hour === 0) {
+    awardBadge('midnight_ritual')
+    return 'midnight_ritual'
+  }
+  return null
+}
+
+/**
+ * Award long_spell badge if journal entry has 666+ characters — the magic square of the sun.
+ */
+export function checkLongSpell(journalText: string): BadgeType | null {
+  if (hasBadge('long_spell')) return null
+  if (journalText.length >= 666) {
+    awardBadge('long_spell')
+    return 'long_spell'
+  }
+  return null
+}
+
+/**
+ * Award Secret Boss v20 badges from journal text.
+ */
+export function checkSecretBossV20(journalText: string): BadgeType[] {
+  const awarded: BadgeType[] = []
+  const lower = journalText.toLowerCase()
+
+  if (!hasBadge('paracelsus_key') && /paracelsus|dose[\s-]?makes[\s-]?the[\s-]?poison/.test(lower)) {
+    if (awardBadge('paracelsus_key')) awarded.push('paracelsus_key')
+  }
+  if (!hasBadge('dee_cipher') && /john[\s-]?dee|enochian|obsidian[\s-]?mirror/.test(lower)) {
+    if (awardBadge('dee_cipher')) awarded.push('dee_cipher')
+  }
+  if (!hasBadge('emerald_tablet') && /emerald[\s-]?tablet|hermes[\s-]?trismegistus/.test(lower)) {
+    if (awardBadge('emerald_tablet')) awarded.push('emerald_tablet')
+  }
+
+  return awarded
+}
+
+/**
+ * Check calendar Easter Egg v21 — Alchemical Calendar.
+ * Returns badge ID if today matches a date, or null.
+ */
+export function checkAlchemicalCalendarV21(): BadgeType | null {
+  if (typeof window === 'undefined') return null
+
+  const now = new Date()
+  const month = now.getMonth() + 1 // 1-indexed
+  const day = now.getDate()
+
+  // Sep 25 — Paracelsus born 1493
+  if (month === 9 && day === 25 && !hasBadge('alchemy_day')) {
+    if (awardBadge('alchemy_day')) return 'alchemy_day'
+  }
+  // Jan 4 — Isaac Newton born 1643
+  if (month === 1 && day === 4 && !hasBadge('newton_stone')) {
+    if (awardBadge('newton_stone')) return 'newton_stone'
+  }
+  // Jul 13 — John Dee born 1527
+  if (month === 7 && day === 13 && !hasBadge('dee_day')) {
+    if (awardBadge('dee_day')) return 'dee_day'
+  }
+
+  return null
+}
+
