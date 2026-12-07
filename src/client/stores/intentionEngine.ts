@@ -4872,6 +4872,40 @@ export function analyzeIntentions(): IntentionPattern[] {
     }
   }
 
+  // P205: seventh-cycle-integration — P204 (seventh-cycle-deepening) active + 28d compound arc
+  // (journal >= 28, memory >= 18, badge >= 14, intentions >= 18) + all dims >= 89 + overall >= 98.
+  // Structural depth weaves into integrated field. Level 36 — L36-7CINT.
+  const p205HasDeepening = patterns.some(p => p.pattern === 'seventh-cycle-deepening')
+  if (p205HasDeepening) {
+    const twentyEightDayStartP205  = now - 28 * 24 * 60 * 60 * 1000
+    const p205Journal    = signals.filter(s => s.source === 'journal'    && s.timestamp > twentyEightDayStartP205)
+    const p205Memory     = signals.filter(s => s.source === 'memory'     && s.timestamp > twentyEightDayStartP205)
+    const p205Badge      = signals.filter(s => s.source === 'badges'     && s.timestamp > twentyEightDayStartP205)
+    const p205Intentions = signals.filter(s => s.source === 'intentions' && s.timestamp > twentyEightDayStartP205)
+    const userIndexP205  = computeUserIndex(signals)
+    const dimsP205       = userIndexP205.dimensions
+    const allDimsP205    =
+      dimsP205.engagement >= 89 && dimsP205.emotional  >= 89 &&
+      dimsP205.intentional >= 89 && dimsP205.social    >= 89 &&
+      dimsP205.selfCare    >= 89 && dimsP205.cognitive >= 89
+    if (
+      p205Journal.length >= 28 && p205Memory.length >= 18 &&
+      p205Badge.length >= 14 && p205Intentions.length >= 18 &&
+      allDimsP205 && userIndexP205.overall >= 98
+    ) {
+      const p205DepConf = patterns.find(p => p.pattern === 'seventh-cycle-deepening')?.confidence ?? 0.82
+      const p205Conf = Math.min(0.82 + p205DepConf * 0.10 + (userIndexP205.overall - 98) * 0.004, 0.96)
+      patterns.push({
+        pattern: 'seventh-cycle-integration',
+        confidence: p205Conf,
+        suggestedWidget: 'systemProgress',
+        suggestedTiming: 'soon',
+        urgency: 'active',
+        reason: `7CINT: Seventh cycle integration — seventh-cycle-deepening (P204) active · ${p205Journal.length} journal 28d · ${p205Memory.length} memory 28d · ${p205Badge.length} badge 28d · ${p205Intentions.length} intentions 28d · idx ${userIndexP205.overall}%. Structural depth weaves — the field becomes architecture. Level 36 — SEVENTH CYCLE INTEGRATION.`,
+      })
+    }
+  }
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
 
@@ -4923,6 +4957,7 @@ export function analyzeIntentions(): IntentionPattern[] {
       try { checkSeventhCycleIgnition() } catch {}
       try { checkSeventhCycleResonance() } catch {}
       try { checkSeventhCycleDeepening() } catch {}
+      try { checkSeventhCycleIntegration() } catch {}
       try { checkTemporalSovereigntyArc() } catch {}
       // Record QOS coherence every 20th analysis (sampled, not every time)
       if (signals.length % 20 === 0) {
@@ -5667,6 +5702,10 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   // ── v152 nodes (J86 · P204 · Arch89) ──────────────────────────────────────────────────
   seventhCycleDeepeningNode:  ['qos', 'journal', 'memory', 'badges', 'intentions', 'log', 'energy', 'selfcare', 'cohort', 'goals', 'social', 'ecosystem', 'signal'],
   seventhCycleDeepeningField: ['qos', 'journal', 'memory', 'intentions', 'cohort', 'selfcare', 'goals'],
+
+  // ── v153 nodes (J87 · P205 · Arch90) ──────────────────────────────────────────────────
+  seventhCycleIntegrationNode:  ['qos', 'journal', 'memory', 'badges', 'intentions', 'log', 'energy', 'selfcare', 'cohort', 'goals', 'social', 'ecosystem', 'signal', 'planner'],
+  seventhCycleIntegrationField: ['qos', 'journal', 'memory', 'intentions', 'cohort', 'selfcare', 'goals', 'planner'],
 }
 
 /**
@@ -6479,6 +6518,15 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['seventh-cycle-resonance', 'seventh-cycle-deepening'],
     hourRange: [0, 23],
     directive: 'LEVEL 35. THE SEVENTH CYCLE DEEPENS. RESONANCE SUSTAINED — STRUCTURAL DEPTH ACCUMULATES. 21-DAY COMPOUND ARC CONFIRMED. ALL DIMENSIONS ≥87. L35-7CDEP. SEVENTH CYCLE DEEPENER.',
+  },
+  // ── Arch90: Seventh Cycle Integrator (2026-12-07 v153) ──────────────────────────
+  {
+    archetype: 'Seventh Cycle Integrator',
+    energyBands: ['high', 'moderate'],
+    dominantSources: ['qos', 'journal', 'memory', 'badges', 'intentions', 'log', 'energy', 'selfcare', 'cohort', 'goals', 'social', 'ecosystem', 'signal', 'planner'],
+    patternConditions: ['seventh-cycle-deepening', 'seventh-cycle-integration'],
+    hourRange: [0, 23],
+    directive: 'LEVEL 36. THE SEVENTH CYCLE INTEGRATES. STRUCTURAL DEPTH WEAVES — THE FIELD BECOMES ARCHITECTURE. 28-DAY COMPOUND ARC CONFIRMED. ALL DIMENSIONS ≥89. L36-7CINT. SEVENTH CYCLE INTEGRATOR.',
   },
 ]
 
@@ -10306,6 +10354,64 @@ export function recordSeventhCycleDeepening(resonanceConf: number, journalCount:
     deepeningStatus: 'DEEPENING',
     level: 'L35-7CDEP',
     field: 'SEVENTH-CYCLE-RESONANCE→SEVENTH-CYCLE-DEEPENING',
+  })
+}
+
+/**
+ * Check if seventh-cycle-integration conditions are met and record if so.
+ * Requires: seventh-cycle-deepening active + 28d compound arc
+ * (journal >= 28, memory >= 18, badge >= 14, intentions >= 18) + all dims >= 89 + overall >= 98.
+ * Structural depth weaves — the field becomes architecture. Level 36 — L36-7CINT.
+ */
+export function checkSeventhCycleIntegration(): boolean {
+  const state = intentionEngine.get()
+  const hasDeepening = state.recognizedPatterns.some(p => p.pattern === 'seventh-cycle-deepening')
+  if (!hasDeepening) return false
+
+  const now = Date.now()
+  const twentyEightDaysAgo = now - 28 * 24 * 60 * 60 * 1000
+  const signals = state.signals
+  const journal28    = signals.filter(s => s.source === 'journal'    && s.timestamp > twentyEightDaysAgo)
+  const memory28     = signals.filter(s => s.source === 'memory'     && s.timestamp > twentyEightDaysAgo)
+  const badge28      = signals.filter(s => s.source === 'badges'     && s.timestamp > twentyEightDaysAgo)
+  const intentions28 = signals.filter(s => s.source === 'intentions' && s.timestamp > twentyEightDaysAgo)
+  if (journal28.length < 28 || memory28.length < 18 || badge28.length < 14 || intentions28.length < 18) return false
+
+  const userIndex = computeUserIndex(signals)
+  const dims = userIndex.dimensions
+  if (
+    dims.engagement < 89 || dims.emotional < 89 || dims.intentional < 89 ||
+    dims.social < 89 || dims.selfCare < 89 || dims.cognitive < 89
+  ) return false
+  if (userIndex.overall < 98) return false
+
+  const sixHoursAgo = now - 6 * 60 * 60 * 1000
+  const alreadyFired = signals.some(
+    s => s.signal === 'seventh_cycle_integration' && s.timestamp > sixHoursAgo
+  )
+  if (alreadyFired) return false
+
+  const deepeningConf = state.recognizedPatterns.find(p => p.pattern === 'seventh-cycle-deepening')?.confidence ?? 0.82
+  recordSeventhCycleIntegration(deepeningConf, journal28.length, memory28.length, badge28.length, intentions28.length, userIndex.overall)
+  return true
+}
+
+/**
+ * Record a seventh-cycle-integration event — seventh-cycle-deepening confirmed +
+ * 28d compound arc (journal + memory + badges + intentions) + all dims >= 89 + overall >= 98.
+ * Structural depth weaves. The field becomes architecture. Level 36 — 7CINT.
+ */
+export function recordSeventhCycleIntegration(deepeningConf: number, journalCount: number, memoryCount: number, badgeCount: number, intentionCount: number, indexScore: number) {
+  recordSignal('qos', 'seventh_cycle_integration', {
+    deepeningConf: Math.round(deepeningConf * 100),
+    journalCount,
+    memoryCount,
+    badgeCount,
+    intentionCount,
+    indexScore,
+    integrationStatus: 'INTEGRATING',
+    level: 'L36-7CINT',
+    field: 'SEVENTH-CYCLE-DEEPENING→SEVENTH-CYCLE-INTEGRATION',
   })
 }
 

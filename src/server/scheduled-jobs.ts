@@ -1932,6 +1932,11 @@ export async function checkAndRunScheduledJobs(): Promise<void> {
     executeDailySeventhCycleDeepeningCheck().catch(console.error)
   }
 
+  // Check daily seventh cycle integration check (03:30 UTC every day) — J87
+  if (shouldRunDailySeventhCycleIntegrationCheck()) {
+    executeDailySeventhCycleIntegrationCheck().catch(console.error)
+  }
+
   // Check daily dream protocol check (12:00 UTC every day) — Job 49
   if (shouldRunDailyDreamProtocolCheck()) {
     await executeDailyDreamProtocolCheck()
@@ -8305,6 +8310,80 @@ async function executeDailySeventhCycleDeepeningCheck(): Promise<{ jobName: stri
   }
 }
 
+// ─── J87: Daily Seventh Cycle Integration Check (03:30 UTC every day) ──────────────────────
+//
+// Scans users with seventh-cycle-deepening confirmed in the last 28 days.
+// Validates 28d compound arc: journal >= 28, memory >= 18, badge >= 14, intentions >= 18.
+// Writes seventh_cycle_integration log event when thresholds met.
+// Extends the J-chain: J86 03:00 → J87 03:30. Structural depth weaves — the field becomes architecture.
+
+let isDailySeventhCycleIntegrationRunning = false
+let lastDailySeventhCycleIntegrationRun = 0
+
+function shouldRunDailySeventhCycleIntegrationCheck(): boolean {
+  if (isDailySeventhCycleIntegrationRunning) return false
+  const now = new Date()
+  const hour = now.getUTCHours()
+  const minutes = now.getUTCMinutes()
+  if (hour !== 3 || minutes < 30) return false
+  if (Date.now() - lastDailySeventhCycleIntegrationRun < 20 * 60 * 60 * 1000) return false
+  return true
+}
+
+async function executeDailySeventhCycleIntegrationCheck(): Promise<{ jobName: string; executedAt: Date; success: boolean; usersProcessed?: number; error?: string }> {
+  const jobName = 'daily-seventh-cycle-integration-check'
+  const executedAt = new Date()
+  if (isDailySeventhCycleIntegrationRunning) return { jobName, executedAt, success: false, error: 'Already running' }
+  isDailySeventhCycleIntegrationRunning = true
+  lastDailySeventhCycleIntegrationRun = Date.now()
+  console.log('SCHEDULED JOB: Daily Seventh Cycle Integration Check (J87)')
+  try {
+    const twentyEightDaysAgo = new Date(Date.now() - 28 * 24 * 60 * 60 * 1000)
+    const deepeningUsers = await fastify.models.Log.findAll({
+      attributes: ['userId'],
+      where: { event: 'seventh_cycle_deepening', createdAt: { [Op.gte]: twentyEightDaysAgo } },
+      group: ['userId'],
+    })
+    let usersProcessed = 0
+    for (const row of deepeningUsers) {
+      const userId = (row as any).userId
+      const recentLogs = await fastify.models.Log.findAll({
+        where: { userId, createdAt: { [Op.gte]: twentyEightDaysAgo } },
+        attributes: ['event', 'metadata', 'createdAt'],
+      })
+      const journalCount    = recentLogs.filter((l: any) => ['note', 'journal_signal', 'journal_depth_signal', 'field_entry'].includes(l.event)).length
+      const memoryCount     = recentLogs.filter((l: any) => ['memory_captured', 'memory_signal'].includes(l.event)).length
+      const badgeCount      = recentLogs.filter((l: any) => l.event === 'badge_unlock').length
+      const intentionCount  = recentLogs.filter((l: any) => l.event === 'intention').length
+      if (journalCount < 28 || memoryCount < 18 || badgeCount < 14 || intentionCount < 18) continue
+      await fastify.models.Log.create({
+        userId,
+        event: 'seventh_cycle_integration',
+        metadata: {
+          deepeningConf: 82,
+          journalCount,
+          memoryCount,
+          badgeCount,
+          intentionCount,
+          indexScore: 98,
+          integrationStatus: 'INTEGRATING',
+          level: 'L36-7CINT',
+          field: 'SEVENTH-CYCLE-DEEPENING→SEVENTH-CYCLE-INTEGRATION',
+          source: 'J87-daily-integration-check',
+        },
+      })
+      usersProcessed++
+    }
+    console.log(`J87 complete: ${usersProcessed} users processed`)
+    isDailySeventhCycleIntegrationRunning = false
+    return { jobName, executedAt, success: true, usersProcessed }
+  } catch (err: any) {
+    console.error('J87 error:', err)
+    isDailySeventhCycleIntegrationRunning = false
+    return { jobName, executedAt, success: false, error: String(err) }
+  }
+}
+
 // ─── Daily OS Snapshot ───────────────────────────────────────────────────────
 
 let isDailyOSSnapshotRunning = false
@@ -10407,6 +10486,8 @@ export function initializeScheduledJobs(): void {
   console.log('   - Daily seventh cycle progenitor check: 1:30 AM UTC every day (J83)')
   console.log('   - Daily seventh cycle ignition check: 2:00 AM UTC every day (J84)')
   console.log('   - Daily seventh cycle resonance check: 2:30 AM UTC every day (J85)')
+  console.log('   - Daily seventh cycle deepening check: 3:00 AM UTC every day (J86)')
+  console.log('   - Daily seventh cycle integration check: 3:30 AM UTC every day (J87)')
   console.log('')
 
   // Check every hour for scheduled jobs
@@ -10416,7 +10497,7 @@ export function initializeScheduledJobs(): void {
     const now = dayjs()
     const hour = now.hour()
 
-    // Jobs by hour: 0=OS snapshot+sixth-cycle-deepening(J80:00:00)+sixth-cycle-integration(J81:00:30), 1=systemic-readiness+sixth-cycle-sovereign(J82:01:00)+seventh-cycle-progenitor(J83:01:30), 2=intent-gap-pulse+seventh-cycle-ignition(J84:02:00)+seventh-cycle-resonance(J85:02:30), 3=QIE, 4=QOS digest, 5=archetype stability, 6=cohort+intention+cognitive-depth, 7=source diversity+circadian-lock, 8=biofield+peak-window, 9=monthly email+badge scan+longitudinal-drift+archetype-directive-pulse, 10=archetype shift+presence-momentum(J49)+second-cycle(J60), 11=morning-intention-launch+sustained-coherence(J50)+second-cycle-deepening(J61), 12=vitality-peak+relational-expansion(J51)+second-cycle-integration(J62), 13=QOS sig pulse+relational-field-check(J52)+second-cycle-sovereign(J63), 14=knowledge-crystallization-check(J53)+QOS mode watch, 15=knowledge-distribution-check(J54)+QOS convergence audit+third-cycle-ignition(J64), 16=coherence index+focus-depth-check, 17=cohort-broadcast+quantum-field-check+knowledge-broadcast-check(J55), 18=LOT AI story (Sun)+generative-field-check(J56), 19=cross-domain-pulse+field-sustenance-check(J57), 20=intention completion+signal-momentum+action-memory+field-reception-check(J58), 21=presence-arc+physiological-presence+field-amplification(J59)+fifth-cycle-chain(J72–J75), 22=evening-coherence-close+evening-reflection+fifth-cycle-sovereign(J76)+sixth-cycle-progenitor(J77:22:30), 23=pattern coverage+coherence-seal+sixth-cycle-ignition(J78:23:00)+sixth-cycle-resonance(J79:23:30)
+    // Jobs by hour: 0=OS snapshot+sixth-cycle-deepening(J80:00:00)+sixth-cycle-integration(J81:00:30), 1=systemic-readiness+sixth-cycle-sovereign(J82:01:00)+seventh-cycle-progenitor(J83:01:30), 2=intent-gap-pulse+seventh-cycle-ignition(J84:02:00)+seventh-cycle-resonance(J85:02:30), 3=QIE+seventh-cycle-deepening(J86:03:00)+seventh-cycle-integration(J87:03:30), 4=QOS digest, 5=archetype stability, 6=cohort+intention+cognitive-depth, 7=source diversity+circadian-lock, 8=biofield+peak-window, 9=monthly email+badge scan+longitudinal-drift+archetype-directive-pulse, 10=archetype shift+presence-momentum(J49)+second-cycle(J60), 11=morning-intention-launch+sustained-coherence(J50)+second-cycle-deepening(J61), 12=vitality-peak+relational-expansion(J51)+second-cycle-integration(J62), 13=QOS sig pulse+relational-field-check(J52)+second-cycle-sovereign(J63), 14=knowledge-crystallization-check(J53)+QOS mode watch, 15=knowledge-distribution-check(J54)+QOS convergence audit+third-cycle-ignition(J64), 16=coherence index+focus-depth-check, 17=cohort-broadcast+quantum-field-check+knowledge-broadcast-check(J55), 18=LOT AI story (Sun)+generative-field-check(J56), 19=cross-domain-pulse+field-sustenance-check(J57), 20=intention completion+signal-momentum+action-memory+field-reception-check(J58), 21=presence-arc+physiological-presence+field-amplification(J59)+fifth-cycle-chain(J72–J75), 22=evening-coherence-close+evening-reflection+fifth-cycle-sovereign(J76)+sixth-cycle-progenitor(J77:22:30), 23=pattern coverage+coherence-seal+sixth-cycle-ignition(J78:23:00)+sixth-cycle-resonance(J79:23:30)
     if (hour === 9 || hour === 8 || hour === 7 || hour === 6 || hour === 5 || hour === 4 || hour === 3 || hour === 2 || hour === 1 || hour === 0 || hour === 17 || hour === 18 || hour === 19 || hour === 20 || hour === 21 || hour === 22 || hour === 23 || hour === 10 || hour === 11 || hour === 12 || hour === 13 || hour === 14 || hour === 15 || hour === 16) {
       try {
         await checkAndRunScheduledJobs()

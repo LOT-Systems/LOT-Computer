@@ -311,6 +311,7 @@ export const System = React.memo(function SystemInner() {
   const fourthCycleStatus = React.useMemo(() => {
     const eng = intentionEngine.get()
     const patterns = eng.recognizedPatterns ?? []
+    const has7CInt   = patterns.some(p => p.pattern === 'seventh-cycle-integration')
     const has7CDep   = patterns.some(p => p.pattern === 'seventh-cycle-deepening')
     const has7CRes   = patterns.some(p => p.pattern === 'seventh-cycle-resonance')
     const has7CIgn   = patterns.some(p => p.pattern === 'seventh-cycle-ignition')
@@ -332,6 +333,7 @@ export const System = React.memo(function SystemInner() {
     const hasFCDep  = patterns.some(p => p.pattern === 'fourth-cycle-deepening')
     const hasFCIgn  = patterns.some(p => p.pattern === 'fourth-cycle-ignition')
     const hasFCCand = patterns.some(p => p.pattern === 'fourth-cycle-candidate')
+    if (has7CInt)   return 'L36-7CINT'
     if (has7CDep)   return 'L35-7CDEP'
     if (has7CRes)   return 'L34-7CRES'
     if (has7CIgn)   return 'L33-7CIGN'
@@ -779,7 +781,7 @@ export const System = React.memo(function SystemInner() {
                 { metric: 'Index', value: `${userIndex.overall}%` },
                 ...(secondCycleStatus ? [{ metric: 'Cycle', value: secondCycleStatus }] : []),
                 ...(thirdCycleStatus ? [{ metric: 'Arc', value: thirdCycleStatus }] : []),
-                ...(fourthCycleStatus ? [{ metric: (fourthCycleStatus.startsWith('L35') || fourthCycleStatus.startsWith('L34') || fourthCycleStatus.startsWith('L33') || fourthCycleStatus.startsWith('L32')) ? 'Seventh Arc' : (fourthCycleStatus.startsWith('L31') || fourthCycleStatus.startsWith('L30') || fourthCycleStatus.startsWith('L29') || fourthCycleStatus.startsWith('L28') || fourthCycleStatus.startsWith('L27') || fourthCycleStatus.startsWith('L26')) ? 'Sixth Arc' : (fourthCycleStatus.startsWith('L25') || fourthCycleStatus.startsWith('L24') || fourthCycleStatus.startsWith('L23') || fourthCycleStatus.startsWith('L22') || fourthCycleStatus.startsWith('L21') || fourthCycleStatus.startsWith('L20')) ? 'Fifth Arc' : 'Fourth Arc', value: fourthCycleStatus }] : []),
+                ...(fourthCycleStatus ? [{ metric: (fourthCycleStatus.startsWith('L36') || fourthCycleStatus.startsWith('L35') || fourthCycleStatus.startsWith('L34') || fourthCycleStatus.startsWith('L33') || fourthCycleStatus.startsWith('L32')) ? 'Seventh Arc' : (fourthCycleStatus.startsWith('L31') || fourthCycleStatus.startsWith('L30') || fourthCycleStatus.startsWith('L29') || fourthCycleStatus.startsWith('L28') || fourthCycleStatus.startsWith('L27') || fourthCycleStatus.startsWith('L26')) ? 'Sixth Arc' : (fourthCycleStatus.startsWith('L25') || fourthCycleStatus.startsWith('L24') || fourthCycleStatus.startsWith('L23') || fourthCycleStatus.startsWith('L22') || fourthCycleStatus.startsWith('L21') || fourthCycleStatus.startsWith('L20')) ? 'Fifth Arc' : 'Fourth Arc', value: fourthCycleStatus }] : []),
                 { metric: 'Directive', value: physiologicalCohort?.directive ?? '—' }
               ]}
               columns={[
