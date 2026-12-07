@@ -1832,6 +1832,25 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'device_copy' || log.event === 'device_page') {
+          // LOT Pager (SQUARE-01): Copy button press, or a page sent to the device
+          if (!log.text) return null
+          const isCopy = log.event === 'device_copy'
+          const status = log.metadata?.status as string | undefined
+          const t = log.metadata?.telemetry as { tempC?: number; humidity?: number } | null | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label={isCopy ? 'COPY:' : 'PAGE:'} blockView>
+                <div>{log.text}</div>
+                <div className="opacity-60 uppercase tracking-widest">
+                  {isCopy ? 'LOT PAGER' : (status || 'pending')}
+                  {isCopy && typeof t?.tempC === 'number'
+                    ? ` · ${t.tempC.toFixed(1)}°C${typeof t.humidity === 'number' ? ` · ${Math.round(t.humidity)}%` : ''}`
+                    : ''}
+                </div>
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event === 'weather_update') {
           const city = log.context?.city as string | undefined
           const temp = log.context?.temperature as number | undefined
