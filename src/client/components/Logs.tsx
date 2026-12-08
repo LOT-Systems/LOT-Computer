@@ -2079,11 +2079,46 @@ export const Logs: React.FC = React.memo(function LogsInner() {
         } else if (log.event === 'calendar_entry') {
           const entryType = log.metadata?.entryType as string | undefined
           const date = log.metadata?.date as string | undefined
+          const time = log.metadata?.time as string | undefined
+          const text = log.metadata?.text as string | undefined
           return (
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
               <Block label="CAL:" blockView>
                 <div className="uppercase tracking-widest">{entryType || 'ENTRY'}</div>
-                {date && <div className="opacity-40 mt-8">{date}</div>}
+                {text && <div className="mt-8">{text}</div>}
+                {date && <div className="opacity-40 mt-8 tabular-nums">{date}{time ? ` ${time}` : ''}</div>}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'calendar_alert') {
+          const stage = log.metadata?.stage as string | undefined
+          const precedence = stage === 'now' ? 'FLASH' : stage === 'prep' ? 'PRIORITY' : 'ROUTINE'
+          const stageLabel = stage === 'now' ? 'EXECUTE' : stage === 'prep' ? 'PREP' : 'OPS DAY'
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="CAL-ALERT:" blockView>
+                <div className="uppercase tracking-widest">{precedence} // {stageLabel}</div>
+                <div className="mt-8">
+                  <span className="opacity-40 uppercase">{(log.metadata?.entryType as string) || 'entry'}</span>
+                  {' — '}
+                  {(log.metadata?.text as string) || ''}
+                </div>
+                <div className="opacity-40 mt-8 tabular-nums">
+                  {(log.metadata?.dtg as string) || ''}
+                  {log.metadata?.late ? ' · LATE' : ''}
+                </div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'calendar_status') {
+          const status = log.metadata?.status as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="CAL:" blockView>
+                <div className="uppercase tracking-widest">
+                  {status === 'done' ? 'DONE' : status === 'cancelled' ? 'SCRUBBED' : 'RESTORED'}
+                </div>
+                <div className="opacity-40 mt-8">{(log.text || '').replace(/^\[SCHEDULE\]\s*\w+\s*\/\/\s*/, '')}</div>
               </Block>
             </LogContainer>
           )

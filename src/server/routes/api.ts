@@ -18,6 +18,7 @@ import {
 } from '#shared/types'
 import config from '#server/config'
 import { fp } from '#shared/utils'
+import { sanitizeCalendarEntryMetadata, CALENDAR_EVENTS } from '#shared/utils/calendar'
 import {
   COUNTRY_BY_ALPHA3,
   DATE_FORMAT,
@@ -1079,12 +1080,33 @@ export default async (fastify: FastifyInstance) => {
     }
   })
 
+  // Calendar: full schedule state, independent of the 500-row /logs window so
+  // far-future entries and their status/alert history are never truncated.
+  fastify.get('/calendar', async (req: FastifyRequest, reply) => {
+    const logs = await fastify.models.Log.findAll({
+      where: {
+        userId: req.user.id,
+        event: { [Op.in]: [...CALENDAR_EVENTS] },
+      },
+      attributes: ['id', 'event', 'text', 'metadata', 'createdAt'],
+      order: [['createdAt', 'DESC']],
+      limit: 5000,
+    })
+    return logs.map((l) => ({
+      id: l.id,
+      event: l.event,
+      text: l.text,
+      metadata: l.metadata,
+      createdAt: l.createdAt,
+    }))
+  })
+
   fastify.get('/logs', async (req: FastifyRequest, reply) => {
     // Only return user-facing log events (exclude raw QIE signal events)
     const displayableEvents = [
       'note', 'answer', 'chat_message', 'chat_message_like',
       'emotional_checkin', 'settings_change', 'system_snapshot',
-      'weekly_summary_response', 'calendar_entry', 'qi_rfi',
+      'weekly_summary_response', 'calendar_entry', 'calendar_status', 'calendar_alert', 'qi_rfi',
       'assembly_directive', 'prayer_scripture',
       // Physiological + archetype events (background job outputs)
       'physiological_cohort', 'archetype_shift', 'scheduled_job',
@@ -1571,14 +1593,42 @@ export default async (fastify: FastifyInstance) => {
       const text = (req.body.text || '').trim().slice(0, MAX_LOG_TEXT_LENGTH)
       if (!text) return reply.throw.badParams('Log text is required')
 
+      // Calendar events carry structured metadata the Calendar engine relies on —
+      // validate here so a malformed client can never corrupt the schedule.
+      let metadata = req.body.metadata || {}
+      const event = req.body.event || 'note'
+      if (event === 'calendar_entry') {
+        const clean = sanitizeCalendarEntryMetadata(metadata)
+        if (!clean) return reply.throw.badParams('Invalid calendar entry')
+        metadata = clean
+      } else if (event === 'calendar_status') {
+        if (typeof metadata.entryId !== 'string' || !['active', 'done', 'cancelled'].includes(metadata.status)) {
+          return reply.throw.badParams('Invalid calendar status')
+        }
+        const entry = await fastify.models.Log.findOne({
+          where: { id: metadata.entryId, userId: req.user.id, event: 'calendar_entry' },
+        })
+        if (!entry) return reply.throw.notFound()
+        metadata = { entryId: metadata.entryId, status: metadata.status }
+      } else if (event === 'calendar_alert') {
+        if (typeof metadata.key !== 'string' || typeof metadata.entryId !== 'string') {
+          return reply.throw.badParams('Invalid calendar alert')
+        }
+        // Idempotent: an alert key fires into Log exactly once, even across tabs/devices
+        const existing = await fastify.models.Log.findOne({
+          where: { userId: req.user.id, event: 'calendar_alert', metadata: { key: metadata.key } } as any,
+        })
+        if (existing) return existing
+      }
+
       // Get context before creating log to ensure consistency
       const context = await getLogContext(req.user)
 
       const log = await fastify.models.Log.create({
         userId: req.user.id,
         text,
-        event: req.body.event || 'note',
-        metadata: req.body.metadata || {},
+        event,
+        metadata,
         context,
       })
 

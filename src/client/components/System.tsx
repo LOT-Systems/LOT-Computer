@@ -76,6 +76,8 @@ import { CosmicUpdateWidget } from './CosmicUpdateWidget'
 import { QuantumEngineWidgets } from './QuantumEngineWidgets'
 import { ChakraErgonomicsWidget } from './ChakraErgonomicsWidget'
 import { CalendarWidget } from './CalendarWidget'
+import { useCalendar } from '#client/utils/calendar'
+import { upcomingEntries as selectUpcomingCalendar } from '#shared/utils/calendar'
 import { BenchmarkWidget } from './BenchmarkWidget'
 import { ArchitectWidget } from './ArchitectWidget'
 import { IntegrityWidget } from './IntegrityWidget'
@@ -381,17 +383,12 @@ export const System = React.memo(function SystemInner() {
   const ambientIntensity = React.useMemo(() => getAmbientIntensity(), [])
 
   // Temporal Planner — next scheduled calendar entry, from QIE signal pipeline
+  // Shares the Calendar engine so done/removed entries never surface here.
+  const { entries: calendarEntries } = useCalendar()
   const upcomingCalendar = React.useMemo(() => {
-    const today = dayjs().format('YYYY-MM-DD')
-    const entries = logs
-      .filter(log => log.event === 'calendar_entry' && log.metadata?.date && (log.metadata.date as string) >= today)
-      .map(log => ({
-        date: log.metadata!.date as string,
-        text: (log.metadata!.text as string) || log.text || '',
-      }))
-      .sort((a, b) => a.date.localeCompare(b.date))
+    const entries = selectUpcomingCalendar(calendarEntries, dayjs().format('YYYY-MM-DD'))
     return { next: entries[0] ?? null, count: entries.length }
-  }, [logs])
+  }, [calendarEntries])
 
   // Check for recipe and planner suggestions when component mounts
   React.useEffect(() => {
@@ -725,6 +722,7 @@ export const System = React.memo(function SystemInner() {
         <div>
           <Block label="Next:">
             {dayjs(upcomingCalendar.next.date).format('ddd, MMMM D')}
+            {upcomingCalendar.next.time && ` ${upcomingCalendar.next.time}`}
             {' — '}
             {upcomingCalendar.next.text}
             {upcomingCalendar.count > 1 && ` (+${upcomingCalendar.count - 1} more)`}

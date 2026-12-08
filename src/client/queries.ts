@@ -141,6 +141,16 @@ export const useCreateLog = createMutation<{ text: string; event?: string; metad
   '/api/logs'
 )
 
+// Calendar — full append-only schedule state (entries + status + fired alerts).
+// Polls every 5 min so entries created on another device arm their alerts here.
+export const useCalendarLogs = createQuery<
+  Array<Pick<Log, 'id' | 'event' | 'text' | 'metadata' | 'createdAt'>>
+>('/api/calendar', {
+  refetchOnWindowFocus: true,
+  refetchInterval: 5 * 60 * 1000,
+  staleTime: 60 * 1000,
+})
+
 export const useUpdateLog = createMutation<{ id: string; text: string }, Log>(
   'put',
   (data) => `/api/logs/${data.id}`
