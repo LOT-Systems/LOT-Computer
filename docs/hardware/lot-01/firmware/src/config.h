@@ -14,6 +14,7 @@
 #define LOT_MAX_POLL_S 3600       // 60 min
 #define LOT_DEFAULT_POLL_S 900    // 15 min
 #define LOT_LONG_PRESS_MS 1500
+#define LOT_TAP_WINDOW_MS 1200   // two-stage wake: time to double-tap after the motion wake
 
 // ---- Pins (EVT draft, see 05-PCB-PCBWAY.md) --------------------------------
 #define PIN_KEY_COPY 1    // RTC GPIO, active low, wake source

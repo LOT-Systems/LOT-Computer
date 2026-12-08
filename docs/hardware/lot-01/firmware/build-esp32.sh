@@ -3,6 +3,7 @@
 # Everything is fetched from github.com only: arduino-cli, arduino-esp32 2.0.17 (= PlatformIO
 # espressif32@6.9.0) and its toolchains via the core's own tools/get.py, plus the pinned libraries.
 #   WORK=/some/scratch/dir ./build-esp32.sh       → $WORK/out/lot01.ino.bin
+#   EXTRA="-DLOT_FACTORY"  or  EXTRA="-DLOT_TAP_TWO_STAGE"   → variant builds (S05); OUT=dir overrides $WORK/out
 # Needs: git, curl, python3 with pyserial (esptool imports it at the end of the build).
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -32,7 +33,7 @@ CLI=("$A/bin/arduino-cli" --config-file "$A/cli.yaml")
 "${CLI[@]}" config init --dest-file "$A/cli.yaml" --overwrite >/dev/null
 "${CLI[@]}" config set directories.user "$A/user"; "${CLI[@]}" config set directories.data "$A/data"
 "${CLI[@]}" compile --warnings all -b "espressif:esp32:esp32s3:PSRAM=enabled,FlashSize=4M" \
-  --build-property "compiler.cpp.extra_flags=-DLOT_HW_${HW:-P1}=1" \
-  --build-property "runtime.tools.ctags.path=$A/noctags" --output-dir "$WORK/out" "$SK" 2>&1 \
+  --build-property "compiler.cpp.extra_flags=-DLOT_HW_${HW:-P1}=1 ${EXTRA:-}" \
+  --build-property "runtime.tools.ctags.path=$A/noctags" --output-dir "${OUT:-$WORK/out}" "$SK" 2>&1 \
   | grep -v "Error initializing instance\|Downloading index"   # index fetch noise: arduino.cc is not needed
-ls -l "$WORK/out/lot01.ino.bin"
+ls -l "${OUT:-$WORK/out}/lot01.ino.bin"

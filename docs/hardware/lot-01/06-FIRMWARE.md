@@ -50,6 +50,19 @@ The LSM6DSOX is set up by register writes. There is no vendor library: one less 
 - If the IMU is missing or is the wrong part, ext0 wake is **not** armed (so a floating pin can't cause wake storms).
 - **P1 bench:** A/B the two profiles through the real glass and steel. Measure sleep current on the PPK2. Tune thresholds with 20 people × 20 taps, and count false wakes in a pocket and a bag over 24 h.
 
+### 3a-2. Two-stage wake: the R9 fallback (`-DLOT_TAP_TWO_STAGE`, S05)
+Built and host-tested, **off by default**. Turn it on only if the P1 PPK2 measurement shows the 208 Hz tap engine breaks the sleep budget (R9).
+
+| Stage | When | IMU set-up (`imu::motionSequence`) | INT1 carries |
+|---|---|---|---|
+| 1 · asleep | ESP32 in deep sleep | CTRL6_C 0x10 · CTRL1_XL **0x10 (12.5 Hz LP)** · TAP_CFG0 0x41 (latched, tap axes off) · TAP_CFG2 0x80 · WAKE_UP_DUR 0x00 · WAKE_UP_THS **0x02 (62.5 mg)** · MD1_CFG **0x20** | motion (wake-up) event |
+| 2 · awake | after a motion wake | `imu::armTap(true)`: the §3a 208 Hz double-tap sequence, no soft reset | double-tap; CPU polls TAP_SRC every 20 ms for `LOT_TAP_WINDOW_MS` = 1200 ms |
+
+- **UX cost:** the first knock wakes the CPU, so the gesture becomes "knock, then double-tap" (in practice a triple tap). This is the reason it stays a fallback.
+- **Pocket guard** (`imu::pocketGuard`, state in RTC memory): more than 6 motion wakes in 10 min → IMU wake is off for 15 min. Timer polls carry on, so messages still arrive and buzz. Host-tested: dense wakes back off, sparse wakes (one every ~12 min) never do.
+- `hw::begin()` reads **both** latches (TAP_SRC and WAKE_UP_SRC) before anything else, and `powerDownPeripherals()` clears both before sleep. Same anti-wake-loop rule as §3a.
+- Values are starting points from the ST wake-up example, adapted to 12.5 Hz. **Verify against DS12814/AN5272 for the revision you buy.** The current at 12.5 Hz LP is **not quoted here on purpose**: measure it on the PPK2 next to the 208 Hz profile, and decide R9 on the numbers.
+
 ### 3b. LCD VCOM in deep sleep: RV-3028-C7 CLKOUT (`src/vcom.cpp`, D-8)
 The LS013B7DH03 must have its common electrode inverted all the time (≈1 Hz), or DC bias builds up in the liquid crystal and the image burns in. The ESP32 is in deep sleep > 99 % of the time, and LEDC does not run there. Options compared:
 
@@ -73,13 +86,36 @@ First boot: BLE provisioning with Espressif's `wifi_prov_mgr` (phone app or LOT 
 
 ## 6b. Build (S04)
 - `firmware/build-esp32.sh` compiles the full firmware for ESP32-S3 using GitHub only (arduino-cli 1.0.4 + arduino-esp32 2.0.17, the same core as PlatformIO `espressif32@6.9.0`). **S04 result: green, 0 warnings under `-Wall`. Image 964,416 B = 49 % of the 1,920 KB OTA slot. RAM: 47 KB static.** Budget: the camera driver (D-3) will add ≈ 150–250 KB, which still fits.
-- `firmware/test/native/test_drivers.cpp`: IMU + RTC drivers against a fake I²C register map (26 checks).
+- `firmware/test/native/test_drivers.cpp`: IMU + RTC drivers, two-stage wake, pocket guard and the EOL self-test against a fake I²C register map (**49 checks, S05**). Build it with `-std=gnu++11`: that is the language level of the arduino-esp32 2.0.x toolchain, and S05 found a C++14 construct the host compiler accepted but the target rejected.
+- **S05 build matrix, all green with 0 warnings:** default `964,640 B` · `EXTRA=-DLOT_TAP_TWO_STAGE` `965,168 B` · `EXTRA=-DLOT_FACTORY` `341,536 B`. Each is ≤ 50 % of the 1,920 KB OTA slot.
 - `firmware/test/native/run.sh`: real `lot_api.cpp` + ArduinoJson against the real server routes (12 checks).
 
 ## 7. Factory flashing & test
 1. Pogo fixture hits the USB D+/D− and EN/BOOT pads.
-2. `esptool.py --chip esp32s3 write_flash 0x0 factory.bin`.
-3. Self-test firmware checks the LCD pattern, I²C IDs (BME688 0x76/0x77, LSM6DSOX 0x6A, MAX17048 0x36, RV-3028 0x52), **programs RV-3028 CLKOUT = 1 Hz and counts 9–11 edges on GPIO13 in 10 s**, then reads the camera ID, haptic, key, Wi-Fi scan RSSI, and Qi charge current. It prints a JSON line that the fixture logs against the serial number.
+2. Flash the **EOL self-test image**: `EXTRA=-DLOT_FACTORY OUT=out-factory firmware/build-esp32.sh`, then `esptool.py --chip esp32s3 write_flash 0x0 …` (S05 image: 341,536 B, no Wi-Fi stack linked).
+3. The self-test (`src/selftest.cpp`, S05) runs **silent checks first, so a dead board fails in under 1 s**, then the operator steps:
+
+| # | Check | Pass rule | JSON key |
+|---|---|---|---|
+| 1 | LSM6DSOX | WHO_AM_I (0x6A·0x0F) = 0x6C | `imu` |
+| 2 | BME688 | CHIP_ID (0x77·0xD0) = 0x61 | `env` |
+| 3 | MAX17048 | ACK at 0x36 | `gauge` |
+| 4 | RV-3028 | `vcom::ensure1Hz()` = ALREADY_SET or PROGRAMMED (a fresh RTC is programmed here) | `rtc` |
+| 5 | VCOM line | 4–6 rising edges on GPIO13 in 5 s (a 32 kHz or stuck line fails) | `vcom` |
+| 6 | Cell | 3500–4250 mV | `batt` |
+| — | LCD | checkerboard → inverse → border, 0.7 s each; operator rejects by eye | (visual) |
+| 7 | Tap | operator double-taps the glass within 10 s | `tap` |
+| 8 | Copy key | pressed within 10 s | `key` |
+| 9 | Qi | face-down on the pad, CHG_STAT low within 15 s | `qi` |
+
+It prints one line on USB serial, which the fixture logs against the serial number:
+
+```
+{"t":"lot01-eol","id":"A1B2C3","pass":false,"fail":["env","vcom"],"v":{…}}
+```
+
+The screen shows **PASS** (1 buzz) or **FAIL** + count (3 buzzes). *Not yet in the S05 image:* camera ID (waits on D-3), haptic current, Wi-Fi RSSI in the shield box. Add them at EVT.
+
 4. Production firmware is flashed and the serial is written to eFuse/NVS.
 
 ## 8. Build

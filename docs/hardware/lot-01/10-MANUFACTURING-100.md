@@ -13,7 +13,7 @@
 Serials: `LOT01-0001 … LOT01-0100`, written to NVS and laser-etched on the inside of Part A. The outer mirror face can carry `001/100` if Vadik wants it.
 
 ## Flow
-1. **PCBWay:** PCB + turnkey SMT + X-ray + AOI → flashed with test firmware → **ICT/functional fixture** (pogo bed): power rails, I²C IDs, LCD pattern, camera ID, haptic, key, Wi-Fi RSSI in a shield box, Qi coupon charge current.
+1. **PCBWay:** PCB + turnkey SMT + X-ray + AOI → flashed with the **`-DLOT_FACTORY` EOL image** (S05) → **ICT/functional fixture** (pogo bed): power rails, then the 9-check self-test from 06-FIRMWARE §7 (I²C IDs, RTC programmed to 1 Hz + edge count, cell voltage, LCD patterns, tap, key, Qi). One JSON line per unit goes to the lot log. Camera ID, haptic and Wi-Fi RSSI in a shield box are added at EVT.
 2. **Kitting:** PCBA + coil + LCD + camera + battery.
 3. **Final assembly** (in-house or PCBWay box-build): glass → bezel (adhesive, 2 h cure) → LCD + coil stack → PCBA → battery → Part A → 4 screws → 24 h battery soak.
 4. **Final test:** pair against **staging** with a factory account, receive "Hello from LOT", press Copy, confirm the Log row exists, unpair, flash production firmware, set the serial.

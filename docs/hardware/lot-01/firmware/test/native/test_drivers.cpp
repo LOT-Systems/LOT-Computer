@@ -1,11 +1,14 @@
-// LOT·01 native test: imu.cpp + vcom.cpp against a fake I2C register map (no hardware, no server).
-//   g++ -std=c++17 -Wall -I. test_drivers.cpp ../../src/imu.cpp ../../src/vcom.cpp && ./a.out
+// LOT·01 native test: imu.cpp + vcom.cpp + selftest.cpp against a fake I2C register map (no hardware, no server).
+//   g++ -std=gnu++11 -Wall -Wextra -I. test_drivers.cpp ../../src/imu.cpp ../../src/vcom.cpp ../../src/selftest.cpp && ./a.out
 #include <cstdio>
 #include <map>
 #include <vector>
 #include "../../src/i2c_bus.h"
 #include "../../src/imu.h"
 #include "../../src/vcom.h"
+#include "../../src/selftest.h"
+#include <cstring>
+#include <string>
 
 // ---- fake bus --------------------------------------------------------------
 struct Dev { std::map<uint8_t, uint8_t> r; bool present = true; };
@@ -29,7 +32,7 @@ int read(uint8_t a, uint8_t reg) {
   if (a == vcom::RTC_ADDR && reg == vcom::STATUS)
     return (eeStuck || eeBusyReads-- > 0) ? vcom::STATUS_EEBUSY : 0;
   uint8_t v = bus[a].r[reg];
-  if (a == imu::ADDR && reg == imu::TAP_SRC) bus[a].r[reg] = 0;  // INT_CLR_ON_READ
+  if (a == imu::ADDR && (reg == imu::TAP_SRC || reg == imu::WAKE_UP_SRC)) bus[a].r[reg] = 0;  // INT_CLR_ON_READ
   return v;
 }
 void delayMs(uint32_t) {}
@@ -85,6 +88,72 @@ int main() {
   check("vcom self-test: 10 edges in 10 s ok", vcom::edgesLookRight(10, 10000));
   check("vcom self-test: 32768 Hz rejected", !vcom::edgesLookRight(327680, 10000));
   check("vcom self-test: stuck line rejected", !vcom::edgesLookRight(0, 10000));
+
+  // ---- S05: two-stage wake (R9 fallback) ----
+  bus[imu::ADDR].present = true; bus[imu::ADDR].r[imu::WHO_AM_I] = imu::WHO_AM_I_VAL;
+  writes.clear();
+  check("two-stage: armMotionWake ok", imu::armMotionWake());
+  check("two-stage: 12.5 Hz low-power (CTRL1_XL=0x10, CTRL6_C=0x10)", last(imu::CTRL1_XL) == 0x10 && last(imu::CTRL6_C) == 0x10);
+  check("two-stage: latched, tap axes off (TAP_CFG0=0x41)", last(imu::TAP_CFG0) == 0x41);
+  check("two-stage: wake-up threshold 62.5 mg, tap mode off (WAKE_UP_THS=0x02)", last(imu::WAKE_UP_THS) == 0x02);
+  check("two-stage: only INT1_WU routed while asleep (MD1_CFG=0x20)", last(imu::MD1_CFG) == 0x20);
+  check("two-stage: no soft reset when re-arming", last(imu::CTRL3_C) == -1);
+  bus[imu::ADDR].r[imu::WAKE_UP_SRC] = imu::WU_IA | 0x01;
+  check("two-stage: motion wake detected", imu::wasMotion(imu::clearWakeLatch()));
+  check("two-stage: wake latch cleared on read", imu::clearWakeLatch() == 0);
+  writes.clear();
+  check("two-stage: armTap restores double-tap → INT1", imu::armTap(true) && last(imu::MD1_CFG) == 0x08 && last(imu::WAKE_UP_THS) == 0x80 && last(imu::CTRL1_XL) == 0x50);
+  imu::Step ms[12];
+  check("two-stage: motion sequence fits buffer", imu::motionSequence(ms) <= 12);
+
+  // pocket guard: 6 wakes allowed per 10 min, 7th backs off 15 min
+  imu::Guard g = {0, 0, 0};
+  uint32_t t = 1000; bool quiet = true;
+  for (int i = 0; i < 6; i++) quiet &= imu::pocketGuard(g, t + i * 30) == 0;
+  check("guard: 6 wakes in 3 min allowed", quiet);
+  uint32_t until = imu::pocketGuard(g, t + 200);
+  check("guard: 7th wake in window → suppress 900 s", until == t + 200 + 900);
+  check("guard: still suppressed later", imu::pocketGuard(g, t + 600) == until);
+  check("guard: released after back-off", imu::pocketGuard(g, until + 1) == 0);
+  imu::Guard g2 = {0, 0, 0}; quiet = true;
+  for (int i = 0; i < 20; i++) quiet &= imu::pocketGuard(g2, 5000 + i * 700) == 0;  // one wake every ~12 min
+  check("guard: sparse wakes never suppressed", quiet);
+
+  // ---- S05: factory EOL self-test ----
+  bus.clear(); eeStuck = false; eeBusyReads = 0;
+  bus[imu::ADDR].r[imu::WHO_AM_I] = imu::WHO_AM_I_VAL;
+  bus[selftest::BME688_ADDR].r[selftest::BME688_ID_REG] = selftest::BME688_ID;
+  bus[selftest::MAX17048_ADDR].r[selftest::MAX17048_VERSION_REG] = 0x00;
+  bus[vcom::RTC_ADDR].r[vcom::EE_CLKOUT] = 0xC0;  // fresh RTC from the reel
+  static int patterns = 0; patterns = 0;
+  selftest::Probe p = {
+    [](uint32_t ms) { return ms / 1000; },  // perfect 1 Hz
+    [](uint32_t) { return true; }, [](uint32_t) { return true; }, [](uint32_t) { return true; },
+    []() { return 3850; }, [](uint8_t) { patterns++; }};
+  selftest::Report r;
+  selftest::run(p, r);
+  check("eol: good unit passes all 9 checks", r.pass && r.failed == 0);
+  check("eol: fresh RTC programmed to 1 Hz on the line", bus[vcom::RTC_ADDR].r[vcom::EE_CLKOUT] == vcom::CLKOUT_1HZ && r.c[selftest::RTC].value == vcom::PROGRAMMED);
+  check("eol: 3 LCD patterns shown", patterns == 3);
+  char line[384];
+  size_t jn = selftest::toJson(r, "0.1.0", "A1B2C3", line, sizeof line);
+  check("eol: JSON line pass=true, empty fail list", jn > 0 && strstr(line, "\"pass\":true,\"fail\":[]") != nullptr);
+  printf("   %s\n", line);
+
+  bus[vcom::RTC_ADDR].r[vcom::EE_CLKOUT] = vcom::CLKOUT_1HZ;
+  bus[selftest::BME688_ADDR].present = false;                       // BME688 not soldered
+  p.countRtcEdges = [](uint32_t ms) { return (ms / 1000) * 32768; }; // CLKOUT stuck at 32 kHz
+  p.waitDoubleTap = [](uint32_t) { return false; };                  // tap too weak through glass
+  p.batteryMv = []() { return 3100; };                               // deep-discharged cell
+  selftest::run(p, r);
+  check("eol: bad unit fails exactly env, vcom, batt, tap", !r.pass && r.failed == 4 && !r.c[selftest::ENV].ok && !r.c[selftest::VCOM].ok && !r.c[selftest::BATT].ok && !r.c[selftest::TAP].ok && r.c[selftest::KEY].ok);
+  jn = selftest::toJson(r, "0.1.0", "A1B2C3", line, sizeof line);
+  check("eol: JSON lists the failures in order", jn > 0 && strstr(line, "\"fail\":[\"env\",\"vcom\",\"batt\",\"tap\"]") != nullptr);
+  printf("   %s\n", line);
+  check("eol: JSON refuses a too-small buffer", selftest::toJson(r, "0.1.0", "A1B2C3", line, 40) == 0 && line[0] == 0);
+  bus.clear();
+  selftest::run(p, r);
+  check("eol: dead bus fails fast (imu, env, gauge, rtc, vcom)", !r.c[selftest::IMU].ok && !r.c[selftest::GAUGE].ok && !r.c[selftest::RTC].ok && !r.c[selftest::VCOM].ok && !r.c[selftest::TAP].ok);
 
   printf("\n%d passed, %d failed\n", pass, fail);
   return fail ? 1 : 0;

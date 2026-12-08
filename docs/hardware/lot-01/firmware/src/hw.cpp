@@ -16,6 +16,7 @@ static LotEnv g_env;
 static bool g_imuOk = false;
 static uint8_t g_vcom = vcom::NO_RTC;
 static uint8_t g_wakeTap = 0;
+static uint8_t g_wakeMotion = 0;
 
 static void onBsecOutputs(const bme68xData, const bsecOutputs outputs, Bsec2) {
   for (uint8_t i = 0; i < outputs.nOutputs; i++) {
@@ -48,9 +49,13 @@ void begin(bool coldBoot) {
   }
   // Read (and clear) the tap latch BEFORE any reset, so a double-tap wake is not lost.
   g_wakeTap = imu::clearLatch();
+  g_wakeMotion = imu::clearWakeLatch();
   if (coldBoot) {
     g_vcom = vcom::ensure1Hz();     // RTC CLKOUT 1 Hz → LCD EXTCOMIN (D-8); no-op once set
     g_imuOk = imu::begin(true);     // double-tap → INT1 (latched), 208 Hz low-power
+#ifdef LOT_TAP_TWO_STAGE
+    if (g_imuOk) g_imuOk = imu::armMotionWake();  // R9 fallback: sleep on 12.5 Hz motion wake
+#endif
   } else {
     // IMU and RTC keep their config through ESP32 deep sleep; just confirm the IMU answers.
     g_vcom = vcom::ALREADY_SET;
@@ -61,6 +66,7 @@ void begin(bool coldBoot) {
 bool imuOk() { return g_imuOk; }
 uint8_t vcomState() { return g_vcom; }
 uint8_t wakeTapSource() { return g_wakeTap; }
+uint8_t wakeMotionSource() { return g_wakeMotion; }
 
 void showText(const String& text, const String& footer) {
   lcd.clearDisplay();
@@ -106,7 +112,32 @@ void powerDownPeripherals() {
   digitalWrite(PIN_CAM_PWR_EN, LOW);
   digitalWrite(PIN_HAPTIC_EN, LOW);
   // LCD keeps the image; the RV-3028 CLKOUT keeps toggling EXTCOMIN at 1 Hz (06-FIRMWARE.md §3b).
-  imu::clearLatch();  // never sleep with INT1 latched high, or ext0 wakes us at once
+  imu::clearLatch();      // never sleep with INT1 latched high, or ext0 wakes us at once
+  imu::clearWakeLatch();
+}
+
+uint32_t countExtcominEdges(uint32_t ms) {
+  pinMode(PIN_LCD_EXTCOMIN, INPUT);
+  uint32_t edges = 0, t0 = millis();
+  int prev = digitalRead(PIN_LCD_EXTCOMIN);
+  while (millis() - t0 < ms) {           // 1 Hz signal: 1 ms polling is plenty, and a 32 kHz
+    int v = digitalRead(PIN_LCD_EXTCOMIN);// misconfiguration still shows as "far too many"
+    if (v && !prev) edges++;
+    prev = v;
+    delayMicroseconds(200);
+  }
+  return edges;
+}
+
+void lcdTestPattern(uint8_t phase) {
+  lcd.clearDisplay();
+  for (int y = 0; y < LCD_H; y += 8)
+    for (int x = 0; x < LCD_W; x += 8) {
+      bool on = (((x ^ y) >> 3) & 1) ^ (phase & 1);
+      if (phase < 2 && on) lcd.fillRect(x, y, 8, 8, 0);
+    }
+  if (phase == 2) lcd.drawRect(0, 0, LCD_W, LCD_H, 0);
+  lcd.refresh();
 }
 
 }  // namespace hw

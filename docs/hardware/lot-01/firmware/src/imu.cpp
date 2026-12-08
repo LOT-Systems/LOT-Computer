@@ -49,4 +49,58 @@ uint8_t clearLatch() {
 
 bool wasDoubleTap(uint8_t tapSrc) { return (tapSrc & TAP_SRC_IA) && (tapSrc & TAP_SRC_DOUBLE); }
 
+// ---- Two-stage wake -------------------------------------------------------------------------
+// Stage-1 values: LSM6DSOX DS12814 wake-up function, AN5272 §5.4 example adapted to 12.5 Hz.
+// VERIFY on the P1 bench: threshold 2 LSB × FS/64 = 62.5 mg is a starting point.
+int motionSequence(Step* out) {
+  int n = 0;
+  out[n++] = {CTRL6_C, 0x10};      // XL_HM_MODE=1: low-power
+  out[n++] = {CTRL1_XL, 0x10};     // ODR_XL=12.5 Hz, FS=±2 g
+  out[n++] = {TAP_CFG0, 0x41};     // INT_CLR_ON_READ | LIR (latched); tap axes OFF
+  out[n++] = {TAP_CFG2, 0x80};     // INTERRUPTS_ENABLE
+  out[n++] = {WAKE_UP_DUR, 0x00};  // WAKE_DUR=0 (1 sample), WAKE_THS_W=0 (FS/64 units)
+  out[n++] = {WAKE_UP_THS, 0x02};  // SINGLE_DOUBLE_TAP=0, WK_THS=2 → 62.5 mg
+  out[n++] = {MD1_CFG, 0x20};      // INT1_WU only (double-tap NOT routed while asleep)
+  return n;
+}
+
+static bool writeSeq(const Step* s, int n) {
+  for (int i = 0; i < n; i++)
+    if (!i2c::write(ADDR, s[i].reg, s[i].val)) return false;
+  return true;
+}
+
+bool armMotionWake() {
+  Step seq[12];
+  bool ok = writeSeq(seq, motionSequence(seq));
+  clearLatch(); clearWakeLatch();
+  return ok;
+}
+
+bool armTap(bool lowPower) {
+  Step seq[12];
+  bool ok = writeSeq(seq, tapSequence(lowPower, seq));
+  clearLatch(); clearWakeLatch();
+  return ok;
+}
+
+uint8_t clearWakeLatch() {
+  int v = i2c::read(ADDR, WAKE_UP_SRC);
+  return v < 0 ? 0 : (uint8_t)v;
+}
+
+bool wasMotion(uint8_t wakeSrc) { return (wakeSrc & WU_IA) != 0; }
+
+uint32_t pocketGuard(Guard& g, uint32_t nowS, uint8_t maxWakes, uint32_t windowS, uint32_t backoffS) {
+  if (g.suppressUntilS && nowS < g.suppressUntilS) return g.suppressUntilS;
+  g.suppressUntilS = 0;
+  if (g.wakes == 0 || nowS - g.windowStartS > windowS) { g.windowStartS = nowS; g.wakes = 0; }
+  if (++g.wakes > maxWakes) {
+    g.wakes = 0;
+    g.suppressUntilS = nowS + backoffS;
+    return g.suppressUntilS;
+  }
+  return 0;
+}
+
 }  // namespace imu
