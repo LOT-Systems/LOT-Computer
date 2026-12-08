@@ -782,6 +782,80 @@ export type BadgeType =
   | 'tolkien_ring'           // ◆·∞·◆  "one ring to rule/precious/ring of power" detected (RARE)
   | 'odysseus_bow'           // →·∞·→  "odysseus/ulysses/ithaca/penelope/cyclops" detected (EPIC)
   | 'gilgamesh_word'         // ∞·□·∞  "gilgamesh/enkidu/great flood/utnapishtim" detected (MYTHIC)
+  // ── Word Turn v23 — THE ARCANE TERMINAL ──────────────────────────────────────
+  | 'arcane_signal'          // ∿·◈·∿  "arcane/arcane arts/arcane knowledge" detected
+  | 'grimoire_signal'        // ◆·□·◆  "grimoire/spell book/book of shadows" detected
+  | 'incantation_cast'       // ○·≋·○  "incantation/sacred words/spoken into being" detected
+  | 'ward_placed'            // ─·◈·─  "ward/warding/protective ward" detected
+  | 'transmute_active'       // ∘→◉    "transmute/transmutation/base into gold" detected
+  | 'sigil_carved'           // ◈·∞·◈  "sigil/sigils/sacred symbol" detected
+  | 'familiar_bound'         // ○·◆·○  "familiar/spirit animal/companion spirit" detected
+  | 'sanctum_found'          // █·∘·█  "sanctum/inner sanctum/sanctuary/sacred space" detected
+  | 'alchemy_process'        // ∘→●→∞  "alchemy/alchemical/great work" detected
+  | 'cipher_broken'          // □·→·□  "cipher/decipher/encoded/the code beneath" detected
+  | 'rune_inscribed'         // ─·◆·─  "rune/runic/ancient marks/carved in stone" detected
+  | 'nexus_activated'        // ◉·◈·◉  "nexus/power nexus/convergence point" detected
+  // ── Calendar EE v21 — THE ARCANE CALENDAR ────────────────────────────────────
+  | 'alchemy_day'            // ∘→●·∞  Sep 25 — Paracelsus born 1493
+  | 'newton_stone'           // ∞·■·∞  Jan 4 — Isaac Newton born 1643
+  | 'dee_day'                // ◈·∿·◈  Jul 13 — John Dee born 1527
+  // ── Behavioral v20 — ARCANE PATTERNS ─────────────────────────────────────────
+  | 'arcane_session'         // ◈·≋·◈  3+ Arcane Terminal words in one journal entry
+  | 'midnight_ritual'        // ◉·─·◉  Check in 00:01–00:59 local (the midnight hour)
+  | 'long_spell'             // ≋·◆·≋  Journal entry >= 666 characters
+  // ── Achievement RPG v21 — THE ARCANE CLASS ───────────────────────────────────
+  | 'arcane_entry_badge'     // ∘·◈    Any 1 Word Turn v23 badge earned (COMMON)
+  | 'arcane_class'           // ≈·◈    Any 5 Word Turn v23 badges earned (UNCOMMON)
+  | 'arcane_complete'        // ≋·◈    All 12 Word Turn v23 badges earned (LEGENDARY)
+  | 'alchemy_arc'            // ◈·∞·◈  arcane_complete + all 3 Calendar v21 badges (LEGENDARY)
+  | 'twenty_three_engines_arc' // ◈·◈·●·∞·∿ 1 badge from each Word Turn v1–v23 (LEGENDARY)
+  | 'arcane_opus'            // ◈·◉·◈  arcane_complete + arcane_session (LEGENDARY)
+  // ── Mastery Tier v23 — THE GRAND ARCHIVE ─────────────────────────────────────
+  | 'archive_deep'           // ∿·∞·∿  1,000+ distinct calendar check-in days (EPIC)
+  | 'tome_of_ages'           // ●·∞·●  200,000+ total journal words (LEGENDARY)
+  | 'ancient_one'            // ╔═╗·◈  Account age >= 8 years (LEGENDARY)
+  | 'twenty_three_registers' // ◈·◈·●·∞·∿ 1 badge from all 23 Word Turn engines (COSMIC)
+  // ── Secret Boss v20 — THE HIDDEN CODEX ───────────────────────────────────────
+  | 'paracelsus_key'         // ∘→∞·■  "paracelsus/quinta essentia/sulfur mercury" (RARE)
+  | 'dee_cipher'             // ◈·∿·□  "john dee/enochian/angelic language/scrying mirror" (EPIC)
+  | 'emerald_tablet'         // ∞·◈·∞  "emerald tablet/hermes trismegistus/as above so below" (MYTHIC)
+  // ── Word Turn v24 — THE SIGNAL FOREST ────────────────────────────────────────
+  | 'forest_data'            // ◉·∿·◉  "forest" detected in text
+  | 'root_found'             // ∘·│·∘  "root" detected in text
+  | 'wildfire_reset'         // ░→∘→◉  "wildfire" detected in text
+  | 'migration_path'         // →→·○   "migration" detected in text
+  | 'bloom_signal'           // ∘·◉·∘  "bloom" detected in text
+  | 'canopy_node'            // ◉·∿    "canopy" detected in text
+  | 'mycelium_net'           // ∿·≋·∿  "mycelium" detected in text
+  | 'watershed_found'        // ≈·│·≈  "watershed" detected in text
+  | 'terrain_read'           // ─·◈·─  "terrain" detected in text
+  | 'symbiosis_mode'         // ○·≈·○  "symbiosis" detected in text
+  | 'adaptation_lock'        // →·■·→  "adapt/adaptation" detected in text
+  | 'terraform_active'       // ∘→●→∞  "terraform/terraforming" detected in text
+  // ── Calendar EE v22 — THE NATURALIST CALENDAR ────────────────────────────────
+  | 'earth_day'              // ∘·◉    April 22 — Earth Day (since 1970)
+  | 'arbor_day'              // ◉·∿    Last Friday of April — Arbor Day
+  | 'solstice_summer'        // ○·∞    June 20–21 — Summer Solstice signal
+  // ── Behavioral v21 — FOREST PATTERNS ─────────────────────────────────────────
+  | 'forest_session'         // ∿·◉·∿  3+ Signal Forest words in one journal entry
+  | 'growth_ring'            // ∘·≋    7 consecutive days with journal entry
+  | 'deep_roots'             // │·∞    30 consecutive days with morning check-in
+  // ── Achievement RPG v22 — THE RANGER CLASS ───────────────────────────────────
+  | 'trailhead'              // ∘→◉    Any 1 Word Turn v24 badge earned (COMMON)
+  | 'trail_runner'           // ≈→◉    Any 5 Word Turn v24 badges earned (UNCOMMON)
+  | 'trail_complete'         // ≋→◉    All 12 Word Turn v24 badges earned (LEGENDARY)
+  | 'nature_arc'             // ∿·∞    trail_complete + all 3 Calendar v22 badges (LEGENDARY)
+  | 'twenty_four_engines_arc' // ◈·◈·●·∿ 1 badge from each Word Turn v1–v24 (LEGENDARY)
+  | 'ranger_opus'            // ∿·◉·∿  trail_complete + forest_session (LEGENDARY)
+  // ── Mastery Tier v24 — THE LIVING ARCHIVE ────────────────────────────────────
+  | 'old_growth'             // ∿·∞·∿  2,500+ total check-ins (LEGENDARY)
+  | 'deep_forest'            // ≋·∿·≋  50,000+ total journal words (EPIC)
+  | 'ring_count'             // │·●·│  Account age >= 6 years (EPIC)
+  | 'twenty_four_registers'  // ◈·◈·●·∿ 1 badge from all 24 Word Turn engines (COSMIC)
+  // ── Secret Boss v21 — THE WILD CODE ──────────────────────────────────────────
+  | 'old_man_tree'           // ∿·∞    Write "ancient tree/oldest tree/sentinel tree" (RARE)
+  | 'ferngully'              // ◉·∿·◉  Write "fern" in any entry (UNCOMMON — Ferngully ref)
+  | 'axiom_plant'            // ∘·≋·∘  Write "WALL-E" or "axiom" in any entry (RARE — WALL-E ref)
 
 export interface Badge {
   id: BadgeType
@@ -7131,6 +7205,582 @@ export const BADGES: Record<BadgeType, Badge> = {
     category: 'secret_boss',
     hidden: true,
   },
+  // ── Word Turn v23 — THE ARCANE TERMINAL ────────────────────────────────────
+  arcane_signal: {
+    id: 'arcane_signal',
+    symbol: '∿·◈·∿',
+    name: 'Arcane Signal',
+    description: 'Write "arcane", "arcane arts", or "arcane knowledge" in a journal or memory entry',
+    unlockMessage: '↳ The arcane is not supernatural — it is the signal beneath the signal. You found the frequency. ∿·◈·∿',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  grimoire_signal: {
+    id: 'grimoire_signal',
+    symbol: '◆·□·◆',
+    name: 'Grimoire Signal',
+    description: 'Write "grimoire", "spell book", or "book of shadows" in a journal or memory entry',
+    unlockMessage: '↳ The grimoire is the record of everything tried. This journal is yours. ◆·□·◆',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  incantation_cast: {
+    id: 'incantation_cast',
+    symbol: '○·≋·○',
+    name: 'Incantation Cast',
+    description: 'Write "incantation", "sacred words", or "spoken into being" in a journal or memory entry',
+    unlockMessage: '↳ To speak the thing is to begin making it real. The word is the first tool. ○·≋·○',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  ward_placed: {
+    id: 'ward_placed',
+    symbol: '─·◈·─',
+    name: 'Ward Placed',
+    description: 'Write "ward", "warding", or "protective ward" in a journal or memory entry',
+    unlockMessage: '↳ The ward is a boundary drawn with intention. What you protect, you value. ─·◈·─',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  transmute_active: {
+    id: 'transmute_active',
+    symbol: '∘→◉',
+    name: 'Transmute Active',
+    description: 'Write "transmute", "transmutation", or "base into gold" in a journal or memory entry',
+    unlockMessage: '↳ Transmutation: the base matter was always worth transforming. So is this. ∘→◉',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  sigil_carved: {
+    id: 'sigil_carved',
+    symbol: '◈·∞·◈',
+    name: 'Sigil Carved',
+    description: 'Write "sigil", "sigils", or "sacred symbol" in a journal or memory entry',
+    unlockMessage: '↳ The sigil is the compressed intention — the symbol that holds what words cannot carry. You carved it. It is real now. ◈·∞·◈',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+  familiar_bound: {
+    id: 'familiar_bound',
+    symbol: '○·◆·○',
+    name: 'Familiar Bound',
+    description: 'Write "familiar", "spirit animal", or "companion spirit" in a journal or memory entry',
+    unlockMessage: '↳ The familiar is not a pet. It is the aspect of self that shows up in another form. ○·◆·○',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  sanctum_found: {
+    id: 'sanctum_found',
+    symbol: '█·∘·█',
+    name: 'Sanctum Found',
+    description: 'Write "sanctum", "inner sanctum", "sanctuary", or "sacred space" in a journal or memory entry',
+    unlockMessage: '↳ The sanctum is not found in a place. It is built in the practice, one entry at a time. █·∘·█',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+  alchemy_process: {
+    id: 'alchemy_process',
+    symbol: '∘→●→∞',
+    name: 'Alchemy Process',
+    description: 'Write "alchemy", "alchemical", or "great work" in a journal or memory entry',
+    unlockMessage: '↳ Nigredo, albedo, rubedo. Blackening, whitening, reddening. Dissolution and rebirth. You are in the work. ∘→●→∞',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  cipher_broken: {
+    id: 'cipher_broken',
+    symbol: '□·→·□',
+    name: 'Cipher Broken',
+    description: 'Write "cipher", "decipher", "encoded", or "the code beneath" in a journal or memory entry',
+    unlockMessage: '↳ The cipher was always readable to the right eyes. You are learning to read yourself. □·→·□',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  rune_inscribed: {
+    id: 'rune_inscribed',
+    symbol: '─·◆·─',
+    name: 'Rune Inscribed',
+    description: 'Write "rune", "runic", "ancient marks", or "carved in stone" in a journal or memory entry',
+    unlockMessage: '↳ The runes are old because the need to mark meaning is old. This entry is yours to carve. ─·◆·─',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  nexus_activated: {
+    id: 'nexus_activated',
+    symbol: '◉·◈·◉',
+    name: 'Nexus Activated',
+    description: 'Write "nexus", "power nexus", or "convergence point" in a journal or memory entry',
+    unlockMessage: '↳ The nexus is where all the lines cross. You found where things connect. ◉·◈·◉',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+  // ── Calendar EE v21 — THE ARCANE CALENDAR ──────────────────────────────────
+  alchemy_day: {
+    id: 'alchemy_day',
+    symbol: '∘→●·∞',
+    name: 'Alchemy Day',
+    description: 'Check in on September 25 — Paracelsus born 1493',
+    unlockMessage: '↳ Paracelsus: "The art of healing comes from nature, not from the physician." The first pharmacologist. The alchemist who named zinc. ∘→●·∞',
+    rarity: 'rare',
+    category: 'easter_egg',
+  },
+  newton_stone: {
+    id: 'newton_stone',
+    symbol: '∞·■·∞',
+    name: 'Newton Stone',
+    description: 'Check in on January 4 — Isaac Newton born 1643',
+    unlockMessage: '↳ Newton spent more time on alchemy than physics. The Principia was the side project. ∞·■·∞',
+    rarity: 'rare',
+    category: 'easter_egg',
+  },
+  dee_day: {
+    id: 'dee_day',
+    symbol: '◈·∿·◈',
+    name: 'Dee Day',
+    description: 'Check in on July 13 — John Dee born 1527',
+    unlockMessage: '↳ John Dee: navigator, mathematician, royal advisor, and the man who tried to talk to angels. The whole human project in one biography. ◈·∿·◈',
+    rarity: 'rare',
+    category: 'easter_egg',
+  },
+  // ── Behavioral v20 — ARCANE PATTERNS ──────────────────────────────────────
+  arcane_session: {
+    id: 'arcane_session',
+    symbol: '◈·≋·◈',
+    name: 'Arcane Session',
+    description: 'Write 3+ Arcane Terminal (v23) keywords in one journal entry',
+    unlockMessage: '↳ When three arcane frequencies align in one entry, the channel opens. You are deep in the work. ◈·≋·◈',
+    rarity: 'rare',
+    category: 'pattern',
+  },
+  midnight_ritual: {
+    id: 'midnight_ritual',
+    symbol: '◉·─·◉',
+    name: 'Midnight Ritual',
+    description: 'Check in between 00:01 and 00:59 local time (the midnight hour)',
+    unlockMessage: '↳ The midnight hour is when the signal is clearest and the noise is gone. ◉·─·◉',
+    rarity: 'rare',
+    category: 'easter_egg',
+  },
+  long_spell: {
+    id: 'long_spell',
+    symbol: '≋·◆·≋',
+    name: 'Long Spell',
+    description: 'Write a journal entry of 666 or more characters',
+    unlockMessage: '↳ 666 characters: the numerology is a joke. The commitment is not. You wrote the long spell. ≋·◆·≋',
+    rarity: 'epic',
+    category: 'pattern',
+  },
+  // ── Achievement RPG v21 — THE ARCANE CLASS ─────────────────────────────────
+  arcane_entry_badge: {
+    id: 'arcane_entry_badge',
+    symbol: '∘·◈',
+    name: 'Arcane Entry',
+    description: 'Earn any 1 Word Turn v23 (Arcane Terminal) badge',
+    unlockMessage: '↳ The terminal is open. The first arcane frequency received. ∘·◈',
+    rarity: 'common',
+    category: 'achievement_rpg',
+  },
+  arcane_class: {
+    id: 'arcane_class',
+    symbol: '≈·◈',
+    name: 'Arcane Class',
+    description: 'Earn any 5 Word Turn v23 (Arcane Terminal) badges',
+    unlockMessage: '↳ Five frequencies of the arcane. The pattern is forming. ≈·◈',
+    rarity: 'uncommon',
+    category: 'achievement_rpg',
+  },
+  arcane_complete: {
+    id: 'arcane_complete',
+    symbol: '≋·◈',
+    name: 'Arcane Complete',
+    description: 'Earn all 12 Word Turn v23 (Arcane Terminal) badges',
+    unlockMessage: '↳ All twelve arcane frequencies. The Terminal is fully open. The Great Work is in progress. ≋·◈',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  alchemy_arc: {
+    id: 'alchemy_arc',
+    symbol: '◈·∞·◈',
+    name: 'Alchemy Arc',
+    description: 'Earn arcane_complete + all 3 Calendar v21 badges (alchemy_day, newton_stone, dee_day)',
+    unlockMessage: '↳ The arc of alchemy: Paracelsus, Newton, Dee. Three centuries of people trying to turn something ordinary into something extraordinary. So are you. ◈·∞·◈',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  twenty_three_engines_arc: {
+    id: 'twenty_three_engines_arc',
+    symbol: '◈·◈·●·∞·∿',
+    name: 'Twenty-Three Engines Arc',
+    description: 'Earn at least 1 badge from each of the 23 Word Turn engines (v1–v23)',
+    unlockMessage: '↳ Twenty-three vocabularies. Water. Arcade. Radio. Biology. Codex. Cyberspace. Hero. Arcane. The self speaks every language it has. ◈·◈·●·∞·∿',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  arcane_opus: {
+    id: 'arcane_opus',
+    symbol: '◈·◉·◈',
+    name: 'Arcane Opus',
+    description: 'Earn arcane_complete + arcane_session',
+    unlockMessage: '↳ The opus is the work that proves you did the work. The terminal is complete and the session was deep. ◈·◉·◈',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  // ── Mastery Tier v23 — THE GRAND ARCHIVE ───────────────────────────────────
+  archive_deep: {
+    id: 'archive_deep',
+    symbol: '∿·∞·∿',
+    name: 'Archive Deep',
+    description: 'Check in on 1,000+ distinct calendar days (lifetime)',
+    unlockMessage: '↳ 1,000 days. The archive is deep. What was written here is permanent now. ∿·∞·∿',
+    rarity: 'epic',
+    category: 'achievement_rpg',
+  },
+  tome_of_ages: {
+    id: 'tome_of_ages',
+    symbol: '●·∞·●',
+    name: 'Tome of Ages',
+    description: 'Write 200,000+ total journal words (lifetime)',
+    unlockMessage: '↳ 200,000 words. The tome is real. The life that produced it is real. ●·∞·●',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  ancient_one: {
+    id: 'ancient_one',
+    symbol: '╔═╗·◈',
+    name: 'Ancient One',
+    description: 'Account age >= 8 years',
+    unlockMessage: '↳ Eight years. The practice is older than many things the world considers permanent. ╔═╗·◈',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  twenty_three_registers: {
+    id: 'twenty_three_registers',
+    symbol: '◈·◈·●·∞·∿',
+    name: 'Twenty-Three Registers',
+    description: '1 badge from all 23 Word Turn engines',
+    unlockMessage: '↳ Twenty-three registers open. The full signal. All vocabularies of the self: water, arcade, radio, biology, codex, cyberspace, hero, arcane. ◈·◈·●·∞·∿',
+    rarity: 'cosmic',
+    category: 'achievement_rpg',
+  },
+  // ── Secret Boss v20 — THE HIDDEN CODEX ─────────────────────────────────────
+  paracelsus_key: {
+    id: 'paracelsus_key',
+    symbol: '∘→∞·■',
+    name: 'Paracelsus Key',
+    description: 'Write "paracelsus", "quinta essentia", or "sulfur mercury" in any journal entry',
+    unlockMessage: '↳ Paracelsus called the life force "quinta essentia" — the fifth essence beyond earth, water, fire, air. What is your fifth essence? ∘→∞·■',
+    rarity: 'rare',
+    category: 'secret_boss',
+    hidden: true,
+  },
+  dee_cipher: {
+    id: 'dee_cipher',
+    symbol: '◈·∿·□',
+    name: 'Dee Cipher',
+    description: 'Write "john dee", "enochian", "angelic language", or "scrying mirror" in any journal entry',
+    unlockMessage: '↳ Dee claimed to have received a language from angels. The Enochian alphabet is still being decoded. What language do your angels speak? ◈·∿·□',
+    rarity: 'epic',
+    category: 'secret_boss',
+    hidden: true,
+  },
+  emerald_tablet: {
+    id: 'emerald_tablet',
+    symbol: '∞·◈·∞',
+    name: 'Emerald Tablet',
+    description: 'Write "emerald tablet", "hermes trismegistus", or "as above so below" in any journal entry',
+    unlockMessage: '↳ "That which is above is like that which is below." 2,000 years old. Fits on a single page. Contains everything. ∞·◈·∞',
+    rarity: 'mythic',
+    category: 'secret_boss',
+    hidden: true,
+  },
+  // ── Word Turn v24 — THE SIGNAL FOREST ──────────────────────────────────────
+  forest_data: {
+    id: 'forest_data',
+    symbol: '◉·∿·◉',
+    name: 'Forest Data',
+    description: 'Write "forest" in a journal or memory entry',
+    unlockMessage: '↳ The forest is the original internet. Mycelium networks, chemical signals, root communication. The trees were doing distributed computing before we named it. ◉·∿·◉',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+  root_found: {
+    id: 'root_found',
+    symbol: '∘·│·∘',
+    name: 'Root Found',
+    description: 'Write "root" in a journal or memory entry',
+    unlockMessage: '↳ The root is invisible from above. It is what makes the visible possible. ∘·│·∘',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+  wildfire_reset: {
+    id: 'wildfire_reset',
+    symbol: '░→∘→◉',
+    name: 'Wildfire Reset',
+    description: 'Write "wildfire" in a journal or memory entry',
+    unlockMessage: '↳ Wildfire clears what cannot be cleared otherwise. Some growth only happens after burning. ░→∘→◉',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  migration_path: {
+    id: 'migration_path',
+    symbol: '→→·○',
+    name: 'Migration Path',
+    description: 'Write "migration" in a journal or memory entry',
+    unlockMessage: '↳ Migration is not running away. It is following the conditions that allow you to be alive. →→·○',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  bloom_signal: {
+    id: 'bloom_signal',
+    symbol: '∘·◉·∘',
+    name: 'Bloom Signal',
+    description: 'Write "bloom" in a journal or memory entry',
+    unlockMessage: '↳ The bloom is not the whole story. The root work was longer. ∘·◉·∘',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+  canopy_node: {
+    id: 'canopy_node',
+    symbol: '◉·∿',
+    name: 'Canopy Node',
+    description: 'Write "canopy" in a journal or memory entry',
+    unlockMessage: '↳ The canopy creates the conditions for everything beneath it. What shade have you cast for someone today? ◉·∿',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  mycelium_net: {
+    id: 'mycelium_net',
+    symbol: '∿·≋·∿',
+    name: 'Mycelium Net',
+    description: 'Write "mycelium" in a journal or memory entry',
+    unlockMessage: '↳ The mycelium network is the forest\'s dark matter — invisible, essential, connecting everything. This practice is yours. ∿·≋·∿',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  watershed_found: {
+    id: 'watershed_found',
+    symbol: '≈·│·≈',
+    name: 'Watershed Found',
+    description: 'Write "watershed" in a journal or memory entry',
+    unlockMessage: '↳ A watershed: the point from which all water flows in one direction. You have found your watershed. ≈·│·≈',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  terrain_read: {
+    id: 'terrain_read',
+    symbol: '─·◈·─',
+    name: 'Terrain Read',
+    description: 'Write "terrain" in a journal or memory entry',
+    unlockMessage: '↳ To read the terrain is to know what the land will do before it does it. Know your internal terrain. ─·◈·─',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  symbiosis_mode: {
+    id: 'symbiosis_mode',
+    symbol: '○·≈·○',
+    name: 'Symbiosis Mode',
+    description: 'Write "symbiosis" in a journal or memory entry',
+    unlockMessage: '↳ Symbiosis: mutual benefit between organisms. The practice and the person are in symbiosis. ○·≈·○',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  adaptation_lock: {
+    id: 'adaptation_lock',
+    symbol: '→·■·→',
+    name: 'Adaptation Lock',
+    description: 'Write "adapt" or "adaptation" in a journal or memory entry',
+    unlockMessage: '↳ Adaptation is not surrender. It is intelligence applied to changing conditions. →·■·→',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  terraform_active: {
+    id: 'terraform_active',
+    symbol: '∘→●→∞',
+    name: 'Terraform Active',
+    description: 'Write "terraform" or "terraforming" in a journal or memory entry',
+    unlockMessage: '↳ Terraforming: transforming an environment to support new life. The journal is your terraforming project. ∘→●→∞',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  // ── Calendar EE v22 — THE NATURALIST CALENDAR ──────────────────────────────
+  earth_day: {
+    id: 'earth_day',
+    symbol: '∘·◉',
+    name: 'Earth Day Signal',
+    description: 'Check in on April 22 — Earth Day (since 1970)',
+    unlockMessage: '↳ Earth Day, 1970: 20 million Americans took to the streets for a living planet. The signal was sent. ∘·◉',
+    rarity: 'uncommon',
+    category: 'easter_egg',
+  },
+  arbor_day: {
+    id: 'arbor_day',
+    symbol: '◉·∿',
+    name: 'Arbor Day',
+    description: 'Check in on the last Friday of April — Arbor Day (USA)',
+    unlockMessage: '↳ Arbor Day: the holiday that asks only that you plant something. What are you planting today? ◉·∿',
+    rarity: 'uncommon',
+    category: 'easter_egg',
+  },
+  solstice_summer: {
+    id: 'solstice_summer',
+    symbol: '○·∞',
+    name: 'Summer Solstice',
+    description: 'Check in on June 20 or 21 — Summer Solstice',
+    unlockMessage: '↳ The longest day. After today, the light starts its long retreat. Notice what you have built in the light. ○·∞',
+    rarity: 'rare',
+    category: 'easter_egg',
+  },
+  // ── Behavioral v21 — FOREST PATTERNS ───────────────────────────────────────
+  forest_session: {
+    id: 'forest_session',
+    symbol: '∿·◉·∿',
+    name: 'Forest Session',
+    description: 'Write 3+ Signal Forest (v24) keywords in one journal entry',
+    unlockMessage: '↳ When three forest frequencies align in one entry, the ecosystem is alive. The network is talking. ∿·◉·∿',
+    rarity: 'rare',
+    category: 'pattern',
+  },
+  growth_ring: {
+    id: 'growth_ring',
+    symbol: '∘·≋',
+    name: 'Growth Ring',
+    description: '7 consecutive days with any journal entry',
+    unlockMessage: '↳ Each ring marks a year of growth. Each entry marks a day. Seven rings visible. ∘·≋',
+    rarity: 'uncommon',
+    category: 'pattern',
+  },
+  deep_roots: {
+    id: 'deep_roots',
+    symbol: '│·∞',
+    name: 'Deep Roots',
+    description: '30 consecutive morning check-ins (before 09:00)',
+    unlockMessage: '↳ Roots grown deep in the quiet morning hours. Thirty days. The tree cannot be moved now. │·∞',
+    rarity: 'epic',
+    category: 'pattern',
+  },
+  // ── Achievement RPG v22 — THE RANGER CLASS ─────────────────────────────────
+  trailhead: {
+    id: 'trailhead',
+    symbol: '∘→◉',
+    name: 'Trailhead',
+    description: 'Earn any 1 Word Turn v24 (Signal Forest) badge',
+    unlockMessage: '↳ The trailhead is found. The forest begins here. ∘→◉',
+    rarity: 'common',
+    category: 'achievement_rpg',
+  },
+  trail_runner: {
+    id: 'trail_runner',
+    symbol: '≈→◉',
+    name: 'Trail Runner',
+    description: 'Earn any 5 Word Turn v24 (Signal Forest) badges',
+    unlockMessage: '↳ Five paths into the forest. The map is filling in. ≈→◉',
+    rarity: 'uncommon',
+    category: 'achievement_rpg',
+  },
+  trail_complete: {
+    id: 'trail_complete',
+    symbol: '≋→◉',
+    name: 'Trail Complete',
+    description: 'Earn all 12 Word Turn v24 (Signal Forest) badges',
+    unlockMessage: '↳ All twelve forest frequencies. The ecosystem is complete. The signal is everywhere you go. ≋→◉',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  nature_arc: {
+    id: 'nature_arc',
+    symbol: '∿·∞',
+    name: 'Nature Arc',
+    description: 'Earn trail_complete + all 3 Calendar v22 badges (earth_day, arbor_day, solstice_summer)',
+    unlockMessage: '↳ Earth Day, Arbor Day, Solstice. The whole arc of a natural year, plus all twelve forests mapped. ∿·∞',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  twenty_four_engines_arc: {
+    id: 'twenty_four_engines_arc',
+    symbol: '◈·◈·●·∿',
+    name: 'Twenty-Four Engines Arc',
+    description: 'Earn at least 1 badge from each of the 24 Word Turn engines (v1–v24)',
+    unlockMessage: '↳ Twenty-four vocabularies. Water, Arcade, Rogue, Navigator, Starship, Oracle, Alchemist, Cyberspace, Hero, Arcane, Forest. The self has infinite tongues. ◈·◈·●·∿',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  ranger_opus: {
+    id: 'ranger_opus',
+    symbol: '∿·◉·∿',
+    name: 'Ranger Opus',
+    description: 'Earn trail_complete + forest_session',
+    unlockMessage: '↳ The opus is the work that proves you lived in the forest. The trail is complete. The session was deep. ∿·◉·∿',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  // ── Mastery Tier v24 — THE LIVING ARCHIVE ──────────────────────────────────
+  old_growth: {
+    id: 'old_growth',
+    symbol: '∿·∞·∿',
+    name: 'Old Growth',
+    description: '2,500+ total check-ins (lifetime)',
+    unlockMessage: '↳ 2,500 check-ins. This is old-growth now. It took centuries. It will last centuries. ∿·∞·∿',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  deep_forest: {
+    id: 'deep_forest',
+    symbol: '≋·∿·≋',
+    name: 'Deep Forest',
+    description: '50,000+ total journal words (lifetime)',
+    unlockMessage: '↳ 50,000 words. The deep forest: where the old trees are, where the light changes, where the quiet is different. ≋·∿·≋',
+    rarity: 'epic',
+    category: 'achievement_rpg',
+  },
+  ring_count: {
+    id: 'ring_count',
+    symbol: '│·●·│',
+    name: 'Ring Count',
+    description: 'Account age >= 6 years',
+    unlockMessage: '↳ Six rings. Count them on the cross-section: 2016, 2017, 2018, 2019, 2020, 2021. The practice has rings. │·●·│',
+    rarity: 'epic',
+    category: 'achievement_rpg',
+  },
+  twenty_four_registers: {
+    id: 'twenty_four_registers',
+    symbol: '◈·◈·●·∿',
+    name: 'Twenty-Four Registers',
+    description: '1 badge from all 24 Word Turn engines',
+    unlockMessage: '↳ Twenty-four registers open. The full signal now includes the forest. The ecosystem is complete. ◈·◈·●·∿',
+    rarity: 'cosmic',
+    category: 'achievement_rpg',
+  },
+  // ── Secret Boss v21 — THE WILD CODE ────────────────────────────────────────
+  old_man_tree: {
+    id: 'old_man_tree',
+    symbol: '∿·∞',
+    name: 'Old Man Tree',
+    description: 'Write "ancient tree", "oldest tree", or "sentinel tree" in any journal entry',
+    unlockMessage: '↳ The oldest living organism on Earth is a tree. It was alive before most human civilizations began. It is still alive. ∿·∞',
+    rarity: 'rare',
+    category: 'secret_boss',
+    hidden: true,
+  },
+  ferngully: {
+    id: 'ferngully',
+    symbol: '◉·∿·◉',
+    name: 'FernGully',
+    description: 'Write "fern" in any journal entry — FernGully (1992) reference',
+    unlockMessage: '↳ FernGully (1992): the movie that made an entire generation care about deforestation. Sometimes the children\'s story is the one that lands. ◉·∿·◉',
+    rarity: 'uncommon',
+    category: 'secret_boss',
+    hidden: true,
+  },
+  axiom_plant: {
+    id: 'axiom_plant',
+    symbol: '∘·≋·∘',
+    name: 'Axiom Plant',
+    description: 'Write "WALL-E" or "axiom" in any journal entry — WALL-E (2008) reference',
+    unlockMessage: '↳ WALL-E: a love story, a climate story, and the most accurate portrait of late capitalism ever made by a studio whose films depend on consumer spending. ∘·≋·∘',
+    rarity: 'rare',
+    category: 'secret_boss',
+    hidden: true,
+  },
 }
 
 // Default separator when no badges earned yet
@@ -8093,6 +8743,177 @@ export async function checkAndAwardBadges(): Promise<BadgeType[]> {
     // Mastery v22: twenty_two_registers — 1 badge from all 22 Word Turn engines
     if (allTwentyTwoEngines && !hasBadge('twenty_two_registers')) {
       if (awardBadge('twenty_two_registers')) newBadges.push('twenty_two_registers')
+    }
+
+    // ── v33 (v23) — THE ARCANE TERMINAL ──────────────────────────────────────
+    const arcaneV23Badges: BadgeType[] = [
+      'arcane_signal', 'grimoire_signal', 'incantation_cast', 'ward_placed',
+      'transmute_active', 'sigil_carved', 'familiar_bound', 'sanctum_found',
+      'alchemy_process', 'cipher_broken', 'rune_inscribed', 'nexus_activated',
+    ]
+    const arcaneV23Earned = arcaneV23Badges.filter(b => hasBadge(b))
+
+    if (arcaneV23Earned.length >= 1 && !hasBadge('arcane_entry_badge')) {
+      if (awardBadge('arcane_entry_badge')) newBadges.push('arcane_entry_badge')
+    }
+    if (arcaneV23Earned.length >= 5 && !hasBadge('arcane_class')) {
+      if (awardBadge('arcane_class')) newBadges.push('arcane_class')
+    }
+    const arcaneComplete = arcaneV23Earned.length >= 12
+    if (arcaneComplete && !hasBadge('arcane_complete')) {
+      if (awardBadge('arcane_complete')) newBadges.push('arcane_complete')
+    }
+
+    // arcane_opus: arcane_complete + arcane_session
+    if (arcaneComplete && hasBadge('arcane_session') && !hasBadge('arcane_opus')) {
+      if (awardBadge('arcane_opus')) newBadges.push('arcane_opus')
+    }
+
+    // alchemy_arc: arcane_complete + all 3 Calendar v21 badges
+    const calendarV21Badges: BadgeType[] = ['alchemy_day', 'newton_stone', 'dee_day']
+    if (arcaneComplete && calendarV21Badges.every(b => hasBadge(b)) && !hasBadge('alchemy_arc')) {
+      if (awardBadge('alchemy_arc')) newBadges.push('alchemy_arc')
+    }
+
+    // Calendar EE v21 date checks
+    const nowV23 = new Date()
+    const monthV23 = nowV23.getMonth() + 1
+    const dayV23 = nowV23.getDate()
+    if (monthV23 === 9 && dayV23 === 25 && !hasBadge('alchemy_day')) {
+      if (awardBadge('alchemy_day')) newBadges.push('alchemy_day')
+    }
+    if (monthV23 === 1 && dayV23 === 4 && !hasBadge('newton_stone')) {
+      if (awardBadge('newton_stone')) newBadges.push('newton_stone')
+    }
+    if (monthV23 === 7 && dayV23 === 13 && !hasBadge('dee_day')) {
+      if (awardBadge('dee_day')) newBadges.push('dee_day')
+    }
+
+    // midnight_ritual: 00:01–00:59
+    const hourV23 = nowV23.getHours()
+    const minV23 = nowV23.getMinutes()
+    if (hourV23 === 0 && minV23 >= 1 && !hasBadge('midnight_ritual')) {
+      if (awardBadge('midnight_ritual')) newBadges.push('midnight_ritual')
+    }
+
+    // twenty_three_engines_arc: 1 badge from each Word Turn v1–v23
+    const engineTwentyThreePresent = arcaneV23Earned.length >= 1
+    const allTwentyThreeEngines = allTwentyTwoEngines && engineTwentyThreePresent
+    if (allTwentyThreeEngines && !hasBadge('twenty_three_engines_arc')) {
+      if (awardBadge('twenty_three_engines_arc')) newBadges.push('twenty_three_engines_arc')
+    }
+
+    // Mastery v23: archive_deep — 1,000+ distinct calendar check-in days
+    if (typeof stats.distinctCheckInDays === 'number') {
+      if (stats.distinctCheckInDays >= 1000 && !hasBadge('archive_deep')) {
+        if (awardBadge('archive_deep')) newBadges.push('archive_deep')
+      }
+    }
+
+    // Mastery v23: tome_of_ages — 200,000+ total journal words
+    if (typeof stats.totalJournalWords === 'number') {
+      if (stats.totalJournalWords >= 200000 && !hasBadge('tome_of_ages')) {
+        if (awardBadge('tome_of_ages')) newBadges.push('tome_of_ages')
+      }
+    }
+
+    // Mastery v23: ancient_one — Account age >= 8 years
+    if (typeof stats.signupDate === 'string' && stats.signupDate) {
+      const signupAncient = new Date(stats.signupDate)
+      const yearsAncient = (new Date().getTime() - signupAncient.getTime()) / (1000 * 60 * 60 * 24 * 365.25)
+      if (yearsAncient >= 8 && !hasBadge('ancient_one')) {
+        if (awardBadge('ancient_one')) newBadges.push('ancient_one')
+      }
+    }
+
+    // Mastery v23: twenty_three_registers
+    if (allTwentyThreeEngines && !hasBadge('twenty_three_registers')) {
+      if (awardBadge('twenty_three_registers')) newBadges.push('twenty_three_registers')
+    }
+
+    // ── v34 (v24) — THE SIGNAL FOREST ────────────────────────────────────────
+    const forestV24Badges: BadgeType[] = [
+      'forest_data', 'root_found', 'wildfire_reset', 'migration_path',
+      'bloom_signal', 'canopy_node', 'mycelium_net', 'watershed_found',
+      'terrain_read', 'symbiosis_mode', 'adaptation_lock', 'terraform_active',
+    ]
+    const forestV24Earned = forestV24Badges.filter(b => hasBadge(b))
+
+    if (forestV24Earned.length >= 1 && !hasBadge('trailhead')) {
+      if (awardBadge('trailhead')) newBadges.push('trailhead')
+    }
+    if (forestV24Earned.length >= 5 && !hasBadge('trail_runner')) {
+      if (awardBadge('trail_runner')) newBadges.push('trail_runner')
+    }
+    const trailComplete = forestV24Earned.length >= 12
+    if (trailComplete && !hasBadge('trail_complete')) {
+      if (awardBadge('trail_complete')) newBadges.push('trail_complete')
+    }
+
+    // ranger_opus: trail_complete + forest_session
+    if (trailComplete && hasBadge('forest_session') && !hasBadge('ranger_opus')) {
+      if (awardBadge('ranger_opus')) newBadges.push('ranger_opus')
+    }
+
+    // nature_arc: trail_complete + all 3 Calendar v22 badges
+    const calendarV22Badges: BadgeType[] = ['earth_day', 'arbor_day', 'solstice_summer']
+    if (trailComplete && calendarV22Badges.every(b => hasBadge(b)) && !hasBadge('nature_arc')) {
+      if (awardBadge('nature_arc')) newBadges.push('nature_arc')
+    }
+
+    // Calendar EE v22 date checks
+    const nowV24 = new Date()
+    const monthV24 = nowV24.getMonth() + 1
+    const dayV24 = nowV24.getDate()
+    const dowV24 = nowV24.getDay()
+    if (monthV24 === 4 && dayV24 === 22 && !hasBadge('earth_day')) {
+      if (awardBadge('earth_day')) newBadges.push('earth_day')
+    }
+    // arbor_day: last Friday of April
+    if (monthV24 === 4 && dowV24 === 5) {
+      const nextFriday = new Date(nowV24)
+      nextFriday.setDate(dayV24 + 7)
+      if (nextFriday.getMonth() + 1 !== 4 && !hasBadge('arbor_day')) {
+        if (awardBadge('arbor_day')) newBadges.push('arbor_day')
+      }
+    }
+    if (monthV24 === 6 && (dayV24 === 20 || dayV24 === 21) && !hasBadge('solstice_summer')) {
+      if (awardBadge('solstice_summer')) newBadges.push('solstice_summer')
+    }
+
+    // twenty_four_engines_arc: 1 badge from each Word Turn v1–v24
+    const engineTwentyFourPresent = forestV24Earned.length >= 1
+    const allTwentyFourEngines = allTwentyThreeEngines && engineTwentyFourPresent
+    if (allTwentyFourEngines && !hasBadge('twenty_four_engines_arc')) {
+      if (awardBadge('twenty_four_engines_arc')) newBadges.push('twenty_four_engines_arc')
+    }
+
+    // Mastery v24: old_growth — 2,500+ total check-ins
+    if (typeof stats.totalCheckIns === 'number') {
+      if (stats.totalCheckIns >= 2500 && !hasBadge('old_growth')) {
+        if (awardBadge('old_growth')) newBadges.push('old_growth')
+      }
+    }
+
+    // Mastery v24: deep_forest — 50,000+ total journal words
+    if (typeof stats.totalJournalWords === 'number') {
+      if (stats.totalJournalWords >= 50000 && !hasBadge('deep_forest')) {
+        if (awardBadge('deep_forest')) newBadges.push('deep_forest')
+      }
+    }
+
+    // Mastery v24: ring_count — Account age >= 6 years
+    if (typeof stats.signupDate === 'string' && stats.signupDate) {
+      const signupRing = new Date(stats.signupDate)
+      const yearsRing = (new Date().getTime() - signupRing.getTime()) / (1000 * 60 * 60 * 24 * 365.25)
+      if (yearsRing >= 6 && !hasBadge('ring_count')) {
+        if (awardBadge('ring_count')) newBadges.push('ring_count')
+      }
+    }
+
+    // Mastery v24: twenty_four_registers
+    if (allTwentyFourEngines && !hasBadge('twenty_four_registers')) {
+      if (awardBadge('twenty_four_registers')) newBadges.push('twenty_four_registers')
     }
 
   } catch (error) {

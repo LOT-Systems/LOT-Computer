@@ -1483,6 +1483,40 @@ const WORD_TURNS: Array<{ patterns: RegExp; badge: BadgeType }> = [
   { patterns: /one[\s-]?ring[\s-]?(to[\s-]?rule|to[\s-]?find)|my[\s-]?precious|\bring[\s-]?of[\s-]?power/i, badge: 'tolkien_ring' },
   { patterns: /\b(odysseus|ulysses|ithaca|penelope|telemachus|cyclops)\b/i,             badge: 'odysseus_bow' },
   { patterns: /\b(gilgamesh|enkidu|great[\s-]?flood|utnapishtim|cedar[\s-]?forest)\b/i, badge: 'gilgamesh_word' },
+  // ── v23 — THE ARCANE TERMINAL ────────────────────────────────────────────────
+  { patterns: /\b(arcane|arcane[\s-]?arts|arcane[\s-]?knowledge)\b/i,                   badge: 'arcane_signal' },
+  { patterns: /\b(grimoire|spell[\s-]?book|book[\s-]?of[\s-]?shadows)\b/i,              badge: 'grimoire_signal' },
+  { patterns: /\b(incantation|sacred[\s-]?words|spoken[\s-]?into[\s-]?being)\b/i,       badge: 'incantation_cast' },
+  { patterns: /\b(warding|protective[\s-]?ward)\b|\bward\b/i,                           badge: 'ward_placed' },
+  { patterns: /\b(transmute|transmutation|base[\s-]?into[\s-]?gold)\b/i,                badge: 'transmute_active' },
+  { patterns: /\b(sigil|sigils|sacred[\s-]?symbol)\b/i,                                 badge: 'sigil_carved' },
+  { patterns: /\b(spirit[\s-]?animal|companion[\s-]?spirit)\b|\bfamiliar\b/i,           badge: 'familiar_bound' },
+  { patterns: /\b(sanctum|inner[\s-]?sanctum|sanctuary|sacred[\s-]?space)\b/i,          badge: 'sanctum_found' },
+  { patterns: /\b(alchemy|alchemical|great[\s-]?work)\b/i,                              badge: 'alchemy_process' },
+  { patterns: /\b(cipher|decipher|encoded|the[\s-]?code[\s-]?beneath)\b/i,              badge: 'cipher_broken' },
+  { patterns: /\b(runic|ancient[\s-]?marks|carved[\s-]?in[\s-]?stone)\b|\brune\b/i,    badge: 'rune_inscribed' },
+  { patterns: /\b(nexus|power[\s-]?nexus|convergence[\s-]?point)\b/i,                  badge: 'nexus_activated' },
+  // Secret Boss v20 — THE HIDDEN CODEX
+  { patterns: /\b(paracelsus|quinta[\s-]?essentia|sulfur[\s-]?mercury)\b/i,             badge: 'paracelsus_key' },
+  { patterns: /\b(john[\s-]?dee|enochian|angelic[\s-]?language|scrying[\s-]?mirror)\b/i, badge: 'dee_cipher' },
+  { patterns: /emerald[\s-]?tablet|hermes[\s-]?trismegistus|as[\s-]?above[\s-]?so[\s-]?below/i, badge: 'emerald_tablet' },
+  // ── v24 — THE SIGNAL FOREST ──────────────────────────────────────────────────
+  { patterns: /\bforest\b/i,                                                             badge: 'forest_data' },
+  { patterns: /\broot\b/i,                                                               badge: 'root_found' },
+  { patterns: /\bwildfire\b/i,                                                           badge: 'wildfire_reset' },
+  { patterns: /\bmigration\b/i,                                                          badge: 'migration_path' },
+  { patterns: /\bbloom\b/i,                                                              badge: 'bloom_signal' },
+  { patterns: /\bcanopy\b/i,                                                             badge: 'canopy_node' },
+  { patterns: /\bmycelium\b/i,                                                           badge: 'mycelium_net' },
+  { patterns: /\bwatershed\b/i,                                                          badge: 'watershed_found' },
+  { patterns: /\bterrain\b/i,                                                            badge: 'terrain_read' },
+  { patterns: /\bsymbiosis\b/i,                                                          badge: 'symbiosis_mode' },
+  { patterns: /\b(adapt|adaptation)\b/i,                                                 badge: 'adaptation_lock' },
+  { patterns: /\b(terraform|terraforming)\b/i,                                           badge: 'terraform_active' },
+  // Secret Boss v21 — THE WILD CODE
+  { patterns: /ancient[\s-]?tree|oldest[\s-]?tree|sentinel[\s-]?tree/i,                 badge: 'old_man_tree' },
+  { patterns: /\bfern\b/i,                                                               badge: 'ferngully' },
+  { patterns: /\b(wall[\s-]?e|axiom)\b/i,                                               badge: 'axiom_plant' },
 ]
 
 /**
@@ -2711,6 +2745,82 @@ export function checkThresholdMoment(): BadgeType | null {
   if (hour === 0 && minute <= 30) {
     awardBadge('threshold_moment')
     return 'threshold_moment'
+  }
+  return null
+}
+
+// ── Arcane Terminal v23 behavioral checks ─────────────────────────────────────
+
+const ARCANE_WORDS_V23 = [
+  /\b(arcane|arcane[\s-]?arts|arcane[\s-]?knowledge)\b/i,
+  /\b(grimoire|spell[\s-]?book|book[\s-]?of[\s-]?shadows)\b/i,
+  /\b(incantation|sacred[\s-]?words|spoken[\s-]?into[\s-]?being)\b/i,
+  /\b(warding|protective[\s-]?ward)\b|\bward\b/i,
+  /\b(transmute|transmutation|base[\s-]?into[\s-]?gold)\b/i,
+  /\b(sigil|sigils|sacred[\s-]?symbol)\b/i,
+  /\b(spirit[\s-]?animal|companion[\s-]?spirit)\b|\bfamiliar\b/i,
+  /\b(sanctum|inner[\s-]?sanctum|sanctuary|sacred[\s-]?space)\b/i,
+  /\b(alchemy|alchemical|great[\s-]?work)\b/i,
+  /\b(cipher|decipher|encoded|the[\s-]?code[\s-]?beneath)\b/i,
+  /\b(runic|ancient[\s-]?marks|carved[\s-]?in[\s-]?stone)\b|\brune\b/i,
+  /\b(nexus|power[\s-]?nexus|convergence[\s-]?point)\b/i,
+]
+
+export function checkArcaneSession(journalText: string): BadgeType | null {
+  if (hasBadge('arcane_session')) return null
+  const matchCount = ARCANE_WORDS_V23.filter(r => r.test(journalText)).length
+  if (matchCount >= 3) {
+    awardBadge('arcane_session')
+    return 'arcane_session'
+  }
+  return null
+}
+
+export function checkMidnightRitual(): BadgeType | null {
+  if (typeof window === 'undefined') return null
+  if (hasBadge('midnight_ritual')) return null
+  const now = new Date()
+  const hour = now.getHours()
+  const min = now.getMinutes()
+  if (hour === 0 && min >= 1) {
+    awardBadge('midnight_ritual')
+    return 'midnight_ritual'
+  }
+  return null
+}
+
+export function checkLongSpell(journalText: string): BadgeType | null {
+  if (hasBadge('long_spell')) return null
+  if (journalText.length >= 666) {
+    awardBadge('long_spell')
+    return 'long_spell'
+  }
+  return null
+}
+
+// ── Signal Forest v24 behavioral checks ──────────────────────────────────────
+
+const FOREST_WORDS_V24 = [
+  /\bforest\b/i,
+  /\broot\b/i,
+  /\bwildfire\b/i,
+  /\bmigration\b/i,
+  /\bbloom\b/i,
+  /\bcanopy\b/i,
+  /\bmycelium\b/i,
+  /\bwatershed\b/i,
+  /\bterrain\b/i,
+  /\bsymbiosis\b/i,
+  /\b(adapt|adaptation)\b/i,
+  /\b(terraform|terraforming)\b/i,
+]
+
+export function checkForestSession(journalText: string): BadgeType | null {
+  if (hasBadge('forest_session')) return null
+  const matchCount = FOREST_WORDS_V24.filter(r => r.test(journalText)).length
+  if (matchCount >= 3) {
+    awardBadge('forest_session')
+    return 'forest_session'
   }
   return null
 }
