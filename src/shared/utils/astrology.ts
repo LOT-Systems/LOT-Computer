@@ -81,14 +81,19 @@ export function getHourlyZodiac(date: Date): string {
  */
 export function getRokuyo(date: Date): string {
   // Known starting point: January 1, 2000 was Sensho (index 0)
-  const knownDate = new Date('2000-01-01')
   const knownRokuyoIndex = 0
 
-  // Calculate days since known date
-  const daysDiff = Math.floor((date.getTime() - knownDate.getTime()) / (1000 * 60 * 60 * 24))
+  // Count whole calendar days between the date's own wall-clock Y/M/D and
+  // the anchor. (2026-12-08 fix: the previous getTime() diff against a UTC
+  // midnight anchor shifted the result by one day for devices east of UTC,
+  // so the same calendar date could show two different rokuyo.)
+  const dayMs = 1000 * 60 * 60 * 24
+  const daysDiff = Math.round(
+    (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - Date.UTC(2000, 0, 1)) / dayMs
+  )
 
-  // Calculate Rokuyo index (6-day cycle)
-  const rokuyoIndex = (knownRokuyoIndex + daysDiff) % 6
+  // Calculate Rokuyo index (6-day cycle); keep positive for pre-2000 dates
+  const rokuyoIndex = (((knownRokuyoIndex + daysDiff) % 6) + 6) % 6
 
   return ROKUYO[rokuyoIndex]
 }
@@ -176,4 +181,114 @@ export function getMoonEmoji(phaseName: string): string {
     'Waning Crescent': '🌘',
   }
   return emojiMap[phaseName] || '🌑'
+}
+
+// ─── Ambient reading v2 (2026-12-08) ─────────────────────────────────────
+// Single source of truth for the Astrology block, shared by the System
+// dashboard (client), the QIE signal bus and the Logs context snapshot
+// (server). Ambient conditions only — never a personal natal chart.
+
+export type RokuyoWindowQuality = 'favorable' | 'neutral' | 'caution'
+
+export interface RokuyoWindow {
+  quality: RokuyoWindowQuality
+  /** Short human hint, e.g. "morning favored" */
+  hint: string
+}
+
+/**
+ * Traditional time-of-day guidance for each rokuyo day, resolved against a
+ * wall-clock hour (0–23). This is what makes the reading actionable "now"
+ * rather than just a daily label:
+ *   Sensho     — morning (until 14:00) favored, afternoon less so
+ *   Tomobiki   — morning & evening good, midday (11–13) unfavorable
+ *   Senpu      — morning unfavorable, afternoon (14:00+) favored
+ *   Butsumetsu — whole day subdued
+ *   Taian      — whole day favorable
+ *   Shakku     — only the noon window (11–13) is favorable
+ */
+export function getRokuyoWindow(rokuyo: string, hour: number): RokuyoWindow {
+  switch (rokuyo) {
+    case 'Sensho':
+      return hour < 14
+        ? { quality: 'favorable', hint: 'morning favored' }
+        : { quality: 'neutral', hint: 'afternoon quieter' }
+    case 'Tomobiki':
+      return hour >= 11 && hour < 13
+        ? { quality: 'caution', hint: 'midday pause' }
+        : { quality: 'favorable', hint: 'shared plans favored' }
+    case 'Senpu':
+      return hour < 14
+        ? { quality: 'caution', hint: 'morning slower' }
+        : { quality: 'favorable', hint: 'afternoon favored' }
+    case 'Butsumetsu':
+      return { quality: 'caution', hint: 'rest & reset' }
+    case 'Taian':
+      return { quality: 'favorable', hint: 'auspicious all day' }
+    case 'Shakku':
+      return hour >= 11 && hour < 13
+        ? { quality: 'favorable', hint: 'noon window open' }
+        : { quality: 'caution', hint: 'proceed gently' }
+    default:
+      return { quality: 'neutral', hint: '' }
+  }
+}
+
+/**
+ * Convert an absolute instant into a Date whose local getHours()/getDate()/
+ * getMonth() readers return the wall-clock fields of `timeZone`. Uses Intl
+ * only (no dayjs tz plugin) so it works identically on client and server.
+ * Falls back to the instant itself when timeZone is missing or invalid.
+ */
+export function toZonedWallClock(instant: Date, timeZone?: string | null): Date {
+  if (!timeZone) return instant
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      year: 'numeric', month: 'numeric', day: 'numeric',
+      hour: 'numeric', minute: 'numeric', second: 'numeric',
+      hourCycle: 'h23',
+    }).formatToParts(instant)
+    const get = (t: string) => Number(parts.find(p => p.type === t)?.value ?? 0)
+    return new Date(get('year'), get('month') - 1, get('day'), get('hour') % 24, get('minute'), get('second'))
+  } catch {
+    return instant
+  }
+}
+
+export interface AmbientReading {
+  hourlyZodiac: string
+  westernZodiac: string
+  rokuyo: string
+  moonPhase: string
+  moonIllumination: number
+  window: RokuyoWindow
+  /** Wall-clock YYYY-MM-DD the reading belongs to (in the resolved timeZone) */
+  dateKey: string
+  /** IANA zone the reading was resolved in, or null for device/server-local */
+  timeZone: string | null
+}
+
+/**
+ * Full ambient reading for an instant, resolved in an optional timeZone.
+ * Calendar-based parts (zodiac hour, sign, rokuyo, window) use wall-clock
+ * time in that zone; the moon phase uses the absolute instant, because the
+ * lunar cycle is the same moment everywhere on Earth.
+ */
+export function getAmbientReading(instant: Date = new Date(), timeZone?: string | null): AmbientReading {
+  const wall = toZonedWallClock(instant, timeZone)
+  const moon = getMoonPhase(instant)
+  const rokuyo = getRokuyo(wall)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return {
+    hourlyZodiac: getHourlyZodiac(wall),
+    westernZodiac: getWesternZodiac(wall),
+    rokuyo,
+    moonPhase: moon.phase,
+    moonIllumination: moon.illumination,
+    window: getRokuyoWindow(rokuyo, wall.getHours()),
+    dateKey: `${wall.getFullYear()}-${pad(wall.getMonth() + 1)}-${pad(wall.getDate())}`,
+    // null when no zone was given or it was invalid (fell back to local)
+    timeZone: timeZone && wall !== instant ? timeZone : null,
+  }
 }

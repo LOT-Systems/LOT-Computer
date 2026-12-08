@@ -170,6 +170,9 @@ export type LogContext = {
   astroMoonIllumination?: number | null;
   astroHourlyZodiac?: string | null;
   astroWesternZodiac?: string | null;
+  // v2 (2026-12-08): rokuyo time-of-day window at log time
+  astroWindow?: 'favorable' | 'neutral' | 'caution' | null;
+  astroWindowHint?: string | null;
   [key: string]: any;
 };
 

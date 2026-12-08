@@ -3978,17 +3978,25 @@ Ecosystem Synchrony signal: ecosystem_full_sync (all 5 nodes)`}</CodeBlock>
           </P>
           <div className="mb-16">
             <Row label="Sensho" value="Morning fortune — early action favored" />
-            <Row label="Tomobiki" value="Midday fortune — avoid funerals, good for celebrations" />
+            <Row label="Tomobiki" value="Morning and evening favored, midday (11–13) paused — good for shared plans" />
             <Row label="Senpu" value="Afternoon fortune — morning unlucky, afternoon favored" />
             <Row label="Butsumetsu" value="Unlucky day — day of Buddha's death, rest recommended" />
             <Row label="Taian" value="Most fortunate — all activities favored" />
-            <Row label="Shakku" value="Midday caution — morning and evening safe, noon risky" />
+            <Row label="Shakku" value="Caution day — only the noon window (11–13) is favorable" />
           </div>
+          <P>
+            The block resolves the day&apos;s rokuyo against the current hour and
+            shows the live window (favorable / neutral / caution) as a short
+            hint. Readings follow the time zone saved in your profile, the same
+            zone used to stamp ASTRO / WIN lines onto journal Logs entries, so
+            the dashboard and the journal always agree.
+          </P>
 
           <SubHeading>Moon Phase</SubHeading>
           <P>
             Current lunar phase with illumination percentage. Computed from
-            astronomical algorithms, not API calls. Updates daily.
+            astronomical algorithms, not API calls. Recomputed every 15 minutes
+            while the tab is visible.
           </P>
 
           {/* ── WEATHER SOUND SYSTEM ────────────────────────────────── */}

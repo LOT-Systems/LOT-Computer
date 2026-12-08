@@ -363,7 +363,15 @@ export const Logs: React.FC = React.memo(function LogsInner() {
                   <div>HUM: {log.context.humidity}%</div>
                 )}
                 {log.context?.astroRokuyo && (
-                  <div>ASTRO: {log.context.astroRokuyo} · {log.context.astroMoonPhase}</div>
+                  <div>
+                    ASTRO: {log.context.astroRokuyo}
+                    {log.context.astroHourlyZodiac && ` · ${log.context.astroHourlyZodiac} hour`}
+                    {' · '}{log.context.astroMoonPhase}
+                    {typeof log.context.astroMoonIllumination === 'number' && ` ${log.context.astroMoonIllumination}%`}
+                  </div>
+                )}
+                {log.context?.astroWindowHint && (
+                  <div>WIN: {log.context.astroWindowHint}</div>
                 )}
                 {log.metadata?.sound && (
                   <div>SND: {log.metadata.sound}</div>

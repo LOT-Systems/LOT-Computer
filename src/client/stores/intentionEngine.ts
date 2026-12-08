@@ -4880,7 +4880,9 @@ export function recordAstrologySignal(
   moonPhase: string,
   moonIllumination: number,
   hourlyZodiac: string,
-  westernZodiac: string
+  westernZodiac: string,
+  window?: { quality: 'favorable' | 'neutral' | 'caution'; hint: string },
+  timeZone?: string | null
 ) {
   recordSignal('astrology', 'ambient_reading', {
     rokuyo,
@@ -4889,7 +4891,27 @@ export function recordAstrologySignal(
     hourlyZodiac,
     westernZodiac,
     auspicious: rokuyo === 'Taian',
+    // v2 (2026-12-08): rokuyo time-of-day window + resolved zone, so
+    // downstream widgets can react to "favorable now" without re-deriving.
+    window: window?.quality ?? null,
+    windowHint: window?.hint ?? null,
+    timeZone: timeZone ?? null,
+    hour: new Date().getHours(),
   })
+}
+
+/**
+ * Latest ambient astrology reading on the QIE bus (or null). Read-only sync
+ * point for other widgets (cosmic, system, planner nudges) so they consume
+ * the same reading the Astrology block shows instead of recomputing it.
+ */
+export function getLatestAstrologyReading(): Record<string, any> | null {
+  const signals = intentionEngine.get().signals
+  for (let i = signals.length - 1; i >= 0; i--) {
+    const s = signals[i]
+    if (s.source === 'astrology' && s.signal === 'ambient_reading') return s.metadata ?? null
+  }
+  return null
 }
 
 /**
