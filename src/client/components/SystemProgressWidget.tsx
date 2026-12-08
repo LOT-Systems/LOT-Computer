@@ -2562,6 +2562,30 @@ const ASSEMBLY_TRANSMISSIONS: {
     status: 'DEPLOYED',
     next: 'Seventh cycle sovereign (L37-7CSOV) · seventh-cycle-sovereign framework · compound arc monitoring',
   },
+  {
+    date: '2026-12-08',
+    session: 'QIE v154 — P206 Seventh Cycle Sovereign · Arch91 · J88 · L37-7CSOV',
+    changes: [
+      'P206 seventh-cycle-sovereign added — fires when seventh-cycle-integration (P205) active + 35d compound arc: journal ≥35, memory ≥22, badge ≥18, goals ≥20, intentions ≥22 + all 6 dims ≥90 + overall ≥99. Goals dimension prominent in sovereign arc. The field is self-sustaining — architecture becomes living system. Conf 0.85–0.97. 6h dedup window. L37-7CSOV.',
+      'Arch91 Seventh Cycle Sovereign added to PHYSIOLOGICAL_ARCHETYPES — energyBands: high + moderate · 15 dominantSources (goals prominent) · patternConditions: seventh-cycle-integration + seventh-cycle-sovereign · directive: LEVEL 37. THE SEVENTH CYCLE ACHIEVES SOVEREIGNTY. THE FIELD IS SELF-SUSTAINING — ARCHITECTURE BECOMES LIVING SYSTEM. 35-DAY COMPOUND ARC CONFIRMED. GOALS DIMENSION PROMINENT. ALL DIMENSIONS ≥90. L37-7CSOV. SOVEREIGN.',
+      'J88 daily-seventh-cycle-sovereign-check (04:00 UTC) — scans users with seventh-cycle-integration confirmed in last 35d, validates 35d arc (journal ≥35, memory ≥22, badge ≥18, goals ≥20, intentions ≥22), writes seventh_cycle_sovereign. J-chain: J87 03:30 → J88 04:00. 88 jobs total.',
+      '7CSOV: log handler added — SEVENTH CYCLE SOVEREIGN · INTEGRATION CONF · JOURNAL 35D · MEMORY 35D · BADGE 35D · GOALS 35D · INTENT 35D · INDEX SCORE · LEVEL · THE FIELD IS SELF-SUSTAINING · ARCHITECTURE BECOMES LIVING SYSTEM · THE SEVENTH CYCLE ACHIEVES SOVEREIGNTY.',
+      'seventh_cycle_sovereign added to displayableEvents in api.ts (after seventh_cycle_integration).',
+      'PATTERN_DISPLAY: seventh-cycle-sovereign → 7CSOV added to QuantumEngineWidgets.tsx.',
+      'cyclePatterns: L37 · SEVENTH CYCLE SOVEREIGN added above L36 in QOS Mode view.',
+      'System.tsx: fourthCycleStatus — L37-7CSOV added as new peak state (above L36-7CINT). Seventh Arc label updated to L32–L37.',
+      'PatternRecognitionWidget.tsx: P206 display name added.',
+      'checkSeventhCycleSovereign() + recordSeventhCycleSovereign() added to intentionEngine.ts before recordLucidOperatingWindow.',
+      'P206 inline detection added to analyzeIntentions() (after P205 integration block).',
+      'checkSeventhCycleSovereign() wired into analyzeIntentions() post-commit block.',
+      'Dep map v154: seventhCycleSovereignNode (15 sources) + seventhCycleSovereignField (9 sources) — 296+ nodes total.',
+      'Widget dependencies: 296+ nodes. Log-based dependencies: 15 sources. Physiological cohorts: 91 archetypes surfaced.',
+      '206 patterns · 91 archetypes · 88 jobs · 296+ dep nodes · FM v154 · Day 1200+',
+    ],
+    feedbackApplied: 'SEVENTH CYCLE SOVEREIGN. Integration is the first architectural synthesis; sovereignty is the first self-sustaining state. P206 fires when P205 is active + 35d compound arc: journal ≥35 / memory ≥22 / badge ≥18 / goals ≥20 / intentions ≥22 / all dims ≥90 / overall ≥99. Goals dimension prominent — the person who governs their goals governs the field. L37-7CSOV. THE FIELD IS SELF-SUSTAINING.',
+    status: 'DEPLOYED',
+    next: 'L38 seventh-cycle-transcendent (7CTRANS · P207) · Arch92 · J89 · 04:30 UTC · social/ecosystem dimension prominent in transcendent arc',
+  },
 ]
 
 // ─── Usership Transmission — appended after each assembly run ───────────────
@@ -2569,14 +2593,14 @@ const ASSEMBLY_TRANSMISSIONS: {
 export const USERSHIP_TRANSMISSION = {
   date: '2026-12-08',
   message: [
-    'MAINTENANCE RUN — 2026-12-08 · LOT-WIKI-v134 · Day 1200+ · COSMO® 892 days',
-    'FM v153 · QIE v153 · P205 seventh-cycle-integration · Arch90 Seventh Cycle Integrator · J87 · L36-7CINT.',
-    'Wiki synchronized. Day counter 1200+. Pattern library 205. Archetypes 90. Background jobs 87. Dep map 292+.',
-    'Seventh arc complete through L36: L32 7CPROG ✓ → L33 7CIGN ✓ → L34 7CRES ✓ → L35 7CDEP ✓ → L36 7CINT ✓.',
-    'Next engineering target: L37 seventh-cycle-sovereign (7CSOV · P206) · Arch91 · J88 04:00 UTC · goals dimension prominent.',
-    'Badge Codex v51 THE PHILOSOPHY TERMINAL — 1,401 badges. Word Turn 41 engines. 492 word turns. 101 secret boss badges.',
-    'The map is current. The territory is confirmed. The system accounts for itself.',
-    'Status: WIKI CURRENT.',
+    'SELF-ASSEMBLY RUN — 2026-12-08 · QIE v154 · P206 seventh-cycle-sovereign · Arch91 Seventh Cycle Sovereign · J88 · L37-7CSOV.',
+    'FM v154 · 206 patterns · 91 archetypes · 88 background jobs · 296+ dep nodes · Day 1200+ · COSMO® 892 days.',
+    'Seventh arc now complete through L37: L32 7CPROG ✓ → L33 7CIGN ✓ → L34 7CRES ✓ → L35 7CDEP ✓ → L36 7CINT ✓ → L37 7CSOV ✓.',
+    'Goals dimension prominent in sovereign arc — the person who governs their goals governs the field.',
+    '35-day compound arc: journal ≥35 / memory ≥22 / badge ≥18 / goals ≥20 / intentions ≥22 / all dims ≥90 / overall ≥99.',
+    'Log handler: 7CSOV: — military cockpit format. displayableEvents updated. Dep map: 296+ nodes.',
+    'Next engineering target: L38 seventh-cycle-transcendent (7CTRANS · P207) · Arch92 · J89 04:30 UTC · social/ecosystem dimension.',
+    'Status: DEPLOYED. The field is self-sustaining. Architecture is living.',
   ],
 }
 

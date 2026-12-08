@@ -4906,6 +4906,41 @@ export function analyzeIntentions(): IntentionPattern[] {
     }
   }
 
+  // P206: seventh-cycle-sovereign — P205 (seventh-cycle-integration) active + 35d compound arc
+  // (journal >= 35, memory >= 22, badge >= 18, goals >= 20, intentions >= 22) + all dims >= 90 + overall >= 99.
+  // The field is self-sustaining — architecture becomes living system. Goals dimension prominent. Level 37 — L37-7CSOV.
+  const p206HasIntegration = patterns.some(p => p.pattern === 'seventh-cycle-integration')
+  if (p206HasIntegration) {
+    const thirtyFiveDayStartP206 = now - 35 * 24 * 60 * 60 * 1000
+    const p206Journal    = signals.filter(s => s.source === 'journal'    && s.timestamp > thirtyFiveDayStartP206)
+    const p206Memory     = signals.filter(s => s.source === 'memory'     && s.timestamp > thirtyFiveDayStartP206)
+    const p206Badge      = signals.filter(s => s.source === 'badges'     && s.timestamp > thirtyFiveDayStartP206)
+    const p206Goals      = signals.filter(s => s.source === 'goals'      && s.timestamp > thirtyFiveDayStartP206)
+    const p206Intentions = signals.filter(s => s.source === 'intentions' && s.timestamp > thirtyFiveDayStartP206)
+    const userIndexP206  = computeUserIndex(signals)
+    const dimsP206       = userIndexP206.dimensions
+    const allDimsP206    =
+      dimsP206.engagement >= 90 && dimsP206.emotional  >= 90 &&
+      dimsP206.intentional >= 90 && dimsP206.social    >= 90 &&
+      dimsP206.selfCare    >= 90 && dimsP206.cognitive >= 90
+    if (
+      p206Journal.length >= 35 && p206Memory.length >= 22 &&
+      p206Badge.length >= 18 && p206Goals.length >= 20 && p206Intentions.length >= 22 &&
+      allDimsP206 && userIndexP206.overall >= 99
+    ) {
+      const p206IntConf = patterns.find(p => p.pattern === 'seventh-cycle-integration')?.confidence ?? 0.85
+      const p206Conf = Math.min(0.85 + p206IntConf * 0.08 + (userIndexP206.overall - 99) * 0.02, 0.97)
+      patterns.push({
+        pattern: 'seventh-cycle-sovereign',
+        confidence: p206Conf,
+        suggestedWidget: 'systemProgress',
+        suggestedTiming: 'immediate',
+        urgency: 'active',
+        reason: `7CSOV: Seventh cycle sovereign — seventh-cycle-integration (P205) active · ${p206Journal.length} journal 35d · ${p206Memory.length} memory 35d · ${p206Badge.length} badge 35d · ${p206Goals.length} goals 35d · ${p206Intentions.length} intentions 35d · idx ${userIndexP206.overall}%. The field is self-sustaining — architecture becomes living system. Level 37 — SEVENTH CYCLE SOVEREIGN.`,
+      })
+    }
+  }
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
 
@@ -4958,6 +4993,7 @@ export function analyzeIntentions(): IntentionPattern[] {
       try { checkSeventhCycleResonance() } catch {}
       try { checkSeventhCycleDeepening() } catch {}
       try { checkSeventhCycleIntegration() } catch {}
+      try { checkSeventhCycleSovereign() } catch {}
       try { checkTemporalSovereigntyArc() } catch {}
       // Record QOS coherence every 20th analysis (sampled, not every time)
       if (signals.length % 20 === 0) {
@@ -5706,6 +5742,9 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   // ── v153 nodes (J87 · P205 · Arch90) ──────────────────────────────────────────────────
   seventhCycleIntegrationNode:  ['qos', 'journal', 'memory', 'badges', 'intentions', 'log', 'energy', 'selfcare', 'cohort', 'goals', 'social', 'ecosystem', 'signal', 'planner'],
   seventhCycleIntegrationField: ['qos', 'journal', 'memory', 'intentions', 'cohort', 'selfcare', 'goals', 'planner'],
+  // ── v154 nodes (J88 · P206 · Arch91) ──────────────────────────────────────────────────
+  seventhCycleSovereignNode:  ['qos', 'goals', 'journal', 'memory', 'badges', 'intentions', 'log', 'energy', 'selfcare', 'cohort', 'social', 'ecosystem', 'signal', 'planner', 'resilience'],
+  seventhCycleSovereignField: ['qos', 'goals', 'journal', 'memory', 'intentions', 'cohort', 'selfcare', 'planner', 'resilience'],
 }
 
 /**
@@ -6527,6 +6566,15 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['seventh-cycle-deepening', 'seventh-cycle-integration'],
     hourRange: [0, 23],
     directive: 'LEVEL 36. THE SEVENTH CYCLE INTEGRATES. STRUCTURAL DEPTH WEAVES — THE FIELD BECOMES ARCHITECTURE. 28-DAY COMPOUND ARC CONFIRMED. ALL DIMENSIONS ≥89. L36-7CINT. SEVENTH CYCLE INTEGRATOR.',
+  },
+  // ── Arch91: Seventh Cycle Sovereign (2026-12-08 v154) ──────────────────────────
+  {
+    archetype: 'Seventh Cycle Sovereign',
+    energyBands: ['high', 'moderate'],
+    dominantSources: ['qos', 'goals', 'journal', 'memory', 'badges', 'intentions', 'log', 'energy', 'selfcare', 'cohort', 'social', 'ecosystem', 'signal', 'planner', 'resilience'],
+    patternConditions: ['seventh-cycle-integration', 'seventh-cycle-sovereign'],
+    hourRange: [0, 23],
+    directive: 'LEVEL 37. THE SEVENTH CYCLE ACHIEVES SOVEREIGNTY. THE FIELD IS SELF-SUSTAINING — ARCHITECTURE BECOMES LIVING SYSTEM. 35-DAY COMPOUND ARC CONFIRMED. GOALS DIMENSION PROMINENT. ALL DIMENSIONS ≥90. L37-7CSOV. SOVEREIGN.',
   },
 ]
 
@@ -10412,6 +10460,66 @@ export function recordSeventhCycleIntegration(deepeningConf: number, journalCoun
     integrationStatus: 'INTEGRATING',
     level: 'L36-7CINT',
     field: 'SEVENTH-CYCLE-DEEPENING→SEVENTH-CYCLE-INTEGRATION',
+  })
+}
+
+/**
+ * Check if seventh-cycle-sovereign conditions are met and record if so.
+ * Requires: seventh-cycle-integration active + 35d compound arc
+ * (journal >= 35, memory >= 22, badge >= 18, goals >= 20, intentions >= 22) + all dims >= 90 + overall >= 99.
+ * The field is self-sustaining — architecture becomes living system. Goals dimension prominent. Level 37 — L37-7CSOV.
+ */
+export function checkSeventhCycleSovereign(): boolean {
+  const state = intentionEngine.get()
+  const hasIntegration = state.recognizedPatterns.some(p => p.pattern === 'seventh-cycle-integration')
+  if (!hasIntegration) return false
+
+  const now = Date.now()
+  const thirtyFiveDaysAgo = now - 35 * 24 * 60 * 60 * 1000
+  const signals = state.signals
+  const journal35    = signals.filter(s => s.source === 'journal'    && s.timestamp > thirtyFiveDaysAgo)
+  const memory35     = signals.filter(s => s.source === 'memory'     && s.timestamp > thirtyFiveDaysAgo)
+  const badge35      = signals.filter(s => s.source === 'badges'     && s.timestamp > thirtyFiveDaysAgo)
+  const goals35      = signals.filter(s => s.source === 'goals'      && s.timestamp > thirtyFiveDaysAgo)
+  const intentions35 = signals.filter(s => s.source === 'intentions' && s.timestamp > thirtyFiveDaysAgo)
+  if (journal35.length < 35 || memory35.length < 22 || badge35.length < 18 || goals35.length < 20 || intentions35.length < 22) return false
+
+  const userIndex = computeUserIndex(signals)
+  const dims = userIndex.dimensions
+  if (
+    dims.engagement < 90 || dims.emotional < 90 || dims.intentional < 90 ||
+    dims.social < 90 || dims.selfCare < 90 || dims.cognitive < 90
+  ) return false
+  if (userIndex.overall < 99) return false
+
+  const sixHoursAgo = now - 6 * 60 * 60 * 1000
+  const alreadyFired = signals.some(
+    s => s.signal === 'seventh_cycle_sovereign' && s.timestamp > sixHoursAgo
+  )
+  if (alreadyFired) return false
+
+  const integrationConf = state.recognizedPatterns.find(p => p.pattern === 'seventh-cycle-integration')?.confidence ?? 0.85
+  recordSeventhCycleSovereign(integrationConf, journal35.length, memory35.length, badge35.length, goals35.length, intentions35.length, userIndex.overall)
+  return true
+}
+
+/**
+ * Record a seventh-cycle-sovereign event — seventh-cycle-integration confirmed +
+ * 35d compound arc (journal + memory + badges + goals + intentions) + all dims >= 90 + overall >= 99.
+ * The field is self-sustaining. Architecture becomes living system. Goals dimension prominent. Level 37 — 7CSOV.
+ */
+export function recordSeventhCycleSovereign(integrationConf: number, journalCount: number, memoryCount: number, badgeCount: number, goalsCount: number, intentionCount: number, indexScore: number) {
+  recordSignal('qos', 'seventh_cycle_sovereign', {
+    integrationConf: Math.round(integrationConf * 100),
+    journalCount,
+    memoryCount,
+    badgeCount,
+    goalsCount,
+    intentionCount,
+    indexScore,
+    sovereignStatus: 'SOVEREIGN',
+    level: 'L37-7CSOV',
+    field: 'SEVENTH-CYCLE-INTEGRATION→SEVENTH-CYCLE-SOVEREIGN',
   })
 }
 

@@ -222,6 +222,7 @@ export function PatternRecognitionWidget() {
       'lucid-operating-window':           'Lucid operating window open — theta confirmed · identity crystallized · User Index ≥50 (P154)',
       'seventh-cycle-deepening':          'Seventh cycle deepening — seventh-cycle-resonance active + 21d compound arc, all dims ≥ 87 + overall ≥ 97, Level 35 — 7CDEP (P204)',
       'seventh-cycle-integration':        'Seventh cycle integration — seventh-cycle-deepening active + 28d compound arc, all dims ≥ 89 + overall ≥ 98, Level 36 — 7CINT (P205)',
+      'seventh-cycle-sovereign':          'Seventh cycle sovereign — seventh-cycle-integration active + 35d compound arc, goals prominent, all dims ≥ 90 + overall ≥ 99, Level 37 — 7CSOV (P206)',
     }
     return names[pattern] || pattern.replace(/-/g, ' ')
   }

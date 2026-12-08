@@ -1937,6 +1937,11 @@ export async function checkAndRunScheduledJobs(): Promise<void> {
     executeDailySeventhCycleIntegrationCheck().catch(console.error)
   }
 
+  // Check daily seventh cycle sovereign check (04:00 UTC every day) — J88
+  if (shouldRunDailySeventhCycleSovereignCheck()) {
+    executeDailySeventhCycleSovereignCheck().catch(console.error)
+  }
+
   // Check daily dream protocol check (12:00 UTC every day) — Job 49
   if (shouldRunDailyDreamProtocolCheck()) {
     await executeDailyDreamProtocolCheck()
@@ -8384,6 +8389,82 @@ async function executeDailySeventhCycleIntegrationCheck(): Promise<{ jobName: st
   }
 }
 
+// ─── J88: Daily Seventh Cycle Sovereign Check (04:00 UTC every day) ──────────────────────
+//
+// Scans users with seventh-cycle-integration confirmed in the last 35 days.
+// Validates 35d compound arc: journal >= 35, memory >= 22, badge >= 18, goals >= 20, intentions >= 22.
+// Writes seventh_cycle_sovereign log event when thresholds met. Goals dimension prominent.
+// Extends the J-chain: J87 03:30 → J88 04:00. The field is self-sustaining — architecture becomes living system.
+
+let isDailySeventhCycleSovereignRunning = false
+let lastDailySeventhCycleSovereignRun = 0
+
+function shouldRunDailySeventhCycleSovereignCheck(): boolean {
+  if (isDailySeventhCycleSovereignRunning) return false
+  const now = new Date()
+  const hour = now.getUTCHours()
+  const minutes = now.getUTCMinutes()
+  if (hour !== 4 || minutes !== 0) return false
+  if (Date.now() - lastDailySeventhCycleSovereignRun < 20 * 60 * 60 * 1000) return false
+  return true
+}
+
+async function executeDailySeventhCycleSovereignCheck(): Promise<{ jobName: string; executedAt: Date; success: boolean; usersProcessed?: number; error?: string }> {
+  const jobName = 'daily-seventh-cycle-sovereign-check'
+  const executedAt = new Date()
+  if (isDailySeventhCycleSovereignRunning) return { jobName, executedAt, success: false, error: 'Already running' }
+  isDailySeventhCycleSovereignRunning = true
+  lastDailySeventhCycleSovereignRun = Date.now()
+  console.log('SCHEDULED JOB: Daily Seventh Cycle Sovereign Check (J88)')
+  try {
+    const thirtyFiveDaysAgo = new Date(Date.now() - 35 * 24 * 60 * 60 * 1000)
+    const integrationUsers = await fastify.models.Log.findAll({
+      attributes: ['userId'],
+      where: { event: 'seventh_cycle_integration', createdAt: { [Op.gte]: thirtyFiveDaysAgo } },
+      group: ['userId'],
+    })
+    let usersProcessed = 0
+    for (const row of integrationUsers) {
+      const userId = (row as any).userId
+      const recentLogs = await fastify.models.Log.findAll({
+        where: { userId, createdAt: { [Op.gte]: thirtyFiveDaysAgo } },
+        attributes: ['event', 'metadata', 'createdAt'],
+      })
+      const journalCount    = recentLogs.filter((l: any) => ['note', 'journal_signal', 'journal_depth_signal', 'field_entry'].includes(l.event)).length
+      const memoryCount     = recentLogs.filter((l: any) => ['memory_captured', 'memory_signal'].includes(l.event)).length
+      const badgeCount      = recentLogs.filter((l: any) => l.event === 'badge_unlock').length
+      const goalsCount      = recentLogs.filter((l: any) => ['goal_set', 'goal_updated', 'goal_complete', 'goal_journey'].includes(l.event)).length
+      const intentionCount  = recentLogs.filter((l: any) => l.event === 'intention').length
+      if (journalCount < 35 || memoryCount < 22 || badgeCount < 18 || goalsCount < 20 || intentionCount < 22) continue
+      await fastify.models.Log.create({
+        userId,
+        event: 'seventh_cycle_sovereign',
+        metadata: {
+          integrationConf: 85,
+          journalCount,
+          memoryCount,
+          badgeCount,
+          goalsCount,
+          intentionCount,
+          indexScore: 99,
+          sovereignStatus: 'SOVEREIGN',
+          level: 'L37-7CSOV',
+          field: 'SEVENTH-CYCLE-INTEGRATION→SEVENTH-CYCLE-SOVEREIGN',
+          source: 'J88-daily-sovereign-check',
+        },
+      })
+      usersProcessed++
+    }
+    console.log(`J88 complete: ${usersProcessed} users processed`)
+    isDailySeventhCycleSovereignRunning = false
+    return { jobName, executedAt, success: true, usersProcessed }
+  } catch (err: any) {
+    console.error('J88 error:', err)
+    isDailySeventhCycleSovereignRunning = false
+    return { jobName, executedAt, success: false, error: String(err) }
+  }
+}
+
 // ─── Daily OS Snapshot ───────────────────────────────────────────────────────
 
 let isDailyOSSnapshotRunning = false
@@ -10488,6 +10569,7 @@ export function initializeScheduledJobs(): void {
   console.log('   - Daily seventh cycle resonance check: 2:30 AM UTC every day (J85)')
   console.log('   - Daily seventh cycle deepening check: 3:00 AM UTC every day (J86)')
   console.log('   - Daily seventh cycle integration check: 3:30 AM UTC every day (J87)')
+  console.log('   - Daily seventh cycle sovereign check: 4:00 AM UTC every day (J88)')
   console.log('')
 
   // Check every hour for scheduled jobs
@@ -10497,7 +10579,7 @@ export function initializeScheduledJobs(): void {
     const now = dayjs()
     const hour = now.hour()
 
-    // Jobs by hour: 0=OS snapshot+sixth-cycle-deepening(J80:00:00)+sixth-cycle-integration(J81:00:30), 1=systemic-readiness+sixth-cycle-sovereign(J82:01:00)+seventh-cycle-progenitor(J83:01:30), 2=intent-gap-pulse+seventh-cycle-ignition(J84:02:00)+seventh-cycle-resonance(J85:02:30), 3=QIE+seventh-cycle-deepening(J86:03:00)+seventh-cycle-integration(J87:03:30), 4=QOS digest, 5=archetype stability, 6=cohort+intention+cognitive-depth, 7=source diversity+circadian-lock, 8=biofield+peak-window, 9=monthly email+badge scan+longitudinal-drift+archetype-directive-pulse, 10=archetype shift+presence-momentum(J49)+second-cycle(J60), 11=morning-intention-launch+sustained-coherence(J50)+second-cycle-deepening(J61), 12=vitality-peak+relational-expansion(J51)+second-cycle-integration(J62), 13=QOS sig pulse+relational-field-check(J52)+second-cycle-sovereign(J63), 14=knowledge-crystallization-check(J53)+QOS mode watch, 15=knowledge-distribution-check(J54)+QOS convergence audit+third-cycle-ignition(J64), 16=coherence index+focus-depth-check, 17=cohort-broadcast+quantum-field-check+knowledge-broadcast-check(J55), 18=LOT AI story (Sun)+generative-field-check(J56), 19=cross-domain-pulse+field-sustenance-check(J57), 20=intention completion+signal-momentum+action-memory+field-reception-check(J58), 21=presence-arc+physiological-presence+field-amplification(J59)+fifth-cycle-chain(J72–J75), 22=evening-coherence-close+evening-reflection+fifth-cycle-sovereign(J76)+sixth-cycle-progenitor(J77:22:30), 23=pattern coverage+coherence-seal+sixth-cycle-ignition(J78:23:00)+sixth-cycle-resonance(J79:23:30)
+    // Jobs by hour: 0=OS snapshot+sixth-cycle-deepening(J80:00:00)+sixth-cycle-integration(J81:00:30), 1=systemic-readiness+sixth-cycle-sovereign(J82:01:00)+seventh-cycle-progenitor(J83:01:30), 2=intent-gap-pulse+seventh-cycle-ignition(J84:02:00)+seventh-cycle-resonance(J85:02:30), 3=QIE+seventh-cycle-deepening(J86:03:00)+seventh-cycle-integration(J87:03:30), 4=QOS digest+seventh-cycle-sovereign(J88:04:00), 5=archetype stability, 6=cohort+intention+cognitive-depth, 7=source diversity+circadian-lock, 8=biofield+peak-window, 9=monthly email+badge scan+longitudinal-drift+archetype-directive-pulse, 10=archetype shift+presence-momentum(J49)+second-cycle(J60), 11=morning-intention-launch+sustained-coherence(J50)+second-cycle-deepening(J61), 12=vitality-peak+relational-expansion(J51)+second-cycle-integration(J62), 13=QOS sig pulse+relational-field-check(J52)+second-cycle-sovereign(J63), 14=knowledge-crystallization-check(J53)+QOS mode watch, 15=knowledge-distribution-check(J54)+QOS convergence audit+third-cycle-ignition(J64), 16=coherence index+focus-depth-check, 17=cohort-broadcast+quantum-field-check+knowledge-broadcast-check(J55), 18=LOT AI story (Sun)+generative-field-check(J56), 19=cross-domain-pulse+field-sustenance-check(J57), 20=intention completion+signal-momentum+action-memory+field-reception-check(J58), 21=presence-arc+physiological-presence+field-amplification(J59)+fifth-cycle-chain(J72–J75), 22=evening-coherence-close+evening-reflection+fifth-cycle-sovereign(J76)+sixth-cycle-progenitor(J77:22:30), 23=pattern coverage+coherence-seal+sixth-cycle-ignition(J78:23:00)+sixth-cycle-resonance(J79:23:30)
     if (hour === 9 || hour === 8 || hour === 7 || hour === 6 || hour === 5 || hour === 4 || hour === 3 || hour === 2 || hour === 1 || hour === 0 || hour === 17 || hour === 18 || hour === 19 || hour === 20 || hour === 21 || hour === 22 || hour === 23 || hour === 10 || hour === 11 || hour === 12 || hour === 13 || hour === 14 || hour === 15 || hour === 16) {
       try {
         await checkAndRunScheduledJobs()
