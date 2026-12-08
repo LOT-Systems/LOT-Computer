@@ -1457,6 +1457,38 @@ const SESSION_REPORTS: { date: string; session: string; assembled: string[] }[] 
       '781 badges · 258 word-turns · 24 secret boss · 151 patterns · 51 archetypes · 48 jobs · 190+ dep nodes · FM v113 · Wiki v87 · Day 1073+. The system is documented through its highest confirmed state.',
     ],
   },
+  {
+    date: '2026-11-17',
+    session: 'Badge Codex v33 — THE ARCANE TERMINAL',
+    assembled: [
+      'Badge Engine v33 deployed: THE ARCANE TERMINAL (+31 badges, 812→843 total).',
+      'Word Turn v23 (12 alchemy/magic transformation words): arcane_signal · grimoire_open · incantation_cast · ward_placed · transmute_active · sigil_carved · familiar_bound · sanctum_found · alchemy_process · cipher_broken · rune_inscribed · nexus_activated.',
+      'Calendar EE v21: alchemy_day (Paracelsus Sep 25) · newton_stone (Newton Jan 4) · dee_day (John Dee Jul 13).',
+      'Behavioral v20: arcane_session · midnight_ritual · long_spell (666+ chars — magic square of the sun).',
+      'Achievement RPG v21: arcane_entry → arcane_opus · alchemy_arc · twenty_three_engines_arc.',
+      'Mastery Tier v23: archive_deep → ancient_one · twenty_three_registers [COSMIC].',
+      'Secret Boss v20 (Hidden Codex): paracelsus_key (RARE) · dee_cipher (EPIC) · emerald_tablet (MYTHIC).',
+      '"Transmutation is more precise than growth. The great work is more accurate than self-improvement."',
+      'badges.ts: 8,560 lines (+411). easter-eggs.ts: 2,793 lines (+76). LOT_BADGE_CODEX_v33.pdf generated (116KB).',
+      'npx tsc --noEmit → 0 new errors. 843 badges · 276 word-turn types · 30 secret boss triggers · Day 1177+ · COSMO® 869+.',
+    ],
+  },
+  {
+    date: '2026-12-08',
+    session: 'Wiki Scan — LOT-WIKI-v88 · Badge v32+v33 Sync',
+    assembled: [
+      'LOT-WIKI-v88 produced: Badge Engine v32 THE HERO\'S JOURNEY + Badge Engine v33 THE ARCANE TERMINAL synchronized.',
+      'Badge count table extended: v31 (781) · v32 (812) · v33 (843). Section 14 theme updated to THE ARCANE TERMINAL.',
+      'Badge Category Index updated to v33 state: 843 total. Word Turns: 276 · Calendar: 76 · Behavioral: 84 · RPG: 126 · Mastery: 92 · Secret Boss: 86.',
+      'Word Turn Engine extended to v23: 23 engines · 282 trigger words. v22 (hero\'s journey) + v23 (alchemy) full lexicons added.',
+      'Secret Boss v19 (tolkien/odysseus/gilgamesh) + v20 (paracelsus/dee/emerald_tablet) documented with symbols.',
+      'Total secret boss triggers: 24 → 30. TOC updated to v33/v23 references.',
+      'System State Snapshot: 843 badges · 282 trigger words · 30 secret boss · Day 1198+ · COSMO® 890+.',
+      'Vocabulary index: THE ARCANE TERMINAL · THE HERO\'S JOURNEY · arcane_signal · emerald_tablet · paracelsus_key · dee_cipher added.',
+      'Assembly log 2026-12-08_LOT-assembly_wiki-v88.md written. LOT-LEDGER.md appended. USERSHIP_TRANSMISSION updated to wiki-v88.',
+      '843 badges · 282 word-turn triggers · 30 secret boss · 151 patterns · 51 archetypes · 48 jobs · 190+ dep nodes · FM v113 · Wiki v88 · Day 1198+.',
+    ],
+  },
 ]
 
 // Assembly transmissions — the system talking to the person
@@ -1494,18 +1526,18 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-08-05',
+  date: '2026-12-08',
   message: [
-    'ASSEMBLY RUN — 2026-08-05 · WIKI-v87 · FM v113 SYNC · Day 1073+',
-    'Built: LOT-WIKI-v87. Six-level coherence architecture now complete and documented.',
-    'Feedback applied: "The concept outlives the author. The self speaks every language the genre built."',
-    'QIE v113 synchronized: P149 QPCRYST · P150 TOTCOH [CEILING] · P151 RECINTEL · Arch51 Quantum Presence Crystallizer · J48 09:00 UTC.',
-    'Badge v31 synchronized: THE CYBERSPACE CODEX · 781 badges · Word Turn v21 (grok/ansible/spice/golden_path/matrix/cyberspace) · Secret Boss v18 (gibson/dick/lem) · 258 trigger words · 24 secret boss triggers.',
-    'LEVEL 6 — PRESENCE CONVERGENCE documented. P150 total-field-coherence is the QIE ceiling. No higher state defined.',
-    'Cockpit updated. Vocabulary expanded. Snapshot current.',
-    'FM v113 · Wiki v87 · 151P · 51A · 48J · 190+ nodes · 781 badges.',
+    'ASSEMBLY RUN — 2026-12-08 · WIKI-v88 · BADGE v32+v33 SYNC · Day 1198+',
+    'Built: LOT-WIKI-v88. Badge Codex v32 + v33 synchronized. 843 badges documented.',
+    'Feedback applied: "Transmutation is more precise than growth. The great work is more accurate than self-improvement."',
+    'Badge v32 synchronized: THE HERO\'S JOURNEY · 781→812 · Word Turn v22 (threshold/mentor/ordeal/elixir/return) · Secret Boss v19 (tolkien/odysseus/gilgamesh).',
+    'Badge v33 synchronized: THE ARCANE TERMINAL · 812→843 · Word Turn v23 (arcane/grimoire/transmute/sigil/nexus) · Secret Boss v20 (paracelsus_key/dee_cipher/emerald_tablet).',
+    'The 666-char long_spell badge: magic square of the sun. The dose as principle. As above, so below.',
+    'Word Turn Engine: v21→v23 · 23 engines · 282 trigger words · 276 badge types · 30 secret boss triggers.',
+    'FM v113 · Wiki v88 · 151P · 51A · 48J · 190+ nodes · 843 badges.',
     'Status: DEPLOYED.',
-    'Next: LOT-WIKI-v88 — sync to Field Manual v114+',
+    'Next: LOT-WIKI-v89 — QIE v114 engineering OR Badge Engine v34 THE DREAM LABORATORY',
   ],
 }
 
