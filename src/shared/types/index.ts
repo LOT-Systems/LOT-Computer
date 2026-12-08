@@ -200,6 +200,40 @@ export type DirectMessage = {
   updatedAt: Date;
 };
 
+// LOT® Email — internal community mail (Log → Sync)
+export type LotEmailSource = 'log' | 'sync' | 'cohort';
+
+export type LotEmail = {
+  id: string;
+  senderId: string;
+  receiverId: string;
+  body: string;
+  replyToId: string | null;
+  source: LotEmailSource;
+  readAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type LotEmailPerson = {
+  id: string;
+  firstName: string | null;
+  lastName: string | null;
+  city: string | null;
+};
+
+export type PublicLotEmail = {
+  id: string;
+  body: string;
+  replyToId: string | null;
+  source: LotEmailSource;
+  readAt: string | null;
+  createdAt: string;
+  from: LotEmailPerson;
+  to: LotEmailPerson;
+  isMine: boolean;
+};
+
 // Chat Message Types
 export type ChatMessage = {
   id: string;

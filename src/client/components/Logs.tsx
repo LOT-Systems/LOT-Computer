@@ -36,6 +36,8 @@ import { getEarnedBadges, BADGES } from '#client/utils/badges'
 import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration } from '#client/queries'
 import { useBreathe } from '#client/utils/breathe'
 import { getFastingState } from '#client/utils/fasting'
+import { parseLotEmailCommand } from '#client/utils/lotEmail'
+import { LotEmailCompose } from '#client/components/LotEmail'
 
 const localStore = {
   logById: map<Record<string, Log>>({}),
@@ -4128,6 +4130,7 @@ const NoteEditor = ({
           '/story        Generate a personal story from recent data',
           '/scan         System status overview',
           '/qi [query]   Ask the Quantum Intelligence engine',
+          '/email to Name  LOT Email — message on next line, read in Sync',
           '/assembly     Self-assembly module status',
           '/phys         Physiological cohort report',
           '/qos          Quantum OS state analysis',
@@ -4167,6 +4170,11 @@ const NoteEditor = ({
       }
     }
   }, [value])
+
+  // LOT® Email — `/email to Hitomi` + body → compose block → Send.
+  // The log text is never rewritten after sending (that races with the
+  // debounced autosave); the block reads "sent" state from the server.
+  const emailDraft = React.useMemo(() => parseLotEmailCommand(value), [value])
 
   const contextText = React.useMemo(() => {
     if (!log?.context) return ''
@@ -4274,6 +4282,7 @@ const NoteEditor = ({
           )}
           rows={primary ? 10 : 1}
         />
+        {emailDraft && <LotEmailCompose draft={emailDraft} />}
         {(qiLoading || qiResponse) && (
           <div className="mt-8">
             <Block label="QI [INTSUM]:" blockView>

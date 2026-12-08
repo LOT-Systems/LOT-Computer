@@ -380,6 +380,14 @@ export default async (fastify: FastifyInstance) => {
           write({ event, data: { ...payload, isLiked: !!myLike } })
           break
         }
+        case 'lot_email': {
+          // Private delivery — only the receiver's stream gets it.
+          if (data.receiverId === req.user.id) {
+            const { receiverId: _r, ...email } = data
+            write({ event, data: { ...email, isMine: false } })
+          }
+          break
+        }
         case 'settings_updated': {
           if (data.userId === req.user.id) {
             write({ event, data: {} })
@@ -4082,6 +4090,214 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
     } catch (error) {
       console.error('Error sending direct message:', error)
       return reply.status(500).send({ error: 'Failed to send message' })
+    }
+  })
+
+  // ============================================================================
+  // LOT® EMAIL — simplest internal mail. Compose in Log (`/email to Hitomi`),
+  // read and reply in Sync, start from Cohort. Community members only.
+  // ============================================================================
+
+  const LOT_EMAIL_MAX_LENGTH = 4000
+  const LOT_EMAIL_HOURLY_LIMIT = 20
+  const isSuspendedUser = (u: { tags?: string[] | null }) =>
+    (u.tags || []).some((t) => t.toLowerCase() === 'suspended')
+  const toLotEmailPerson = (u: any) => ({
+    id: u.id,
+    firstName: u.firstName || null,
+    lastName: u.lastName || null,
+    city: u.city || null,
+  })
+
+  // Resolve "/email to Hitomi" (or "Hitomi K") to community members.
+  fastify.get('/lot-email/recipients', async (req: FastifyRequest<{
+    Querystring: { q?: string }
+  }>, reply) => {
+    const raw = String(req.query.q || '').replace(/[.,;:!?]+$/g, '').trim()
+    if (raw.length < 1 || raw.length > 80) return reply.send({ recipients: [] })
+    const [first, ...rest] = raw.split(/\s+/)
+    const lastPrefix = rest.join(' ').replace(/\./g, '').trim()
+    const where: any = {
+      id: { [Op.ne]: req.user.id },
+      joinedAt: { [Op.not]: null },
+      firstName: { [Op.iLike]: first },
+    }
+    if (lastPrefix) where.lastName = { [Op.iLike]: `${lastPrefix.replace(/[%_]/g, '')}%` }
+    try {
+      let users = await fastify.models.User.findAll({
+        where,
+        attributes: ['id', 'firstName', 'lastName', 'city', 'tags'],
+        order: [['lastSeenAt', 'DESC NULLS LAST']],
+        limit: 10,
+      })
+      // Fallback: prefix match on first name ("Hito" → Hitomi)
+      if (users.length === 0 && first.length >= 2) {
+        users = await fastify.models.User.findAll({
+          where: { ...where, firstName: { [Op.iLike]: `${first.replace(/[%_]/g, '')}%` } },
+          attributes: ['id', 'firstName', 'lastName', 'city', 'tags'],
+          order: [['lastSeenAt', 'DESC NULLS LAST']],
+          limit: 10,
+        })
+      }
+      const recipients = users
+        .filter((u) => !isSuspendedUser(u))
+        .slice(0, 5)
+        .map(toLotEmailPerson)
+      return reply.send({ recipients })
+    } catch (error) {
+      console.error('lot-email: recipient lookup failed', error)
+      return reply.status(500).send({ error: 'Lookup failed' })
+    }
+  })
+
+  // Inbox + sent, newest first.
+  fastify.get('/lot-email', async (req: FastifyRequest, reply) => {
+    try {
+      const [received, sent] = await Promise.all([
+        fastify.models.LotEmail.findAll({
+          where: { receiverId: req.user.id },
+          order: [['createdAt', 'DESC']],
+          limit: 50,
+        }),
+        fastify.models.LotEmail.findAll({
+          where: { senderId: req.user.id },
+          order: [['createdAt', 'DESC']],
+          limit: 20,
+        }),
+      ])
+      const userIds = [...new Set([...received, ...sent].flatMap((e) => [e.senderId, e.receiverId]))]
+      const users = userIds.length
+        ? await fastify.models.User.findAll({
+            where: { id: userIds },
+            attributes: ['id', 'firstName', 'lastName', 'city', 'tags'],
+          })
+        : []
+      const byId = new Map(users.map((u) => [u.id, u]))
+      const view = (e: InstanceType<typeof fastify.models.LotEmail>) => ({
+        id: e.id,
+        body: e.body,
+        replyToId: e.replyToId,
+        source: e.source,
+        readAt: e.readAt ? new Date(e.readAt).toISOString() : null,
+        createdAt: new Date(e.createdAt).toISOString(),
+        from: toLotEmailPerson(byId.get(e.senderId) || { id: e.senderId }),
+        to: toLotEmailPerson(byId.get(e.receiverId) || { id: e.receiverId }),
+        isMine: e.senderId === req.user.id,
+      })
+      const inbox = received
+        .filter((e) => {
+          const sender = byId.get(e.senderId)
+          return !sender || !isSuspendedUser(sender)
+        })
+        .map(view)
+      return reply.send({
+        inbox,
+        sent: sent.map(view),
+        unread: inbox.filter((e) => !e.readAt).length,
+      })
+    } catch (error) {
+      console.error('lot-email: inbox failed', error)
+      return reply.status(500).send({ error: 'Failed to load email' })
+    }
+  })
+
+  // Send.
+  fastify.post('/lot-email', async (req: FastifyRequest<{
+    Body: { receiverId?: string; body?: string; replyToId?: string; source?: string }
+  }>, reply) => {
+    try {
+      const receiverId = String(req.body?.receiverId || '')
+      const body = String(req.body?.body || '').trim().slice(0, LOT_EMAIL_MAX_LENGTH)
+      const source = (['log', 'sync', 'cohort'] as const).find((s) => s === req.body?.source) || 'log'
+      if (!receiverId || !body) {
+        return reply.status(400).send({ error: 'Recipient and message are required' })
+      }
+      if (receiverId === req.user.id) {
+        return reply.status(400).send({ error: 'Cannot email yourself' })
+      }
+      if (isSuspendedUser(req.user)) {
+        return reply.status(403).send({ error: 'Account suspended' })
+      }
+      const receiver = await fastify.models.User.findByPk(receiverId, {
+        attributes: ['id', 'firstName', 'lastName', 'city', 'tags', 'joinedAt'],
+      })
+      if (!receiver || !receiver.joinedAt || isSuspendedUser(receiver)) {
+        return reply.status(404).send({ error: 'Recipient not found' })
+      }
+      const sentLastHour = await fastify.models.LotEmail.count({
+        where: {
+          senderId: req.user.id,
+          createdAt: { [Op.gte]: new Date(Date.now() - 60 * 60 * 1000) },
+        },
+      })
+      if (sentLastHour >= LOT_EMAIL_HOURLY_LIMIT) {
+        return reply.status(429).send({ error: 'Hourly email limit reached' })
+      }
+      let replyToId: string | null = null
+      if (req.body?.replyToId) {
+        const parent = await fastify.models.LotEmail.findByPk(String(req.body.replyToId))
+        const inThread = parent && (
+          (parent.senderId === req.user.id && parent.receiverId === receiverId) ||
+          (parent.senderId === receiverId && parent.receiverId === req.user.id)
+        )
+        if (inThread) replyToId = parent!.id
+      }
+
+      const email = await fastify.models.LotEmail.create({
+        senderId: req.user.id,
+        receiverId,
+        body,
+        replyToId,
+        source,
+      })
+
+      const payload = {
+        id: email.id,
+        body: email.body,
+        replyToId: email.replyToId,
+        source: email.source,
+        readAt: null,
+        createdAt: new Date(email.createdAt).toISOString(),
+        from: toLotEmailPerson(req.user),
+        to: toLotEmailPerson(receiver),
+      }
+      sync.emit('lot_email', { ...payload, receiverId })
+
+      process.nextTick(async () => {
+        try {
+          const context = await getLogContext(req.user)
+          await fastify.models.Log.create({
+            userId: req.user.id,
+            event: 'lot_email_sent',
+            text: '',
+            metadata: { lotEmailId: email.id, receiverId, source },
+            context,
+          })
+        } catch (logError) {
+          console.error('lot-email: log failed', logError)
+        }
+      })
+
+      return reply.send({ ...payload, isMine: true })
+    } catch (error) {
+      console.error('lot-email: send failed', error)
+      return reply.status(500).send({ error: 'Failed to send email' })
+    }
+  })
+
+  // Mark as read (receiver only).
+  fastify.post('/lot-email/:id/read', async (req: FastifyRequest<{
+    Params: { id: string }
+  }>, reply) => {
+    try {
+      const [count] = await fastify.models.LotEmail.update(
+        { readAt: new Date() } as any,
+        { where: { id: req.params.id, receiverId: req.user.id, readAt: null } }
+      )
+      return reply.send({ ok: true, updated: count })
+    } catch (error) {
+      console.error('lot-email: read failed', error)
+      return reply.status(500).send({ error: 'Failed to mark read' })
     }
   })
 
