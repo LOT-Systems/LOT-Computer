@@ -33,9 +33,13 @@ import { runJournalEasterEggs } from '#client/utils/easter-eggs'
 import { recordLogSignal, recordJournalSignal, recordBadgeSignal, analyzeIntentions, getUserState, getUserIndex, intentionEngine } from '#client/stores/intentionEngine'
 import { getAssemblyState } from '#client/stores/selfAssembly'
 import { getEarnedBadges, BADGES } from '#client/utils/badges'
-import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration } from '#client/queries'
+import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration, useLogArcade } from '#client/queries'
+import { parseStoryCommand } from '#shared/utils/storyCompression'
 import { useBreathe } from '#client/utils/breathe'
 import { getFastingState } from '#client/utils/fasting'
+
+/** Typing pause after `/story` before firing, so `/story month` can be completed. */
+const STORY_SCOPE_GRACE_MS = 1200
 
 const localStore = {
   logById: map<Record<string, Log>>({}),
@@ -3706,6 +3710,13 @@ const NoteEditor = ({
   const [prayerLoading, setPrayerLoading] = React.useState(false)
   const [storyResponse, setStoryResponse] = React.useState<string | null>(null)
   const [storyLoading, setStoryLoading] = React.useState(false)
+  const [storyHeader, setStoryHeader] = React.useState<string[] | null>(null)
+  const [arcadeLines, setArcadeLines] = React.useState<string | null>(null)
+  const storyTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+  const { mutate: submitArcade } = useLogArcade({
+    onSuccess: (data) => setArcadeLines((data.lines || []).join('\n')),
+    onError: () => setArcadeLines('ARCADE OFFLINE — try again shortly.'),
+  })
   const [systemHelp, setSystemHelp] = React.useState<string | null>(null)
   const [breatheEnabled, setBreatheEnabled] = React.useState(false)
   const breatheState = useBreathe(breatheEnabled)
@@ -3741,6 +3752,7 @@ const NoteEditor = ({
   })
   const { mutate: submitStory } = useStoryGeneration({
     onSuccess: (data) => {
+      setStoryHeader(data.header && data.header.length ? data.header : null)
       setStoryResponse(data.story)
       setStoryLoading(false)
       const current = valueRef.current
@@ -3931,6 +3943,35 @@ const NoteEditor = ({
   // the editor. We compare against the previous value via ref so
   // editing around an existing trigger doesn't re-fire it.
   // --------------------------------------------------------------------
+  const fireStory = React.useCallback(() => {
+    storyTimerRef.current = null
+    const { scope, rest } = parseStoryCommand(valueRef.current || '')
+    setStoryLoading(true)
+    setStoryResponse(null)
+    setStoryHeader(null)
+    try {
+      submitStory({
+        logText: rest,
+        scope,
+        quantumState: getUserState(),
+        userIndex: getUserIndex(),
+      })
+    } catch {
+      submitStory({ logText: rest, scope })
+    }
+  }, [submitStory])
+
+  // While a /story fire is pending, every keystroke pushes it back so the
+  // scope word can be completed. Cleared on unmount.
+  React.useEffect(() => {
+    if (!storyTimerRef.current) return
+    clearTimeout(storyTimerRef.current)
+    storyTimerRef.current = setTimeout(fireStory, STORY_SCOPE_GRACE_MS)
+  }, [value, fireStory])
+  React.useEffect(() => () => {
+    if (storyTimerRef.current) clearTimeout(storyTimerRef.current)
+  }, [])
+
   const lastTriggerScanRef = React.useRef(log.text || '')
   React.useEffect(() => {
     const fresh = detectNewTriggers(value, lastTriggerScanRef.current)
@@ -4125,7 +4166,11 @@ const NoteEditor = ({
           'AVAILABLE COMMANDS',
           '',
           '/prayer       Generate contextual scripture',
-          '/story        Generate a personal story from recent data',
+          '/story        Compressed story of your week',
+          '/story day    Compressed story of today',
+          '/story month  Compressed story of the last 30 days',
+          '/story year   Compressed story of the last 365 days',
+          '/arcade       Log Arcade: rank, XP, streak, quests (/xp)',
           '/scan         System status overview',
           '/qi [query]   Ask the Quantum Intelligence engine',
           '/assembly     Self-assembly module status',
@@ -4148,22 +4193,16 @@ const NoteEditor = ({
       } else if (trigger === 'how-checkin') {
         stores.goTo('system')
       } else if (trigger === 'story-mode') {
+        // Deferred fire: `/story` is detected the moment it is typed, but
+        // the scope argument (day|week|month|year) arrives on the next
+        // keystrokes. Wait for a short typing pause, then read the scope.
         if (!storyLoading) {
-          setStoryLoading(true)
-          setStoryResponse(null)
-          try {
-            const logText = value.replace(/\/story/i, '').replace(/📖/g, '').trim()
-            const state = getUserState()
-            const index = getUserIndex()
-            submitStory({
-              logText,
-              quantumState: state,
-              userIndex: index,
-            })
-          } catch {
-            submitStory({ logText: value })
-          }
+          if (storyTimerRef.current) clearTimeout(storyTimerRef.current)
+          storyTimerRef.current = setTimeout(fireStory, STORY_SCOPE_GRACE_MS)
         }
+      } else if (trigger === 'arcade-status') {
+        setArcadeLines('...')
+        submitArcade({})
       }
     }
   }, [value])
@@ -4414,11 +4453,23 @@ const NoteEditor = ({
             </Block>
           </div>
         )}
+        {arcadeLines && (
+          <div className="mt-8">
+            <Block label="ARCADE:" blockView>
+              <div className="opacity-60" style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '14px', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>{arcadeLines}</div>
+            </Block>
+          </div>
+        )}
         {(storyLoading || storyResponse) && (
           <div className="mt-8">
             <Block label="📖" blockView>
               {storyLoading && !storyResponse && (
                 <div className="opacity-40 tracking-widest">...</div>
+              )}
+              {storyHeader && storyResponse && (
+                <div className="opacity-40 mb-4" style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '12px', lineHeight: '1.6', whiteSpace: 'pre-wrap', letterSpacing: '0.04em' }}>
+                  {storyHeader.join('\n')}
+                </div>
               )}
               {storyResponse && (
                 <div className="opacity-60">

@@ -895,6 +895,7 @@ export const usePrayerScripture = createMutation<
 export const useStoryGeneration = createMutation<
   {
     logText: string
+    scope?: 'day' | 'week' | 'month' | 'year'
     quantumState?: {
       energy?: string
       clarity?: string
@@ -910,5 +911,23 @@ export const useStoryGeneration = createMutation<
   {
     story: string
     logId: string | null
+    scope?: 'day' | 'week' | 'month' | 'year' | null
+    header?: string[]
   }
 >('post', '/api/story')
+
+// Log Arcade — gamified evolution of the Log (/arcade, /xp)
+export const useLogArcade = createMutation<
+  Record<string, never>,
+  {
+    arcade: {
+      xp: number
+      level: number
+      rank: string
+      streak: number
+      longestStreak: number
+      totalEntries: number
+    }
+    lines: string[]
+  }
+>('post', '/api/log-arcade')
