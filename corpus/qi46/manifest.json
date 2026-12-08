@@ -1,0 +1,148 @@
+{
+  "engine": "QI·46",
+  "phase": 0,
+  "generatedAt": "2026-12-08T19:37:18.022Z",
+  "filesScanned": 376,
+  "filesFlagged": 28,
+  "flagged": [
+    {
+      "file": "docs/assembly/2026-05-30_S2_eating-disorder-medical-cohort.md",
+      "reason": "path matches /medical/i"
+    },
+    {
+      "file": "docs/backup/COMPREHENSIVE-BACKUP-2025-02-05.md",
+      "reason": "path matches /backup/i"
+    },
+    {
+      "file": "docs/backup/DEPLOYMENT-CONFIG-SNAPSHOT-2025-02-05.md",
+      "reason": "path matches /backup/i"
+    },
+    {
+      "file": "docs/backup/LOT-BACKUP-PROTOCOL.md",
+      "reason": "path matches /backup/i"
+    },
+    {
+      "file": "docs/backup/README.md",
+      "reason": "path matches /backup/i"
+    },
+    {
+      "file": "docs/benchmark/LOT-SR-20260624-03.md",
+      "reason": "contains email address"
+    },
+    {
+      "file": "docs/corporate/LOT-TERMINAL-SYNC.md",
+      "reason": "contains email address"
+    },
+    {
+      "file": "docs/corporate/LOT_Medical_Records.md",
+      "reason": "path matches /medical/i"
+    },
+    {
+      "file": "docs/corporate/LOT_PTSD_Protocol.md",
+      "reason": "path matches /ptsd/i"
+    },
+    {
+      "file": "docs/corporate/LOT_SUCCESS_BENCHMARK.md",
+      "reason": "contains email address"
+    },
+    {
+      "file": "docs/deployment/DEPLOY-TO-DIGITAL-OCEAN.md",
+      "reason": "contains email address"
+    },
+    {
+      "file": "docs/deployment/HOW-TO-PUSH-COMMITS.md",
+      "reason": "contains email address"
+    },
+    {
+      "file": "docs/deployment/PRODUCTION-BACKUP-SUMMARY.md",
+      "reason": "path matches /backup/i"
+    },
+    {
+      "file": "docs/deployment/PRODUCTION-CHECKLIST.md",
+      "reason": "contains email address"
+    },
+    {
+      "file": "docs/deployment/PRODUCTION-DEPLOYMENT-PLAN.md",
+      "reason": "contains email address"
+    },
+    {
+      "file": "docs/diagnostics/COLD-START-TESTS.md",
+      "reason": "contains email address"
+    },
+    {
+      "file": "docs/releases/RELEASE-NOTES-v0.1.0.md",
+      "reason": "contains email address"
+    },
+    {
+      "file": "docs/security/REPO-ISSUES-SUMMARY.md",
+      "reason": "path matches /security/i"
+    },
+    {
+      "file": "docs/security/SECURITY-FIXES.md",
+      "reason": "path matches /security/i"
+    },
+    {
+      "file": "docs/security/SECURITY.md",
+      "reason": "path matches /security/i"
+    },
+    {
+      "file": "docs/setup/ADD-ADMIN-TAG.md",
+      "reason": "contains email address"
+    },
+    {
+      "file": "docs/setup/DB-ADMIN-README.md",
+      "reason": "contains email address"
+    },
+    {
+      "file": "docs/setup/LIVE-MESSAGE-CLI.md",
+      "reason": "contains email address"
+    },
+    {
+      "file": "docs/setup/USER-TAG-COMMANDS.md",
+      "reason": "contains email address"
+    },
+    {
+      "file": "docs/technical/CONFIGURATION.md",
+      "reason": "contains email address"
+    },
+    {
+      "file": "docs/technical/LOT-PWA-WEBAUTHN-DEPLOYMENT-2026.md",
+      "reason": "contains email address"
+    },
+    {
+      "file": "docs/technical/OS_API.md",
+      "reason": "contains email address"
+    },
+    {
+      "file": "docs/technical/PSYCHOLOGICAL-DEPTH-ANALYSIS.md",
+      "reason": "contains email address"
+    }
+  ],
+  "pairs": 4624,
+  "duplicatesDropped": 782,
+  "estTokens": 1608291,
+  "bySource": {
+    "platform": 2393,
+    "brand": 1918,
+    "institute": 287,
+    "consumable": 9,
+    "cosmo": 17
+  },
+  "byType": {
+    "example": 2078,
+    "technical": 2341,
+    "philosophy": 53,
+    "voice": 17,
+    "instruction": 135
+  },
+  "malformed": 0,
+  "gate": {
+    "inventoried": true,
+    "tagged": true,
+    "cosmoCleared": true,
+    "size": false,
+    "jsonlValid": true,
+    "vadikReview": false
+  },
+  "result": "HOLD"
+}
