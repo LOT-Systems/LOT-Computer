@@ -30,6 +30,14 @@ function pickCountdown(): number {
   return COUNTDOWN_OPTIONS[quantumRandom(0, COUNTDOWN_OPTIONS.length - 1)]
 }
 
+// Ambient roll signal throttle — shared by both counters. Unthrottled, the two
+// counters emitted ~320 signals/hour into the QIE buffer (MAX_SIGNALS = 1000),
+// evicting real behavioural signals within ~3h of an open tab and re-rendering
+// all 7 intentionEngine subscribers every ~11s. One ambient sample per 10 min
+// is plenty for the engine.
+const QUANTUM_SIGNAL_MIN_MS = 10 * 60 * 1000
+let lastQuantumSignalAt = 0
+
 function useQuantumNumber() {
   const [number, setNumber] = React.useState(() => quantumRandom(0, 99))
   const [countdown, setCountdown] = React.useState(() => pickCountdown())
@@ -37,13 +45,19 @@ function useQuantumNumber() {
 
   React.useEffect(() => {
     const iv = setInterval(() => {
+      // Background-work-off-tab doctrine: no ticking on a hidden tab.
+      if (document.hidden) return
       setRemaining((prev) => {
         if (prev <= 1) {
           const next = quantumRandom(0, 99)
           const nextCountdown = pickCountdown()
           setNumber(next)
           setCountdown(nextCountdown)
-          recordSignal('calculator', 'quantum_random', { value: next, interval: nextCountdown })
+          const now = Date.now()
+          if (now - lastQuantumSignalAt >= QUANTUM_SIGNAL_MIN_MS) {
+            lastQuantumSignalAt = now
+            recordSignal('calculator', 'quantum_random', { value: next, interval: nextCountdown })
+          }
           return nextCountdown
         }
         return prev - 1
@@ -63,6 +77,7 @@ export function QuantumRandomWidget() {
 
   React.useEffect(() => {
     const iv = setInterval(() => {
+      if (document.hidden) return
       setShowPair(Math.random() < 0.5)
     }, 10000)
     return () => clearInterval(iv)

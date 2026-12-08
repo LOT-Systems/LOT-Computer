@@ -376,6 +376,37 @@ export const System = React.memo(function SystemInner() {
 
   const optimalWidget = React.useMemo(() => getOptimalWidget(), [logs])
 
+  // Intentions visibility — decided per mount / engine suggestion, NOT per
+  // render. The previous inline IIFE stamped `intentions-last-shown` during
+  // render, so the very next re-render (usersOnline sync, weather, logs) saw
+  // the cooldown as not passed and unmounted the widget: it flashed and
+  // vanished for every user without a stored intention.
+  const intentionSuggestsIntentions = optimalWidget?.widget === 'intentions'
+  const intentionsDecision = React.useMemo(() => {
+    const hasIntention = !!localStorage.getItem('current-intention')
+    const lastShown = localStorage.getItem('intentions-last-shown')
+    const twoDaysMs = 2 * 24 * 60 * 60 * 1000
+    const threeDaysMs = 3 * 24 * 60 * 60 * 1000
+    // Random cooldown between 2-3 days
+    const cooldownPeriod = twoDaysMs + Math.random() * (threeDaysMs - twoDaysMs)
+    const cooldownPassed = !lastShown || (Date.now() - parseInt(lastShown)) >= cooldownPeriod
+    const show = hasIntention || intentionSuggestsIntentions || cooldownPassed
+    // Quantum reasoning is read by IntentionsWidget during its render, so it
+    // is written here (idempotent, only when the decision is recomputed).
+    if (show && intentionSuggestsIntentions && optimalWidget?.reason) {
+      localStorage.setItem('intentions-quantum-reason', optimalWidget.reason)
+    } else {
+      localStorage.removeItem('intentions-quantum-reason')
+    }
+    return { show, stamp: show && (!lastShown || cooldownPassed || intentionSuggestsIntentions) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [intentionSuggestsIntentions])
+  React.useEffect(() => {
+    if (intentionsDecision.stamp) {
+      localStorage.setItem('intentions-last-shown', Date.now().toString())
+    }
+  }, [intentionsDecision])
+
   // Community pulse — atmosphere layer
   const convergence = React.useMemo(() => getConvergenceSignal(), [])
   const ambientIntensity = React.useMemo(() => getAmbientIntensity(), [])
@@ -879,42 +910,10 @@ export const System = React.memo(function SystemInner() {
 
       {/* Intentions - Show if user has intention OR when intention engine detects seeking-direction pattern */}
       <WidgetErrorBoundary name="Intentions">
-        {(() => {
-          const hasIntention = !!localStorage.getItem('current-intention')
-
-          // Check cooldown (2-3 days since last shown)
-          const lastShown = localStorage.getItem('intentions-last-shown')
-          const twoDaysMs = 2 * 24 * 60 * 60 * 1000
-          const threeDaysMs = 3 * 24 * 60 * 60 * 1000
-
-          // Random cooldown between 2-3 days
-          const cooldownPeriod = twoDaysMs + Math.random() * (threeDaysMs - twoDaysMs)
-          const cooldownPassed = !lastShown || (Date.now() - parseInt(lastShown)) >= cooldownPeriod
-
-          const intentionSuggestsIntentions = optimalWidget?.widget === 'intentions'
-
-          // Show if:
-          // 1. User has an existing intention to display, OR
-          // 2. Intention engine detects seeking-direction or morning-clarity patterns, OR
-          // 3. Cooldown passed (fallback for periodic prompting)
-          if (hasIntention || intentionSuggestsIntentions || cooldownPassed) {
-            // Update last shown time
-            if (!lastShown || cooldownPassed || intentionSuggestsIntentions) {
-              localStorage.setItem('intentions-last-shown', Date.now().toString())
-            }
-
-            // Store quantum reasoning for widget to display
-            if (intentionSuggestsIntentions && optimalWidget?.reason) {
-              localStorage.setItem('intentions-quantum-reason', optimalWidget.reason)
-            } else {
-              localStorage.removeItem('intentions-quantum-reason')
-            }
-
-            return <div><IntentionsWidget /></div>
-          }
-
-          return null
-        })()}
+        {/* Show if: existing intention, engine detects seeking-direction /
+            morning-clarity, or the 2–3 day cooldown passed. Decision is
+            memoized above (intentionsDecision) so it is stable across renders. */}
+        {intentionsDecision.show && <div><IntentionsWidget /></div>}
       </WidgetErrorBoundary>
 
       {/* Subscribe - Show occasionally to engaged users without subscription */}
@@ -1009,6 +1008,7 @@ export const System = React.memo(function SystemInner() {
 
       {/* CQGS Biofield Engine Widgets */}
       <WidgetErrorBoundary name="Biofield Engine">
+        <LazyMount>
         <div className={cn('flex flex-col', density.sectionGap)}>
           <QuantumStateWidget />
           <PatternRecognitionWidget />
@@ -1016,10 +1016,12 @@ export const System = React.memo(function SystemInner() {
           <SignalStreamWidget />
           <IntegrityWidget />
         </div>
+        </LazyMount>
       </WidgetErrorBoundary>
 
       {/* CQGS Dashboard stack */}
       <WidgetErrorBoundary name="Dashboard">
+        <LazyMount>
         <div className={cn('flex flex-col', density.stackGap)}>
           {/* CQGS Dashboard - Bioethics health, performance, version */}
           <UserMetricsWidget />
@@ -1033,6 +1035,7 @@ export const System = React.memo(function SystemInner() {
           {/* System Pulse - Real-time system metrics */}
           <SystemPulseWidget />
         </div>
+        </LazyMount>
       </WidgetErrorBoundary>
 
       {/* Architect — executive self-assembly telemetry, paid users only */}
@@ -1042,6 +1045,7 @@ export const System = React.memo(function SystemInner() {
 
       {/* Stats stack */}
       <WidgetErrorBoundary name="Stats">
+        <LazyMount>
         <div className={cn('flex flex-col', density.sectionGap)}>
           <IntentionPatterns />
           <CollectiveConsciousness />
@@ -1050,6 +1054,7 @@ export const System = React.memo(function SystemInner() {
           <GrowthMilestones />
           <BadgeUnlockFeed />
         </div>
+        </LazyMount>
       </WidgetErrorBoundary>
 
       {/* Calendar — Personal date planner */}
