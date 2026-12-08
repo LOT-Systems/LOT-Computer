@@ -400,15 +400,43 @@ void cubiq_loop_heading_target(cubiq_loop *L, int32_t mdeg) {
     L->target_mdeg = mdeg;
 }
 
+static void reaim_if_far(cubiq_loop *L) {
+    if (L->target_mdeg == CUBIQ_HEADING_UNKNOWN || L->heading_mdeg == CUBIQ_HEADING_UNKNOWN) return;
+    int32_t e = cubiq_wrap_mdeg((int64_t)L->target_mdeg - L->heading_mdeg);
+    if (e > L->wheel.step_mdeg || e < -L->wheel.step_mdeg) L->reaim = 1;
+}
+
 void cubiq_loop_heading_fix(cubiq_loop *L, int32_t mdeg) {
     int was_unknown = L->heading_mdeg == CUBIQ_HEADING_UNKNOWN;
-    L->heading_mdeg = mdeg == CUBIQ_HEADING_UNKNOWN ? mdeg : cubiq_wrap_mdeg(mdeg);
-    if (was_unknown && L->heading_mdeg != CUBIQ_HEADING_UNKNOWN && L->target_mdeg != CUBIQ_HEADING_UNKNOWN) {
-        /* F149: the first fix after a lift (G7) is a re-aim, not a correction: someone put the cube down
-         * facing this way, and the cube turns back slowly rather than snapping round on its next HOP */
-        int32_t e = cubiq_wrap_mdeg((int64_t)L->target_mdeg - L->heading_mdeg);
-        if (e > L->wheel.step_mdeg || e < -L->wheel.step_mdeg) L->reaim = 1;
+    if (!was_unknown && mdeg != CUBIQ_HEADING_UNKNOWN) {
+        /* R18: the innovation, i.e. how far the fix is from where the booked turns say the cube faces */
+#ifdef CUBIQ_R18_MUT_NO_WRAP
+        int32_t v = cubiq_wrap_mdeg(mdeg) - L->heading_mdeg;
+#else
+        int32_t v = cubiq_wrap_mdeg((int64_t)mdeg - L->heading_mdeg);
+#endif
+#ifndef CUBIQ_R18_MUT_NO_SHOVE
+        if (L->wheel.shove_mdeg > 0 && (v > L->wheel.shove_mdeg || v < -L->wheel.shove_mdeg)) {
+            /* F156: too far for slip or fix noise. Someone moved the cube without lifting it (G7 saw nothing).
+             * Take the fix as it is and treat the error as a re-aim, exactly as after a lift (F149). */
+            L->heading_mdeg = cubiq_wrap_mdeg(mdeg);
+            L->shoves++;
+            reaim_if_far(L);
+            return;
+        }
+#endif
+        if (L->wheel.fix_gain_ppm > 0 && L->wheel.fix_gain_ppm < 1000000) {
+            /* F154: a complementary filter. The booked turn (F150) carries the estimate between fixes; each
+             * fix pulls it part of the way. Noise from one fix reaches the wheel scaled by the gain. */
+            L->heading_mdeg = cubiq_wrap_mdeg((int64_t)L->heading_mdeg + (int64_t)v * L->wheel.fix_gain_ppm / 1000000);
+            L->fixes_blended++;
+            return;
+        }
     }
+    L->heading_mdeg = mdeg == CUBIQ_HEADING_UNKNOWN ? mdeg : cubiq_wrap_mdeg(mdeg);
+    /* F149: the first fix after a lift (G7) is a re-aim, not a correction: someone put the cube down
+     * facing this way, and the cube turns back slowly rather than snapping round on its next HOP */
+    if (was_unknown) reaim_if_far(L);
 }
 
 int32_t cubiq_loop_wheel_cmd(const cubiq_loop *L) { return L->wheel_cmd; }

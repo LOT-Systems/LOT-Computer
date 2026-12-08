@@ -610,6 +610,27 @@ entry — never editing or removing a prior one.
   people, and that 40 mm toward the good hand can be a reason to buy.
   Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R17.md, Section 08.
 
+  USE CASE 18 — THE QUILTING TABLE                          2026-12-08
+  ─────────────────────────────────────────────────────────────────
+  Operator profile: Usership tier, 47, runs a small quilt-pattern
+  business from a dining table that is also the cutting table, with a
+  sewing machine clamped at the far end. The phone lives in another room
+  because fabric keeps burying it. A v.2 cube on its home pad at the
+  near corner, set to face the chair (D93). Under R17, fabric dragged
+  across the table slides the cube 20-30° without lifting it. G7 sees
+  no hand, and the next HOP snaps round 11.56° beside a rotary cutter.
+  The machine's vibration makes every fix noisier, and the wheel chases
+  the noise. With R18 (blended heading estimate, gain 0.4, and a 12°
+  shove gate), a fabric drag is recognised as a shove. The cube comes
+  back 3° per flight and faces the chair again within about a day, and
+  nobody sees it move. Noisy fixes are averaged, not obeyed: the heading
+  holds to 6.5-7.4° at a fix σ of 2-3°, with 3-9× less wheel energy.
+  The NUDGE reaches the forearms through the table while a seam is being
+  pressed. Proves that objects move the cube, not only people, that a
+  noisy look should be averaged rather than obeyed, that patience is
+  cheap, and that a working surface is a valid home.
+  Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R18.md, Section 08.
+
 --------------------------------------------------------------------------------
 08 // BRAND
 --------------------------------------------------------------------------------

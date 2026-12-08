@@ -3,6 +3,7 @@
  * Spec: docs/corporate/LOT-CUBIQ-QUANTUM-CUBE-v0-R13.md §02-§04 (F103-F112),
  *       docs/corporate/LOT-CUBIQ-QUANTUM-CUBE-v0-R14.md §02-§04 (F114-F123: clock steps, bounded pass),
  *       docs/corporate/LOT-CUBIQ-QUANTUM-CUBE-v0-R17.md §02-§04 (F145-F152: the v.2 wheel wired in).
+ *       docs/corporate/LOT-CUBIQ-QUANTUM-CUBE-v0-R18.md §02-§04 (F154-F158: blended heading, shove gate).
  *
  * R12 §10 asked for "decide() + G12 + FSM + the TTL queue as one cubiq_tick(): everything the cube
  * does except the drivers". This is that file. It owns:
@@ -113,6 +114,10 @@ typedef struct {
     int32_t budget_uj;   /* supercap energy left for a turn after the HOP stroke (F147), uJ */
     int32_t step_mdeg;   /* R16 D87: largest re-aim per flight (3000) */
     int32_t band_mdeg;   /* no turn for a heading error at or below this (EST 500) */
+    /* R18 (F154-F158). Both 0 = R17 byte-for-byte: a fix overwrites the estimate, no shove gate. */
+    int32_t fix_gain_ppm; /* weight of a new fix against the booked estimate, ppm; 0 or >= 1e6 = overwrite */
+    int32_t shove_mdeg;   /* a fix this far from the estimate means the cube was moved (no lift seen):
+                           * take the fix and re-aim, as after a lift (F149). 0 = off */
 } cubiq_wheel_cfg;
 #define CUBIQ_HEADING_UNKNOWN INT32_MIN
 
@@ -186,6 +191,7 @@ typedef struct {
     int32_t turn_req;                  /* request attached to the active gesture, mdeg */
     int yaw_turns_seen;                /* y.turns already booked into heading */
     uint32_t turns_requested, turns_energy_clipped, turns_step_clipped, turns_lost;
+    uint32_t fixes_blended, shoves;    /* R18: fixes blended into the estimate; fixes taken as a shove */
     int64_t turn_e_max_uj;             /* the most copper energy any one turn could have drawn */
 
     cj_node nodes[160];

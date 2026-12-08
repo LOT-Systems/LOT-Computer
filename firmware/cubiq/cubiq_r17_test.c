@@ -42,7 +42,7 @@ static cubiq_env desk(void) {
 
 /* R17 defaults (EST): wheel Km 2.8 (R16 D84), budget = 640 mJ - 1.25 x HOP pulse at coil km 1.5 (F147) */
 static cubiq_wheel_cfg wheel_default(void) {
-    cubiq_wheel_cfg w = {1, 2800, 466250, 3000, 500};
+    cubiq_wheel_cfg w = {1, 2800, 466250, 3000, 500, 0, 0}; /* R18: R17 estimator (F158) */
     return w;
 }
 
