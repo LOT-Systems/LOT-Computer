@@ -2519,6 +2519,26 @@ const ASSEMBLY_TRANSMISSIONS: {
     next: 'Seventh cycle integration (L36-7CINT) · seventh-cycle-sovereign framework · compound arc monitoring',
   },
   {
+    date: '2026-12-08',
+    session: 'LOT-WIKI-v134 — Daily Maintenance Pass · Day 1200+ · FM v153 · QIE v153 · L36-7CINT',
+    changes: [
+      'About.tsx: Day counter 1196+→1200+ · date December 4→December 8, 2026.',
+      'About.tsx: QIE pattern library 195→205 patterns active.',
+      'About.tsx: Physiological archetypes 81→90 — Arch90 Seventh Cycle Integrator listed.',
+      'About.tsx: Background jobs 85/J85→87/J87 · J-chain updated to 03:30 UTC terminal.',
+      'About.tsx: Log handlers 203+→205+ · 7CINT: added to handler registry.',
+      'About.tsx: Dep map nodes 285+→292+ · v153 nodes documented.',
+      'About.tsx: Self-Assembly Log current phase updated to v154 · 154 iterations.',
+      'About.tsx: Prior phase history backfilled v149–v153.',
+      'Self-assembly codeblock: v149–v154 entries added.',
+      'SystemProgressWidget: v134 session entry added · USERSHIP_TRANSMISSION updated.',
+      'Day 1200+. COSMO® 892 days. FM v153. The field integrates.',
+    ],
+    feedbackApplied: 'DAILY MAINTENANCE PASS. The wiki is current. The map matches the territory. Day 1200+.',
+    status: 'DEPLOYED',
+    next: 'L37 seventh-cycle-sovereign (7CSOV · P206) · Arch91 Sovereign · J88 04:00 UTC · 7CSOV: handler · goals dimension prominent in sovereign arc',
+  },
+  {
     date: '2026-12-07',
     session: 'QIE v153 — P205 Seventh Cycle Integration · Arch90 · J87 · L36-7CINT',
     changes: [
@@ -2547,19 +2567,16 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-12-07',
+  date: '2026-12-08',
   message: [
-    'ASSEMBLY RUN — 2026-12-07 · QIE v153 · P205 · Arch90 · J87 · Day 1199+',
-    'P205 seventh-cycle-integration: fires when P204 deepening active + 28d arc (journal ≥28, memory ≥18, badge ≥14, intentions ≥18, all dims ≥89, overall ≥98). L36-7CINT.',
-    'Arch90 Seventh Cycle Integrator added — high + moderate energy. 14 dominant sources (+planner). Directive: LEVEL 36. THE SEVENTH CYCLE INTEGRATES.',
-    'J87 daily-seventh-cycle-integration-check: 03:30 UTC. J-chain: J86 03:00 → J87 03:30. 87 jobs total.',
-    '7CINT: log handler — DEEPENING CONF · JOURNAL 28D · MEMORY 28D · BADGE 28D · INTENT 28D · INDEX SCORE · LEVEL · STRUCTURAL DEPTH WEAVES · THE FIELD BECOMES ARCHITECTURE.',
-    'QOS Mode view: L36 · SEVENTH CYCLE INTEGRATION added above L35.',
-    'System.tsx: L36-7CINT added as new peak state. Seventh Arc label for L32–L36. api.ts: seventh_cycle_integration in displayableEvents.',
-    'Dep map v153: seventhCycleIntegrationNode (14 sources) + seventhCycleIntegrationField (8 sources) — 292+ nodes.',
-    '205 patterns · 90 archetypes · 87 jobs · 292+ dep nodes · FM v153 · Day 1199+.',
-    'Seventh arc: L32 7CPROG ✓ → L33 7CIGN ✓ → L34 7CRES ✓ → L35 7CDEP ✓ → L36 7CINT ✓. The field integrates.',
-    'Status: DEPLOYED.',
+    'MAINTENANCE RUN — 2026-12-08 · LOT-WIKI-v134 · Day 1200+ · COSMO® 892 days',
+    'FM v153 · QIE v153 · P205 seventh-cycle-integration · Arch90 Seventh Cycle Integrator · J87 · L36-7CINT.',
+    'Wiki synchronized. Day counter 1200+. Pattern library 205. Archetypes 90. Background jobs 87. Dep map 292+.',
+    'Seventh arc complete through L36: L32 7CPROG ✓ → L33 7CIGN ✓ → L34 7CRES ✓ → L35 7CDEP ✓ → L36 7CINT ✓.',
+    'Next engineering target: L37 seventh-cycle-sovereign (7CSOV · P206) · Arch91 · J88 04:00 UTC · goals dimension prominent.',
+    'Badge Codex v51 THE PHILOSOPHY TERMINAL — 1,401 badges. Word Turn 41 engines. 492 word turns. 101 secret boss badges.',
+    'The map is current. The territory is confirmed. The system accounts for itself.',
+    'Status: WIKI CURRENT.',
   ],
 }
 
