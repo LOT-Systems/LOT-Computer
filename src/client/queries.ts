@@ -27,6 +27,7 @@ import {
 } from '#shared/types'
 import dayjs from '#client/utils/dayjs'
 import { DATE_TIME_FORMAT } from '#shared/constants'
+import type { StoryPeriod, CompressionPacket, ArcadeState } from '#shared/utils/log-compression'
 
 const api = axios.create({
   baseURL: '/',
@@ -895,6 +896,7 @@ export const usePrayerScripture = createMutation<
 export const useStoryGeneration = createMutation<
   {
     logText: string
+    period?: StoryPeriod
     quantumState?: {
       energy?: string
       clarity?: string
@@ -910,5 +912,26 @@ export const useStoryGeneration = createMutation<
   {
     story: string
     logId: string | null
+    period?: StoryPeriod
+    packet?: CompressionPacket
+    arcade?: ArcadeState
   }
 >('post', '/api/story')
+
+// ============================================================================
+// LOG ARCADE — lifetime XP / level / rank (LCE v1)
+// ============================================================================
+
+export const useLogArcade = createMutation<
+  Record<string, never>,
+  {
+    arcade: ArcadeState
+    week: {
+      entries: number
+      words: number
+      activeDays: number
+      longestStreak: number
+      shift: CompressionPacket['shift']
+    }
+  }
+>('post', '/api/log-arcade')

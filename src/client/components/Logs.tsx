@@ -33,7 +33,10 @@ import { runJournalEasterEggs } from '#client/utils/easter-eggs'
 import { recordLogSignal, recordJournalSignal, recordBadgeSignal, analyzeIntentions, getUserState, getUserIndex, intentionEngine } from '#client/stores/intentionEngine'
 import { getAssemblyState } from '#client/stores/selfAssembly'
 import { getEarnedBadges, BADGES } from '#client/utils/badges'
-import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration } from '#client/queries'
+import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration, useLogArcade } from '#client/queries'
+import { parseStoryPeriod, renderXpBar, type StoryPeriod } from '#shared/utils/log-compression'
+
+const STORY_SETTLE_MS = 1500
 import { useBreathe } from '#client/utils/breathe'
 import { getFastingState } from '#client/utils/fasting'
 
@@ -3706,7 +3709,32 @@ const NoteEditor = ({
   const [prayerLoading, setPrayerLoading] = React.useState(false)
   const [storyResponse, setStoryResponse] = React.useState<string | null>(null)
   const [storyLoading, setStoryLoading] = React.useState(false)
+  const [storyMeta, setStoryMeta] = React.useState<string | null>(null)
+  const storyTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+  React.useEffect(() => () => {
+    if (storyTimerRef.current) clearTimeout(storyTimerRef.current)
+  }, [])
   const [systemHelp, setSystemHelp] = React.useState<string | null>(null)
+  const [rankResult, setRankResult] = React.useState<string | null>(null)
+  const { mutate: fetchArcade } = useLogArcade({
+    onSuccess: (data) => {
+      const a = data.arcade
+      const w = data.week
+      setRankResult([
+        `RANK            ${a.rank}`,
+        `LEVEL           ${a.level}`,
+        `XP              ${a.xp}  (${a.xpIntoLevel}/${a.xpForNextLevel} to L${a.level + 1})`,
+        `PROGRESS        ${renderXpBar(a)}`,
+        '',
+        `WEEK ENTRIES    ${w.entries}  ·  ${w.words} WORDS`,
+        `ACTIVE DAYS     ${w.activeDays}/7  ·  STREAK ${w.longestStreak}D`,
+        `SHIFT           ${w.shift.toUpperCase()}`,
+        '',
+        'XP NEVER DECAYS. REST DAYS COST NOTHING.',
+      ].join('\n'))
+    },
+    onError: () => setRankResult('ARCADE OFFLINE — rank will return with the engine.'),
+  })
   const [breatheEnabled, setBreatheEnabled] = React.useState(false)
   const breatheState = useBreathe(breatheEnabled)
   const [silentResult, setSilentResult] = React.useState<string | null>(null)
@@ -3743,6 +3771,15 @@ const NoteEditor = ({
     onSuccess: (data) => {
       setStoryResponse(data.story)
       setStoryLoading(false)
+      if (data.packet) {
+        const p = data.packet
+        const a = data.arcade
+        setStoryMeta(
+          `${p.period.toUpperCase()} · ${p.entries} ENTRIES · ${p.activeDays}/${p.spanDays} DAYS · SHIFT ${p.shift.toUpperCase()}` +
+          (p.peaks.length ? ` · ${p.peaks.length} PEAK${p.peaks.length === 1 ? '' : 'S'}` : '') +
+          (a ? ` · L${a.level} ${a.rank}` : '')
+        )
+      }
       const current = valueRef.current
       const separator = current.trim() ? '\n\n' : ''
       const updated = current + separator + '📖 ' + data.story
@@ -4122,47 +4159,77 @@ const NoteEditor = ({
         }
       } else if (trigger === 'system-help') {
         const lines = [
-          'AVAILABLE COMMANDS',
-          '',
-          '/prayer       Generate contextual scripture',
-          '/story        Generate a personal story from recent data',
-          '/scan         System status overview',
+          'LOT AI — STORY LOOP',
+          '/story        Compressed story of the last week',
+          '/story day    Compress today',
+          '/story week   Compress the last 7 days',
+          '/story month  Compress the last 30 days',
+          '/story year   Compress the last 365 days',
           '/qi [query]   Ask the Quantum Intelligence engine',
+          '/how          Open LOT AI check-in (System tab)',
+          '',
+          'ARCADE',
+          '/rank         Level, XP and rank (also /xp, /level)',
+          '',
+          'STATE + DIAGNOSTICS',
+          '/scan         System status overview',
           '/assembly     Self-assembly module status',
           '/phys         Physiological cohort report',
           '/qos          Quantum OS state analysis',
-          '/fast         Orthodox fasting calendar',
+          '/silent       Signal silence check',
+          '',
+          'SELF-CARE',
+          '/prayer       Generate contextual scripture',
           '/breathe      4-2-6 breathing exercise',
           '/freeze       Pause and reflect protocol',
-          '/silent       Signal silence check',
+          '/fast         Orthodox fasting calendar',
+          '',
+          'ENVIRONMENT',
           '/synth        Toggle keyboard sound',
           '/radio        Toggle radio',
           '/night        Dark mode',
-          '/how          Open LOT AI check-in (System tab)',
-          '/system       This help screen',
+          '/system       This help screen (also /commands)',
           '',
           'SHORTCUTS',
           'Ctrl+Enter    Save log immediately',
+          '',
+          'EVERY ENTRY IS STAMPED WITH WEATHER, PLACE, SKY AND TIME.',
         ]
         setSystemHelp(lines.join('\n'))
       } else if (trigger === 'how-checkin') {
         stores.goTo('system')
+      } else if (trigger === 'arcade-rank') {
+        setRankResult('...')
+        fetchArcade({})
       } else if (trigger === 'story-mode') {
         if (!storyLoading) {
+          // Settle window: "/story" fires on the bare keyword, so wait briefly
+          // for an optional period argument ("/story month") before compressing.
+          if (storyTimerRef.current) clearTimeout(storyTimerRef.current)
           setStoryLoading(true)
           setStoryResponse(null)
-          try {
-            const logText = value.replace(/\/story/i, '').replace(/📖/g, '').trim()
-            const state = getUserState()
-            const index = getUserIndex()
-            submitStory({
-              logText,
-              quantumState: state,
-              userIndex: index,
-            })
-          } catch {
-            submitStory({ logText: value })
-          }
+          setStoryMeta('COMPRESSING…')
+          storyTimerRef.current = setTimeout(() => {
+            const latest = valueRef.current
+            const period: StoryPeriod = parseStoryPeriod(latest)
+            setStoryMeta(`COMPRESSING ${period.toUpperCase()}…`)
+            try {
+              const logText = latest
+                .replace(/\/story(\s+(day|week|month|year|today|d|w|m|y)\b)?/i, '')
+                .replace(/📖/g, '')
+                .trim()
+              const state = getUserState()
+              const index = getUserIndex()
+              submitStory({
+                logText,
+                period,
+                quantumState: state,
+                userIndex: index,
+              })
+            } catch {
+              submitStory({ logText: latest, period })
+            }
+          }, STORY_SETTLE_MS)
         }
       }
     }
@@ -4414,9 +4481,19 @@ const NoteEditor = ({
             </Block>
           </div>
         )}
+        {rankResult && (
+          <div className="mt-8">
+            <Block label="RANK:" blockView>
+              <div className="opacity-60" style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '14px', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>{rankResult}</div>
+            </Block>
+          </div>
+        )}
         {(storyLoading || storyResponse) && (
           <div className="mt-8">
             <Block label="📖" blockView>
+              {storyMeta && (
+                <div style={{ fontSize: '11px', letterSpacing: '0.08em', opacity: 0.4, paddingBottom: '8px' }}>{storyMeta}</div>
+              )}
               {storyLoading && !storyResponse && (
                 <div className="opacity-40 tracking-widest">...</div>
               )}
