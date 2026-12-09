@@ -123,7 +123,23 @@ export const CohortConnectWidget: React.FC = () => {
       connectionReadiness,
       hour: new Date().getHours()
     })
-    stores.goTo('sync')
+    stores.goTo('dm', { userId })
+  }
+
+  // LOT® Email — compose in Log, delivered to the member's Sync.
+  const handleEmail = (
+    user: { id: string; firstName?: string | null; lastName?: string | null },
+    similarity: number
+  ) => {
+    recordSignal('mood', 'cohort_email_initiated', {
+      userId: user.id,
+      similarity,
+      connectionReadiness,
+      hour: new Date().getHours()
+    })
+    const name = [user.firstName, user.lastName].filter(Boolean).join(' ').trim()
+    stores.logComposePrefill.set(`/email to ${name || 'operator'}. `)
+    stores.goTo('logs')
   }
 
   const handleToggleExpand = (userId: string) => {
@@ -268,6 +284,15 @@ export const CohortConnectWidget: React.FC = () => {
                         }}
                       >
                         Send message
+                      </Button>
+                      <Button
+                        size="small"
+                        onClick={(e: React.MouseEvent) => {
+                          e.stopPropagation()
+                          handleEmail(match.user, match.similarity)
+                        }}
+                      >
+                        Email
                       </Button>
                     </div>
                   </div>

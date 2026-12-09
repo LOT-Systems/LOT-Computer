@@ -386,6 +386,14 @@ export default async (fastify: FastifyInstance) => {
           }
           break
         }
+        case 'direct_message':
+        case 'lot_email': {
+          // Private: only deliver to the two parties of the message.
+          if (data.senderId === req.user.id || data.receiverId === req.user.id) {
+            write({ event, data })
+          }
+          break
+        }
       }
     })
 
@@ -4082,6 +4090,150 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
     } catch (error) {
       console.error('Error sending direct message:', error)
       return reply.status(500).send({ error: 'Failed to send message' })
+    }
+  })
+
+  // ============================================================================
+  // LOT® EMAIL — simplest internal mail between operators.
+  // Composed in Log ("/email to Hitomi. <body>"), delivered to Sync.
+  // Stored in direct_messages with the LOT_EMAIL_PREFIX marker so no
+  // schema migration is required; the DM thread doubles as the reply path.
+  // ============================================================================
+
+  const LOT_EMAIL_PREFIX = '✉ '
+  const MAX_LOT_EMAIL_LENGTH = 2000
+
+  const resolveEmailRecipient = async (to: string, senderId: string) => {
+    // Escape LIKE wildcards so a name can never match more than it says.
+    const q = to.trim().replace(/^@/, '').replace(/[.,:;!]+$/, '').replace(/([%_\\])/g, '\\$1')
+    if (!q) return { matches: [] as any[] }
+    const attributes = ['id', 'firstName', 'lastName', 'email']
+    // Exact email
+    if (q.includes('@')) {
+      const u = await fastify.models.User.findOne({
+        where: { email: { [Op.iLike]: q } },
+        attributes,
+      })
+      return { matches: u && u.id !== senderId ? [u] : [] }
+    }
+    const parts = q.split(/\s+/)
+    const where: any =
+      parts.length >= 2
+        ? {
+            firstName: { [Op.iLike]: parts[0] },
+            lastName: { [Op.iLike]: parts.slice(1).join(' ') },
+          }
+        : { firstName: { [Op.iLike]: parts[0] } }
+    const users = await fastify.models.User.findAll({
+      where: { ...where, id: { [Op.ne]: senderId } },
+      attributes,
+      limit: 6,
+    })
+    return { matches: users }
+  }
+
+  // Send a LOT® Email
+  fastify.post('/email', async (req: FastifyRequest<{
+    Body: { to: string; message: string }
+  }>, reply) => {
+    try {
+      const to = String(req.body?.to || '')
+      const body = String(req.body?.message || '').trim()
+      if (!to.trim() || !body) {
+        return reply.status(400).send({ error: 'Recipient and message are required' })
+      }
+      const { matches } = await resolveEmailRecipient(to, req.user.id)
+      if (matches.length === 0) {
+        return reply.status(404).send({ error: `No operator named ${to.trim()}` })
+      }
+      if (matches.length > 1) {
+        return reply.status(409).send({
+          error: 'Multiple operators match — add a last name',
+          candidates: matches.map((u: any) => ({
+            id: u.id,
+            name: `${u.firstName || ''} ${u.lastName || ''}`.trim(),
+          })),
+        })
+      }
+      const receiver = matches[0]
+      const dm = await fastify.models.DirectMessage.create({
+        senderId: req.user.id,
+        receiverId: receiver.id,
+        message: LOT_EMAIL_PREFIX + body.slice(0, MAX_LOT_EMAIL_LENGTH),
+      })
+      const senderName = `${req.user.firstName || ''} ${req.user.lastName || ''}`.trim()
+      const receiverName = `${receiver.firstName || ''} ${receiver.lastName || ''}`.trim()
+      const payload = {
+        id: dm.id,
+        senderId: req.user.id,
+        receiverId: receiver.id,
+        senderName,
+        receiverName,
+        message: body.slice(0, MAX_LOT_EMAIL_LENGTH),
+        createdAt: dm.createdAt,
+      }
+      sync.emit('lot_email', payload)
+      sync.emit('direct_message', { ...payload, message: dm.message })
+
+      process.nextTick(async () => {
+        try {
+          const context = await getLogContext(req.user)
+          await fastify.models.Log.create({
+            userId: req.user.id,
+            event: 'lot_email_sent',
+            text: '',
+            metadata: { directMessageId: dm.id, receiverId: receiver.id },
+            context,
+          })
+        } catch (logError) {
+          console.error('Error logging LOT email:', logError)
+        }
+      })
+
+      return reply.send(payload)
+    } catch (error) {
+      console.error('Error sending LOT email:', error)
+      return reply.status(500).send({ error: 'Failed to send email' })
+    }
+  })
+
+  // LOT® Email mailbox — received + sent, newest first
+  fastify.get('/email', async (req, reply) => {
+    try {
+      const rows = await fastify.models.DirectMessage.findAll({
+        where: {
+          [Op.or]: [{ senderId: req.user.id }, { receiverId: req.user.id }],
+          message: { [Op.startsWith]: LOT_EMAIL_PREFIX },
+        },
+        order: [['createdAt', 'DESC']],
+        limit: 30,
+      })
+      const ids = Array.from(new Set(rows.flatMap((r) => [r.senderId, r.receiverId])))
+      const users = ids.length
+        ? await fastify.models.User.findAll({
+            where: { id: ids },
+            attributes: ['id', 'firstName', 'lastName'],
+          })
+        : []
+      const nameOf = (id: string) => {
+        const u = users.find((x) => x.id === id)
+        return u ? `${u.firstName || ''} ${u.lastName || ''}`.trim() || 'Operator' : 'Operator'
+      }
+      return reply.send(
+        rows.map((r) => ({
+          id: r.id,
+          senderId: r.senderId,
+          receiverId: r.receiverId,
+          senderName: nameOf(r.senderId),
+          receiverName: nameOf(r.receiverId),
+          message: r.message.slice(LOT_EMAIL_PREFIX.length),
+          createdAt: r.createdAt,
+          isMine: r.senderId === req.user.id,
+        }))
+      )
+    } catch (error) {
+      console.error('Error fetching LOT email:', error)
+      return reply.status(500).send({ error: 'Failed to fetch email' })
     }
   })
 

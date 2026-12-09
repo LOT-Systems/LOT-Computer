@@ -120,6 +120,27 @@ export const useSendDirectMessage = createMutation<
   void
 >('post', '/api/direct-messages')
 
+// LOT® Email — composed in Log, delivered to Sync
+export interface LotEmailRecord {
+  id: string
+  senderId: string
+  receiverId: string
+  senderName: string
+  receiverName: string
+  message: string
+  createdAt: string
+  isMine?: boolean
+}
+
+export const useLotEmails = createQuery<LotEmailRecord[]>('/api/email', {
+  refetchOnWindowFocus: false,
+})
+
+export const useSendLotEmail = createMutation<
+  { to: string; message: string },
+  LotEmailRecord
+>('post', '/api/email')
+
 export const useWeather = createQuery<WeatherRecord | null>('/api/weather', {
   refetchOnWindowFocus: false,
 })

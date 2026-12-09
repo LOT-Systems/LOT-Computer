@@ -33,7 +33,8 @@ import { runJournalEasterEggs } from '#client/utils/easter-eggs'
 import { recordLogSignal, recordJournalSignal, recordBadgeSignal, analyzeIntentions, getUserState, getUserIndex, intentionEngine } from '#client/stores/intentionEngine'
 import { getAssemblyState } from '#client/stores/selfAssembly'
 import { getEarnedBadges, BADGES } from '#client/utils/badges'
-import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration } from '#client/queries'
+import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration, useSendLotEmail } from '#client/queries'
+import { parseEmailCommand } from '#client/utils/lotEmail'
 import { useBreathe } from '#client/utils/breathe'
 import { getFastingState } from '#client/utils/fasting'
 
@@ -3682,6 +3683,37 @@ const NoteEditor = ({
   const [asmResponse, setAsmResponse] = React.useState<string | null>(null)
   const [asmLoading, setAsmLoading] = React.useState(false)
   const [scanResult, setScanResult] = React.useState<string | null>(null)
+  // LOT® Email — "/email to Hitomi. <body>" composes a message in Log.
+  const emailDraft = React.useMemo(() => parseEmailCommand(value), [value])
+  const [emailStatus, setEmailStatus] = React.useState<
+    { kind: 'sending' | 'sent' | 'error'; text: string; key: string } | null
+  >(null)
+  const emailKey = emailDraft ? `${emailDraft.to}\u0000${emailDraft.body}` : ''
+  const { mutate: sendLotEmail } = useSendLotEmail({
+    onSuccess: (data, vars) => {
+      setEmailStatus({
+        kind: 'sent',
+        text: `DELIVERED TO ${String(data?.receiverName || vars.to).toUpperCase()} · SYNC`,
+        key: `${vars.to}\u0000${vars.message}`,
+      })
+    },
+    onError: (err, vars) => {
+      const data: any = err?.response?.data
+      const candidates = Array.isArray(data?.candidates)
+        ? ' — ' + data.candidates.map((c: any) => c.name).join(', ')
+        : ''
+      setEmailStatus({
+        kind: 'error',
+        text: `${String(data?.error || 'MAIL OFFLINE').toUpperCase()}${candidates}`,
+        key: `${vars.to}\u0000${vars.message}`,
+      })
+    },
+  })
+  const onSendEmail = React.useCallback(() => {
+    if (!emailDraft || !emailDraft.body) return
+    setEmailStatus({ kind: 'sending', text: 'TRANSMITTING...', key: emailKey })
+    sendLotEmail({ to: emailDraft.to, message: emailDraft.body })
+  }, [emailDraft, emailKey, sendLotEmail])
   const { mutate: submitQi } = useQiQuery({
     onSuccess: (data) => {
       setQiResponse(data.assessment)
@@ -3931,6 +3963,22 @@ const NoteEditor = ({
   // the editor. We compare against the previous value via ref so
   // editing around an existing trigger doesn't re-fire it.
   // --------------------------------------------------------------------
+  // LOT® Email prefill from Cohort Connect / Community ("/email to X. ")
+  const composePrefill = useStore(stores.logComposePrefill)
+  React.useEffect(() => {
+    if (!primary || !composePrefill) return
+    setValue((prev) => (prev.trim() ? `${prev.replace(/\s+$/, '')}\n${composePrefill}` : composePrefill))
+    setIsSaved(false)
+    stores.logComposePrefill.set('')
+    setTimeout(() => {
+      const ta = containerRef.current?.querySelector('textarea')
+      if (ta) {
+        ta.focus()
+        ta.setSelectionRange(ta.value.length, ta.value.length)
+      }
+    }, 50)
+  }, [primary, composePrefill])
+
   const lastTriggerScanRef = React.useRef(log.text || '')
   React.useEffect(() => {
     const fresh = detectNewTriggers(value, lastTriggerScanRef.current)
@@ -4128,6 +4176,7 @@ const NoteEditor = ({
           '/story        Generate a personal story from recent data',
           '/scan         System status overview',
           '/qi [query]   Ask the Quantum Intelligence engine',
+          '/email to [name]. [message]   LOT® Email — delivered to Sync',
           '/assembly     Self-assembly module status',
           '/phys         Physiological cohort report',
           '/qos          Quantum OS state analysis',
@@ -4323,6 +4372,43 @@ const NoteEditor = ({
                   })}
                 </div>
               )}
+            </Block>
+          </div>
+        )}
+        {primary && emailDraft && (
+          <div className="mt-8">
+            <Block label="EMAIL:" blockView>
+              <div style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '14px', lineHeight: '1.6' }}>
+                <div className="flex gap-x-16">
+                  <span className="opacity-40 min-w-[48px]">TO</span>
+                  <span>{emailDraft.to}</span>
+                </div>
+                <div className="flex gap-x-16">
+                  <span className="opacity-40 min-w-[48px]">BODY</span>
+                  <span className="opacity-70 whitespace-pre-wrap">
+                    {emailDraft.body || '[ write the message after the name ]'}
+                  </span>
+                </div>
+                <div className="flex items-center gap-x-16 mt-8">
+                  <Button
+                    size="small"
+                    kind="secondary"
+                    disabled={
+                      !emailDraft.body ||
+                      (emailStatus?.key === emailKey &&
+                        (emailStatus.kind === 'sending' || emailStatus.kind === 'sent'))
+                    }
+                    onClick={onSendEmail}
+                  >
+                    Send
+                  </Button>
+                  {emailStatus && emailStatus.key === emailKey && (
+                    <span className={cn('uppercase tracking-widest text-[11px]', emailStatus.kind === 'error' ? 'opacity-80' : 'opacity-40')}>
+                      {emailStatus.text}
+                    </span>
+                  )}
+                </div>
+              </div>
             </Block>
           </div>
         )}

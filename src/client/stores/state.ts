@@ -85,3 +85,7 @@ export const lastAnsweredMemoryQuestionId = persistentAtom<string | null>(
 
 // computed
 export const isLoggedIn = computed(me, (m) => !!m)
+
+// LOT® Email — text to drop into the primary Log editor (e.g. from
+// Cohort Connect: "/email to Hitomi. "). Consumed and cleared by Log.
+export const logComposePrefill = atom<string>('')
