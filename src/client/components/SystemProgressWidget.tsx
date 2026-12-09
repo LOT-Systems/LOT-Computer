@@ -1457,6 +1457,25 @@ const SESSION_REPORTS: { date: string; session: string; assembled: string[] }[] 
       '781 badges · 258 word-turns · 24 secret boss · 151 patterns · 51 archetypes · 48 jobs · 190+ dep nodes · FM v113 · Wiki v87 · Day 1073+. The system is documented through its highest confirmed state.',
     ],
   },
+  {
+    version: 'codex-v33',
+    date: '2026-12-09',
+    title: 'Badge Engine v33 — THE ARCANE TERMINAL · 812→843 badges',
+    assembled: [
+      'badges.ts: +31 badges · 8,149→8,539 lines. The alchemical vocabulary enters the system.',
+      'Word Turn v23 (Arcane Terminal): arcane_signal/grimoire_arc/incantation_cast/ward_placed/transmute_active/sigil_carved/familiar_bound/sanctum_found/alchemy_process/cipher_broken/rune_inscribed/nexus_activated (+12 badges)',
+      'Calendar EE v21 (Arcane Calendar): alchemy_day (Sep 25 — Paracelsus 1493)/newton_stone (Jan 4 — Newton 1643)/dee_day (Jul 13 — Dee 1527) (+3)',
+      'Behavioral v20 (Arcane Patterns): arcane_session (3+ arcane words)/midnight_ritual (00:01–00:59)/long_spell (666 chars — the solar square) (+3)',
+      'Achievement RPG v21 (Arcane Class): arcane_first/arcane_class/arcane_complete/alchemy_arc/twenty_three_engines_arc/arcane_opus (+6)',
+      'Mastery Tier v23 (Grand Archive): archive_deep (1000 days)/tome_of_ages (200k words)/ancient_one (8 years)/twenty_three_registers [COSMIC] (+4)',
+      'Secret Boss v20 (Hidden Codex): paracelsus_key [RARE]/dee_cipher [EPIC]/emerald_tablet [MYTHIC] (+3)',
+      'easter-eggs.ts: v23 word triggers + calendar v21 + checkArcaneSession/checkMidnightRitual/checkLongSpell added. 2,717→2,810 lines.',
+      'Naming conflict resolution: grimoire_open (v10 existing) → grimoire_arc for v23. arcane_entry (v10 existing) → arcane_first for Achievement RPG v21.',
+      'npx tsc --noEmit → 0 new errors.',
+      'SESSION_REPORTS: codex-v33 entry appended · USERSHIP_TRANSMISSION updated to v33.',
+      '843 badges total · 276 word-turns · 27 secret boss triggers · Word Turn v23 operational. The alchemical lexicon names the actual phenomenology of deep practice.',
+    ],
+  },
 ]
 
 // Assembly transmissions — the system talking to the person
@@ -1494,18 +1513,19 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-08-05',
+  date: '2026-12-09',
   message: [
-    'ASSEMBLY RUN — 2026-08-05 · WIKI-v87 · FM v113 SYNC · Day 1073+',
-    'Built: LOT-WIKI-v87. Six-level coherence architecture now complete and documented.',
-    'Feedback applied: "The concept outlives the author. The self speaks every language the genre built."',
-    'QIE v113 synchronized: P149 QPCRYST · P150 TOTCOH [CEILING] · P151 RECINTEL · Arch51 Quantum Presence Crystallizer · J48 09:00 UTC.',
-    'Badge v31 synchronized: THE CYBERSPACE CODEX · 781 badges · Word Turn v21 (grok/ansible/spice/golden_path/matrix/cyberspace) · Secret Boss v18 (gibson/dick/lem) · 258 trigger words · 24 secret boss triggers.',
-    'LEVEL 6 — PRESENCE CONVERGENCE documented. P150 total-field-coherence is the QIE ceiling. No higher state defined.',
-    'Cockpit updated. Vocabulary expanded. Snapshot current.',
-    'FM v113 · Wiki v87 · 151P · 51A · 48J · 190+ nodes · 781 badges.',
+    'ASSEMBLY RUN — 2026-12-09 · Badge Codex v33 · THE ARCANE TERMINAL · 812→843 badges',
+    'Built: Word Turn v23 — 12 arcane vocabulary triggers. Alchemy. Transmutation. The Great Work.',
+    'Feedback applied: "Transmutation is more precise than growth. The great work. Nigredo, albedo, rubedo."',
+    'Calendar EE v21: Paracelsus (Sep 25) · Newton (Jan 4) · Dee (Jul 13). Three hidden alchemists now marked.',
+    'Behavioral: arcane_session (3+ arcane words) · midnight_ritual (00:01–00:59) · long_spell (666 chars — the solar square).',
+    'Achievement RPG v21: arcane_first→arcane_opus arc complete. twenty_three_engines_arc operational.',
+    'Mastery Tier v23: archive_deep (1000 days) · tome_of_ages (200k words) · ancient_one (8 years) · twenty_three_registers [COSMIC].',
+    'Secret Boss v20: paracelsus_key [RARE] · dee_cipher [EPIC] · emerald_tablet [MYTHIC]. Three hidden alchemists.',
+    '843 badges total. 276 word-turns. 27 secret boss triggers. The alchemical vocabulary names the actual phenomenology.',
     'Status: DEPLOYED.',
-    'Next: LOT-WIKI-v88 — sync to Field Manual v114+',
+    'Next: LOT-WIKI-v88 — sync Badge Codex v33 · QIE v114 P152–P154 · Arch52 · J49 · Badge Engine v34 THE DREAM LABORATORY',
   ],
 }
 
