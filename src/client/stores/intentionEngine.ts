@@ -3797,7 +3797,7 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   log:               [],
   time:              [],
   quantum_random:    [],
-  astrology:         [], // (2026-07-27 audit) ambient rokuyo/moon-phase/zodiac-hour reading, no upstream deps
+  astrology:         [], // (2026-07-27 audit) ambient rokuyo/moon-phase/zodiac-hour reading, no upstream deps; (2026-12-09) v2 lunisolar engine + client atom $astrology
 
   // ── Tier 1: single-source consumers
   selfcare:          ['mood'],
@@ -4880,7 +4880,14 @@ export function recordAstrologySignal(
   moonPhase: string,
   moonIllumination: number,
   hourlyZodiac: string,
-  westernZodiac: string
+  westernZodiac: string,
+  // v2 (2026-12-09): lunar calendar position, rokuyo timing window and the
+  // user's personal log-resonance rokuyo (derived from their own Logs).
+  extra?: {
+    lunarDate?: string
+    timing?: 'favored' | 'neutral' | 'caution'
+    resonanceRokuyo?: string | null
+  }
 ) {
   recordSignal('astrology', 'ambient_reading', {
     rokuyo,
@@ -4889,6 +4896,8 @@ export function recordAstrologySignal(
     hourlyZodiac,
     westernZodiac,
     auspicious: rokuyo === 'Taian',
+    ...(extra ?? {}),
+    resonanceDay: !!extra?.resonanceRokuyo && extra.resonanceRokuyo === rokuyo,
   })
 }
 

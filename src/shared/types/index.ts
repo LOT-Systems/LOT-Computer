@@ -170,6 +170,10 @@ export type LogContext = {
   astroMoonIllumination?: number | null;
   astroHourlyZodiac?: string | null;
   astroWesternZodiac?: string | null;
+  // v2 (2026-12-09): lunisolar date ("11/1", "L6/1" = leap month) and the
+  // rokuyo time-of-day timing at the moment the entry was written.
+  astroLunarDate?: string | null;
+  astroTiming?: 'favored' | 'neutral' | 'caution' | null;
   [key: string]: any;
 };
 

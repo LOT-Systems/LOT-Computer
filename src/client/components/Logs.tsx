@@ -363,7 +363,12 @@ export const Logs: React.FC = React.memo(function LogsInner() {
                   <div>HUM: {log.context.humidity}%</div>
                 )}
                 {log.context?.astroRokuyo && (
-                  <div>ASTRO: {log.context.astroRokuyo} · {log.context.astroMoonPhase}</div>
+                  <div>
+                    ASTRO: {log.context.astroRokuyo} · {log.context.astroMoonPhase}
+                    {log.context.astroMoonIllumination != null && ` ${log.context.astroMoonIllumination}%`}
+                    {log.context.astroLunarDate && ` · LUNAR ${log.context.astroLunarDate}`}
+                    {log.context.astroTiming === 'favored' && ' · ✓'}
+                  </div>
                 )}
                 {log.metadata?.sound && (
                   <div>SND: {log.metadata.sound}</div>
@@ -4179,10 +4184,12 @@ const NoteEditor = ({
       weatherParts.push(`${Math.round(log.context.humidity)}%`)
     }
     const weatherText = weatherParts.join(', ')
+    // Ambient astrology synced from the log's context snapshot (rokuyo day)
+    const astroText = log.context?.astroRokuyo ? ` · ${log.context.astroRokuyo}` : ''
     if (log.context?.city) {
-      return `${weatherText} – ${log.context.city}`
+      return `${weatherText} – ${log.context.city}${astroText}`
     }
-    return weatherText
+    return weatherText ? `${weatherText}${astroText}` : weatherText
   }, [log?.context])
 
   return (
@@ -4450,10 +4457,12 @@ const LogContainer: React.FC<{
       weatherParts.push(`${Math.round(log.context.humidity)}%`)
     }
     const weatherText = weatherParts.join(', ')
+    // Ambient astrology synced from the log's context snapshot (rokuyo day)
+    const astroText = log.context?.astroRokuyo ? ` · ${log.context.astroRokuyo}` : ''
     if (log.context?.city) {
-      return `${weatherText} – ${log.context.city}`
+      return `${weatherText} – ${log.context.city}${astroText}`
     }
-    return weatherText
+    return weatherText ? `${weatherText}${astroText}` : weatherText
   }, [log.context])
 
   return (
