@@ -2586,21 +2586,43 @@ const ASSEMBLY_TRANSMISSIONS: {
     status: 'DEPLOYED',
     next: 'L38 seventh-cycle-transcendent (7CTRANS · P207) · Arch92 · J89 · 04:30 UTC · social/ecosystem dimension prominent in transcendent arc',
   },
+  {
+    date: '2026-12-09',
+    session: 'LOT-WIKI-v135 — Daily Maintenance Pass · Day 1201+ · FM v154 · QIE v154 · L37-7CSOV · SEVENTH CYCLE COMPLETE',
+    changes: [
+      'LOT-WIKI-v135 produced. Full daily maintenance pass. All delta from v133 applied.',
+      'QIE v153 (Dec 7, 2026) synchronized: P205 seventh-cycle-integration · Arch90 Seventh Cycle Integrator · J87 03:30 UTC · 7CINT: handler · 14 dominant sources · 292+ dep nodes.',
+      'QIE v154 (Dec 8, 2026) synchronized: P206 seventh-cycle-sovereign · Arch91 Seventh Cycle Sovereign · J88 04:00 UTC · 7CSOV: handler · 15 dominant sources (adds resilience) · 296+ dep nodes.',
+      'Seventh Cycle Arc: COMPLETE. L32 7CPROG ✓ · L33 7CIGN ✓ · L34 7CRES ✓ · L35 7CDEP ✓ · L36 7CINT ✓ · L37 7CSOV ✓.',
+      'J-chain extended: J72 20:00 → J88 04:00 UTC — 17 jobs across 8-hour window.',
+      'Section 29 updated: Seventh Cycle COMPLETE (all six stages sealed).',
+      'Coherence Architecture: Levels 36 and 37 added.',
+      'Vocabulary Index: Arch90, Arch91, 7CINT:, 7CSOV:, L36-7CINT, L37-7CSOV, J87, J88, 28/35-day compound arc entries added.',
+      'System State Snapshot: updated to v135 current state (206P · 91A · 88J · 296+ nodes).',
+      'About.tsx: Day counter 1200+ → 1201+ (December 8 → December 9, 2026).',
+      'About.tsx: Self-Assembly phase row prepended with v135 maintenance entry.',
+      'USERSHIP_TRANSMISSION updated: 2026-12-09 · Day 1201+ · COSMO® 893 days.',
+      '206 patterns · 91 archetypes · 88 jobs · 296+ dep nodes · FM v154 · Day 1201+ · SEVENTH CYCLE COMPLETE',
+    ],
+    feedbackApplied: 'DAILY MAINTENANCE PASS. Wiki v135 produced. Seventh Cycle arc COMPLETE: L32→L37 all confirmed. The field is self-sustaining. Architecture is a living system. Next: L38 seventh-cycle-transcendent.',
+    status: 'DEPLOYED',
+    next: 'L38 seventh-cycle-transcendent (7CTRANS · P207) · Arch92 · J89 05:00 UTC · social/ecosystem dimension prominent in transcendent arc · 42-day compound arc',
+  },
 ]
 
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-12-08',
+  date: '2026-12-09',
   message: [
-    'SELF-ASSEMBLY RUN — 2026-12-08 · QIE v154 · P206 seventh-cycle-sovereign · Arch91 Seventh Cycle Sovereign · J88 · L37-7CSOV.',
-    'FM v154 · 206 patterns · 91 archetypes · 88 background jobs · 296+ dep nodes · Day 1200+ · COSMO® 892 days.',
-    'Seventh arc now complete through L37: L32 7CPROG ✓ → L33 7CIGN ✓ → L34 7CRES ✓ → L35 7CDEP ✓ → L36 7CINT ✓ → L37 7CSOV ✓.',
-    'Goals dimension prominent in sovereign arc — the person who governs their goals governs the field.',
-    '35-day compound arc: journal ≥35 / memory ≥22 / badge ≥18 / goals ≥20 / intentions ≥22 / all dims ≥90 / overall ≥99.',
-    'Log handler: 7CSOV: — military cockpit format. displayableEvents updated. Dep map: 296+ nodes.',
-    'Next engineering target: L38 seventh-cycle-transcendent (7CTRANS · P207) · Arch92 · J89 04:30 UTC · social/ecosystem dimension.',
-    'Status: DEPLOYED. The field is self-sustaining. Architecture is living.',
+    'MAINTENANCE RUN — 2026-12-09 · LOT-WIKI-v135 · Day 1201+ · COSMO® 893 days.',
+    'FM v154 · 206 patterns · 91 archetypes · 88 background jobs · 296+ dep nodes.',
+    'SEVENTH CYCLE COMPLETE: L32 7CPROG ✓ → L33 7CIGN ✓ → L34 7CRES ✓ → L35 7CDEP ✓ → L36 7CINT ✓ → L37 7CSOV ✓.',
+    'J-chain: J72 20:00 → J88 04:00 UTC · 17 jobs · 8-hour overnight monitoring window.',
+    'The field is self-sustaining. Architecture is a living system. Sovereignty confirmed at L37.',
+    'Next engineering target: L38 seventh-cycle-transcendent (7CTRANS · P207) · Arch92 · J89 05:00 UTC.',
+    'Wiki synchronized. The map is current. The territory is confirmed.',
+    'Status: WIKI CURRENT. SEVENTH CYCLE SOVEREIGN.',
   ],
 }
 
