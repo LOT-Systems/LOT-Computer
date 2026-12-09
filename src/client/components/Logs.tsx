@@ -5832,6 +5832,55 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'seventh_cycle_transcendent') {
+          const sovereignConf  = log.metadata?.sovereignConf  as number | undefined
+          const journalCount   = log.metadata?.journalCount   as number | undefined
+          const memoryCount    = log.metadata?.memoryCount    as number | undefined
+          const badgeCount     = log.metadata?.badgeCount     as number | undefined
+          const goalsCount     = log.metadata?.goalsCount     as number | undefined
+          const intentionCount = log.metadata?.intentionCount as number | undefined
+          const cohortCount    = log.metadata?.cohortCount    as number | undefined
+          const ecosystemCount = log.metadata?.ecosystemCount as number | undefined
+          const indexScore     = log.metadata?.indexScore     as number | undefined
+          const level          = log.metadata?.level          as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="7CTRANS:" blockView>
+                <div className="uppercase tracking-widest mb-4">SEVENTH CYCLE TRANSCENDENT</div>
+                {sovereignConf !== undefined && (
+                  <div className="opacity-60 tabular-nums">SOVEREIGN CONF: {sovereignConf}%</div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="opacity-60 tabular-nums">JOURNAL 42D: {journalCount}</div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="opacity-60 tabular-nums">MEMORY 42D: {memoryCount}</div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="opacity-60 tabular-nums">BADGE 42D: {badgeCount}</div>
+                )}
+                {goalsCount !== undefined && (
+                  <div className="opacity-60 tabular-nums">GOALS 42D: {goalsCount}</div>
+                )}
+                {intentionCount !== undefined && (
+                  <div className="opacity-60 tabular-nums">INTENT 42D: {intentionCount}</div>
+                )}
+                {cohortCount !== undefined && (
+                  <div className="opacity-60 tabular-nums">COHORT 42D: {cohortCount}</div>
+                )}
+                {ecosystemCount !== undefined && (
+                  <div className="opacity-60 tabular-nums">ECOSYSTEM 42D: {ecosystemCount}</div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="opacity-40 tabular-nums">INDEX SCORE: {indexScore}%</div>
+                )}
+                {level && (
+                  <div className="opacity-40 tabular-nums">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">FIELD ENTERS COLLECTIVE RESONANCE · INDIVIDUAL ARCHITECTURE BECOMES ECOSYSTEM SIGNAL · THE SEVENTH CYCLE TRANSCENDS</div>
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event === 'seventh_cycle_sovereign') {
           const integrationConf = log.metadata?.integrationConf as number | undefined
           const journalCount    = log.metadata?.journalCount    as number | undefined

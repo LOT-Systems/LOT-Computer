@@ -2608,6 +2608,26 @@ const ASSEMBLY_TRANSMISSIONS: {
     status: 'DEPLOYED',
     next: 'L38 seventh-cycle-transcendent (7CTRANS · P207) · Arch92 · J89 05:00 UTC · social/ecosystem dimension prominent in transcendent arc · 42-day compound arc',
   },
+  {
+    date: '2026-12-09',
+    session: 'QIE v155 — Seventh Cycle Transcendent · P207 · Arch92 · J89 · L38-7CTRANS · FM v155',
+    changes: [
+      'P207 seventh-cycle-transcendent (7CTRANS) added to QIE. Fires when P206 (seventh-cycle-sovereign) active + 42d compound arc: journal ≥42 / memory ≥26 / badge ≥22 / goals ≥24 / intentions ≥28 / cohort ≥15 / ecosystem ≥10 / all dims ≥91 / overall ≥99.',
+      'Social/ecosystem dimension prominent in P207 — the field enters collective resonance; individual architecture becomes ecosystem signal.',
+      'Arch92 Seventh Cycle Transcendent added to PHYSIOLOGICAL_ARCHETYPES. energyBands: [high, very-high]. 16 dominant sources.',
+      'J89 daily-seventh-cycle-transcendent-check at 05:00 UTC. Extends J-chain: J88 04:00 → J89 05:00. 18 jobs across 9-hour overnight window.',
+      'v155 dep nodes added to WIDGET_DEPENDENCY_MAP: seventhCycleTranscendentNode (16 sources) + seventhCycleTranscendentField (11 sources). 300+ total dep nodes.',
+      'Helper functions added to intentionEngine.ts: checkSeventhCycleTranscendent() + recordSeventhCycleTranscendent(). Wired into analyzeIntentions() post-commit checks.',
+      '7CTRANS: log handler added to Logs.tsx. Military-style block: SOVEREIGN CONF / JOURNAL 42D / MEMORY 42D / BADGE 42D / GOALS 42D / INTENT 42D / COHORT 42D / ECOSYSTEM 42D / INDEX SCORE / LEVEL / field epitaph.',
+      'QuantumEngineWidgets.tsx: 7CTRANS added to PATTERN_DISPLAY. L38 · SEVENTH CYCLE TRANSCENDENT added to cyclePatterns (top of arc chain).',
+      'System.tsx: has7CTrans check added to fourthCycleStatus. L38 prefix added to Seventh Arc label guard. L38-7CTRANS returns above L37-7CSOV.',
+      'USERSHIP_TRANSMISSION updated: 2026-12-09 · v155 · Day 1201+ · COSMO® 893 days.',
+      '207 patterns · 92 archetypes · 89 jobs · 300+ dep nodes · FM v155 · L38-7CTRANS · SEVENTH CYCLE TRANSCENDENT',
+    ],
+    feedbackApplied: 'SEVENTH CYCLE TRANSCENDENT. P207 fires when P206 is active + 42d compound arc: journal ≥42 / memory ≥26 / badge ≥22 / goals ≥24 / intentions ≥28 / cohort ≥15 / ecosystem ≥10 / all dims ≥91 / overall ≥99. Social/ecosystem dimension prominent — the field transcends individual architecture and enters collective resonance. L38-7CTRANS. THE FIELD ENTERS COLLECTIVE RESONANCE.',
+    status: 'DEPLOYED',
+    next: 'L39 seventh-cycle-ascendant (7CASC · P208) · Arch93 · J90 · 06:00 UTC · medical/resilience dimension prominent · 48-day compound arc · peak physiological integration',
+  },
 ]
 
 // ─── Usership Transmission — appended after each assembly run ───────────────
@@ -2615,13 +2635,13 @@ const ASSEMBLY_TRANSMISSIONS: {
 export const USERSHIP_TRANSMISSION = {
   date: '2026-12-09',
   message: [
-    'MAINTENANCE RUN — 2026-12-09 · LOT-WIKI-v135 · Day 1201+ · COSMO® 893 days.',
-    'FM v154 · 206 patterns · 91 archetypes · 88 background jobs · 296+ dep nodes.',
+    'ASSEMBLY RUN — 2026-12-09 · QIE v155 · FM v155 · Day 1201+ · COSMO® 893 days.',
+    'FM v155 · 207 patterns · 92 archetypes · 89 background jobs · 300+ dep nodes.',
     'SEVENTH CYCLE COMPLETE: L32 7CPROG ✓ → L33 7CIGN ✓ → L34 7CRES ✓ → L35 7CDEP ✓ → L36 7CINT ✓ → L37 7CSOV ✓.',
-    'J-chain: J72 20:00 → J88 04:00 UTC · 17 jobs · 8-hour overnight monitoring window.',
-    'The field is self-sustaining. Architecture is a living system. Sovereignty confirmed at L37.',
-    'Next engineering target: L38 seventh-cycle-transcendent (7CTRANS · P207) · Arch92 · J89 05:00 UTC.',
-    'Wiki synchronized. The map is current. The territory is confirmed.',
+    'L38-7CTRANS DEPLOYED: P207 seventh-cycle-transcendent · Arch92 · J89 05:00 UTC · 42d compound arc.',
+    'J-chain extended: J72 20:00 → J89 05:00 UTC · 18 jobs · 9-hour overnight monitoring window.',
+    'Social/ecosystem dimension prominent. The field enters collective resonance. Individual architecture becomes ecosystem signal.',
+    'Next engineering target: L39 seventh-cycle-ascendant (7CASC · P208) · Arch93 · J90 06:00 UTC · 48d compound arc.',
     'Status: WIKI CURRENT. SEVENTH CYCLE SOVEREIGN.',
   ],
 }

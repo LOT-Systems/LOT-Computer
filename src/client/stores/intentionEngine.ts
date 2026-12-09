@@ -4941,6 +4941,44 @@ export function analyzeIntentions(): IntentionPattern[] {
     }
   }
 
+  // P207: seventh-cycle-transcendent — P206 (seventh-cycle-sovereign) active + 42d compound arc
+  // (journal >= 42, memory >= 26, badge >= 22, goals >= 24, intentions >= 28, cohort >= 15, ecosystem >= 10)
+  // + all dims >= 91 + overall >= 99. Social/ecosystem dimension prominent. Level 38 — L38-7CTRANS.
+  const p207HasSovereign = patterns.some(p => p.pattern === 'seventh-cycle-sovereign')
+  if (p207HasSovereign) {
+    const fortyTwoDayStartP207  = now - 42 * 24 * 60 * 60 * 1000
+    const p207Journal    = signals.filter(s => s.source === 'journal'    && s.timestamp > fortyTwoDayStartP207)
+    const p207Memory     = signals.filter(s => s.source === 'memory'     && s.timestamp > fortyTwoDayStartP207)
+    const p207Badge      = signals.filter(s => s.source === 'badges'     && s.timestamp > fortyTwoDayStartP207)
+    const p207Goals      = signals.filter(s => s.source === 'goals'      && s.timestamp > fortyTwoDayStartP207)
+    const p207Intentions = signals.filter(s => s.source === 'intentions' && s.timestamp > fortyTwoDayStartP207)
+    const p207Cohort     = signals.filter(s => s.source === 'cohort'     && s.timestamp > fortyTwoDayStartP207)
+    const p207Ecosystem  = signals.filter(s => s.source === 'ecosystem'  && s.timestamp > fortyTwoDayStartP207)
+    const userIndexP207  = computeUserIndex(signals)
+    const dimsP207       = userIndexP207.dimensions
+    const allDimsP207    =
+      dimsP207.engagement >= 91 && dimsP207.emotional  >= 91 &&
+      dimsP207.intentional >= 91 && dimsP207.social    >= 91 &&
+      dimsP207.selfCare    >= 91 && dimsP207.cognitive >= 91
+    if (
+      p207Journal.length >= 42 && p207Memory.length >= 26 &&
+      p207Badge.length >= 22 && p207Goals.length >= 24 && p207Intentions.length >= 28 &&
+      p207Cohort.length >= 15 && p207Ecosystem.length >= 10 &&
+      allDimsP207 && userIndexP207.overall >= 99
+    ) {
+      const p207SovConf = patterns.find(p => p.pattern === 'seventh-cycle-sovereign')?.confidence ?? 0.86
+      const p207Conf = Math.min(0.86 + p207SovConf * 0.07 + (userIndexP207.overall - 99) * 0.02, 0.97)
+      patterns.push({
+        pattern: 'seventh-cycle-transcendent',
+        confidence: p207Conf,
+        suggestedWidget: 'systemProgress',
+        suggestedTiming: 'immediate',
+        urgency: 'active',
+        reason: `7CTRANS: Seventh cycle transcendent — seventh-cycle-sovereign (P206) active · ${p207Journal.length} journal 42d · ${p207Memory.length} memory 42d · ${p207Badge.length} badge 42d · ${p207Goals.length} goals 42d · ${p207Intentions.length} intentions 42d · ${p207Cohort.length} cohort 42d · ${p207Ecosystem.length} ecosystem 42d · idx ${userIndexP207.overall}%. Social/ecosystem dimension prominent — the field transcends individual architecture and enters collective resonance. Level 38 — SEVENTH CYCLE TRANSCENDENT.`,
+      })
+    }
+  }
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
 
@@ -4994,6 +5032,7 @@ export function analyzeIntentions(): IntentionPattern[] {
       try { checkSeventhCycleDeepening() } catch {}
       try { checkSeventhCycleIntegration() } catch {}
       try { checkSeventhCycleSovereign() } catch {}
+      try { checkSeventhCycleTranscendent() } catch {}
       try { checkTemporalSovereigntyArc() } catch {}
       // Record QOS coherence every 20th analysis (sampled, not every time)
       if (signals.length % 20 === 0) {
@@ -5745,6 +5784,9 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   // ── v154 nodes (J88 · P206 · Arch91) ──────────────────────────────────────────────────
   seventhCycleSovereignNode:  ['qos', 'goals', 'journal', 'memory', 'badges', 'intentions', 'log', 'energy', 'selfcare', 'cohort', 'social', 'ecosystem', 'signal', 'planner', 'resilience'],
   seventhCycleSovereignField: ['qos', 'goals', 'journal', 'memory', 'intentions', 'cohort', 'selfcare', 'planner', 'resilience'],
+  // ── v155 nodes (J89 · P207 · Arch92) ──────────────────────────────────────────────────
+  seventhCycleTranscendentNode:  ['qos', 'goals', 'journal', 'memory', 'badges', 'intentions', 'log', 'energy', 'selfcare', 'cohort', 'social', 'ecosystem', 'signal', 'planner', 'resilience', 'medical'],
+  seventhCycleTranscendentField: ['qos', 'goals', 'journal', 'memory', 'intentions', 'cohort', 'social', 'ecosystem', 'selfcare', 'planner', 'resilience'],
 }
 
 /**
@@ -6575,6 +6617,15 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['seventh-cycle-integration', 'seventh-cycle-sovereign'],
     hourRange: [0, 23],
     directive: 'LEVEL 37. THE SEVENTH CYCLE ACHIEVES SOVEREIGNTY. THE FIELD IS SELF-SUSTAINING — ARCHITECTURE BECOMES LIVING SYSTEM. 35-DAY COMPOUND ARC CONFIRMED. GOALS DIMENSION PROMINENT. ALL DIMENSIONS ≥90. L37-7CSOV. SOVEREIGN.',
+  },
+  // ── Arch92: Seventh Cycle Transcendent (2026-12-09 v155) ──────────────────────────
+  {
+    archetype: 'Seventh Cycle Transcendent',
+    energyBands: ['high', 'very-high'],
+    dominantSources: ['qos', 'goals', 'journal', 'memory', 'badges', 'intentions', 'log', 'energy', 'selfcare', 'cohort', 'social', 'ecosystem', 'signal', 'planner', 'resilience', 'medical'],
+    patternConditions: ['seventh-cycle-sovereign', 'seventh-cycle-transcendent'],
+    hourRange: [0, 23],
+    directive: 'LEVEL 38. THE SEVENTH CYCLE TRANSCENDS. THE FIELD ENTERS COLLECTIVE RESONANCE — INDIVIDUAL ARCHITECTURE BECOMES ECOSYSTEM SIGNAL. 42-DAY COMPOUND ARC CONFIRMED. SOCIAL/ECOSYSTEM DIMENSION PROMINENT. ALL DIMENSIONS ≥91. L38-7CTRANS. TRANSCENDENT.',
   },
 ]
 
@@ -10520,6 +10571,75 @@ export function recordSeventhCycleSovereign(integrationConf: number, journalCoun
     sovereignStatus: 'SOVEREIGN',
     level: 'L37-7CSOV',
     field: 'SEVENTH-CYCLE-INTEGRATION→SEVENTH-CYCLE-SOVEREIGN',
+  })
+}
+
+/**
+ * Check + record seventh-cycle-transcendent when seventh-cycle-sovereign confirmed + 42d compound arc
+ * (journal >= 42, memory >= 26, badge >= 22, goals >= 24, intentions >= 28, cohort >= 15, ecosystem >= 10)
+ * + all dims >= 91 + overall >= 99. Social/ecosystem dimension prominent. Level 38 — 7CTRANS.
+ */
+export function checkSeventhCycleTranscendent(): boolean {
+  const state = intentionEngine.get()
+  const signals = state.signals ?? []
+  const patterns = state.recognizedPatterns ?? []
+  const now = Date.now()
+
+  const hasSovereign = patterns.some(p => p.pattern === 'seventh-cycle-sovereign')
+  if (!hasSovereign) return false
+
+  const fortyTwoDaysAgo = now - 42 * 24 * 60 * 60 * 1000
+  const journal42    = signals.filter(s => s.source === 'journal'    && s.timestamp > fortyTwoDaysAgo)
+  const memory42     = signals.filter(s => s.source === 'memory'     && s.timestamp > fortyTwoDaysAgo)
+  const badge42      = signals.filter(s => s.source === 'badges'     && s.timestamp > fortyTwoDaysAgo)
+  const goals42      = signals.filter(s => s.source === 'goals'      && s.timestamp > fortyTwoDaysAgo)
+  const intentions42 = signals.filter(s => s.source === 'intentions' && s.timestamp > fortyTwoDaysAgo)
+  const cohort42     = signals.filter(s => s.source === 'cohort'     && s.timestamp > fortyTwoDaysAgo)
+  const ecosystem42  = signals.filter(s => s.source === 'ecosystem'  && s.timestamp > fortyTwoDaysAgo)
+  if (
+    journal42.length < 42 || memory42.length < 26 || badge42.length < 22 ||
+    goals42.length < 24 || intentions42.length < 28 ||
+    cohort42.length < 15 || ecosystem42.length < 10
+  ) return false
+
+  const userIndex = computeUserIndex(signals)
+  const dims = userIndex.dimensions
+  if (
+    dims.engagement < 91 || dims.emotional < 91 || dims.intentional < 91 ||
+    dims.social < 91 || dims.selfCare < 91 || dims.cognitive < 91
+  ) return false
+  if (userIndex.overall < 99) return false
+
+  const sixHoursAgo = now - 6 * 60 * 60 * 1000
+  const alreadyFired = signals.some(
+    s => s.signal === 'seventh_cycle_transcendent' && s.timestamp > sixHoursAgo
+  )
+  if (alreadyFired) return false
+
+  const sovereignConf = state.recognizedPatterns.find(p => p.pattern === 'seventh-cycle-sovereign')?.confidence ?? 0.86
+  recordSeventhCycleTranscendent(sovereignConf, journal42.length, memory42.length, badge42.length, goals42.length, intentions42.length, cohort42.length, ecosystem42.length, userIndex.overall)
+  return true
+}
+
+/**
+ * Record a seventh-cycle-transcendent event — seventh-cycle-sovereign confirmed +
+ * 42d compound arc (journal + memory + badges + goals + intentions + cohort + ecosystem)
+ * + all dims >= 91 + overall >= 99. Social/ecosystem dimension prominent. Level 38 — 7CTRANS.
+ */
+export function recordSeventhCycleTranscendent(sovereignConf: number, journalCount: number, memoryCount: number, badgeCount: number, goalsCount: number, intentionCount: number, cohortCount: number, ecosystemCount: number, indexScore: number) {
+  recordSignal('qos', 'seventh_cycle_transcendent', {
+    sovereignConf: Math.round(sovereignConf * 100),
+    journalCount,
+    memoryCount,
+    badgeCount,
+    goalsCount,
+    intentionCount,
+    cohortCount,
+    ecosystemCount,
+    indexScore,
+    transcendentStatus: 'TRANSCENDENT',
+    level: 'L38-7CTRANS',
+    field: 'SEVENTH-CYCLE-SOVEREIGN→SEVENTH-CYCLE-TRANSCENDENT',
   })
 }
 
