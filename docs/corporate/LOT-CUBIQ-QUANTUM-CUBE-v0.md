@@ -631,6 +631,30 @@ entry — never editing or removing a prior one.
   cheap, and that a working surface is a valid home.
   Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R18.md, Section 08.
 
+  USE CASE 19 — THE LONG SILL                               2026-12-09
+  ─────────────────────────────────────────────────────────────────
+  A translator, 58, Usership tier, in a top-floor flat. One deep stone
+  windowsill, 1.1 m long, crowded with herbs, orchids and a pothos; the
+  desk at its left end, the reading chair at its right. Mornings start
+  with watering. The phone stays in a drawer until noon. A v.2 cube
+  lives on its pad in the middle of the sill and walks 200 mm toward
+  whichever end the operator is at (D86). Until R19 the walk was
+  planned on R10's traverse model, which applied each aim to the hop it was
+  computed for. A wheel that turns only in flight cannot do that: the
+  real path is 11 mm at p98, too wide by the orchids. One walk in ten
+  stopped halfway on a noisy look. A pot pushed back during watering
+  slid the cube 25° round; without a pivot the walk drifted 8-10 mm a
+  hop toward the pots or the edge ladder (93 % of shoved walks passed
+  the 15 mm gate with R18's patient re-aim). With R19 (planner in C, each hop aimed from where the last
+  will land, position blend 0.3, pivot when one flight cannot fix the
+  heading), the path holds to 8 mm at p98. A shove costs two in-place
+  HOPs and about four seconds, and the cube arrives at the desk end to
+  NUDGE and LEAP as before. Proves that the cube's space can be a path,
+  that a hop must be aimed before it leaves the table, that patience is
+  right at rest and wrong while walking, and that the operator's own
+  care can move the cube without their having to notice.
+  Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R19.md, Section 09.
+
 --------------------------------------------------------------------------------
 08 // BRAND
 --------------------------------------------------------------------------------
