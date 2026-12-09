@@ -782,6 +782,80 @@ export type BadgeType =
   | 'tolkien_ring'           // ◆·∞·◆  "one ring to rule/precious/ring of power" detected (RARE)
   | 'odysseus_bow'           // →·∞·→  "odysseus/ulysses/ithaca/penelope/cyclops" detected (EPIC)
   | 'gilgamesh_word'         // ∞·□·∞  "gilgamesh/enkidu/great flood/utnapishtim" detected (MYTHIC)
+  // ── Word Turn v23 — THE ARCANE TERMINAL ──────────────────────────────────────
+  | 'arcane_signal'      // ∿·◈·∿  "arcane arts/arcane knowledge/arcane practice" (UNCOMMON)
+  | 'tome_arcane'        // ◆·□·◆  "spell book/book of shadows" (RARE)
+  | 'incantation_cast'   // ○·≋·○  "incantation/sacred words/spoken into being" (UNCOMMON)
+  | 'ward_placed'        // ─·◈·─  "warding/protective ward/place a ward" (RARE)
+  | 'transmute_active'   // ∘→◉    "transmute/transmutation/base into gold" (RARE)
+  | 'sigil_carved'       // ◈·∞·◈  "carved sigil/carved a symbol/sacred symbol carved" (EPIC)
+  | 'familiar_bound'     // ○·◆·○  "spirit animal/companion spirit/bound familiar" (UNCOMMON)
+  | 'sanctum_found'      // █·∘·█  "sanctum/inner sanctum/sacred space" (EPIC)
+  | 'alchemy_process'    // ∘→●→∞  "nigredo/albedo/rubedo/great work of alchemy/opus magnum" (RARE)
+  | 'cipher_broken'      // □·→·□  "cipher/decipher/encoded/the code beneath" (RARE)
+  | 'rune_inscribed'     // ─·◆·─  "rune/runic/ancient marks/carved in stone" (UNCOMMON)
+  | 'nexus_activated'    // ◉·◈·◉  "nexus/power nexus/convergence point" (EPIC)
+  // ── Calendar Easter Egg v21 — THE ARCANE CALENDAR ────────────────────────────
+  | 'alchemy_day'        // ∘→●·∞  Sep 25 — Paracelsus born 1493 (RARE)
+  | 'newton_stone'       // ∞·■·∞  Jan 4 — Isaac Newton born 1643 (RARE)
+  | 'dee_day'            // ◈·∿·◈  Jul 13 — John Dee born 1527 (RARE)
+  // ── Behavioral v20 — ARCANE PATTERNS ─────────────────────────────────────────
+  | 'arcane_session'     // ◈·≋·◈  3+ Arcane Terminal words in one journal entry (RARE)
+  | 'midnight_ritual'    // ◉·─·◉  Check in 00:01–00:59 (the midnight hour) (RARE)
+  | 'long_spell'         // ≋·◆·≋  Journal entry >= 666 characters (EPIC)
+  // ── Achievement RPG v21 — THE ARCANE CLASS ───────────────────────────────────
+  | 'arcane_initiate'    // ∘·◈    Any 1 Word Turn v23 badge (COMMON)
+  | 'arcane_adept'       // ≈·◈    Any 5 Word Turn v23 badges (UNCOMMON)
+  | 'arcane_complete'    // ≋·◈    All 12 Word Turn v23 badges (LEGENDARY)
+  | 'alchemy_arc'        // ◈·∞·◈  arcane_complete + all 3 Calendar v21 badges (LEGENDARY)
+  | 'twenty_three_engines_arc' // ◈·◈·●·∞·∿ 1 badge from each Word Turn v1–v23 (LEGENDARY)
+  | 'arcane_opus'        // ◈·◉·◈  arcane_complete + arcane_session behavioral (LEGENDARY)
+  // ── Mastery Tier v23 — THE GRAND ARCHIVE ─────────────────────────────────────
+  | 'archive_deep'       // ∿·∞·∿  1,000+ distinct calendar check-in days (EPIC)
+  | 'tome_of_ages'       // ●·∞·●  200,000+ total journal words (LEGENDARY)
+  | 'ancient_one'        // ╔═╗·◈  Account age >= 8 years (LEGENDARY)
+  | 'twenty_three_registers' // ◈·◈·●·∞·∿ 1 badge from all 23 Word Turn engines (COSMIC)
+  // ── Secret Boss v20 — THE HIDDEN CODEX ───────────────────────────────────────
+  | 'paracelsus_key'     // ∘→∞·■  "paracelsus/quinta essentia/sulfur mercury" (RARE)
+  | 'dee_cipher'         // ◈·∿·□  "john dee/enochian/angelic language/scrying mirror" (EPIC)
+  | 'emerald_tablet'     // ∞·◈·∞  "emerald tablet/hermes trismegistus/as above so below" (MYTHIC)
+  // ── Word Turn v24 — THE DREAM LABORATORY ─────────────────────────────────────
+  | 'dream_signal'       // ◐·∿·◐  "lucid dream/lucid dreaming" (UNCOMMON)
+  | 'hypnagogic'         // ∿·◑·∿  "hypnagogic/hypnagogia/hypnopompic" (RARE)
+  | 'somatic_check'      // ○·■·○  "somatic/body scan/somatic awareness" (UNCOMMON)
+  | 'theta_wave'         // ∿·∿·∿  "theta state/theta wave/theta brainwave" (RARE)
+  | 'delta_deep'         // ▓·▓·▓  "delta wave/delta state/deep sleep cycle" (RARE)
+  | 'rem_cycle'          // ◑·◐·◑  "REM sleep/rapid eye movement/REM cycle" (UNCOMMON)
+  | 'vision_dream'       // ◉·◈·◉  "vision quest/sacred vision/vision from beyond" (EPIC)
+  | 'subconscious_log'   // ▒·∞·▒  "subconscious/unconscious mind/the deep mind" (EPIC)
+  | 'dream_journal'      // ◐·□·◐  "dream journal/wrote my dream/recorded the dream" (RARE)
+  | 'liminal_space'      // ─·◑·─  "liminal/liminal space/threshold between states" (RARE)
+  | 'oneiric'            // ◑·∞·◑  "oneiric/dreamlike/the dream world/dream realm" (EPIC)
+  | 'sleep_hygiene'      // ○·─·○  "sleep hygiene/bedtime routine/wind down ritual" (UNCOMMON)
+  // ── Calendar Easter Egg v22 — THE DREAM CALENDAR ─────────────────────────────
+  | 'jung_birthday'      // ∿·◑·∿  Jul 26 — Carl Jung born 1875 (EPIC)
+  | 'freud_day'          // ◑·■·◑  May 6 — Sigmund Freud born 1856 (RARE)
+  | 'perchance_day'      // ◐·∞·◐  Nov 1 — All Souls' Day, dream of ancestors (RARE)
+  // ── Behavioral v21 — DREAM PATTERNS ──────────────────────────────────────────
+  | 'dream_session'      // ◑·●·◑  3+ Dream Laboratory words in one journal entry (RARE)
+  | 'twilight_hour'      // ∿·◐·∿  Check in between 03:00–04:59 AM (hypnagogic hour) (RARE)
+  | 'dream_length'       // ◑·≋·◑  Journal entry >= 777 characters (EPIC)
+  // ── Achievement RPG v22 — THE DREAM CLASS ────────────────────────────────────
+  | 'dream_initiate'     // ◐·∘    Any 1 Word Turn v24 badge (COMMON)
+  | 'dream_adept'        // ◑·≈    Any 5 Word Turn v24 badges (UNCOMMON)
+  | 'dream_complete'     // ◉·≋    All 12 Word Turn v24 badges (LEGENDARY)
+  | 'somnium_arc'        // ◑·∞·◑  dream_complete + all 3 Calendar v22 badges (LEGENDARY)
+  | 'twenty_four_engines_arc' // ◈·◈·●·∞·◑ 1 badge from each Word Turn v1–v24 (LEGENDARY)
+  | 'dream_opus'         // ◑·◉·◑  dream_complete + dream_session behavioral (LEGENDARY)
+  // ── Mastery Tier v24 — THE DREAM VAULT ───────────────────────────────────────
+  | 'eternal_dreamer'    // ◑·∿·◑  1,100+ distinct calendar check-in days (EPIC)
+  | 'million_words'      // ◉·∞·◉  250,000+ total journal words (LEGENDARY)
+  | 'dream_sage'         // ╔═╗·◑  Account age >= 10 years (LEGENDARY)
+  | 'twenty_four_registers' // ◈·◈·●·∞·◑ 1 badge from all 24 Word Turn engines (COSMIC)
+  // ── Secret Boss v21 — THE DREAM KEYS ─────────────────────────────────────────
+  | 'jung_key'           // ∿·◑·□  "collective unconscious/shadow integration/anima animus" (RARE)
+  | 'sandman_word'       // ◑·■·◑  "morpheus/dream king/lord of dreams/endless night" (EPIC)
+  | 'dreamtime'          // ◐·∞·◐  "dreamtime/songlines/dreaming ancestors/the dreaming" (MYTHIC)
 
 export interface Badge {
   id: BadgeType
