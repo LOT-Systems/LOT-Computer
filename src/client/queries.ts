@@ -141,6 +141,21 @@ export const useCreateLog = createMutation<{ text: string; event?: string; metad
   '/api/logs'
 )
 
+export type CalendarLog = {
+  id: string
+  event: string
+  text: string | null
+  metadata: Record<string, any> | null
+  createdAt: string
+}
+
+// Calendar entries + statuses + fired alerts. Polled so alerts stay in sync across devices.
+export const useCalendar = createQuery<CalendarLog[]>('/api/calendar', {
+  refetchOnWindowFocus: true,
+  refetchInterval: 2 * 60 * 1000,
+  staleTime: 30 * 1000,
+})
+
 export const useUpdateLog = createMutation<{ id: string; text: string }, Log>(
   'put',
   (data) => `/api/logs/${data.id}`
