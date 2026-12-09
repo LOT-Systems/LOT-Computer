@@ -41,6 +41,31 @@ export function QuantumStateWidget() {
     })
   }
 
+  // Hooks must run before the early return (Rules of Hooks).
+  // Get signal count by source
+  const signalCounts = React.useMemo(() => {
+    const counts: Record<string, number> = {}
+    engine.signals.forEach(s => {
+      counts[s.source] = (counts[s.source] || 0) + 1
+    })
+    return counts
+  }, [engine.signals])
+
+  // Check for active full-stack session (fired in last 4 hours)
+  const hasFullStack = React.useMemo(() => {
+    const fourHoursAgoTs = Date.now() - 4 * 60 * 60 * 1000
+    return engine.signals.some(s =>
+      s.signal === 'full_stack_session' && s.timestamp > fourHoursAgoTs
+    )
+  }, [engine.signals])
+
+  // Get recent signals for history view
+  const recentSignals = React.useMemo(() => {
+    return [...engine.signals]
+      .sort((a, b) => b.timestamp - a.timestamp)
+      .slice(0, 8)
+  }, [engine.signals])
+
   // Don't render if no signals have been recorded
   if (engine.signals.length === 0) return null
 
@@ -89,30 +114,6 @@ export function QuantumStateWidget() {
       default: return 0
     }
   }
-
-  // Get signal count by source
-  const signalCounts = React.useMemo(() => {
-    const counts: Record<string, number> = {}
-    engine.signals.forEach(s => {
-      counts[s.source] = (counts[s.source] || 0) + 1
-    })
-    return counts
-  }, [engine.signals])
-
-  // Check for active full-stack session (fired in last 4 hours)
-  const hasFullStack = React.useMemo(() => {
-    const fourHoursAgoTs = Date.now() - 4 * 60 * 60 * 1000
-    return engine.signals.some(s =>
-      s.signal === 'full_stack_session' && s.timestamp > fourHoursAgoTs
-    )
-  }, [engine.signals])
-
-  // Get recent signals for history view
-  const recentSignals = React.useMemo(() => {
-    return [...engine.signals]
-      .sort((a, b) => b.timestamp - a.timestamp)
-      .slice(0, 8)
-  }, [engine.signals])
 
   const formatTimeAgo = (timestamp: number): string => {
     const minutes = Math.floor((Date.now() - timestamp) / 60000)

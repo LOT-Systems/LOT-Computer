@@ -35,9 +35,7 @@ export function SignalStreamWidget() {
     prevCountRef.current = engine.signals.length
   }, [engine.signals.length])
 
-  // Don't show if fewer than 3 signals
-  if (engine.signals.length < 3) return null
-
+  // Hooks must run before the early return (Rules of Hooks).
   // Get last 12 signals, newest first. Memoized on engine.signals so the
   // full copy+sort of up to 1000 signals only runs when signals actually
   // change — not on every re-render this mounted widget receives from other
@@ -46,6 +44,21 @@ export function SignalStreamWidget() {
     () => [...engine.signals].sort((a, b) => b.timestamp - a.timestamp).slice(0, 12),
     [engine.signals]
   )
+
+  // Calculate signal rate (signals per hour over last 24h)
+  const signalRate = React.useMemo(() => {
+    const dayAgo = Date.now() - 24 * 60 * 60 * 1000
+    const daySignals = engine.signals.filter(s => s.timestamp > dayAgo)
+    if (daySignals.length < 2) return null
+
+    const timeSpan = Date.now() - daySignals[daySignals.length - 1].timestamp
+    const hours = timeSpan / (60 * 60 * 1000)
+    if (hours < 0.1) return null
+
+    return (daySignals.length / hours).toFixed(1)
+  }, [engine.signals])
+  // Don't show if fewer than 3 signals
+  if (engine.signals.length < 3) return null
 
   const formatTimestamp = (ts: number): string => {
     const date = new Date(ts)
@@ -79,18 +92,6 @@ export function SignalStreamWidget() {
     return signal.replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase())
   }
 
-  // Calculate signal rate (signals per hour over last 24h)
-  const signalRate = React.useMemo(() => {
-    const dayAgo = Date.now() - 24 * 60 * 60 * 1000
-    const daySignals = engine.signals.filter(s => s.timestamp > dayAgo)
-    if (daySignals.length < 2) return null
-
-    const timeSpan = Date.now() - daySignals[daySignals.length - 1].timestamp
-    const hours = timeSpan / (60 * 60 * 1000)
-    if (hours < 0.1) return null
-
-    return (daySignals.length / hours).toFixed(1)
-  }, [engine.signals])
 
   return (
     <Block label="Signal Bus:" blockView>
