@@ -34,6 +34,7 @@ import {
 import { sync } from '../sync.js'
 import * as weather from '#server/utils/weather'
 import { getLogContext } from '#server/utils/logs'
+import { compressStory, renderCapsuleGrid, renderCapsulePrompt, renderFallbackStory, SCOPE_MS, type StoryScope } from '#shared/utils/story-compression'
 import { defaultQuestions, defaultReplies } from '#server/utils/questions'
 import { buildPrompt, completeAndExtractQuestion, generateMemoryStory, generateRecipeSuggestion, extractUserTraits, determineUserCohort, calculateIntelligentPacing } from '#server/utils/memory'
 import { analyzeUserPatterns, findCohortMatches, type PatternInsight } from '#server/utils/patterns'
@@ -5490,6 +5491,7 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
       req: FastifyRequest<{
         Body: {
           logText: string
+          scope?: StoryScope | 'auto'
           quantumState?: {
             energy?: string
             clarity?: string
@@ -5514,30 +5516,45 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
       }
 
       const { logText, quantumState, userIndex } = req.body
+      const rawScope = req.body.scope
+      const scope: StoryScope | 'auto' =
+        rawScope === 'day' || rawScope === 'week' || rawScope === 'month' || rawScope === 'year' ? rawScope : 'auto'
 
+      // STORY COMPRESSION ENGINE — stage 1: pull up to a year of the
+      // operator's own narrative rows (journal notes carry event 'note').
+      const now = new Date()
       const logs = await fastify.models.Log.findAll({
-        where: { userId: req.user.id },
+        where: {
+          userId: req.user.id,
+          createdAt: { [Op.gte]: new Date(now.getTime() - SCOPE_MS.year) },
+          event: {
+            [Op.in]: ['note', 'log_entry', 'journal', 'emotional_checkin', 'memory_answer', 'self_care_checkin', 'energy_checkin'],
+          },
+        },
         order: [['createdAt', 'DESC']],
-        limit: 200,
+        limit: 2000,
       })
+      const lifetimeEntries = await fastify.models.Log.count({
+        where: { userId: req.user.id, event: 'note' },
+      }).catch(() => 0)
 
-      const recentEntries = logs
-        .filter(l => l.event === 'log_entry' || l.event === 'journal')
-        .slice(0, 10)
-        .map(l => (l.text || '').substring(0, 200))
+      // Stage 2: deterministic capsule (window, context envelope, peaks, signals, arcade).
+      const capsule = compressStory(
+        logs.map(l => ({ createdAt: l.createdAt, event: l.event, text: l.text, context: l.context, metadata: l.metadata })),
+        { scope, now, lifetimeEntries }
+      )
+      const grid = renderCapsuleGrid(capsule)
+
+      const selfCareNotes = logs
+        .filter(l => l.event === 'memory_answer' || l.event === 'self_care_checkin' || l.event === 'energy_checkin')
+        .filter(l => now.getTime() - new Date(l.createdAt).getTime() <= SCOPE_MS[capsule.scope])
+        .slice(0, 5)
+        .map(l => {
+          const q = (l.metadata?.question as string || '')
+          const a = (l.metadata?.option as string || l.metadata?.answer as string || '')
+          return q && a ? `${q}: ${a}` : ''
+        })
         .filter(Boolean)
-
-      const moodLogs = logs.filter(l => l.event === 'emotional_checkin').slice(0, 10)
-      const recentMoods = moodLogs.map(l => (l.metadata?.emotionalState as string || '').toUpperCase()).filter(Boolean)
-
-      const selfCareLogs = logs.filter(l =>
-        l.event === 'memory_answer' || l.event === 'self_care_checkin' || l.event === 'energy_checkin'
-      ).slice(0, 10)
-      const selfCareNotes = selfCareLogs.map(l => {
-        const q = (l.metadata?.question as string || '')
-        const a = (l.metadata?.option as string || l.metadata?.answer as string || '')
-        return q && a ? `${q}: ${a}` : ''
-      }).filter(Boolean)
 
       let stateBlock = ''
       if (quantumState && quantumState.energy) {
@@ -5547,71 +5564,73 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
         stateBlock += `\nUSER INDEX: ${userIndex.overall}/100 (trend: ${userIndex.trend || '—'})`
       }
 
-      const systemPrompt = `You are the Story module of LOT Systems — a personal operating system that weaves the operator's recent data into a short narrative.
+      const systemPrompt = `You are the Story module of LOT Systems — a personal operating system that compresses the operator's own journal and environment context into a short narrative of their ${capsule.scope}.
 
-The operator typed a log entry and invoked /story. Your task: write 1-2 paragraphs (100-200 words) that reflect their recent journey, mood trajectory, and self-care patterns. The story should feel personal, grounded, and real — not generic motivational writing.
+The operator invoked /story. Below is a STORY CAPSULE: a deterministic compression of their journal entries for the last ${capsule.scope}, each recorded with weather, place and sky at the moment of writing. Write 1-2 paragraphs (100-200 words) that compress this ${capsule.scope} into their story.
 
 RULES:
 - Write in second person ("You...")
-- Draw from their actual log entries, moods, and self-care answers below
-- Reference specific details from their data — make it feel like THEIR story
-- If they've been consistent with check-ins, acknowledge the discipline
-- If there are gaps or struggle, acknowledge that with compassion
-- The tone should match their current energy: reflective if low, energized if high
-- End with a single forward-looking sentence — not a pep talk, just a quiet truth
-- Return ONLY the story paragraphs. No title. No commentary. No preamble.
+- Use ONLY what is in the capsule — never invent events, people or places
+- Name the HIGH PEAK and the LOW PEAK if present, quietly, using their own words
+- Let the environment (weather, place, moon, time of day) frame the story, lightly
+- If a SIGNAL is present (spike, tone shift, silence), acknowledge it without diagnosing
+- Tone matches the capsule: reflective if heavy, energized if light
+- End with ONE short follow-up question the machine would ask tomorrow morning
+- Return ONLY the story paragraphs and the question. No title. No preamble.
 - Keep it under 200 words.`
 
       const dataBlock = `
-OPERATOR LOG ENTRY: "${logText || '(no text)'}"
+${renderCapsulePrompt(capsule)}
 
 ${stateBlock ? stateBlock : 'STATE: unknown'}
 
-RECENT MOODS: ${recentMoods.slice(0, 5).join(', ') || 'NO DATA'}
-
-RECENT LOG ENTRIES:
-${recentEntries.slice(0, 5).map(e => `- ${e}`).join('\n') || '- (none)'}
+CURRENT ENTRY (being written now): "${(logText || '(no text)').substring(0, 500)}"
 
 SELF-CARE DATA:
-${selfCareNotes.slice(0, 5).map(n => `- ${n}`).join('\n') || '- (none)'}`
+${selfCareNotes.map(n => `- ${n}`).join('\n') || '- (none)'}`
 
       const fullPrompt = `${systemPrompt}\n\n${dataBlock}`
 
+      let story: string
+      let source: 'ai' | 'capsule' = 'ai'
       try {
         const { aiEngineManager } = await import('#server/utils/ai-engines.js')
         const engine = aiEngineManager.getEngine('together')
+        console.log(`📖 Story [${capsule.scope}] for user ${req.user.id}: ${capsule.volume.entries} entries`)
+        const raw = await engine.generateCompletion(fullPrompt, 512)
+        story = raw.trim().replace(/^["']|["']$/g, '')
+        if (!story) throw new Error('empty completion')
+      } catch (error: any) {
+        console.error('Story generation failed — serving capsule fallback:', error?.message || error)
+        story = renderFallbackStory(capsule)
+        source = 'capsule'
+      }
 
-        console.log(`📖 Story generation for ${req.user.email}: "${(logText || '').substring(0, 80)}"`)
-
-        const story = await engine.generateCompletion(fullPrompt, 512)
-
-        const cleaned = story.trim().replace(/^["']|["']$/g, '')
-
+      // Stage 3: persist — the story + capsule become part of the loop.
+      let storyLogId: string | null = null
+      try {
         const context = await getLogContext(req.user)
         const storyLog = await fastify.models.Log.create({
           userId: req.user.id,
-          text: cleaned,
+          text: story,
           event: 'generated_story',
           context,
           metadata: {
-            story: cleaned,
+            story,
+            source,
+            scope: capsule.scope,
+            capsule,
             logText: (logText || '').substring(0, 500),
             quantumState: quantumState || null,
-            timestamp: new Date().toISOString(),
+            timestamp: now.toISOString(),
           },
         })
-
-        return {
-          story: cleaned,
-          logId: storyLog.id,
-        }
-      } catch (error: any) {
-        console.error('Story generation failed:', error)
-        return {
-          story: 'The system holds your data quietly. When the engine returns, your story will be here.',
-          logId: null,
-        }
+        storyLogId = storyLog.id
+      } catch (error) {
+        console.error('Story persistence failed:', error)
       }
+
+      return { story, logId: storyLogId, grid, capsule, source }
     }
   )
 }

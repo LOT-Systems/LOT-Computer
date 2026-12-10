@@ -69,6 +69,9 @@ const RULES: TriggerRule[] = [
   { trigger: 'how-checkin',    emojis: [],        keywords: ['how'] },
 ]
 
+/** Every trigger, in rule order — used by the /system registry coverage check. */
+export const ALL_LOG_TRIGGERS: LogTrigger[] = RULES.map(r => r.trigger)
+
 /**
  * Returns every trigger present in `text`. An empty array means the
  * text is ordinary. Order reflects the order of `RULES`, not the

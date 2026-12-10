@@ -226,3 +226,22 @@ automatically. No code change needed to switch keys.
 
 (SR-20260630-01: plannerContext minted; plan_set + emotional_checkin added
 to formatLog(); Together AI restored as primary.)
+
+## Event Name Truth
+
+A filter on `Log.event` must use the name the writer actually stores, not the
+name the feature is called. Journal entries are `note`; nothing writes
+`log_entry` or `journal` for the Log tab. Before filtering by event, grep the
+`Log.create` / client save path for the literal. A wrong event name fails
+silently: the query returns fewer rows and the AI narrates around the gap.
+(SR-20261210-01: /story read zero journal entries since SR-20260622-01;
+Story Compression Engine now includes `note`; regression test guards it.)
+
+## Argumented Trigger Debounce
+
+Slash commands that take an argument (`/story week`, `/qi <query>`) cannot
+fire on first detection — the detector matches the bare command at end-of-
+string before the argument exists. Debounce on typing pause, restart the
+timer on each keystroke while the command is present, cancel when it is
+removed, and guard against double-firing with an in-flight ref.
+(SR-20261210-01: /story debounced 1200 ms.)

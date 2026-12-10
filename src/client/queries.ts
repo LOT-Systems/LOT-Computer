@@ -895,6 +895,8 @@ export const usePrayerScripture = createMutation<
 export const useStoryGeneration = createMutation<
   {
     logText: string
+    /** Story window. 'auto' widens day→week→month→year until enough entries. */
+    scope?: 'day' | 'week' | 'month' | 'year' | 'auto'
     quantumState?: {
       energy?: string
       clarity?: string
@@ -910,5 +912,11 @@ export const useStoryGeneration = createMutation<
   {
     story: string
     logId: string | null
+    /** Terminal-grid capsule header (WINDOW / ENTRIES / CONTEXT / ARCADE …). */
+    grid?: string[]
+    /** Story Compression Engine capsule (see #shared/utils/story-compression). */
+    capsule?: import('#shared/utils/story-compression').StoryCapsule
+    /** 'ai' = Together AI narrated the capsule; 'capsule' = deterministic fallback. */
+    source?: 'ai' | 'capsule'
   }
 >('post', '/api/story')
