@@ -2,7 +2,7 @@
 
 Envelope: USD 100/MO · margin ≥ 60% · landed ≤ USD 40 · 23-line load.
 
-| MONTH | BUILD | EXIT | STATE (2026-12-09) |
+| MONTH | BUILD | EXIT | STATE (2026-12-10) |
 |-------|-------|------|--------------------|
 | 1 | OPEN TAB: 23-line ledger, doctrine, price, status line, public JSON `GET /api/public/basics` | stranger reads what LOT issues, on what terms | DONE in-app + public page `/open-tab` (2026-10-06). `/basics` direct-load route restored + browser smoke `npm run basics:smoke` (2026-11-29) |
 | 2 | UPGRADE state machine, roster intake, additive billing record, STAND DOWN, issue log | Usership member goes ON STRENGTH and back OFF | DONE (billing LEDGERED only — no processor). EXIT browser-verified 2026-12-01: `npm run basics:upgrade-smoke`. Queue + operator view re-read without reload 2026-12-02 |
