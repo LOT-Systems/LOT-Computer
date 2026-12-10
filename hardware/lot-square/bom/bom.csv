@@ -1,0 +1,26 @@
+ref,category,part,manufacturer,qty_per_unit,est_unit_usd_at_100,phase,notes,link
+U1,MCU,ESP32-S3-MINI-1-N8 (EVT) / ESP32-S3FN8 QFN56 (DVT chip-down),Espressif,1,3.50,EVT/DVT,Wi-Fi+BLE5; DVP camera; vector AI instr.,https://www.digikey.com/en/products/result?keywords=ESP32-S3-MINI-1-N8
+U2,PSRAM,ESP-PSRAM64H 8MB (only with chip-down),Espressif,1,1.20,DVT,needed for camera frame buffer,https://www.digikey.com/en/products/result?keywords=ESP-PSRAM64H
+U3,Weather/AI gas sensor,BME688,Bosch Sensortec,1,7.50,ALL,T/RH/P + gas AI (BSEC2),https://www.bosch-sensortec.com/products/environmental-sensors/gas-sensors/bme688/
+U4,AI motion sensor,BHI260AP,Bosch Sensortec,1,6.00,ALL,self-learning IMU; wrist/flip/tap gestures; wake on lift,https://www.bosch-sensortec.com/products/smart-sensor-systems/bhi260ap/
+U5,Camera,HM0360 VGA ultra-low-power AI image sensor module (<=2.5mm),Himax,1,9.00,ALL,verify module height + FPC with supplier,https://www.himax.com.tw/products/cmos-image-sensor/always-on-vision-sensors/
+DS1,Display,Sharp memory LCD 1.28in 128x128 LS013B7DH03 (or smaller DH05),Sharp,1,12.00,ALL,reflective silver-grey; ~uW static; verify outline fits 29x29 window,https://www.digikey.com/en/products/result?keywords=LS013B7DH03
+U6,Wireless charge RX + charger,BQ51050B Qi RX with integrated Li-ion charger,Texas Instruments,1,2.80,ALL,single-chip RX+charge; set ILIM for ~45mA,https://www.ti.com/product/BQ51050B
+L1,RX coil,Custom 2-layer perimeter FPC coil 37x37/29x29mm + ferrite sheet 0.1mm,PCBWay (FPC) + TDK/Wurth ferrite,1,3.00,ALL,design in EVT; 2 variants,https://www.pcbway.com/flexible-pcb-manufacturing.html
+BT1,Battery,Ultra-thin LiPo 1.6-2.0mm ~60-90mAh (e.g. 201835 / 162035 class) with PCM,Custom supplier (RFQ),1,4.00,ALL,UN38.3 + MSDS required,https://www.alibaba.com/trade/search?SearchText=ultra+thin+lipo+2mm
+U7,Fuel gauge,MAX17048 ModelGauge,Analog Devices,1,1.60,ALL,1-cell SOC without sense resistor,https://www.analog.com/en/products/max17048.html
+U8,Haptic driver,DRV2605L,Texas Instruments,1,1.60,ALL,LRA auto-resonance; 'pager tap' waveform,https://www.ti.com/product/DRV2605L
+M1,Haptic actuator,Coin LRA 8mm x 2.0-2.5mm (Z-axis),Vybronics / Jinlong,1,2.20,ALL,verify thickness <=2.5mm,https://www.digikey.com/en/products/result?keywords=LRA+8mm+coin
+SW1,Copy button,C&K KMR2 / Panasonic EVP-AKE low-profile tactile + 316L button cap,C&K,1,0.60,ALL,cap CNC'd with housing,https://www.digikey.com/en/products/result?keywords=KMR221G
+U9,LDO/Buck,TPS62840 ultra-low-Iq buck 3.0V,Texas Instruments,1,1.30,ALL,60nA Iq for deep sleep budget,https://www.ti.com/product/TPS62840
+ANT1,Antenna,2.4GHz chip antenna (DVT chip-down only) e.g. Johanson 2450AT18,Johanson,1,0.50,DVT,place under glass border,https://www.digikey.com/en/products/result?keywords=2450AT18
+LED1,Camera indicator,0402 white LED behind glass,Any,1,0.05,ALL,on whenever camera powered (hard-wired to cam power rail),
+PCB1,Main PCB,4-layer 0.6mm FR4 HDI 37x37mm ENIG,PCBWay,1,6.00,ALL,assembly included in PCBA line,https://www.pcbway.com/pcb-assembly.html
+PCBA,Assembly,SMT both sides + test,PCBWay,1,8.00,ALL,turnkey; quote at 100 pcs,https://www.pcbway.com/orderonline.aspx
+H1,Housing part A,316L CNC back cup 40x40 #8 mirror polish back,PCBWay CNC,1,32.00,ALL,PE protective film; laser serial on edge,https://www.pcbway.com/rapid-prototyping/manufacture/?type=2
+H2,Housing part B,316L CNC front bezel 0.5mm + bonded cover glass,PCBWay CNC,1,14.00,ALL,glass bonded with 3M VHB/tesa,https://www.pcbway.com/rapid-prototyping/manufacture/?type=2
+G1,Cover glass,0.55mm aluminosilicate 2.5D with silver mirror ink border + camera/button cutouts,Glass supplier (RFQ),1,4.50,ALL,AR coat optional,
+V1,Pressure vent,ePTFE adhesive vent (IP67) for BME688,Gore / Donaldson,1,0.80,ALL,0.6mm side-wall hole,https://www.gore.com/products/categories/venting
+A1,Adhesives & gaskets,tesa 61395 / 3M 300LSE die-cuts,tesa,1,0.70,ALL,,
+DOCK,Charger dock,Matched TX coil + BQ500212A-class TX or 5V Qi TX module + steel puck + USB-C,TI / PCBWay CNC,1,18.00,ALL,magnet alignment; 5V 1A USB-C input,https://www.ti.com/product/BQ500212A
+PKG,Packaging,Rigid box + foam + printed quick-start,Packaging vendor,1,4.00,PVT,,
