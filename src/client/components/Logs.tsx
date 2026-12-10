@@ -11,6 +11,8 @@ import { useStore } from '@nanostores/react'
 import * as stores from '#client/stores'
 import { Block, Button, ResizibleGhostInput, Unknown } from '#client/components/ui'
 import { useLogs, useUpdateLog } from '#client/queries'
+import { EmailComposeBlock } from '#client/components/LotEmail'
+import { parseEmailCommand } from '#client/utils/lotEmail'
 import { useDebounce, useMouseInactivity } from '#client/utils/hooks'
 import dayjs from '#client/utils/dayjs'
 import * as fp from '#shared/utils/fp'
@@ -3707,6 +3709,8 @@ const NoteEditor = ({
   const [storyResponse, setStoryResponse] = React.useState<string | null>(null)
   const [storyLoading, setStoryLoading] = React.useState(false)
   const [systemHelp, setSystemHelp] = React.useState<string | null>(null)
+  // LOT® Email — "/email to Hitomi." anywhere in the note opens a compose block
+  const emailDraft = React.useMemo(() => parseEmailCommand(value), [value])
   const [breatheEnabled, setBreatheEnabled] = React.useState(false)
   const breatheState = useBreathe(breatheEnabled)
   const [silentResult, setSilentResult] = React.useState<string | null>(null)
@@ -4128,6 +4132,7 @@ const NoteEditor = ({
           '/story        Generate a personal story from recent data',
           '/scan         System status overview',
           '/qi [query]   Ask the Quantum Intelligence engine',
+          '/email to Name.  Write a LOT Email — arrives in Sync',
           '/assembly     Self-assembly module status',
           '/phys         Physiological cohort report',
           '/qos          Quantum OS state analysis',
@@ -4387,6 +4392,7 @@ const NoteEditor = ({
             </Block>
           </div>
         )}
+        {emailDraft && <EmailComposeBlock draft={emailDraft} />}
         {systemHelp && (
           <div className="mt-8">
             <Block label="SYSTEM:" blockView>

@@ -200,6 +200,40 @@ export type DirectMessage = {
   updatedAt: Date;
 };
 
+// LOT® Email — the simplest internal mail between LOT operators.
+// Composed in Log (`/email to Hitomi.`), delivered into Sync.
+export type LotEmailChannel = 'log' | 'sync' | 'cohort';
+
+export type LotEmail = {
+  id: string;
+  senderId: string;
+  receiverId: string;
+  subject: string | null;
+  body: string;
+  channel: LotEmailChannel;
+  readAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type LotEmailPerson = {
+  id: string;
+  firstName: string | null;
+  lastName: string | null;
+};
+
+export type PublicLotEmail = {
+  id: string;
+  subject: string | null;
+  body: string;
+  channel: LotEmailChannel;
+  readAt: string | null;
+  createdAt: string;
+  direction: 'in' | 'out';
+  from: LotEmailPerson;
+  to: LotEmailPerson;
+};
+
 // Chat Message Types
 export type ChatMessage = {
   id: string;

@@ -14,6 +14,7 @@ import { useCohorts, useEnergy, useProfile } from '#client/queries'
 import { useLogContext } from '#client/hooks/useLogContext'
 import { usePunctuationContext } from '#client/hooks/usePunctuationContext'
 import { recordSignal, getUserState } from '#client/stores/intentionEngine'
+import { $emailComposeTo } from '#client/stores/lotEmail'
 
 /**
  * Cohort Connect Widget - Find and connect with cohort members
@@ -114,6 +115,27 @@ export const CohortConnectWidget: React.FC = () => {
       hour: new Date().getHours()
     })
     window.location.href = `/users/${userId}`
+  }
+
+  // LOT® Email — Cohort Dating: open a pre-addressed email in Sync
+  const handleSendEmail = (
+    member: { id: string; firstName: string; lastName: string },
+    similarity: number
+  ) => {
+    recordSignal('mood', 'cohort_email_initiated', {
+      userId: member.id,
+      similarity,
+      connectionReadiness,
+      hour: new Date().getHours(),
+    })
+    $emailComposeTo.set({
+      id: member.id,
+      firstName: member.firstName,
+      lastName: member.lastName,
+      channel: 'cohort',
+      subject: null,
+    })
+    stores.goTo('sync')
   }
 
   const handleSendMessage = (userId: string, similarity: number) => {
@@ -268,6 +290,15 @@ export const CohortConnectWidget: React.FC = () => {
                         }}
                       >
                         Send message
+                      </Button>
+                      <Button
+                        size="small"
+                        onClick={(e: React.MouseEvent) => {
+                          e.stopPropagation()
+                          handleSendEmail(match.user, match.similarity)
+                        }}
+                      >
+                        Email
                       </Button>
                     </div>
                   </div>
