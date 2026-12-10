@@ -871,6 +871,23 @@ export function checkCalendarEasterEggs(): BadgeType[] {
     awarded.push('odyssey_day')
   }
 
+  // ── Calendar v21 — THE ARCANE CALENDAR ───────────────────────────────────────
+  // Alchemy Day: September 25 — Paracelsus born 1493
+  if (!hasBadge('alchemy_day') && month === 9 && day === 25) {
+    awardBadge('alchemy_day')
+    awarded.push('alchemy_day')
+  }
+  // Newton Stone: January 4 — Isaac Newton born 1643
+  if (!hasBadge('newton_stone') && month === 1 && day === 4) {
+    awardBadge('newton_stone')
+    awarded.push('newton_stone')
+  }
+  // Dee Day: July 13 — John Dee born 1527
+  if (!hasBadge('dee_day') && month === 7 && day === 13) {
+    awardBadge('dee_day')
+    awarded.push('dee_day')
+  }
+
   return awarded
 }
 
@@ -1483,6 +1500,23 @@ const WORD_TURNS: Array<{ patterns: RegExp; badge: BadgeType }> = [
   { patterns: /one[\s-]?ring[\s-]?(to[\s-]?rule|to[\s-]?find)|my[\s-]?precious|\bring[\s-]?of[\s-]?power/i, badge: 'tolkien_ring' },
   { patterns: /\b(odysseus|ulysses|ithaca|penelope|telemachus|cyclops)\b/i,             badge: 'odysseus_bow' },
   { patterns: /\b(gilgamesh|enkidu|great[\s-]?flood|utnapishtim|cedar[\s-]?forest)\b/i, badge: 'gilgamesh_word' },
+  // ── v23 — THE ARCANE TERMINAL ────────────────────────────────────────────────
+  { patterns: /\bincantation(s)?\b/i,                                                    badge: 'incantation_cast' },
+  { patterns: /\bsanctum\b/i,                                                            badge: 'sanctum_found' },
+  { patterns: /\bnexus\b/i,                                                              badge: 'nexus_activated' },
+  { patterns: /\b(alchemy|alchemical)\b/i,                                               badge: 'alchemy_signal' },
+  { patterns: /\bglyph(s)?\b/i,                                                          badge: 'glyph_carved' },
+  { patterns: /\btalisman(s)?\b/i,                                                       badge: 'talisman_bound' },
+  { patterns: /\bcauldron(s)?\b/i,                                                       badge: 'cauldron_active' },
+  { patterns: /\bhex\b/i,                                                                badge: 'hex_noted' },
+  { patterns: /\bcoven(s)?\b/i,                                                          badge: 'coven_signal' },
+  { patterns: /\brite(s)?\b/i,                                                           badge: 'rite_recorded' },
+  { patterns: /\baltar(s)?\b/i,                                                          badge: 'altar_found' },
+  { patterns: /\benigma(s)?\b/i,                                                         badge: 'enigma_broken' },
+  // ── v20 Secret Boss — THE ARCANE VAULT word triggers ─────────────────────────
+  { patterns: /\bparacelsus\b/i,                                                         badge: 'paracelsus_key' },
+  { patterns: /\bjohn[\s-]?dee\b/i,                                                      badge: 'dee_cipher' },
+  { patterns: /\bemerald[\s-]?tablet\b/i,                                                badge: 'emerald_tablet' },
 ]
 
 /**
@@ -2711,6 +2745,62 @@ export function checkThresholdMoment(): BadgeType | null {
   if (hour === 0 && minute <= 30) {
     awardBadge('threshold_moment')
     return 'threshold_moment'
+  }
+  return null
+}
+
+// ── Arcane Terminal v23 behavioral checks ─────────────────────────────────────
+
+const ARCANE_WORDS_V23 = [
+  /\bincantation(s)?\b/i,
+  /\bsanctum\b/i,
+  /\bnexus\b/i,
+  /\b(alchemy|alchemical)\b/i,
+  /\bglyph(s)?\b/i,
+  /\btalisman(s)?\b/i,
+  /\bcauldron(s)?\b/i,
+  /\bhex\b/i,
+  /\bcoven(s)?\b/i,
+  /\brite(s)?\b/i,
+  /\baltar(s)?\b/i,
+  /\benigma(s)?\b/i,
+]
+
+/**
+ * Award terminal_session badge if 3+ Arcane Terminal (v23) words appear in one journal entry.
+ */
+export function checkTerminalSession(journalText: string): BadgeType | null {
+  if (hasBadge('terminal_session')) return null
+  const matchCount = ARCANE_WORDS_V23.filter(r => r.test(journalText)).length
+  if (matchCount >= 3) {
+    awardBadge('terminal_session')
+    return 'terminal_session'
+  }
+  return null
+}
+
+/**
+ * Award long_spell badge if journal entry is 666 or more characters.
+ */
+export function checkLongSpell(journalText: string): BadgeType | null {
+  if (hasBadge('long_spell')) return null
+  if (journalText.length >= 666) {
+    awardBadge('long_spell')
+    return 'long_spell'
+  }
+  return null
+}
+
+/**
+ * Award midnight_ritual badge if journal is written between 00:00 and 00:15 local time.
+ */
+export function checkMidnightRitual(): BadgeType | null {
+  if (typeof window === 'undefined') return null
+  if (hasBadge('midnight_ritual')) return null
+  const now = new Date()
+  if (now.getHours() === 0 && now.getMinutes() < 15) {
+    awardBadge('midnight_ritual')
+    return 'midnight_ritual'
   }
   return null
 }
