@@ -28,7 +28,14 @@ const MONTH_MESSAGES: Record<number, string> = {
   10: 'Ten months. Almost there.',
   11: 'Eleven months. One more.',
   12: 'One year with LOT. The portrait is complete — and still evolving.',
+  13: 'Thirteen months. The second cycle begins with what the first one taught.',
+  14: 'Fourteen months. The interface is fully yours now.',
+  15: 'Fifteen months. The full reveal. Every layer of the system is open.',
 }
+
+// Length of the month-to-month UI reveal arc. Months beyond this keep the
+// final label rather than counting up forever.
+const REVEAL_MONTHS = 15
 
 const DISMISS_PHRASES = [
   'Onward.',
@@ -88,8 +95,14 @@ export const MonthlyPulseWidget: React.FC = () => {
     if (!user?.id || !isUsership || monthNumber < 1) return
     if (!shouldShowPulse(user.id, monthNumber)) return
     setVisible(true)
-    setTimeout(() => setIsShown(true), 100)
+    const t = setTimeout(() => setIsShown(true), 100)
+    return () => clearTimeout(t)
   }, [user?.id, isUsership, monthNumber])
+
+  // Dismiss fade timers — cleared on unmount so a tab switch mid-fade
+  // doesn't setState on an unmounted widget.
+  const timersRef = React.useRef<ReturnType<typeof setTimeout>[]>([])
+  React.useEffect(() => () => timersRef.current.forEach(clearTimeout), [])
 
   const handleDismiss = React.useCallback(() => {
     if (dismissed || !user?.id) return
@@ -97,15 +110,17 @@ export const MonthlyPulseWidget: React.FC = () => {
     markDismissed(user.id, monthNumber)
     const phrase = DISMISS_PHRASES[Math.floor(Math.random() * DISMISS_PHRASES.length)]
     setDismissPhrase(phrase)
-    setTimeout(() => setIsFading(true), 2000)
-    setTimeout(() => setVisible(false), 3400)
+    timersRef.current.push(
+      setTimeout(() => setIsFading(true), 2000),
+      setTimeout(() => setVisible(false), 3400),
+    )
   }, [dismissed, user?.id, monthNumber])
 
   if (!visible) return null
 
-  const message = MONTH_MESSAGES[Math.min(monthNumber, 12)] ??
+  const capped = Math.min(monthNumber, REVEAL_MONTHS)
+  const message = MONTH_MESSAGES[capped] ??
     `Month ${monthNumber}. The journey continues.`
-  const capped = Math.min(monthNumber, 12)
   const label = `Month ${capped}:`
 
   return (
@@ -131,7 +146,7 @@ export const MonthlyPulseWidget: React.FC = () => {
             >
               <div>{message}</div>
               <div className="opacity-30 mt-4 text-sm">
-                {capped} / 12 months
+                {capped} / {REVEAL_MONTHS} months
               </div>
             </div>
           )}

@@ -73,6 +73,8 @@ export type UserProfile = {
   timeChime?: boolean;
   memoryEngine?: 'ai' | 'standard';
   isAdmin?: boolean;
+  // Membership start — drives the month-to-month UI reveal (MonthlyPulseWidget)
+  joinedAt?: Date | string | null;
 };
 
 export type User = {

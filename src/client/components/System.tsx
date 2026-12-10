@@ -45,7 +45,11 @@ import { EnergyCapacitor } from './EnergyCapacitor'
 import { NarrativeWidget } from './NarrativeWidget'
 import { InterventionsWidget } from './InterventionsWidget'
 import { ChatCatalystWidget } from './ChatCatalystWidget'
-import { SystemProgressWidget } from './SystemProgressWidget'
+// SystemProgressWidget is ~180 KB of changelog — split into its own chunk and
+// fetched only when the Dashboard stack scrolls into view.
+const SystemProgressWidget = React.lazy(() =>
+  import('./SystemProgressWidget').then(m => ({ default: m.SystemProgressWidget }))
+)
 import { SystemPulseWidget } from './SystemPulseWidget'
 import { EvolutionWidget } from './EvolutionWidget'
 import { CohortConnectWidget } from './CohortConnectWidget'
@@ -264,8 +268,17 @@ export const System = React.memo(function SystemInner() {
   // Writing to nanostores atoms inside useMemo cascades 10 synchronous re-renders
   // before the browser can paint, causing visible UI lag on every logs change.
   const [quantumState, setQuantumState] = React.useState(() => getUserState())
+  // getOptimalWidget() runs analyzeIntentions(), which writes the atom — so it
+  // lives in this post-paint effect too, never in a render-phase useMemo.
+  const [optimalWidget, setOptimalWidget] = React.useState<ReturnType<typeof getOptimalWidget>>(null)
   React.useEffect(() => {
-    analyzeIntentions()
+    // QIE is advisory: a pattern-scan failure must never take down the System tab.
+    try {
+      analyzeIntentions()
+      setOptimalWidget(getOptimalWidget())
+    } catch (e) {
+      console.error('[QIE] analyzeIntentions failed', e)
+    }
     recomputeAssembly()
     setQuantumState(getUserState())
   }, [logs])
@@ -374,7 +387,6 @@ export const System = React.memo(function SystemInner() {
     return options[index]
   }, [weather])
 
-  const optimalWidget = React.useMemo(() => getOptimalWidget(), [logs])
 
   // Community pulse — atmosphere layer
   const convergence = React.useMemo(() => getConvergenceSignal(), [])
@@ -621,10 +633,10 @@ export const System = React.memo(function SystemInner() {
             <Block label="Humidity:">
               <span
                 className={cn(
-                  !isMirrorOn && !isCustomThemeEnabled && weather?.humidity >= 50 && 'text-blue-500'
+                  !isMirrorOn && !isCustomThemeEnabled && (weather?.humidity ?? 0) >= 50 && 'text-blue-500'
                 )}
               >
-                {weather?.humidity}%
+                {weather?.humidity != null ? `${weather.humidity}%` : '—'}
               </span>
             </Block>
             <Block
@@ -1027,8 +1039,12 @@ export const System = React.memo(function SystemInner() {
           {/* Correlated Indexes - Four-dimensional weekly tracking */}
           <CorrelatedIndexesWidget />
 
-          {/* System Progress - Deployment info with feedback */}
-          <SystemProgressWidget />
+          {/* System Progress - Deployment info with feedback (lazy chunk) */}
+          <LazyMount>
+            <React.Suspense fallback={null}>
+              <SystemProgressWidget />
+            </React.Suspense>
+          </LazyMount>
 
           {/* System Pulse - Real-time system metrics */}
           <SystemPulseWidget />
