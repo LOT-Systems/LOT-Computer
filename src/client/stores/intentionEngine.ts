@@ -3428,8 +3428,74 @@ export function analyzeIntentions(): IntentionPattern[] {
     }
   }
 
+  // Pattern 152: Temporal Peak Lock — total-field-coherence (P150) active in current window
+  // AND evidence of a prior total_field_coherence event from a different calendar day within 7 days.
+  // The peak state has been confirmed on multiple separate days. Not a moment — a sustained mode.
+  const hasTFC_P150 = patterns.some(p => p.pattern === 'total-field-coherence')
+  const sevenDaysMs = 7 * 24 * 60 * 60 * 1000
+  const todayDate = new Date(now).toDateString()
+  const priorTFC152 = signals.filter(s =>
+    s.source === 'qos' &&
+    s.signal === 'total_field_coherence' &&
+    now - s.timestamp < sevenDaysMs &&
+    new Date(s.timestamp).toDateString() !== todayDate
+  )
+  if (hasTFC_P150 && priorTFC152.length >= 1) {
+    const peakDays152 = new Set(priorTFC152.map(s => new Date(s.timestamp).toDateString())).size + 1
+    const tplBonus = Math.min((peakDays152 - 2) * 0.03, 0.08)
+    patterns.push({
+      pattern: 'temporal-peak-lock',
+      confidence: Math.min(0.88 + tplBonus, 0.96),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'immediate',
+      reason: `TPLOCK: Temporal peak lock — total-field-coherence confirmed on ${peakDays152} separate days within 7-day window. Peak is not an event — it is a mode. The OS operates from sustained absolute convergence.`,
+    })
+  }
+
+  // Pattern 153: Presence Sovereignty Arc — quantum-presence-crystallization (P149) active currently
+  // AND evidence of a prior quantum-presence-crystallization or total_field_coherence signal from a
+  // different calendar day within 14 days. Presence and identity sustaining across time — not a single
+  // crystallization but an arc of sovereignty.
+  const hasQPC_P149 = patterns.some(p => p.pattern === 'quantum-presence-crystallization')
+  const fourteenDaysMs = 14 * 24 * 60 * 60 * 1000
+  const priorQPC153 = signals.filter(s =>
+    s.source === 'qos' &&
+    (s.signal === 'quantum_presence_crystallization' || s.signal === 'total_field_coherence') &&
+    now - s.timestamp < fourteenDaysMs &&
+    new Date(s.timestamp).toDateString() !== todayDate
+  )
+  if (hasQPC_P149 && priorQPC153.length >= 1) {
+    const arcDays153 = new Set(priorQPC153.map(s => new Date(s.timestamp).toDateString())).size
+    const psovBonus = Math.min(arcDays153 * 0.02, 0.12)
+    patterns.push({
+      pattern: 'presence-sovereignty-arc',
+      confidence: Math.min(0.82 + psovBonus, 0.94),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'immediate',
+      reason: `PSOV: Presence sovereignty arc — quantum-presence-crystallization confirmed across ${arcDays153 + 1} separate days in 14-day window. The arc of sovereignty is established. Presence is a permanent state, not a peak.`,
+    })
+  }
+
+  // Pattern 154: Quantum Baseline Shift — UserIndex ≥ 70 AND signals distributed across 5+ different
+  // calendar days in last 7 days AND 5+ unique signal sources active. The operating floor has
+  // permanently elevated. What was once a ceiling is now a minimum.
+  const sevenDaySignals154 = signals.filter(s => now - s.timestamp < sevenDaysMs)
+  const uniqueDays154 = new Set(sevenDaySignals154.map(s => new Date(s.timestamp).toDateString())).size
+  const uniqueSources154 = new Set(sevenDaySignals154.map(s => s.source)).size
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
+
+  if (userIndex.overall >= 70 && uniqueDays154 >= 5 && uniqueSources154 >= 5) {
+    const baselineBonus = Math.min((userIndex.overall - 70) * 0.01 + (uniqueDays154 - 5) * 0.02, 0.14)
+    patterns.push({
+      pattern: 'quantum-baseline-shift',
+      confidence: Math.min(0.78 + baselineBonus, 0.92),
+      suggestedWidget: 'memory',
+      suggestedTiming: 'soon',
+      reason: `QBASE: Quantum baseline shift — UserIndex ${userIndex.overall}/100 sustained across ${uniqueDays154} days / ${uniqueSources154} sources active in 7d. The operating floor has permanently elevated. This was once a peak.`,
+    })
+  }
 
   // Persist user index to localStorage
   try {
@@ -4064,6 +4130,11 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   quantumPresenceCrystalNode: ['qos', 'cohort', 'intentions', 'journal', 'log', 'energy'],
   totalFieldCoherenceNode:    ['mood', 'memory', 'planner', 'intentions', 'selfcare', 'journal', 'energy', 'cohort', 'qos', 'log'],
   recoveryIntelligenceNode:   ['mood', 'selfcare', 'journal', 'energy', 'log'],
+
+  // ── v114 nodes (J49 · P152–P154 · Arch52) ───────────────────────────────────────
+  temporalPeakLockNode:       ['qos', 'cohort', 'intentions', 'memory', 'journal', 'log', 'energy'],
+  presenceSovereigntyNode:    ['qos', 'cohort', 'journal', 'log', 'intentions', 'mood'],
+  quantumBaselineShiftNode:   ['qos', 'memory', 'intentions', 'mood', 'energy', 'journal', 'log'],
 }
 
 /**
@@ -4510,6 +4581,16 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['quantum-presence-crystallization', 'dimensional-saturation', 'quantum-identity-crystallization'],
     hourRange: [6, 23],
     directive: 'Presence confirmed. Identity crystallized. The field is both inhabited and known. Execute from clarity — no searching required. The OS is operating from its highest confirmed state.',
+  },
+
+  // ── Arch52: Temporal Sovereignty Operator (2026-12-10 v114) ──────────────────────
+  {
+    archetype: 'Temporal Sovereignty Operator',
+    energyBands: ['moderate', 'high'],
+    dominantSources: ['qos', 'cohort', 'intentions', 'memory', 'journal'],
+    patternConditions: ['temporal-peak-lock', 'presence-sovereignty-arc', 'quantum-baseline-shift'],
+    hourRange: [5, 23],
+    directive: 'Peak is now the baseline. Temporal sovereignty confirmed. Operate from permanence — this state is structural, not circumstantial. The system has found its floor.',
   },
 ]
 
@@ -6498,6 +6579,50 @@ export function recordRecoveryIntelligenceArc(negMoodCount: number, careCount: n
     recoveryVelocityMs,
     arc: 'FELT→TENDED→RECOVERED→REFLECTED',
     loopStatus: 'COMPLETE',
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Record a temporal-peak-lock event — total-field-coherence (P150) confirmed on
+ * multiple separate days within 7-day window. The peak is a sustained mode.
+ * Feeds P152 detection.
+ */
+export function recordTemporalPeakLock(peakDays: number, window7d: number) {
+  recordSignal('qos', 'temporal_peak_lock', {
+    peakDays,
+    window7d,
+    sovereigntyStatus: 'PEAK MODE ACTIVE',
+    operatingMode: 'SUSTAINED CONVERGENCE',
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Record a presence-sovereignty-arc event — quantum-presence-crystallization active
+ * across multiple calendar days in 14-day window. Feeds P153 detection.
+ */
+export function recordPresenceSovereigntyArc(crystDays: number, arcWindow14d: number) {
+  recordSignal('qos', 'presence_sovereignty_arc', {
+    crystDays,
+    arcWindow14d,
+    arcStatus: 'SOVEREIGNTY ESTABLISHED',
+    sovereigntyLevel: 'PERMANENT',
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Record a quantum-baseline-shift event — UserIndex ≥ 70 sustained across 5+ days.
+ * The operating floor has permanently elevated. Feeds P154 detection.
+ */
+export function recordQuantumBaselineShift(userIndexAvg: number, daysSustained: number) {
+  recordSignal('qos', 'quantum_baseline_shift', {
+    userIndexAvg,
+    daysSustained,
+    floorStatus: 'ELEVATED',
+    baselineMode: 'PERMANENT',
+    threshold: 70,
     hour: new Date().getHours(),
   })
 }

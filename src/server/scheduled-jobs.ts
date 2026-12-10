@@ -1747,6 +1747,10 @@ export async function checkAndRunScheduledJobs(): Promise<void> {
   if (shouldRunDailyTotalFieldCoherenceCheck()) {
     await executeDailyTotalFieldCoherenceCheck()
   }
+  // Check daily temporal peak lock check (10:00 UTC every day) — Job 49
+  if (shouldRunDailyTemporalPeakLockCheck()) {
+    await executeDailyTemporalPeakLockCheck()
+  }
 }
 
 // ─── Daily Morning Coherence Check (Job 38 — 06:00 UTC every day) ────────────
@@ -3522,6 +3526,105 @@ async function executeDailyTotalFieldCoherenceCheck(): Promise<JobResult> {
   } catch (error: any) {
     console.error('Daily total field coherence check failed:', error.message)
     isDailyTotalFieldCoherenceRunning = false
+    return { jobName, executedAt, success: false, error: error.message }
+  }
+}
+
+// ─── Daily Temporal Peak Lock Check (Job 49 — 10:00 UTC every day) ──────────
+// Reads active users from last 48h. Checks whether any 2+ different calendar days
+// within the past 7 days had total_field_coherence events. When 2+ peak days
+// confirmed → writes temporal_peak_lock (P152). The peak is a sustained mode.
+
+let isDailyTemporalPeakLockRunning = false
+let lastDailyTemporalPeakLockRun: Date | null = null
+
+function shouldRunDailyTemporalPeakLockCheck(): boolean {
+  const now = dayjs()
+  if (isDailyTemporalPeakLockRunning) return false
+  if (lastDailyTemporalPeakLockRun) {
+    const lastRun = dayjs(lastDailyTemporalPeakLockRun)
+    if (lastRun.isSame(now, 'day')) return false
+  }
+  return now.hour() === 10 // 10:00 UTC daily
+}
+
+async function executeDailyTemporalPeakLockCheck(): Promise<JobResult> {
+  const jobName = 'daily-temporal-peak-lock-check'
+  const executedAt = new Date().toISOString()
+  if (isDailyTemporalPeakLockRunning) return { jobName, executedAt, success: false, error: 'Already running' }
+  isDailyTemporalPeakLockRunning = true
+
+  console.log('─'.repeat(60))
+  console.log('DAILY TEMPORAL PEAK LOCK CHECK — 10:00 UTC')
+  console.log('─'.repeat(60))
+
+  try {
+    const { User } = await import('#server/models/user.js')
+    const { Log } = await import('#server/models/log.js')
+    const { Op } = await import('sequelize')
+
+    const sevenDaysAgo = dayjs().subtract(7, 'day').startOf('day').toDate()
+
+    const activeUsers = await User.findAll({
+      where: { lastSeenAt: { [Op.gte]: dayjs().subtract(2, 'day').toDate() } },
+      order: [['lastSeenAt', 'DESC']],
+      limit: 2000,
+    })
+    console.log(`  Active users (48h): ${activeUsers.length}`)
+    let written = 0
+
+    for (const user of activeUsers) {
+      try {
+        const userId = (user as any).id
+
+        const recentTFCLogs = await (Log as any).findAll({
+          where: {
+            userId,
+            createdAt: { [Op.gte]: sevenDaysAgo },
+            event: 'total_field_coherence',
+          },
+          attributes: ['createdAt'],
+          order: [['createdAt', 'ASC']],
+        })
+
+        if (!recentTFCLogs.length) continue
+
+        const uniqueDays = new Set(
+          recentTFCLogs.map((l: any) => dayjs(l.createdAt).format('YYYY-MM-DD'))
+        )
+
+        if (uniqueDays.size >= 2) {
+          await (Log as any).create({
+            userId,
+            event: 'temporal_peak_lock',
+            text: `Temporal peak lock: total field coherence confirmed on ${uniqueDays.size} separate days within 7-day window. Peak is not an event — it is a sustained mode of operation.`,
+            metadata: {
+              peakDays: uniqueDays.size,
+              window7d: 7,
+              sovereigntyStatus: 'PEAK MODE ACTIVE',
+              operatingMode: 'SUSTAINED CONVERGENCE',
+              hour: 10,
+            },
+          })
+          written++
+          console.log(`  [${userId}] TPLOCK: ${uniqueDays.size} peak days in 7d`)
+        }
+      } catch (userErr: any) {
+        console.warn(`  User ${(userErr as any)?.message || userErr} temporal peak lock write failed`)
+      }
+    }
+
+    console.log(`  Temporal peak lock events written: ${written}`)
+    console.log('─'.repeat(60))
+    console.log('DAILY TEMPORAL PEAK LOCK COMPLETE')
+    console.log('─'.repeat(60))
+    console.log('')
+    lastDailyTemporalPeakLockRun = new Date()
+    isDailyTemporalPeakLockRunning = false
+    return { jobName, executedAt, success: true, signalsCreated: written }
+  } catch (error: any) {
+    console.error('Daily temporal peak lock check failed:', error.message)
+    isDailyTemporalPeakLockRunning = false
     return { jobName, executedAt, success: false, error: error.message }
   }
 }
@@ -5608,6 +5711,7 @@ export function initializeScheduledJobs(): void {
   console.log('   - Daily signal matrix check: 9 AM UTC every day (Job 44)')
   console.log('   - Daily physiological presence check: 9 PM UTC every day (Job 45)')
   console.log('   - Daily circadian lock check: 7 AM UTC every day (Job 46)')
+  console.log('   - Daily temporal peak lock check: 10 AM UTC every day (Job 49)')
   console.log('')
 
   // Check every hour for scheduled jobs

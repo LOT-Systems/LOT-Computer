@@ -3629,6 +3629,87 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'temporal_peak_lock') {
+          const peakDays = log.metadata?.peakDays as number | undefined
+          const window7d = log.metadata?.window7d as number | undefined
+          const sovereigntyStatus = log.metadata?.sovereigntyStatus as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="TPLOCK:" blockView>
+                <div className="uppercase tracking-widest mb-4">TEMPORAL PEAK LOCK</div>
+                {peakDays !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">PEAK DAYS</span>
+                    <span className="tabular-nums">{peakDays}/7D</span>
+                  </div>
+                )}
+                {window7d !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">WINDOW</span>
+                    <span className="tabular-nums">{window7d}D</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">PEAK IS THE MODE · SOVEREIGNTY CONFIRMED</div>
+                {sovereigntyStatus && (
+                  <div className="opacity-30 tabular-nums">STATUS: {sovereigntyStatus}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'presence_sovereignty_arc') {
+          const crystDays = log.metadata?.crystDays as number | undefined
+          const arcWindow14d = log.metadata?.arcWindow14d as number | undefined
+          const arcStatus = log.metadata?.arcStatus as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="PSOV:" blockView>
+                <div className="uppercase tracking-widest mb-4">PRESENCE SOVEREIGNTY ARC</div>
+                {crystDays !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">CRYST DAYS</span>
+                    <span className="tabular-nums">{crystDays}/14D</span>
+                  </div>
+                )}
+                {arcWindow14d !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">ARC WINDOW</span>
+                    <span className="tabular-nums">{arcWindow14d}D</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">PRESENCE ARC ESTABLISHED · PERMANENT</div>
+                {arcStatus && (
+                  <div className="opacity-30 tabular-nums">ARC: {arcStatus}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'quantum_baseline_shift') {
+          const userIndexAvg = log.metadata?.userIndexAvg as number | undefined
+          const daysSustained = log.metadata?.daysSustained as number | undefined
+          const floorStatus = log.metadata?.floorStatus as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="QBASE:" blockView>
+                <div className="uppercase tracking-widest mb-4">QUANTUM BASELINE SHIFT</div>
+                {userIndexAvg !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">IDX AVG</span>
+                    <span className="tabular-nums">{userIndexAvg}/100</span>
+                  </div>
+                )}
+                {daysSustained !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">DAYS SUSTAINED</span>
+                    <span className="tabular-nums">{daysSustained}</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">FLOOR ELEVATED · THIS WAS ONCE A PEAK</div>
+                {floorStatus && (
+                  <div className="opacity-30 tabular-nums">FLOOR: {floorStatus}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event !== 'note') {
           if (!log.text) return null
           return (

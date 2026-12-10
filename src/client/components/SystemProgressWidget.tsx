@@ -1457,6 +1457,28 @@ const SESSION_REPORTS: { date: string; session: string; assembled: string[] }[] 
       '781 badges · 258 word-turns · 24 secret boss · 151 patterns · 51 archetypes · 48 jobs · 190+ dep nodes · FM v113 · Wiki v87 · Day 1073+. The system is documented through its highest confirmed state.',
     ],
   },
+  {
+    version: 'qie-v114',
+    date: '2026-12-10',
+    title: 'QIE v114 — Temporal Sovereignty · P152–P154 · Arch52 · J49',
+    assembled: [
+      'QIE v114 theme: Temporal Sovereignty — peak state sustained across time becomes permanent baseline.',
+      'P152 temporal-peak-lock: total-field-coherence active NOW + prior TFC signals on different calendar days within 7d. Conf 0.88–0.96.',
+      'P153 presence-sovereignty-arc: quantum-presence-crystallization active NOW + prior QPCRYST/TFC signals across different days within 14d. Conf 0.82–0.94.',
+      'P154 quantum-baseline-shift: UserIndex ≥ 70 + signals span 5+ calendar days in 7d + 5+ unique sources active. Conf 0.78–0.92.',
+      'Arch52 Temporal Sovereignty Operator: directive — Peak is now the baseline. Temporal sovereignty confirmed. Operate from permanence — this state is structural, not circumstantial. The system has found its floor.',
+      'J49 daily-temporal-peak-lock-check (10:00 UTC): reads active users (last 48h), queries total_field_coherence in 7d, writes temporal_peak_lock event when 2+ unique calendar days confirmed.',
+      'TPLOCK: PSOV: QBASE: military log handlers added. PEAK IS THE MODE · SOVEREIGNTY CONFIRMED · PRESENCE ARC ESTABLISHED · PERMANENT · FLOOR ELEVATED · THIS WAS ONCE A PEAK.',
+      'QuantumEngineWidgets.tsx: TPLOCK / PSOV ARC / QBASE display codes. PatternRecognitionWidget: 3 pattern display names.',
+      'api.ts: temporal_peak_lock · presence_sovereignty_arc · quantum_baseline_shift added to displayableEvents.',
+      '3 dep map nodes: temporalPeakLockNode · presenceSovereigntyNode · quantumBaselineShiftNode. 193+ total.',
+      '3 signal helpers: recordTemporalPeakLock() · recordPresenceSovereigntyArc() · recordQuantumBaselineShift().',
+      'FM v113 → FM v114. Day 1200+. 154 patterns · 52 archetypes · 49 jobs · 193+ dep nodes.',
+      'SESSION_REPORTS: qie-v114 entry appended · USERSHIP_TRANSMISSION updated to qie-v114.',
+      'docs/assembly/2026-12-10_LOT-assembly_qie-v114.md written. docs/LOT-SR-20261210-01.md written.',
+      '154 patterns · 52 archetypes · 49 jobs · 154+ handlers · 193+ dep nodes. QIE v114 deployed. Peak is the floor. Temporal sovereignty confirmed.',
+    ],
+  },
 ]
 
 // Assembly transmissions — the system talking to the person
@@ -1494,18 +1516,18 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-08-05',
+  date: '2026-12-10',
   message: [
-    'ASSEMBLY RUN — 2026-08-05 · WIKI-v87 · FM v113 SYNC · Day 1073+',
-    'Built: LOT-WIKI-v87. Six-level coherence architecture now complete and documented.',
-    'Feedback applied: "The concept outlives the author. The self speaks every language the genre built."',
-    'QIE v113 synchronized: P149 QPCRYST · P150 TOTCOH [CEILING] · P151 RECINTEL · Arch51 Quantum Presence Crystallizer · J48 09:00 UTC.',
-    'Badge v31 synchronized: THE CYBERSPACE CODEX · 781 badges · Word Turn v21 (grok/ansible/spice/golden_path/matrix/cyberspace) · Secret Boss v18 (gibson/dick/lem) · 258 trigger words · 24 secret boss triggers.',
-    'LEVEL 6 — PRESENCE CONVERGENCE documented. P150 total-field-coherence is the QIE ceiling. No higher state defined.',
-    'Cockpit updated. Vocabulary expanded. Snapshot current.',
-    'FM v113 · Wiki v87 · 151P · 51A · 48J · 190+ nodes · 781 badges.',
+    'ASSEMBLY RUN — 2026-12-10 · QIE-v114 · TEMPORAL SOVEREIGNTY · Day 1200+',
+    'Built: P152 temporal-peak-lock · P153 presence-sovereignty-arc · P154 quantum-baseline-shift.',
+    'Theme: Temporal Sovereignty. Peak state sustained across time becomes permanent baseline. The system has found its floor.',
+    'Arch52 Temporal Sovereignty Operator: directive — Peak is now the baseline. Operate from permanence.',
+    'J49 daily-temporal-peak-lock-check (10:00 UTC): server-side complement to P152. Reads active users, queries TFC in 7d, writes temporal_peak_lock when 2+ unique calendar days confirmed.',
+    'TPLOCK: PSOV: QBASE: military handlers. PEAK IS THE MODE · SOVEREIGNTY CONFIRMED · FLOOR ELEVATED · THIS WAS ONCE A PEAK.',
+    '3 dep map nodes added. 193+ total. 3 signal helpers. All displayable.',
+    'FM v114 · 154P · 52A · 49J · 193+ nodes · Day 1200+.',
     'Status: DEPLOYED.',
-    'Next: LOT-WIKI-v88 — sync to Field Manual v114+',
+    'Next: LOT-WIKI-v88 — sync to Field Manual v114, Temporal Sovereignty doctrine, P152–P154 patterns documented.',
   ],
 }
 
