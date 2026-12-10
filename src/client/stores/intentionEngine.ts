@@ -4876,19 +4876,50 @@ export function recordCalendarSignal(entryType: string, date: string) {
  * other widgets (cosmic, system) can synchronize against Tier 0 'astrology'.
  */
 export function recordAstrologySignal(
-  rokuyo: string,
-  moonPhase: string,
-  moonIllumination: number,
-  hourlyZodiac: string,
-  westernZodiac: string
+  reading: {
+    rokuyo: string
+    moonPhase: string
+    moonIllumination: number
+    hourlyZodiac: string
+    westernZodiac: string
+    guidance?: string
+    windowOpen?: boolean
+    timeZone?: string | null
+    dateKey?: string
+  },
+  resonance?: {
+    stampedCount: number
+    samePhaseCount: number
+    sameRokuyoCount: number
+    peakPhase: string | null
+    peakRokuyo: string | null
+    inPeakPhase: boolean
+  }
 ) {
   recordSignal('astrology', 'ambient_reading', {
-    rokuyo,
-    moonPhase,
-    moonIllumination,
-    hourlyZodiac,
-    westernZodiac,
-    auspicious: rokuyo === 'Taian',
+    rokuyo: reading.rokuyo,
+    moonPhase: reading.moonPhase,
+    moonIllumination: reading.moonIllumination,
+    hourlyZodiac: reading.hourlyZodiac,
+    westernZodiac: reading.westernZodiac,
+    guidance: reading.guidance ?? null,
+    windowOpen: reading.windowOpen ?? null,
+    timeZone: reading.timeZone ?? null,
+    dateKey: reading.dateKey ?? null,
+    auspicious: reading.rokuyo === 'Taian',
+    inauspicious: reading.rokuyo === 'Butsumetsu',
+    // v2 (2026-12-10): Logs-derived personalization, so downstream widgets
+    // can tell "a full moon" from "a full moon this user tends to write under".
+    logResonance: resonance
+      ? {
+          stampedCount: resonance.stampedCount,
+          samePhaseCount: resonance.samePhaseCount,
+          sameRokuyoCount: resonance.sameRokuyoCount,
+          peakPhase: resonance.peakPhase,
+          peakRokuyo: resonance.peakRokuyo,
+          inPeakPhase: resonance.inPeakPhase,
+        }
+      : null,
   })
 }
 
