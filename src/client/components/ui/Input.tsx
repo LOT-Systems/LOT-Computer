@@ -96,7 +96,7 @@ export const Select: React.FC<SelectProps> = ({
     <div className={cn(containerClassName)}>
       <select
         {...props}
-        value={value || 'defaultValue'}
+        value={value == null || value === '' ? 'defaultValue' : value}
         onChange={onChangeHandler}
         className={cn(
           CLASS_NAME,
