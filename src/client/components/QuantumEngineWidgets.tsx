@@ -198,11 +198,13 @@ export const QuantumEngineWidgets: React.FC = () => {
   const userIndex = React.useMemo(() => getUserIndex(), [view])
 
   // Live physiological cohort directive for cohort view
-  const cohortDirective = React.useMemo(() => {
+  // One memoized cohort scan shared by the directive and the cohort view (the
+  // view used to re-run this ~1000-signal scan inline on every engine write).
+  const liveCohort = React.useMemo(() => {
     if (engineState.signals.length === 0) return null
-    const result = classifyPhysiologicalCohort(engineState.signals, getUserState(), engineState.recognizedPatterns ?? [])
-    return result?.directive ?? null
+    return classifyPhysiologicalCohort(engineState.signals, getUserState(), engineState.recognizedPatterns ?? [])
   }, [engineState.signals.length, engineState.recognizedPatterns?.length])
+  const cohortDirective = liveCohort?.directive ?? null
 
   const handleCarConnect = () => {
     setCarConnected((prev) => {
@@ -371,9 +373,7 @@ export const QuantumEngineWidgets: React.FC = () => {
           {view === 'cohort' && (
             <>
               {(() => {
-                const live = engineState.signals.length > 0
-                  ? classifyPhysiologicalCohort(engineState.signals, getUserState(), engineState.recognizedPatterns ?? [])
-                  : null
+                const live = liveCohort
                 const archetype = cohortData?.archetype ?? live?.archetype
                 const directive = cohortDirective ?? live?.directive
                 const circadianPhase = getCircadianPhase()

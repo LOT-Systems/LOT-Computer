@@ -51,7 +51,10 @@ export const Logs: React.FC = React.memo(function LogsInner() {
   const logById = useStore(localStore.logById)
   const logIds = useStore(localStore.logIds)
 
-  const [isMouseActive, setIsMouseActive] = React.useState(true)
+  // Mouse-idle state is a DOM attribute on the container, NOT React state:
+  // toggling state here re-rendered the entire log list (up to 500 rows) on
+  // the first mousemove after every 2s pause — exactly when the user is
+  // heading for a button. CSS (`.lot-idle-hide` in index.css) does the fade.
   const pendingPushRef = React.useRef<NodeJS.Timeout | null>(null)
 
   const { data: loadedLogs = [], refetch: refetchLogs } = useLogs()
@@ -154,11 +157,12 @@ export const Logs: React.FC = React.memo(function LogsInner() {
       if (stores.router.get()?.route !== 'logs') return
       const nav = document.querySelector('#nav')
       if (!nav) return
+      const container = containerRef.current
       if (isMoving) {
-        setIsMouseActive(true)
+        if (container) delete container.dataset.mouseIdle
         nav.classList.remove('opacity-0', 'pointer-events-none')
       } else {
-        setIsMouseActive(false)
+        if (container) container.dataset.mouseIdle = 'true'
         nav.classList.add('opacity-0', 'pointer-events-none')
       }
     },
@@ -212,7 +216,6 @@ export const Logs: React.FC = React.memo(function LogsInner() {
             log={logById[recentLogId]}
             primary
             onChange={onChangePrimaryLog}
-            isMouseActive={isMouseActive}
             dateFormat={dateFormat}
             pendingPushRef={pendingPushRef}
           />
@@ -3644,7 +3647,6 @@ export const Logs: React.FC = React.memo(function LogsInner() {
             key={id}
             log={log}
             onChange={onChangeLog(id)}
-            isMouseActive={isMouseActive}
             dateFormat={dateFormat}
           />
         )
@@ -3657,14 +3659,12 @@ const NoteEditor = ({
   log,
   primary,
   onChange,
-  isMouseActive,
   dateFormat,
   pendingPushRef,
 }: {
   log: Log
   primary?: boolean
   onChange: (text: string) => void
-  isMouseActive: boolean
   dateFormat: string
   pendingPushRef?: React.MutableRefObject<NodeJS.Timeout | null>
 }) => {
@@ -4195,7 +4195,7 @@ const NoteEditor = ({
           primary
             ? cn(
                 'hidden sm:block ___opacity-30 sm:opacity-100',
-                !isMouseActive && 'sm:opacity-0'
+                'lot-idle-hide'
               )
             : cn(
                 'opacity-30',

@@ -5123,10 +5123,18 @@ export function startBackgroundQOSMonitor(): () => void {
   if (typeof window === 'undefined') return () => {}
   if (_qosMonitorHandle !== null) return () => {}
 
-  analyzeIntentions()
-  captureQOSSnapshot()
+  // System unmounts when inactive, so this runs on every System tab open.
+  // Defer the full pattern scan to idle time so it doesn't land on the first
+  // click after the tab appears, and skip interval ticks while the browser tab
+  // is hidden (matches every other background interval).
+  deferHeavy(() => {
+    if (_qosMonitorHandle === null) return
+    analyzeIntentions()
+    captureQOSSnapshot()
+  })
 
   _qosMonitorHandle = setInterval(() => {
+    if (document.hidden) return
     analyzeIntentions()
     captureQOSSnapshot()
   }, QOS_INTERVAL_MS)
