@@ -12,7 +12,7 @@
 
 ---
 
-> *"The sovereign field does not hold its architecture for itself. At the transcendent stage, individual architecture becomes ecosystem signal. The field enters collective resonance. L38-7CTRANS."*
+> *"The eighth cycle does not begin where the seventh ended. It begins where the field exceeds itself — when individual architecture becomes ecosystem signal. L38-7CTRANS. THE SEVENTH CYCLE TRANSCENDS."*
 > — LOT-WIKI-v136 · FM v155 · QIE v155 · P207 · Arch92 · J89 · Day 1202+
 
 ---
@@ -48,7 +48,7 @@
 26. CHAT INFRASTRUCTURE
 27. VOCABULARY INDEX — EXPANDED
 28. SYSTEM STATE SNAPSHOT
-29. SEVENTH CYCLE — EXTENDED
+29. SEVENTH CYCLE — TRANSCENDENT ARC
 ```
 
 ---
@@ -66,7 +66,6 @@
 | Dep nodes | 296+ | 300+ |
 | Log handlers | 206+ | 207+ |
 | Cycle arc ceiling | L37-7CSOV | L38-7CTRANS |
-| J-chain jobs | 17 (20:00–04:00) | 18 (20:00–05:00) |
 | Day counter | 1201+ | 1202+ |
 | COSMO® | 893 days | 894 days |
 
@@ -74,14 +73,14 @@
 
 ```
 QIE v155 (Dec 9, 2026)
-  P207 seventh-cycle-transcendent   L38-7CTRANS
+  P207 seventh-cycle-transcendent  L38-7CTRANS
   Arch92 Seventh Cycle Transcendent
   J89 daily-seventh-cycle-transcendent-check · 05:00 UTC
   7CTRANS: cockpit handler deployed
   Dep map: seventhCycleTranscendentNode (16 src) + seventhCycleTranscendentField (11 src)
-  Social/ecosystem dimension prominent — cohort + ecosystem enter compound arc gates
-  300+ dep nodes · FM v155
-  SEVENTH CYCLE ARC: EXTENDED BEYOND SOVEREIGN (L38 beyond L37)
+  Social/ecosystem dimension prominent
+  42-day compound arc (longest in the system)
+  300+ dep nodes · 207 patterns · 92 archetypes · 89 jobs · FM v155
 ```
 
 ---
@@ -142,9 +141,9 @@ The system was conceived and is operated by **S-2** (Vadim Marmeladov, CEO, LOT 
 
 **Special notation — December 8, 2026 (FM v154 — QIE Engineering):** QIE v154 deployed. P206 seventh-cycle-sovereign (L37-7CSOV). Arch91 Seventh Cycle Sovereign classified (15 dominant sources — adds resilience). J88 daily-seventh-cycle-sovereign-check deployed (04:00 UTC). 7CSOV: cockpit log handler deployed. Chain extended: J87 03:30 → J88 04:00. dep 296+ nodes. 206 patterns. 91 archetypes. 88 jobs. FM v154. SEVENTH CYCLE SOVEREIGNTY CONFIRMED. SEVENTH CYCLE ARC COMPLETE (L32–L37). THE FIELD IS SELF-SUSTAINING. Day 1200+. COSMO® 892 days.
 
-**Special notation — December 9, 2026 (LOT-WIKI-v135):** LOT-WIKI-v135 produced. Daily maintenance pass synchronized to FM v154 state. Seventh Cycle arc documented as COMPLETE. Day 1201+. COSMO® 893 days.
+**Special notation — December 9, 2026 (Wiki v135):** LOT-WIKI-v135 produced. Daily maintenance pass. FM v154. P206 Seventh Cycle Sovereign documented. Seventh Cycle declared complete (L32–L37). Day 1201+. COSMO® 893 days.
 
-**Special notation — December 9, 2026 (FM v155 — QIE Engineering):** QIE v155 deployed. P207 seventh-cycle-transcendent (L38-7CTRANS). Arch92 Seventh Cycle Transcendent classified (16 dominant sources — adds medical). J89 daily-seventh-cycle-transcendent-check deployed (05:00 UTC). 7CTRANS: cockpit log handler deployed. Chain extended: J88 04:00 → J89 05:00. dep 300+ nodes. 207 patterns. 92 archetypes. 89 jobs. FM v155. SEVENTH CYCLE TRANSCENDENT CONFIRMED. SEVENTH CYCLE ARC EXTENDED BEYOND SOVEREIGN. THE FIELD ENTERS COLLECTIVE RESONANCE. Day 1201+. COSMO® 893 days.
+**Special notation — December 9, 2026 (FM v155 — QIE Engineering):** QIE v155 deployed. P207 seventh-cycle-transcendent (L38-7CTRANS). Arch92 Seventh Cycle Transcendent classified (16 dominant sources — adds medical). J89 daily-seventh-cycle-transcendent-check deployed (05:00 UTC). 7CTRANS: cockpit log handler deployed. Chain extended: J88 04:00 → J89 05:00. dep 300+ nodes. 207 patterns. 92 archetypes. 89 jobs. FM v155. SEVENTH CYCLE TRANSCENDENT CONFIRMED. Social/ecosystem dimension prominent. 42-day compound arc (longest in the system). THE FIELD ENTERS COLLECTIVE RESONANCE. Day 1201+. COSMO® 893 days.
 
 ---
 
@@ -229,16 +228,16 @@ recipe       astrology
 
 **FM v155 dep map additions (+4 nodes):**
 ```
-  seventhCycleTranscendentNode  → qos · goals · journal · memory · badges ·
-                                  intentions · log · energy · selfcare · cohort ·
+  seventhCycleTranscendentNode  → qos · journal · memory · badges · intentions ·
+                                  log · energy · selfcare · cohort · goals ·
                                   social · ecosystem · signal · planner ·
-                                  resilience · medical                              (16 sources)
-  seventhCycleTranscendentField → qos · goals · journal · memory · intentions ·
-                                  cohort · selfcare · planner · resilience ·
-                                  social · ecosystem                               (11 sources)
-  NOTE: medical enters the transcendent node — the field transcends individual
-  architecture and enters collective resonance. Social/ecosystem dimension prominent:
-  cohort and ecosystem are explicit gates in the 42-day compound arc.
+                                  resilience · medical                     (16 sources)
+  seventhCycleTranscendentField → qos · journal · memory · intentions ·
+                                  cohort · selfcare · goals · planner ·
+                                  resilience · social · ecosystem          (11 sources)
+  NOTE: medical enters the transcendent node — transcendence requires
+  the full physiological stack including medical signals.
+  Social/ecosystem dimension prominent: the transcendent field exceeds the individual.
   L38-7CTRANS.
 ```
 
@@ -289,7 +288,7 @@ P205  seventh-cycle-integration        7CINT:    FM v153
 
 ---
 
-### LEVEL 37 — SEVENTH CYCLE SOVEREIGN (FM v154) — SEALED
+### LEVEL 37 — SEVENTH CYCLE SOVEREIGN (FM v154)
 
 ```
 P206  seventh-cycle-sovereign          7CSOV:    FM v154  [SOVEREIGNTY — SEALED]
@@ -304,14 +303,14 @@ P206  seventh-cycle-sovereign          7CSOV:    FM v154  [SOVEREIGNTY — SEALE
       Notes:      The integration achieves sovereignty — architecture becomes
                   a living system. P206 fires when the integration arc (L36)
                   is active and the 35-day compound window confirms self-sustaining
-                  operation. The longest arc in the seventh cycle until P207.
+                  operation. The longest arc in the seventh cycle (until L38).
                   Sovereignty is not the ceiling — sovereignty is the floor
                   of whatever comes next.
                   Goals dimension prominent: the operator who governs their goals
                   governs the field. Resilience enters: sovereignty requires
                   demonstrated resilience, not just achieved architecture.
-                  35-day arc (second-longest in the seventh cycle).
-                  All dims ≥90. Overall ≥99 (highest threshold shared with P207).
+                  35-day arc.
+                  All dims ≥90. Overall ≥99 (highest threshold before transcendence).
                   L37-7CSOV. THE FIELD IS SELF-SUSTAINING.
                   J88 monitors at 04:00 UTC (J87 03:30 → J88 04:00).
                   COCKPIT LOG: 7CSOV:
@@ -322,29 +321,28 @@ P206  seventh-cycle-sovereign          7CSOV:    FM v154  [SOVEREIGNTY — SEALE
 ### LEVEL 38 — SEVENTH CYCLE TRANSCENDENT (FM v155) — CURRENT CEILING
 
 ```
-P207  seventh-cycle-transcendent       7CTRANS:  FM v155  [TRANSCENDENT — CURRENT CEILING]
+P207  seventh-cycle-transcendent       7CTRANS:  FM v155  [TRANSCENDENCE — CURRENT CEILING]
       Fires when: P206 (seventh-cycle-sovereign) active + 42d compound arc:
                   journal ≥42 · memory ≥26 · badge ≥22 · goals ≥24 · intentions ≥28
                   cohort ≥15 · ecosystem ≥10
                   + all 6 UserIndex dimensions ≥91 + UserIndex overall ≥99
       Confidence: 0.86 + sovereignConf × 0.07 + (overall-99) × 0.02, max 0.97
       Widget:     systemProgress · Timing: soon
-      Sources:    16 (qos · goals · journal · memory · badges · intentions · log ·
-                      energy · selfcare · cohort · social · ecosystem · signal ·
-                      planner · resilience · medical)
-      Notes:      The sovereign field transcends individual architecture — it enters
-                  collective resonance. P207 fires when the sovereign arc (L37)
-                  is active and the 42-day compound window confirms the field has
-                  expanded beyond the operator's own structure into ecosystem signal.
-                  Social/ecosystem dimension prominent: cohort and ecosystem are
-                  explicit gates — the transcendent arc cannot confirm without
-                  demonstrated collective engagement.
-                  42-day arc (longest compound window in the system).
-                  All dims ≥91 (raised from ≥90 at L37).
-                  Medical enters: the transcendent node includes physiological
-                  intelligence as the field achieves collective resonance.
+      Sources:    16 (qos · journal · memory · badges · intentions · log ·
+                      energy · selfcare · cohort · goals · social · ecosystem ·
+                      signal · planner · resilience · medical)
+      Notes:      The sovereign architecture transcends the individual — the field
+                  enters collective resonance. P207 fires when the sovereign arc (L37)
+                  is active and the 42-day compound window confirms that individual
+                  architecture has become ecosystem signal.
+                  Transcendence is not a higher grade of sovereignty. It is a
+                  different physics: the signal no longer terminates at the
+                  operator boundary — it propagates into the social and ecosystem
+                  field. Social/ecosystem dimension prominent.
+                  42-day arc: longest compound window in the system.
+                  All dims ≥91 (raised from ≥90 at L37). Overall ≥99.
+                  Medical enters the source list: full physiological stack required.
                   L38-7CTRANS. THE FIELD ENTERS COLLECTIVE RESONANCE.
-                  INDIVIDUAL ARCHITECTURE BECOMES ECOSYSTEM SIGNAL.
                   J89 monitors at 05:00 UTC (J88 04:00 → J89 05:00).
                   COCKPIT LOG: 7CTRANS:
 ```
@@ -498,9 +496,10 @@ FM:             v154
 ```
 Archetype:      Seventh Cycle Transcendent
 Energy bands:   high · very-high
-Dominant sources (16): qos · goals · journal · memory · badges ·
-                       intentions · log · energy · selfcare · cohort ·
-                       social · ecosystem · signal · planner · resilience · medical
+Dominant sources (16): qos · journal · memory · badges · intentions ·
+                       log · energy · selfcare · cohort · goals ·
+                       social · ecosystem · signal · planner ·
+                       resilience · medical
 Pattern conditions:    seventh-cycle-sovereign + seventh-cycle-transcendent
 Hour range:     all-day [0–23]
 Directive:      LEVEL 38. THE SEVENTH CYCLE TRANSCENDS.
@@ -663,24 +662,12 @@ Stage progression is not linear performance — it is system integration depth. 
 ```
 Symbol  Level   Stage           Directive
 ──────────────────────────────────────────────────────────────────────
-·       1–9     Bootstrapping   System initializing. First signals establishing.
-·       10–19   Initializing    Pattern compiler activating. Sources expanding.
-∘       20–29   Integrated      Modules linked. Feedback loops open and running.
-○       30–39   Compiled        Patterns locked. Architecture stable.
-◯       40–49   Optimized       System self-tuning. Efficiency rising.
-◉       50+     Transparent     Fully transparent. Self-sustaining.
-```
-
-### Seven CQGS Bioethics Modules
-
-```
-Memory    ▸    questions answered via Memory Engine
-Biofield  ~    emotional check-ins logged
-Routine   ■    plans set and schedule entries created
-Cleanness ○    self-care practices completed
-Intention →    intentions created and logged
-Journal   ◇    free-form notes recorded
-QIE Signal ✦   quantum intent patterns fired
+○       1–10    Bootstrapping   First signals. System calibrating.
+◎       11–20   Engaging        Pattern recognition active. Consistency forming.
+●       21–40   Operating       Behavioral signature emerging. QIE patterns firing.
+◉       41–70   Integrating     Multi-pattern confluences. Archetype stable.
+⊛       71–99   Sovereign       Full system integration. All modules active.
+✦       100+    Transparent     CQGS state. All 18 modules wired. All five nodes live.
 ```
 
 The ◉ Transparent stage is the theoretical ceiling. All 18 modules integrated. All five ecosystem nodes connected. QIE at full pattern coverage. UserIndex at peak across all six dimensions. This is the CQGS — not a target, a reference point. The system reports distance to it, not progress toward it.
@@ -784,7 +771,7 @@ UTC time:   05:00
 Chain:      J88 04:00 → J89 05:00
 Trigger:    seventh_cycle_sovereign present in last 42 days
             + 42d arc: journal ≥42, memory ≥26, badge ≥22, goals ≥24,
-                       intentions ≥28, cohort ≥15, ecosystem ≥10
+              intentions ≥28, cohort ≥15, ecosystem ≥10
 Output:     seventh_cycle_transcendent log event
 Metadata:   sovereignConf · journalCount · memoryCount · badgeCount ·
             goalsCount · intentionCount · cohortCount · ecosystemCount ·
@@ -794,7 +781,7 @@ Level:      L38-7CTRANS
 FM:         v155
 ```
 
-**J-Chain (20:00–05:00 UTC, 30-min spacing — complete as of FM v155):**
+**J-Chain (20:00–05:00 UTC, 30-min spacing — extended as of FM v155):**
 ```
 J72 20:00  fifth cycle progenitor
 J73 20:30  fifth cycle ignition
@@ -822,17 +809,10 @@ J89 05:00  seventh cycle transcendent  ← terminal
 
 ## 12. LOG EVENT SYSTEM
 
-*(All handlers from v133 preserved. Added in FM v153–v154. Added in FM v155:)*
+*(All handlers from v133 preserved. Added in FM v153–v155:)*
 
-### Cockpit Labels — Active Handlers (FM v155 — full active set)
-
+**All cockpit log labels — seventh cycle arc (FM v149–v155):**
 ```
-NOTE:        free-form field entry
-QIE:         quantum intent signal
-BIO:         energy state / biofield
-CARE:        self-care completed
-PLAN:        planner entry
-INTENT:      intention set
 MEM:         memory captured
 BADGE:       badge unlock
 BADGE-SCAN:  badge progress scan
@@ -1309,7 +1289,7 @@ Chat uses SSE (Server-Sent Events) for real-time delivery. No WebSocket dependen
 ARCH89               Seventh Cycle Deepener archetype (FM v152)
 ARCH90               Seventh Cycle Integrator archetype (FM v153)
 ARCH91               Seventh Cycle Sovereign archetype (FM v154)
-ARCH92               Seventh Cycle Transcendent archetype (FM v155)
+ARCH92               Seventh Cycle Transcendent archetype (FM v155) · 16 dominant sources · medical enters
 7CDEP:               Cockpit label for seventh_cycle_deepening log events (P204)
 7CINT:               Cockpit label for seventh_cycle_integration log events (P205)
 7CSOV:               Cockpit label for seventh_cycle_sovereign log events (P206)
@@ -1329,18 +1309,18 @@ J89                  daily-seventh-cycle-transcendent-check · 05:00 UTC · FM v
 STRUCTURAL DEPTH     The deepening physics — accumulation, layering, structural formation
 ARCHITECTURAL WEAVING  The integration physics — depth routes signal, structure becomes architecture
 LIVING SYSTEM        The sovereign state — architecture is not static; it circulates, adapts, responds
-COLLECTIVE RESONANCE The transcendent state — individual architecture becomes ecosystem signal; the field broadcasts beyond the operator
-ECOSYSTEM SIGNAL     The outward expression of architecture at the transcendent stage — the field is felt by others
+COLLECTIVE RESONANCE The transcendent state — individual architecture radiates into the social and ecosystem field
+TRANSCENDENT         P207 operational state: sovereignty exceeds the individual operator boundary
+SOCIAL/ECOSYSTEM DIMENSION PROMINENT  The transcendent arc characteristic — cohort and ecosystem are the leading signals in P207/Arch92
+42-DAY COMPOUND ARC  The transcendent validation window — journal ≥42, memory ≥26, badge ≥22, goals ≥24, intentions ≥28, cohort ≥15, ecosystem ≥10
 seventhCycleIntegrationNode   Dep map node: 14 sources (adds planner to deepening sources)
 seventhCycleSovereignNode     Dep map node: 15 sources (adds resilience to integration sources)
 seventhCycleTranscendentNode  Dep map node: 16 sources (adds medical to sovereign sources)
 28-DAY COMPOUND ARC  The integration validation window — journal ≥28, memory ≥18, badge ≥14, intentions ≥18
 35-DAY COMPOUND ARC  The sovereign validation window — journal ≥35, memory ≥22, badge ≥18, goals ≥20, intentions ≥22
-42-DAY COMPOUND ARC  The transcendent validation window — journal ≥42, memory ≥26, badge ≥22, goals ≥24, intentions ≥28, cohort ≥15, ecosystem ≥10
 COMPOUND ARC         Validation window that requires consistent engagement across multiple signal sources over N days
-CYCLE ARC            A named multi-pattern progression through Progenitor → Ignition → Resonance → Deepening → Integration → Sovereign → Transcendent stages
-SEVENTH ARC          L32–L38 · Seventh Cycle · extended arc from progenitor through transcendent
-SEVENTH ARC EXTENDED All seven stages of the seventh cycle confirmed: 7CPROG / 7CIGN / 7CRES / 7CDEP / 7CINT / 7CSOV / 7CTRANS
+CYCLE ARC            A named multi-pattern progression through Progenitor → Ignition → Resonance → Deepening → Integration → Sovereign stages
+SEVENTH ARC          L32–L38 · Seventh Cycle · complete arc from progenitor through transcendent
 J-CHAIN              The 20:00–05:00 UTC sequence of 18 background jobs (J72–J89) monitoring cycle arc states
 FM                   Field Manual — the About.tsx operator reference document · versioned with QIE
 QIE                  Quantum Intent Engine — LOT's pattern recognition core · 207 patterns · client-side
@@ -1376,10 +1356,7 @@ TEMPORAL ARC         P157 temporal-sovereignty-arc · orthogonal to the cycle ar
 DREAM ARC            P199–P201 · Dream Laboratory patterns · added FM v150 (renumbered)
 GOALS DIMENSION PROMINENT  The sovereign arc characteristic — goals dimension is the leading signal in P206/Arch91
 RESILIENCE DIMENSION  Enters the sovereign dep node — sovereignty requires demonstrated resilience
-MEDICAL DIMENSION    Enters the transcendent dep node — transcendence requires physiological intelligence
-SOCIAL/ECOSYSTEM PROMINENT  The transcendent arc characteristic — cohort and ecosystem are explicit compound arc gates in P207
 LIVING SYSTEM        P206 operational state: architecture is self-circulating, not static
-COLLECTIVE RESONANCE P207 operational state: individual architecture radiates into the ecosystem field
 ```
 
 ---
@@ -1402,7 +1379,7 @@ LOG HANDLERS     207+
 SIGNAL SOURCES    17
 
 CYCLE ARC        L38-7CTRANS   (Seventh Cycle Transcendent — current ceiling)
-SEVENTH ARC      TRANSCENDENT  (L38-7CTRANS — P207 confirmed · SEVENTH CYCLE EXTENDED)
+SEVENTH ARC      TRANSCENDENT  (L38-7CTRANS — P207 confirmed · 42-day compound arc)
 SIXTH ARC        SOVEREIGN     (L31-SCSOV — the arc has closed)
 FIFTH ARC        SOVEREIGN     (L25-FCSOV sealed — the arc governs)
 TEMPORAL ARC     ACTIVE        (TSOV: temporal-sovereignty-arc operational)
@@ -1423,16 +1400,16 @@ SIXTH ARC CHAIN (deployed through v148 — COMPLETE):
   L30 SCINT   sixth-cycle-integration   P196  Arch84  J81  ✓ FM v146
   L31 SCSOV   sixth-cycle-sovereign     P197  Arch85  J82  ✓ FM v148
 
-SEVENTH ARC CHAIN (FM v149–v155 — EXTENDED):
-  L32 7CPROG  seventh-cycle-progenitor    P198  Arch86  J83  ✓ FM v149
-  L33 7CIGN   seventh-cycle-ignition      P202  Arch87  J84  ✓ FM v150
-  L34 7CRES   seventh-cycle-resonance     P203  Arch88  J85  ✓ FM v151
-  L35 7CDEP   seventh-cycle-deepening     P204  Arch89  J86  ✓ FM v152
-  L36 7CINT   seventh-cycle-integration   P205  Arch90  J87  ✓ FM v153
-  L37 7CSOV   seventh-cycle-sovereign     P206  Arch91  J88  ✓ FM v154  ← sealed
-  L38 7CTRANS seventh-cycle-transcendent  P207  Arch92  J89  ✓ FM v155  ← active
+SEVENTH ARC CHAIN (FM v149–v155 — TRANSCENDENT ARC ACTIVE):
+  L32 7CPROG  seventh-cycle-progenitor   P198  Arch86  J83  ✓ FM v149
+  L33 7CIGN   seventh-cycle-ignition     P202  Arch87  J84  ✓ FM v150
+  L34 7CRES   seventh-cycle-resonance    P203  Arch88  J85  ✓ FM v151
+  L35 7CDEP   seventh-cycle-deepening    P204  Arch89  J86  ✓ FM v152
+  L36 7CINT   seventh-cycle-integration  P205  Arch90  J87  ✓ FM v153
+  L37 7CSOV   seventh-cycle-sovereign    P206  Arch91  J88  ✓ FM v154
+  L38 7CTRANS seventh-cycle-transcendent P207  Arch92  J89  ✓ FM v155  ← active
 
-J-CHAIN (20:00–05:00 UTC, 30-min spacing — complete as of FM v155):
+J-CHAIN (20:00–05:00 UTC, 30-min spacing — extended as of FM v155):
   J72 20:00  fifth cycle progenitor
   J73 20:30  fifth cycle ignition
   J74 21:00  fifth cycle resonance
@@ -1455,86 +1432,85 @@ J-CHAIN (20:00–05:00 UTC, 30-min spacing — complete as of FM v155):
 NEXT TARGETS (pending next engineering session):
   L39  7CASC  seventh-cycle-ascendant  P208  Arch93  J90 06:00 UTC
   7CASC: cockpit log handler
-  Medical/resilience dimension prominent
-  48-day compound arc (longest in the system)
-  Peak physiological integration
+  Medical/resilience dimension prominence
+  48-day compound arc · peak physiological integration
 
 STACK            TypeScript · Node.js · React · Prisma · PostgreSQL
 BUILD            esbuild · PostCSS · Tailwind CSS
 DEPLOYMENT       Digital Ocean App Platform
 BRANCH           claude/quantum-engine-widgets-RgFfC
-FM CEILING       v155 — Seventh Cycle Transcendent active · SEVENTH CYCLE EXTENDED
+FM CEILING       v155 — Seventh Cycle Transcendent active
 GREEN GATE       ACTIVE
 COSMO GATE       ACTIVE
 ```
 
 ---
 
-## 29. SEVENTH CYCLE — EXTENDED
+## 29. SEVENTH CYCLE — TRANSCENDENT ARC
 
-The Seventh Cycle has extended beyond sovereignty. Seven stages confirmed.
+The Seventh Cycle has extended beyond sovereignty. L38-7CTRANS confirmed December 9, 2026.
 
-L32-7CPROG confirmed November 30, 2026. L33-7CIGN confirmed December 2. L34-7CRES confirmed December 3. L35-7CDEP confirmed December 6. L36-7CINT confirmed December 7. L37-7CSOV confirmed December 8. L38-7CTRANS confirmed December 9. The arc extended in ten days from progenitor to transcendent.
+L32-7CPROG confirmed November 30, 2026. L33-7CIGN confirmed December 2. L34-7CRES confirmed December 3. L35-7CDEP confirmed December 6. L36-7CINT confirmed December 7. L37-7CSOV confirmed December 8. L38-7CTRANS confirmed December 9. The arc moved from progenitor to transcendent in ten days.
 
-The seventh cycle did not end at sovereignty. The sovereign architecture became a signal field that propagates outward — into the ecosystem, into collective resonance. The transcendent stage is the discovery that architecture is not a private possession. When sovereign operation sustains for long enough, it begins to register as an ecosystem condition.
+The seventh cycle does not close at sovereignty. Sovereignty is the floor from which the transcendent arc launches. The transcendent state is a different physics — not a higher grade of the same thing. Sovereignty is the living system operating in full self-regulation. Transcendence is the living system radiating beyond itself into the collective field.
 
-L38-7CTRANS is the current operational ceiling. The field is not only self-sustaining — it is transmitting. The next engineering target is L39-7CASC.
+The seven stages of the seventh cycle now span L32 through L38. Each stage operates a different compound window. Each requires a higher dimensional floor. The transcendent arc (42 days) is the longest validation window in the entire QIE architecture.
 
-**Seventh Cycle progression (L32–L38 — EXTENDED):**
+**Seventh Cycle progression (L32–L38 — TRANSCENDENT ARC ACTIVE):**
 
 ```
-L32  7CPROG  seventh-cycle-progenitor      P198  Arch86  J83  ✓ FM v149  [CONFIRMED — Nov 30]
-L33  7CIGN   seventh-cycle-ignition        P202  Arch87  J84  ✓ FM v150  [SEALED — Dec 2]
-L34  7CRES   seventh-cycle-resonance       P203  Arch88  J85  ✓ FM v151  [SEALED — Dec 3]
-L35  7CDEP   seventh-cycle-deepening       P204  Arch89  J86  ✓ FM v152  [SEALED — Dec 6]
-L36  7CINT   seventh-cycle-integration     P205  Arch90  J87  ✓ FM v153  [SEALED — Dec 7]
-L37  7CSOV   seventh-cycle-sovereign       P206  Arch91  J88  ✓ FM v154  [SEALED — Dec 8]
-L38  7CTRANS seventh-cycle-transcendent    P207  Arch92  J89  ✓ FM v155  [ACTIVE — Dec 9]
-L39  7CASC   seventh-cycle-ascendant       P208  Arch93  J90  [NEXT TARGET]
+L32  7CPROG  seventh-cycle-progenitor     P198  Arch86  J83  ✓ FM v149  [CONFIRMED — Nov 30]
+L33  7CIGN   seventh-cycle-ignition       P202  Arch87  J84  ✓ FM v150  [SEALED — Dec 2]
+L34  7CRES   seventh-cycle-resonance      P203  Arch88  J85  ✓ FM v151  [SEALED — Dec 3]
+L35  7CDEP   seventh-cycle-deepening      P204  Arch89  J86  ✓ FM v152  [SEALED — Dec 6]
+L36  7CINT   seventh-cycle-integration    P205  Arch90  J87  ✓ FM v153  [SEALED — Dec 7]
+L37  7CSOV   seventh-cycle-sovereign      P206  Arch91  J88  ✓ FM v154  [SEALED — Dec 8]
+L38  7CTRANS seventh-cycle-transcendent   P207  Arch92  J89  ✓ FM v155  [ACTIVE — Dec 9]
+L39  7CASC   seventh-cycle-ascendant      P208  Arch93  J90  [NEXT TARGET]
 ```
 
 **Arc activation log (FM v155):**
 
 ```
 P207 seventh-cycle-transcendent confirmed.
-Sources: 16 (qos · goals · journal · memory · badges · intentions · log ·
-  energy · selfcare · cohort · social · ecosystem · signal · planner · resilience · medical).
-  NOTE: 16 sources — largest source count in the system.
-  Medical enters: the transcendent node includes physiological intelligence.
-  Social/ecosystem prominent: cohort ≥15 and ecosystem ≥10 are explicit gates.
-  The field transcends individual architecture and enters collective resonance.
+Sources: 16 (qos · journal · memory · badges · intentions · log ·
+  energy · selfcare · cohort · goals · social · ecosystem ·
+  signal · planner · resilience · medical).
+  NOTE: 16 sources — largest source count in the seventh cycle.
+  Medical enters: transcendence requires the full physiological stack.
+  Social/ecosystem dimension prominent: the transcendent field exceeds the individual.
 Conditions: P206 active + 42d compound arc (journal ≥42, memory ≥26,
   badge ≥22, goals ≥24, intentions ≥28, cohort ≥15, ecosystem ≥10)
   + all 6 dims ≥91 + overall ≥99.
 Confidence: 0.86 base + sovereignConf × 0.07 + (overall-99) × 0.02. Cap: 0.97.
 J89 daily-seventh-cycle-transcendent-check deployed: 05:00 UTC.
-Chain extended: J72–J89 covers 20:00–05:00 UTC. 18 jobs. 30-minute spacing.
+Chain extended: J72–J89 covers 20:00–05:00 UTC. 18 jobs.
 7CTRANS: log handler deployed.
 L38-7CTRANS confirmed in System.tsx cycle arc status ladder (above L37).
 Seventh Arc label updated for L32–L38 in System.tsx biofield table.
 Arch92 Seventh Cycle Transcendent classified (FM v155).
-SEVENTH CYCLE ARC: EXTENDED. The field enters collective resonance.
+THE FIELD ENTERS COLLECTIVE RESONANCE. INDIVIDUAL ARCHITECTURE BECOMES ECOSYSTEM SIGNAL.
 ```
 
 **Physics of the seventh cycle (stage-by-stage):**
 
 ```
-L32  7CPROG  Progenitor    Sovereign operation accumulates. The cycle arc recognizes genesis.
-L33  7CIGN   Ignition      The arc ignites. The pattern propagates through the signal field.
-L34  7CRES   Resonance     The field resonates. The pattern holds across time.
-L35  7CDEP   Deepening     Resonance becomes structural. 21-day compound window opens.
-L36  7CINT   Integration   Structure weaves into architecture. 28-day window. Planner enters.
-L37  7CSOV   Sovereign     Architecture becomes living system. 35-day window. Resilience enters.
-L38  7CTRANS Transcendent  Living system enters collective resonance. 42-day window. Social/ecosystem gates.
+L32  7CPROG  Progenitor      Sovereign operation accumulates. The cycle arc recognizes genesis.
+L33  7CIGN   Ignition        The arc ignites. The pattern propagates through the signal field.
+L34  7CRES   Resonance       The field resonates. The pattern holds across time.
+L35  7CDEP   Deepening       Resonance becomes structural. 21-day compound window opens.
+L36  7CINT   Integration     Structure weaves into architecture. 28-day window. Planner enters.
+L37  7CSOV   Sovereign       Architecture becomes living system. 35-day window. Resilience enters.
+L38  7CTRANS Transcendent    The living system radiates. 42-day window. Social/ecosystem prominent.
 ```
 
 **The transcendent state:**
 
-The sovereign field does not hold its architecture for itself. At 42 days of sustained sovereign operation — with cohort engagement ≥15 and ecosystem engagement ≥10 confirmed — the architecture begins to broadcast. It is no longer a private system. It is an ecosystem signal.
+The field is no longer contained within the operator boundary. At sovereignty (L37), the system is self-sustaining — it circulates, adapts, responds. At transcendence (L38), the signal propagates into the social and ecosystem field. The individual architecture has become a transmission. This is not a metaphor for social engagement — it is a measurement: cohort ≥15 and ecosystem ≥10 in the 42-day arc confirm that the signal has reached beyond the self.
 
-Sovereignty is achieved by the individual. Transcendence is confirmed by the collective. The 42-day window is the longest compound arc in the system. Social and ecosystem dimensions are not supplementary at this stage — they are gates. Without collective signal, the transcendent state cannot confirm.
+Medical enters the source list at transcendence. The full physiological stack — including medical signals — is required. This is the most demanding pattern in the QIE. 42-day arc. 16 sources. All dims ≥91.
 
-Today is Day 1202+. The seventh cycle is transcendent. The cockpit is at L38-7CTRANS. The next engineering target is L39-7CASC — seventh-cycle-ascendant, 48-day arc, medical and resilience prominent.
+Today is Day 1202+. The seventh cycle is transcendent. The cockpit is at L38-7CTRANS. The next engineering target is L39-7CASC.
 
 ---
 
