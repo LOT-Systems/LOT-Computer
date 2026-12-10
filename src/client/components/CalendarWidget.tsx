@@ -33,7 +33,94 @@ import {
   parseLocal,
   toDateKey,
 } from '#client/utils/calendar'
-import { useSetEntryStatus } from './CalendarAlerts'
+import { EntryPatch, useEditEntry, useSetEntryStatus } from './CalendarAlerts'
+
+const INPUT_CLS =
+  'bg-transparent border border-acc/20 text-acc px-4 py-2 outline-none focus:border-acc/40 tabular-nums'
+
+/** Inline amend form — text, date, optional time. Minimal: one row + Save / Back. */
+function EditForm({
+  entry,
+  onSave,
+  onClose,
+}: {
+  entry: CalendarEntry
+  onSave: (patch: EntryPatch) => Promise<void>
+  onClose: () => void
+}) {
+  const [text, setText] = React.useState(entry.text)
+  const [date, setDate] = React.useState(entry.date)
+  const [time, setTime] = React.useState(entry.time || '')
+  const [error, setError] = React.useState<string | null>(null)
+  const [saving, setSaving] = React.useState(false)
+
+  const save = () => {
+    const t = text.trim()
+    const tm = time.trim()
+    if (!t || saving) return
+    if (tm && !isValidTime(tm)) return setError('Time must be HH:MM')
+    if (!parseLocal(date, tm || null)) return setError('Invalid date')
+    if (t === entry.text && date === entry.date && (tm || null) === entry.time) return onClose()
+    setSaving(true)
+    setError(null)
+    onSave({ text: t, date, time: tm || null })
+      .then(onClose)
+      .catch(() => {
+        setSaving(false)
+        setError('Not saved — retry')
+      })
+  }
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') save()
+    if (e.key === 'Escape') onClose()
+  }
+
+  return (
+    <div className="mt-4 mb-8">
+      <div className="flex flex-wrap gap-8 items-center">
+        <input
+          type="text"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={onKey}
+          maxLength={280}
+          aria-label="Entry text"
+          className={cn(INPUT_CLS, 'flex-1 min-w-[8em]')}
+          autoFocus
+        />
+        <input
+          type="date"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+          onKeyDown={onKey}
+          aria-label="Date"
+          className={cn(INPUT_CLS, 'w-[9.5em]')}
+        />
+        <input
+          type="time"
+          value={time}
+          onChange={(e) => setTime(e.target.value)}
+          onKeyDown={onKey}
+          aria-label="Time (optional)"
+          className={cn(INPUT_CLS, 'w-[6.5em]')}
+        />
+      </div>
+      <div className="flex gap-16 mt-8 text-acc/40">
+        <button
+          className="text-acc hover:opacity-60 transition-opacity disabled:opacity-40"
+          onClick={save}
+          disabled={saving || !text.trim()}
+        >
+          {saving ? 'Saving...' : 'Save'}
+        </button>
+        <button className="hover:text-acc transition-opacity" onClick={onClose}>
+          Back
+        </button>
+        {error && <span className="text-acc/60">{error}</span>}
+      </div>
+    </div>
+  )
+}
 
 const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
@@ -52,13 +139,19 @@ function EntryRow({
   isOpen,
   onToggle,
   onStatus,
+  onEdit,
 }: {
   entry: CalendarEntry
   showDate: boolean
   isOpen: boolean
   onToggle: () => void
   onStatus: (s: 'done' | 'cancelled' | 'open') => void
+  onEdit: (patch: EntryPatch) => Promise<void>
 }) {
+  const [editing, setEditing] = React.useState(false)
+  React.useEffect(() => {
+    if (!isOpen) setEditing(false)
+  }, [isOpen])
   const closed = entry.status !== 'open'
   const when = showDate
     ? `${dayjs(entry.date).format('dddd, MMMM D, YYYY')}${entry.time ? ` · ${entry.time}` : ''}`
@@ -77,9 +170,20 @@ function EntryRow({
         <span className="whitespace-nowrap tabular-nums">{when}</span>
         <span className="text-right break-words min-w-0">{entry.text}</span>
       </button>
-      {isOpen && (
-        <div className="flex gap-16 mt-4 mb-8 text-acc/40">
-          <span className="uppercase tracking-widest">{TYPE_CODE[entry.type]}</span>
+      {isOpen && editing && (
+        <EditForm entry={entry} onSave={onEdit} onClose={() => setEditing(false)} />
+      )}
+      {isOpen && !editing && (
+        <div className="flex flex-wrap gap-x-16 gap-y-4 mt-4 mb-8 text-acc/40">
+          <span className="uppercase tracking-widest">
+            {TYPE_CODE[entry.type]}
+            {entry.snoozed ? ' · SNZ' : ''}
+          </span>
+          {!closed && (
+            <button className="hover:text-acc transition-opacity" onClick={() => setEditing(true)}>
+              Edit
+            </button>
+          )}
           {!closed && entry.type !== 'note' && (
             <button className="hover:text-acc transition-opacity" onClick={() => onStatus('done')}>
               Done
@@ -106,6 +210,7 @@ export function CalendarWidget() {
   const { data: calendarLogs, isLoading, isError } = useCalendar()
   const { mutate: createLog, isLoading: isSaving } = useCreateLog()
   const setStatus = useSetEntryStatus()
+  const editEntry = useEditEntry()
   const systemAlerts = useStore($calendarSystemAlerts)
 
   const [isCalendarOpen, setIsCalendarOpen] = React.useState(false)
@@ -375,6 +480,7 @@ export function CalendarWidget() {
                       isOpen={expandedId === e.id}
                       onToggle={() => setExpandedId(expandedId === e.id ? null : e.id)}
                       onStatus={(s) => setStatus(e, s)}
+                      onEdit={(patch) => editEntry(e, patch)}
                     />
                   ))}
                 </div>
@@ -404,6 +510,7 @@ export function CalendarWidget() {
                 isOpen={expandedId === entry.id}
                 onToggle={() => setExpandedId(expandedId === entry.id ? null : entry.id)}
                 onStatus={(s) => setStatus(entry, s)}
+                onEdit={(patch) => editEntry(entry, patch)}
               />
             ))}
           </div>

@@ -14,7 +14,12 @@
  * Data model (all persisted as Log rows):
  *   calendar_entry  — metadata { date: 'YYYY-MM-DD', time?: 'HH:mm', at?: ISO, text, entryType }
  *   calendar_status — metadata { entryId, status: 'done' | 'cancelled', text, date, time? }
- *   calendar_alert  — metadata { entryId, stage: 'day' | 't15' | 't0', text, date, time?, dtg }
+ *   calendar_alert  — metadata { entryId, stage: 'day' | 't15' | 't0', rev?, text, date, time?, dtg }
+ *   calendar_edit   — metadata { entryId, text, date, time?, at?, reason: 'edit' | 'snooze' }
+ *
+ * Edits are event-sourced: the latest calendar_edit per entry wins. A schedule
+ * change (date/time) bumps the entry's `rev`, which is part of the alert dedup
+ * key — so a rescheduled entry alerts again at its new time, exactly once.
  */
 
 export type EntryType = 'note' | 'task' | 'call'
@@ -30,7 +35,15 @@ export type CalendarEntry = {
   type: EntryType
   status: EntryStatus
   createdAt: number
+  /** Id of the edit that last changed the schedule ('' = original schedule). */
+  rev: string
+  /** Latest schedule change was a snooze — T-15 is suppressed for this revision. */
+  snoozed: boolean
+  /** Number of edits applied (text or schedule). */
+  edits: number
 }
+
+export type EditReason = 'edit' | 'snooze'
 
 export type CalendarLogLike = {
   id: string
@@ -46,6 +59,7 @@ export const DAY_ALERT_HOUR = 8 // all-day entries alert at 08:00 local
 export const T15_MS = 15 * 60 * 1000
 export const T0_GRACE_MS = 60 * 60 * 1000 // T-0 still fires up to 60 min late
 export const ALERT_STAGES: AlertStage[] = ['day', 't15', 't0']
+export const SNOOZE_MS = 10 * 60 * 1000 // SNOOZE re-arms T-0 ten minutes out
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/
@@ -110,6 +124,18 @@ export function buildEntries(logs: CalendarLogLike[]): CalendarEntry[] {
     if (!prev || at >= prev.at) statusById.set(entryId, { status, at })
   }
 
+  // Edits, oldest first, grouped per entry.
+  const editsById = new Map<string, CalendarLogLike[]>()
+  for (const log of logs) {
+    if (log.event !== 'calendar_edit') continue
+    const entryId = log.metadata?.entryId
+    if (!entryId) continue
+    const list = editsById.get(entryId) || []
+    list.push(log)
+    editsById.set(entryId, list)
+  }
+  for (const list of editsById.values()) list.sort((a, b) => ms(a.createdAt) - ms(b.createdAt))
+
   const entries: CalendarEntry[] = []
   for (const log of logs) {
     if (log.event !== 'calendar_entry' || !log.metadata) continue
@@ -127,7 +153,7 @@ export function buildEntries(logs: CalendarLogLike[]): CalendarEntry[] {
     const type: EntryType = ENTRY_TYPES.includes(log.metadata.entryType)
       ? log.metadata.entryType
       : 'note'
-    entries.push({
+    const entry: CalendarEntry = {
       id: log.id,
       date,
       time,
@@ -136,10 +162,52 @@ export function buildEntries(logs: CalendarLogLike[]): CalendarEntry[] {
       type,
       status: statusById.get(log.id)?.status ?? 'open',
       createdAt: ms(log.createdAt),
-    })
+      rev: '',
+      snoozed: false,
+      edits: 0,
+    }
+    for (const edit of editsById.get(log.id) || []) applyEdit(entry, edit)
+    entries.push(entry)
   }
   return entries.sort(compareEntries)
 }
+
+/** Apply one calendar_edit row to an entry in place. Invalid fields are ignored. */
+function applyEdit(entry: CalendarEntry, edit: CalendarLogLike): void {
+  const m = edit.metadata || {}
+  const nextText = typeof m.text === 'string' && m.text.trim() ? m.text.trim() : entry.text
+  const nextDate = typeof m.date === 'string' && DATE_RE.test(m.date) ? m.date : entry.date
+  let nextTime: string | null = entry.time
+  if (m.time === null || m.time === '') nextTime = null
+  else if (typeof m.time === 'string' && TIME_RE.test(m.time)) nextTime = m.time
+  if (!parseLocal(nextDate, nextTime)) return
+
+  let nextAt: number | null = null
+  if (nextTime) {
+    const iso = typeof m.at === 'string' ? Date.parse(m.at) : NaN
+    nextAt = Number.isFinite(iso) ? iso : parseLocal(nextDate, nextTime)?.getTime() ?? null
+  }
+  const scheduleChanged = nextDate !== entry.date || nextTime !== entry.time || nextAt !== entry.at
+  entry.text = nextText
+  entry.date = nextDate
+  entry.time = nextTime
+  entry.at = nextAt
+  entry.edits += 1
+  if (scheduleChanged) {
+    entry.rev = edit.id
+    entry.snoozed = m.reason === 'snooze'
+  }
+}
+
+/** Snooze target: T-0 re-armed SNOOZE_MS from now (or from the event, if still ahead). */
+export function snoozeTarget(e: CalendarEntry, now: Date): Date {
+  const base = Math.max(now.getTime(), e.at ?? now.getTime())
+  const d = new Date(base + SNOOZE_MS)
+  d.setSeconds(0, 0)
+  return d
+}
+
+export const toTimeKey = (d: Date) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`
 
 export function compareEntries(a: CalendarEntry, b: CalendarEntry): number {
   if (a.date !== b.date) return a.date < b.date ? -1 : 1
@@ -185,7 +253,9 @@ export function stageWindow(e: CalendarEntry, stage: AlertStage): [number, numbe
   return [e.at, e.at + T0_GRACE_MS]
 }
 
-export const alertKey = (entryId: string, stage: AlertStage) => `${entryId}:${stage}`
+/** Dedup key. rev '' keeps the v2 format so alerts fired before edits existed still count. */
+export const alertKey = (entryId: string, stage: AlertStage, rev = '') =>
+  rev ? `${entryId}@${rev}:${stage}` : `${entryId}:${stage}`
 
 /**
  * Alerts due right now that haven't been fired. At most one stage per entry —
@@ -201,11 +271,12 @@ export function getDueAlerts(
   for (const e of entries) {
     if (e.status !== 'open') continue
     for (const stage of ['t0', 't15', 'day'] as AlertStage[]) {
+      if (stage === 't15' && e.snoozed) continue // snoozed: only the re-armed T-0
       const w = stageWindow(e, stage)
       if (!w) continue
       if (t < w[0] || t >= w[1]) continue
       // Most advanced stage in window wins; if already fired, nothing else for this entry.
-      if (!fired.has(alertKey(e.id, stage))) due.push({ entry: e, stage })
+      if (!fired.has(alertKey(e.id, stage, e.rev))) due.push({ entry: e, stage })
       break
     }
   }
@@ -217,8 +288,10 @@ export function firedFromLogs(logs: CalendarLogLike[]): Set<string> {
   const set = new Set<string>()
   for (const log of logs) {
     if (log.event !== 'calendar_alert') continue
-    const { entryId, stage } = log.metadata || {}
-    if (entryId && ALERT_STAGES.includes(stage)) set.add(alertKey(entryId, stage))
+    const { entryId, stage, rev } = log.metadata || {}
+    if (entryId && ALERT_STAGES.includes(stage)) {
+      set.add(alertKey(entryId, stage, typeof rev === 'string' ? rev : ''))
+    }
   }
   return set
 }
@@ -269,4 +342,13 @@ export const TYPE_CODE: Record<EntryType, string> = {
 export function alertLogText(e: CalendarEntry, stage: AlertStage, now: Date): string {
   const when = e.time ? ` · ${e.time}` : ''
   return `[${STAGE_PRIORITY[stage]}] ${STAGE_LABEL[stage]} · ${TYPE_CODE[e.type]}: ${e.text}${when} · DTG ${formatDTG(now)}`
+}
+
+/** One-line Log text for an edit / reschedule / snooze. */
+export function editLogText(before: CalendarEntry, after: { text: string; date: string; time: string | null }, reason: EditReason, now: Date): string {
+  const verb = reason === 'snooze' ? 'SNOOZED' : before.date !== after.date || before.time !== after.time ? 'RESCHEDULED' : 'AMENDED'
+  const from = `${before.date}${before.time ? ` ${before.time}` : ''}`
+  const to = `${after.date}${after.time ? ` ${after.time}` : ''}`
+  const move = from !== to ? ` · ${from} → ${to}` : ''
+  return `[${verb}] ${TYPE_CODE[before.type]}: ${after.text}${move} · DTG ${formatDTG(now)}`
 }

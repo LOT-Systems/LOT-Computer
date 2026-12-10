@@ -1086,7 +1086,7 @@ export default async (fastify: FastifyInstance) => {
       'emotional_checkin', 'settings_change', 'system_snapshot',
       'weekly_summary_response', 'calendar_entry', 'qi_rfi',
       // Calendar widget: completion/cancel records + fired event alerts
-      'calendar_status', 'calendar_alert',
+      'calendar_status', 'calendar_alert', 'calendar_edit',
       'assembly_directive', 'prayer_scripture',
       // Physiological + archetype events (background job outputs)
       'physiological_cohort', 'archetype_shift', 'scheduled_job',
@@ -1589,12 +1589,14 @@ export default async (fastify: FastifyInstance) => {
   )
 
   // Calendar — dedicated read so entries never fall out of the 500-row /logs window.
-  // Returns entries, status changes and fired alerts (oldest first).
+  // Returns entries, edits, status changes and fired alerts (oldest first).
   fastify.get('/calendar', async (req: FastifyRequest) => {
     const logs = await fastify.models.Log.findAll({
       where: {
         userId: req.user.id,
-        event: { [Op.in]: ['calendar_entry', 'calendar_status', 'calendar_alert'] },
+        event: {
+          [Op.in]: ['calendar_entry', 'calendar_status', 'calendar_alert', 'calendar_edit'],
+        },
       },
       attributes: ['id', 'event', 'text', 'metadata', 'createdAt'],
       order: [['createdAt', 'DESC']],

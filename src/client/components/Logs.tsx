@@ -2121,6 +2121,26 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'calendar_edit') {
+          const md = log.metadata || {}
+          const from = (md.from || {}) as { date?: string; time?: string | null }
+          const toLabel = `${md.date || ''}${md.time ? ` · ${md.time}` : ''}`
+          const fromLabel = from.date ? `${from.date}${from.time ? ` · ${from.time}` : ''}` : ''
+          const moved = !!fromLabel && fromLabel !== toLabel
+          const verb = md.reason === 'snooze' ? 'SNOOZED' : moved ? 'RESCHEDULED' : 'AMENDED'
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="CAL:" blockView>
+                <div className="uppercase tracking-widest">{verb}</div>
+                {md.text && <div className="mt-8">{md.text}</div>}
+                {toLabel && (
+                  <div className="opacity-40 mt-8 tabular-nums">
+                    {moved ? `${fromLabel} → ` : ''}{toLabel}
+                  </div>
+                )}
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event === 'calendar_status') {
           const status = log.metadata?.status as string | undefined
           const entryText = log.metadata?.text as string | undefined

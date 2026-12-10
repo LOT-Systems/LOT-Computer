@@ -17,6 +17,7 @@
  *
  * Stages: DAY-OF (ROUTINE, 08:00 for all-day) · T-15 (PRIORITY) · T-0 (FLASH).
  * FLASH dispatches stay on screen until acknowledged.
+ * PRIORITY / FLASH can be SNOOZED: T-0 re-arms 10 min out (logged as calendar_edit).
  */
 
 import * as React from 'react'
@@ -34,6 +35,7 @@ import {
 import {
   AlertStage,
   CalendarEntry,
+  EditReason,
   EntryStatus,
   STAGE_LABEL,
   STAGE_PRIORITY,
@@ -41,10 +43,15 @@ import {
   alertKey,
   alertLogText,
   buildEntries,
+  editLogText,
   firedFromLogs,
   formatDTG,
   formatTMinus,
   getDueAlerts,
+  parseLocal,
+  snoozeTarget,
+  toDateKey,
+  toTimeKey,
 } from '#client/utils/calendar'
 
 const TICK_MS = 15_000
@@ -86,6 +93,50 @@ export function useSetEntryStatus() {
         }
       )
     },
+    [createLog, queryClient]
+  )
+}
+
+export type EntryPatch = { text: string; date: string; time: string | null }
+
+/**
+ * Shared edit mutation — logs a calendar_edit row (event-sourced; original entry untouched).
+ * Returns a promise so the caller can keep the form open on failure.
+ */
+export function useEditEntry() {
+  const queryClient = useQueryClient()
+  const { mutate: createLog } = useCreateLog()
+  return React.useCallback(
+    (entry: CalendarEntry, patch: EntryPatch, reason: EditReason = 'edit') =>
+      new Promise<void>((resolve, reject) => {
+        const at = patch.time ? parseLocal(patch.date, patch.time) : null
+        if (patch.time && !at) return reject(new Error('Invalid date'))
+        createLog(
+          {
+            text: editLogText(entry, patch, reason, new Date()),
+            event: 'calendar_edit',
+            metadata: {
+              entryId: entry.id,
+              reason,
+              entryType: entry.type,
+              text: patch.text,
+              date: patch.date,
+              time: patch.time,
+              at: at ? at.toISOString() : null,
+              tzOffset: at ? at.getTimezoneOffset() : null,
+              from: { date: entry.date, time: entry.time, text: entry.text },
+            },
+          },
+          {
+            onSuccess: () => {
+              queryClient.invalidateQueries(['/api/calendar'])
+              queryClient.invalidateQueries(['/api/logs'])
+              resolve()
+            },
+            onError: (err: any) => reject(err),
+          }
+        )
+      }),
     [createLog, queryClient]
   )
 }
@@ -137,6 +188,7 @@ export function CalendarAlerts() {
   const soundOn = useStore(isSoundOn)
   const systemAlerts = useStore($calendarSystemAlerts)
   const setStatus = useSetEntryStatus()
+  const editEntry = useEditEntry()
 
   const [dispatches, setDispatches] = React.useState<Dispatch[]>([])
   const [now, setNow] = React.useState(() => Date.now())
@@ -158,7 +210,7 @@ export function CalendarAlerts() {
 
     const fresh: Dispatch[] = []
     for (const { entry, stage } of due) {
-      const key = alertKey(entry.id, stage)
+      const key = alertKey(entry.id, stage, entry.rev)
       firedRef.current.add(key)
       writeLocalFired(key)
       const d: Dispatch = { key, entry, stage, firedAt: nowDate.getTime() }
@@ -171,6 +223,7 @@ export function CalendarAlerts() {
           metadata: {
             entryId: entry.id,
             stage,
+            rev: entry.rev || undefined,
             priority: STAGE_PRIORITY[stage],
             text: entry.text,
             entryType: entry.type,
@@ -235,6 +288,19 @@ export function CalendarAlerts() {
 
   const ack = (key: string) => setDispatches((prev) => prev.filter((d) => d.key !== key))
 
+  const snooze = (d: Dispatch) => {
+    const target = snoozeTarget(d.entry, new Date())
+    ack(d.key)
+    editEntry(
+      d.entry,
+      { text: d.entry.text, date: toDateKey(target), time: toTimeKey(target) },
+      'snooze'
+    ).catch(() => {
+      // Keep the operator informed — restore the dispatch so it can be retried.
+      setDispatches((prev) => (prev.some((p) => p.key === d.key) ? prev : [...prev, d]))
+    })
+  }
+
   if (!dispatches.length) return null
 
   return (
@@ -283,6 +349,15 @@ export function CalendarAlerts() {
                   }}
                 >
                   DONE
+                </button>
+              )}
+              {d.entry.at !== null && (
+                <button
+                  className="text-acc/40 hover:text-acc transition-opacity"
+                  onClick={() => snooze(d)}
+                  title="Re-arm T-0 in 10 minutes"
+                >
+                  SNOOZE +10
                 </button>
               )}
             </div>
