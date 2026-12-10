@@ -655,6 +655,28 @@ entry — never editing or removing a prior one.
   care can move the cube without their having to notice.
   Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R19.md, Section 09.
 
+  USE CASE 20 — THE HALLWAY CONSOLE                         2026-12-10
+  ─────────────────────────────────────────────────────────────────
+  A hospital pharmacist, 36, Usership tier, on an early rotation, out of
+  the door at 05:40 while a partner sleeps behind the hall wall. A
+  900 mm console by the front door holds a lamp, a key bowl and the post.
+  The phone charges in the kitchen. A v.2 cube lives on its pad at the
+  near end. Its goal is the spot in front of the key bowl, 200 mm away,
+  with the rim 15 mm beyond. Under R19 the walk ends where the stride
+  count happens to leave it: ±13 mm at p98 on 20 mm strides, and ±21 mm
+  on 40 mm strides (18 mm past the goal). That puts the cube in the bowl
+  about one morning in fifty. Eleven landings on a hollow console carry
+  into the bedroom. With R20, the stride is a cam level, not a new
+  gesture. At the measured σ 1.5° the cube walks on LEAP-length strides,
+  with only 5-6 landings, and re-spaces the last two to fit what is
+  left. It stops within 11 mm of the spot at p98, clear of the bowl. It
+  waits until the hall light says someone is up, and NUDGEs once when
+  the keys are picked up. In the evening it walks back on 20 mm strides.
+  Proves that where the cube stops is a design input, that the number of
+  landings is a choice, that the stride can depend on the hour, and that
+  waiting for someone to be there is part of the walk.
+  Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R20.md, Section 09.
+
 --------------------------------------------------------------------------------
 08 // BRAND
 --------------------------------------------------------------------------------
