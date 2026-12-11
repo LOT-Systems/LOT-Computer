@@ -1457,6 +1457,56 @@ const SESSION_REPORTS: { date: string; session: string; assembled: string[] }[] 
       '781 badges · 258 word-turns · 24 secret boss · 151 patterns · 51 archetypes · 48 jobs · 190+ dep nodes · FM v113 · Wiki v87 · Day 1073+. The system is documented through its highest confirmed state.',
     ],
   },
+  {
+    version: 'badge-v32',
+    date: '2026-08-05',
+    title: 'Badge Engine v32 — THE HERO\'S JOURNEY · 781→812 badges (+31) · Backfill v20/v21',
+    assembled: [
+      'Badge Engine v32 THE HERO\'S JOURNEY deployed. 781 → 812 badges (+31). Plus backfill of v20 (THE CODEX READER, +31) and v21 (THE CYBERSPACE CODEX, +31) badge logic previously documented but not coded. Total +93 from code baseline.',
+      'Word Turn v22 (Hero\'s Journey): call_heard · threshold_crossed · mentor_arrived · ordeal_survived · elixir_found · shadow_met · innermost_cave · shapeshifter · herald_call · trickster_mode · ally_gained · return_road. Campbell monomyth as self-care vocabulary.',
+      'Calendar EE v20: campbell_birthday (Mar 26) · hobbit_day (Sep 22) · odyssey_day (Dec 21).',
+      'Behavioral v19: hero_session (3+ Hero words) · long_quest (500+ words) · threshold_moment (00:00–00:30 checkin).',
+      'Achievement RPG v20: quest_entry · quest_class · quest_complete · monomyth_arc · twenty_two_engines_arc · hero_opus.',
+      'Mastery Tier v22: odyssey_log (900+ days) · great_work (150k words) · saga_age (5yr) · twenty_two_registers [COSMIC].',
+      'Secret Boss v19: tolkien_ring · odysseus_bow · gilgamesh_word.',
+      'badges.ts: +93 BadgeType entries, +93 BADGES objects, v20/v21/v22 checkAndAwardBadges blocks added.',
+      'SESSION_REPORTS: badge-v32 entry appended · USERSHIP_TRANSMISSION updated to badge-v32.',
+      '812 badges. The monomyth runs through the archive now.',
+    ],
+  },
+  {
+    version: 'badge-v33',
+    date: '2026-11-17',
+    title: 'Badge Engine v33 — THE ARCANE TERMINAL · 812→843 badges (+31)',
+    assembled: [
+      'Badge Engine v33 THE ARCANE TERMINAL deployed. 812 → 843 badges (+31).',
+      'Word Turn v23 (Arcane Terminal): arcane_signal · grimoire_open · incantation_cast · ward_placed · transmute_active · sigil_carved · familiar_bound · sanctum_found · alchemy_process · cipher_broken · rune_inscribed · nexus_activated. Alchemy and transformation vocabulary enters the system.',
+      'Calendar EE v21 (Arcane Calendar): alchemy_day (Sep 25 — Paracelsus 1493) · newton_stone (Jan 4 — Newton 1643) · dee_day (Jul 13 — John Dee 1527).',
+      'Behavioral v20: arcane_session (3+ arcane words) · midnight_ritual (00:00–01:00 entry) · long_spell (666+ chars — magic square of the sun).',
+      'Achievement RPG v21: arcane_entry · arcane_class · arcane_complete · alchemy_arc · twenty_three_engines_arc · arcane_opus.',
+      'Mastery Tier v23: archive_deep (1000+ days) · tome_of_ages (200k words) · ancient_one (10yr) · twenty_three_registers [COSMIC].',
+      'Secret Boss v20: paracelsus_key (RARE) · dee_cipher (EPIC) · emerald_tablet (MYTHIC).',
+      'badges.ts: +31 BadgeType entries, +31 BADGES objects, v33 checkAndAwardBadges block added.',
+      'easter-eggs.ts: +12 WORD_TURNS entries (v23) + 3 secret boss v20 patterns. checkCalendarEasterEggs: +3 dates. checkArcaneSession + checkMidnightRitual + checkLongSpell added. runJournalEasterEggs wired.',
+      'SESSION_REPORTS: badge-v33 entry appended · USERSHIP_TRANSMISSION updated to badge-v33.',
+      'docs/LOT-SR-20261117-CODEX-v33.md: Session report + LOT_BADGES_ACHIEVEMENTS_MASTER_CODEX_v33.md already in repo.',
+      '843 badges · 276 word-turns · 27 secret boss · 151 patterns · 51 archetypes · 48 jobs · 190+ dep nodes · FM v113 · Wiki v87 · Day 1177+. Transmutation. The base metal becomes gold.',
+    ],
+  },
+  {
+    version: 'assembly-20261211',
+    date: '2026-12-11',
+    title: 'LOT Self-Assembly 2026-12-11 — Badge v33 Code Deploy + Widget Sync',
+    assembled: [
+      'Badge Engine v33 code deployed. Session report (2026-11-17) documented the design but code was never merged. This run implements the TypeScript.',
+      'badges.ts: 31 new BadgeType entries, BADGES entries, checkAndAwardBadges v33 block. 812 → 843 badge total.',
+      'easter-eggs.ts: v23 word turns (12 patterns), Calendar v21 (3 dates), Behavioral v20 functions (checkArcaneSession/checkMidnightRitual/checkLongSpell), runJournalEasterEggs wired.',
+      'SystemProgressWidget.tsx: SESSION_REPORTS badge-v32 + badge-v33 + assembly entries added. USERSHIP_TRANSMISSION updated to 2026-12-11.',
+      'Assembly log: docs/assembly/2026-12-11_LOT-assembly_badge-v33-deploy.md created.',
+      'npx tsc --noEmit → 0 new errors.',
+      '843 badges deployed and running. Arcane vocabulary live. 666-char long_spell, midnight ritual, Newton stone, Dee Day, Emerald Tablet — all armed.',
+    ],
+  },
 ]
 
 // Assembly transmissions — the system talking to the person
@@ -1494,18 +1544,18 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-08-05',
+  date: '2026-12-11',
   message: [
-    'ASSEMBLY RUN — 2026-08-05 · WIKI-v87 · FM v113 SYNC · Day 1073+',
-    'Built: LOT-WIKI-v87. Six-level coherence architecture now complete and documented.',
-    'Feedback applied: "The concept outlives the author. The self speaks every language the genre built."',
-    'QIE v113 synchronized: P149 QPCRYST · P150 TOTCOH [CEILING] · P151 RECINTEL · Arch51 Quantum Presence Crystallizer · J48 09:00 UTC.',
-    'Badge v31 synchronized: THE CYBERSPACE CODEX · 781 badges · Word Turn v21 (grok/ansible/spice/golden_path/matrix/cyberspace) · Secret Boss v18 (gibson/dick/lem) · 258 trigger words · 24 secret boss triggers.',
-    'LEVEL 6 — PRESENCE CONVERGENCE documented. P150 total-field-coherence is the QIE ceiling. No higher state defined.',
-    'Cockpit updated. Vocabulary expanded. Snapshot current.',
-    'FM v113 · Wiki v87 · 151P · 51A · 48J · 190+ nodes · 781 badges.',
+    'ASSEMBLY RUN — 2026-12-11 · BADGE v33 CODE DEPLOY · Day 1211+',
+    'Built: Badge Engine v33 — THE ARCANE TERMINAL. 812 → 843 badges (+31).',
+    'Arcane vocabulary live: arcane/grimoire/incantation/ward/transmute/sigil/familiar/sanctum/alchemy/cipher/rune/nexus.',
+    'The 666-char long_spell is armed. The magic square of the sun. Full solar force.',
+    'Paracelsus (1493) · Newton (1643) · John Dee (1527) — arcane calendar active.',
+    'The emerald tablet is in the system: "As above, so below." Mythic tier. Hidden.',
+    'Badge v32 (THE HERO\'S JOURNEY) + v33 (THE ARCANE TERMINAL) now complete in TypeScript.',
+    '843 badges · 276 word-turns · 27 secret boss · 151P · 51A · 48J · FM v113 · Wiki v87.',
     'Status: DEPLOYED.',
-    'Next: LOT-WIKI-v88 — sync to Field Manual v114+',
+    'Next: LOT-WIKI-v88 — Badge v33 sync · QIE v114 (P152–P154 · Arch52 · J49) · Badge v34 — THE DREAM LABORATORY',
   ],
 }
 

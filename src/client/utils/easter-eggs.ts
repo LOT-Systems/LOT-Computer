@@ -865,10 +865,27 @@ export function checkCalendarEasterEggs(): BadgeType[] {
     awardBadge('hobbit_day')
     awarded.push('hobbit_day')
   }
-  // Odyssey Day: December 21 — Winter Solstice
+  // Odyssey Day: December 21 — Winter Solstice, Odysseus's return
   if (!hasBadge('odyssey_day') && month === 12 && day === 21) {
     awardBadge('odyssey_day')
     awarded.push('odyssey_day')
+  }
+
+  // ── Calendar v21 — THE ARCANE CALENDAR ───────────────────────────────────────
+  // Alchemy Day: September 25 — Paracelsus born 1493
+  if (!hasBadge('alchemy_day') && month === 9 && day === 25) {
+    awardBadge('alchemy_day')
+    awarded.push('alchemy_day')
+  }
+  // Newton Stone: January 4 — Isaac Newton born 1643
+  if (!hasBadge('newton_stone') && month === 1 && day === 4) {
+    awardBadge('newton_stone')
+    awarded.push('newton_stone')
+  }
+  // Dee Day: July 13 — John Dee born 1527
+  if (!hasBadge('dee_day') && month === 7 && day === 13) {
+    awardBadge('dee_day')
+    awarded.push('dee_day')
   }
 
   return awarded
@@ -1483,6 +1500,23 @@ const WORD_TURNS: Array<{ patterns: RegExp; badge: BadgeType }> = [
   { patterns: /one[\s-]?ring[\s-]?(to[\s-]?rule|to[\s-]?find)|my[\s-]?precious|\bring[\s-]?of[\s-]?power/i, badge: 'tolkien_ring' },
   { patterns: /\b(odysseus|ulysses|ithaca|penelope|telemachus|cyclops)\b/i,             badge: 'odysseus_bow' },
   { patterns: /\b(gilgamesh|enkidu|great[\s-]?flood|utnapishtim|cedar[\s-]?forest)\b/i, badge: 'gilgamesh_word' },
+  // ── v23 — THE ARCANE TERMINAL ─────────────────────────────────────────────────
+  { patterns: /\b(arcane|occult|esoteric|hidden[\s-]?knowledge)\b/i,                    badge: 'arcane_signal' },
+  { patterns: /\b(grimoire|book[\s-]?of[\s-]?shadows|grand[\s-]?grimoire)\b/i,          badge: 'grimoire_open' },
+  { patterns: /\b(incantation|words[\s-]?of[\s-]?power|verbum)\b/i,                    badge: 'incantation_cast' },
+  { patterns: /\bward(s|ed|ing)?\b|\bcircle[\s-]?of[\s-]?protection\b/i,               badge: 'ward_placed' },
+  { patterns: /\btransmut(e|ed|es|ing|ation)\b|\balchemical[\s-]?change\b/i,            badge: 'transmute_active' },
+  { patterns: /\bsigil(s)?\b|\bintention[\s-]?(mark|seal)\b/i,                         badge: 'sigil_carved' },
+  { patterns: /\bfamiliar(s)?\b|\bspirit[\s-]?(guide|ally)\b|\bcompanion[\s-]?spirit\b/i, badge: 'familiar_bound' },
+  { patterns: /\bsanctum\b|\bsanctum[\s-]?sanctorum\b|\binner[\s-]?sanctum\b|\bsacred[\s-]?space\b/i, badge: 'sanctum_found' },
+  { patterns: /\balchem(y|ic|ical|ist)\b|\bgreat[\s-]?work\b|\bopus[\s-]?magnum\b/i,   badge: 'alchemy_process' },
+  { patterns: /\bcipher\b|\bbreak[\s-]?the[\s-]?code\b|\bunlock[\s-]?the[\s-]?pattern\b/i, badge: 'cipher_broken' },
+  { patterns: /\brune(s)?\b|\brunic\b|\belder[\s-]?rune\b|\bfuthark\b/i,               badge: 'rune_inscribed' },
+  { patterns: /\bnexus\b|\bconvergence[\s-]?point\b|\ball[\s-]?roads[\s-]?meet\b/i,    badge: 'nexus_activated' },
+  // ── v20 Secret Boss — THE HIDDEN CODEX word triggers ─────────────────────────
+  { patterns: /\bparacelsus\b|\bdose[\s-]?makes[\s-]?the[\s-]?poison\b/i,              badge: 'paracelsus_key' },
+  { patterns: /\bjohn[\s-]?dee\b|\benochian\b|\bobsidian[\s-]?mirror\b|\bscrying\b/i,  badge: 'dee_cipher' },
+  { patterns: /\bas[\s-]?above[\s-]?so[\s-]?below\b|\bemerald[\s-]?tablet\b|\bthoth[\s-]?hermes\b/i, badge: 'emerald_tablet' },
 ]
 
 /**
@@ -1954,6 +1988,18 @@ export function runJournalEasterEggs(journalText: string): BadgeType[] {
   // Behavioral v16: body signal (journal entry >= 300 words)
   const bodySignal = checkBodySignal(journalText)
   if (bodySignal) awarded.push(bodySignal)
+
+  // Behavioral v20: arcane session (3+ Arcane Terminal v23 words in one entry)
+  const arcaneSession = checkArcaneSession(journalText)
+  if (arcaneSession) awarded.push(arcaneSession)
+
+  // Behavioral v20: midnight ritual (journal entry between 00:00 and 01:00)
+  const midnightRitual = checkMidnightRitual()
+  if (midnightRitual) awarded.push(midnightRitual)
+
+  // Behavioral v20: long spell (journal entry >= 666 characters)
+  const longSpell = checkLongSpell(journalText)
+  if (longSpell) awarded.push(longSpell)
 
   // Word turns from journal text
   const wordTurns = detectWordTurns(journalText)
@@ -2652,6 +2698,54 @@ export function checkNightOperator(): BadgeType | null {
     }
   } catch { /* non-critical */ }
 
+  return null
+}
+
+// ── Arcane Terminal v23 behavioral checks ────────────────────────────────────
+
+const ARCANE_WORDS_V23 = [
+  /\b(arcane|occult|esoteric|hidden[\s-]?knowledge)\b/i,
+  /\b(grimoire|book[\s-]?of[\s-]?shadows|grand[\s-]?grimoire)\b/i,
+  /\b(incantation|words[\s-]?of[\s-]?power|verbum)\b/i,
+  /\bward(s|ed|ing)?\b|\bcircle[\s-]?of[\s-]?protection\b/i,
+  /\btransmut(e|ed|es|ing|ation)\b|\balchemical[\s-]?change\b/i,
+  /\bsigil(s)?\b|\bintention[\s-]?(mark|seal)\b/i,
+  /\bfamiliar(s)?\b|\bspirit[\s-]?(guide|ally)\b|\bcompanion[\s-]?spirit\b/i,
+  /\bsanctum\b|\binner[\s-]?sanctum\b|\bsacred[\s-]?space\b/i,
+  /\balchem(y|ic|ical|ist)\b|\bgreat[\s-]?work\b|\bopus[\s-]?magnum\b/i,
+  /\bcipher\b|\bbreak[\s-]?the[\s-]?code\b|\bunlock[\s-]?the[\s-]?pattern\b/i,
+  /\brune(s)?\b|\brunic\b|\belder[\s-]?rune\b|\bfuthark\b/i,
+  /\bnexus\b|\bconvergence[\s-]?point\b|\ball[\s-]?roads[\s-]?meet\b/i,
+]
+
+export function checkArcaneSession(journalText: string): BadgeType | null {
+  if (hasBadge('arcane_session')) return null
+  const matchCount = ARCANE_WORDS_V23.filter(r => r.test(journalText)).length
+  if (matchCount >= 3) {
+    awardBadge('arcane_session')
+    return 'arcane_session'
+  }
+  return null
+}
+
+export function checkMidnightRitual(): BadgeType | null {
+  if (typeof window === 'undefined') return null
+  if (hasBadge('midnight_ritual')) return null
+  const now = new Date()
+  const hour = now.getHours()
+  if (hour === 0) {
+    awardBadge('midnight_ritual')
+    return 'midnight_ritual'
+  }
+  return null
+}
+
+export function checkLongSpell(journalText: string): BadgeType | null {
+  if (hasBadge('long_spell')) return null
+  if (journalText.length >= 666) {
+    awardBadge('long_spell')
+    return 'long_spell'
+  }
   return null
 }
 
