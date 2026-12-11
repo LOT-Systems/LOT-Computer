@@ -1,4 +1,37 @@
-# Button Lag & Rendering — Investigation + Fixes (2026-12-10)
+# Button Lag & Rendering — Investigation
+
+## Update 2026-12-11 (scheduled run, branch `claude/brave-rubin-h2um0r`)
+
+This branch **fast-forwards `claude/brave-rubin-roipc0`** (yesterday's fixes) and adds only this
+update. It is a superset of that branch. Merge either branch, not both.
+
+- **Master is unchanged:** it is still at `9f2b88c` (2026-11-17). There are no new commits, PRs or issues
+  about buttons or perf. The tracker has 0 issues. The only open PRs are #93 (calendar) and #97 (wiki).
+- **The Dashboard crash is still live on master:** `src/client/components/UserMetricsWidget.tsx:98`
+  calls `classifyPhysiologicalCohort()` with no arguments. Fix #1 below fixes it.
+- **Branch sprawl is growing.** There are now **145 `claude/brave-rubin-*` branches** on origin, and none is merged.
+  This is the main reason the investigation keeps repeating.
+- **Re-verified open item 4:** five widgets call `recordSignal()` during render. That is a synchronous
+  `intentionEngine.set` at `src/client/stores/intentionEngine.ts:226`, and each one fans out to every subscriber on
+  each System tab open, because System unmounts when inactive (`b46f1ac`):
+  - `src/client/components/CohortConnectWidget.tsx:45`
+  - `src/client/components/InterventionsWidget.tsx:38` (after early returns)
+  - `src/client/components/GoalJourneyWidget.tsx:48` (after early returns)
+  - `src/client/components/ChakraErgonomicsWidget.tsx:65`
+  - `src/client/components/EnergyCapacitor.tsx:51` (after early returns)
+
+  These are not fixed here. Three of them sit after early `return null`s, so moving the calls into
+  `useEffect` means moving the hook above the returns, gated on data. That needs a browser check.
+  The other alternative is a single change in the store: make `recordSignal` defer its `set` with
+  `queueMicrotask`. That fixes all five at once, and also the click-tick fan-out (open item 1).
+
+**Recommended action, in order:** (1) merge this branch; (2) delete the other `brave-rubin-*` branches;
+(3) change `recordSignal` to defer its store write; (4) pull a `window.__LOT_PERF__.getEntries()` dump
+from a device that lags, so the next fix is based on measurement.
+
+---
+
+## 2026-12-10 — Investigation + Fixes
 
 Scheduled investigation, branch `claude/brave-rubin-roipc0`, base `master` @ `9f2b88c`
 (master unchanged since 2026-11-17). **This run ships code fixes instead of docs only.**
