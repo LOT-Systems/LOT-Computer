@@ -17,6 +17,21 @@
  *   F99  G12 is consulted before ARM for a JUMP, and every LEAP/JUMP landing feeds it.
  *   F100 latency budgets for JUMP (the v.0 1.5 s budget cannot hold a 3.1 s arm).
  * Timing constants are EST (R08 §05, R10 §06); MULE-1 replaces them (B32).
+ *
+ * v0.6 (R21 §02-§04, D106 FSM half; F176-F181): a LEAP may carry a STRIDE.
+ *   F176 a stride > 0 arms the cam to that stride's level, not the fixed LEAP level. The level
+ *        scales with the apex rise (R20 §02, EST until B62); at 40 mm it IS the LEAP level.
+ *   F177 the nominal flight follows the stride: T_FLIGHT_LEAP_US * sqrt(stride / 40 mm), the same
+ *        integer formula as cubiq_stride_flight_us() on the LEAP config, so the planner and the FSM
+ *        share one clock. F97 (fall = 1.5x nominal) and Y1 (yaw window inside the nominal) follow it.
+ *   F178 the runway follows the stride: hop runway + stride, capped at the LEAP runway. Equal to the
+ *        R02/R08 tables at 0 and 40 mm on and off the pad.
+ *   F180 the stride is an ARGUMENT (cubiq_fsm_start_stride), not a cubiq_plan field: a new field broke the
+ *        R12 driver's positional initializer under -Werror. cubiq_plan and every caller are unchanged.
+ *   F179 a failed re-check on a stride first decocks PARTIALLY to the longest stride that fits
+ *        (>= CUBIQ_STRIDE_MIN_UM) and re-locks: F98's JUMP -> LEAP path, generalised to the scale.
+ *   The stroke time is unchanged (a linear spring's release time does not depend on its preload).
+ *   stride 0 (and cubiq_fsm_start) is v0.4.1 exactly (proved by differential build in scripts/cubiq-r21-fsm-stride.py).
  */
 #ifndef CUBIQ_FSM_H
 #define CUBIQ_FSM_H
@@ -55,6 +70,8 @@ typedef enum {
 #define T_ARM_J200_US 4100000     /* R10 §06: 3.7-4.5 s */
 #define TIP_RECOVER_DDEG 250      /* R03: RECOVER above 25 deg */
 #define RECOVER_MAX 2
+#define CUBIQ_STRIDE_LEAP_UM 40000 /* the LEAP's own length: a stride of this length IS a LEAP */
+#define CUBIQ_STRIDE_MIN_UM 8000   /* shortest stride the cam throws reliably (R20 D108, EST until B62) */
 
 typedef struct {
     uint8_t fall;            /* free-fall confirmed (R06: >= 150 ms) */
@@ -90,6 +107,7 @@ struct cubiq_fsm {
     int64_t cam, cam_entry, decock_target, decock_dur;
     cubiq_gesture gesture;   /* the gesture being executed (after any downgrade) */
     int32_t range_mm;
+    int32_t stride_um;       /* v0.6: the stride being thrown now (0 = fixed LEAP level); F179 may shorten it */
     cubiq_plan plan;
     cubiq_gesture downgrade; /* pending substitute after UNLOCK/DECOCK */
     cubiq_gesture pending;   /* redirected gesture after a re-decide */
@@ -112,6 +130,9 @@ struct cubiq_fsm {
 void cubiq_fsm_init(cubiq_fsm *f, cubiq_g12 *g12, cubiq_enter_hook hook, void *ctx);
 /* Start a decided gesture from IDLE. Returns 0, or -1 if refused (not IDLE, or fall latched). */
 int cubiq_fsm_start(cubiq_fsm *f, const cubiq_plan *p, const cubiq_inputs *in);
+/* v0.6: the same, for a LEAP thrown as a v.2 stride of stride_um micrometres. 0 = cubiq_fsm_start exactly.
+ * Ignored unless p->gesture is G_LEAP; clamped to [CUBIQ_STRIDE_MIN_UM, CUBIQ_STRIDE_LEAP_UM]; 40 mm = LEAP. */
+int cubiq_fsm_start_stride(cubiq_fsm *f, const cubiq_plan *p, const cubiq_inputs *in, int32_t stride_um);
 /* Advance to time now (>= f->t) with the inputs as they are at now. */
 void cubiq_fsm_poll(cubiq_fsm *f, const cubiq_inputs *in, int64_t now);
 /* After f->redecide: the gesture the contract chose with the new state (SETTLE/NUDGE/HOP/NONE). */
@@ -120,5 +141,9 @@ void cubiq_fsm_redirect(cubiq_fsm *f, cubiq_gesture g);
 int cubiq_fsm_self_test(cubiq_fsm *f);
 int cubiq_fsm_at_rest(const cubiq_fsm *f);
 const char *cubiq_state_name(cubiq_state s);
+/* v0.6: nominal flight of a stride of um micrometres (F177). 0 outside [1, CUBIQ_STRIDE_LEAP_UM]. */
+int64_t cubiq_fsm_stride_flight_us(int32_t um);
+/* v0.6: cam level (us of motor time) of a stride; full = the LEAP level of this device (F176). */
+int64_t cubiq_fsm_stride_level_us(int64_t full, int32_t um);
 
 #endif

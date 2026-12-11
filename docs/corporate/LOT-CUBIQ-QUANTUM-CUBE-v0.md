@@ -677,6 +677,27 @@ entry — never editing or removing a prior one.
   waiting for someone to be there is part of the walk.
   Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R20.md, Section 09.
 
+  USE CASE 21 — THE BALCONY TABLE                           2026-12-11
+  ─────────────────────────────────────────────────────────────────
+  A freelance translator, 44, Usership tier, who works the first two
+  hours of each summer day at a 60 cm round bistro table on a
+  fourth-floor balcony, with the phone left indoors on purpose. A v.2
+  cube's pad sits at the wall side of the table. On a table this small
+  nearly every walk ends near the rim. With the R20 FSM every stride
+  needs the LEAP's 125 mm of table ahead, so a walk to the cup stalls
+  19.5 mm short with a HOP in place, which looks like a fault. In R21
+  the stride is in the state machine, and the runway follows the stride
+  (105 mm for 20 mm, 93 mm for the 8 mm floor, with the R01 margin
+  intact). The cube arrives beside the cup in nine soft landings and
+  NUDGEs once. If a landing slides long, the FSM shortens the next
+  stride to what fits rather than cancelling it. In afternoon sun the
+  ToF under-reads, and the cube does less rather than more. An 8 mm
+  stride that goes over the rim is declared a fall at 79 ms rather than
+  177 ms. Proves that the edge sets the step, that shortening beats
+  cancelling, and that outdoors a sensor that under-reads fails safe
+  but visibly.
+  Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R21.md, Section 10.
+
 --------------------------------------------------------------------------------
 08 // BRAND
 --------------------------------------------------------------------------------

@@ -1,4 +1,5 @@
-/* CUBIQ(tm) — gesture state machine v0.4. Spec in cubiq_fsm.h and R12 §03. No malloc, no float. */
+/* CUBIQ(tm) — gesture state machine v0.4.1 + v0.6 stride (R21). Spec in cubiq_fsm.h, R12 §03, R21 §02.
+ * No malloc, no float. */
 #include "cubiq_fsm.h"
 
 #include <stddef.h>
@@ -80,15 +81,67 @@ void cubiq_fsm_init(cubiq_fsm *f, cubiq_g12 *g12, cubiq_enter_hook hook, void *c
     f->n = 1;
 }
 
+static uint64_t isqrt64(uint64_t v) {
+    uint64_t r = 0, b = (uint64_t)1 << 62;
+    while (b > v) b >>= 2;
+    while (b) {
+        if (v >= r + b) { v -= r + b; r = (r >> 1) + b; }
+        else r >>= 1;
+        b >>= 2;
+    }
+    return r;
+}
+
+int64_t cubiq_fsm_stride_flight_us(int32_t um) {
+    if (um <= 0 || um > CUBIQ_STRIDE_LEAP_UM) return 0;
+    /* F177: identical arithmetic to cubiq_stride_flight_us() with the LEAP config (R20): Q40 ratio,
+     * Q20 root, rounded. At 40 mm the root is exactly 1 << 20, so the result is T_FLIGHT_LEAP_US. */
+    uint64_t q = ((uint64_t)(uint32_t)um << 40) / (uint32_t)CUBIQ_STRIDE_LEAP_UM;
+    uint64_t r = isqrt64(q);
+    return (int64_t)(((uint64_t)T_FLIGHT_LEAP_US * r + (1u << 19)) >> 20);
+}
+
+int64_t cubiq_fsm_stride_level_us(int64_t full, int32_t um) {
+    if (um <= 0 || um >= CUBIQ_STRIDE_LEAP_UM) return full;
+    /* F176: spring energy ∝ apex rise ∝ stride at a fixed 60 deg launch (R20 §02, EST until B62) */
+    return (full * um + CUBIQ_STRIDE_LEAP_UM / 2) / CUBIQ_STRIDE_LEAP_UM;
+}
+
 static int64_t arm_target(const cubiq_fsm *f, cubiq_gesture g) {
     if (g == G_JUMP) return f->range_mm >= 200 ? T_ARM_J200_US : T_ARM_J150_US;
-    return f->plan.v1 ? T_ARM_LEAP_V1_US : T_ARM_LEAP_V0_US;
+    int64_t full = f->plan.v1 ? T_ARM_LEAP_V1_US : T_ARM_LEAP_V0_US;
+#ifdef CUBIQ_R21_MUT_FIXED_LEVEL /* M19: the stride is planned but the cam still goes to the LEAP level */
+    return full;
+#else
+    return cubiq_fsm_stride_level_us(full, f->stride_um);
+#endif
 }
+
+#ifndef CUBIQ_R21_MUT_FIXED_RUNWAY
+static int32_t stride_runway(const cubiq_fsm *f, int32_t um) {
+    /* F178: R02 runway = range + p98 scatter + slide + 20 mm margin; scatter and slide do not grow
+     * when the stride shrinks, so hop runway + stride is conservative and equals both tables at 40 mm */
+    int64_t r = (int64_t)f->plan.runway_hop_mm + (um + 999) / 1000;
+    return r < f->plan.runway_leap_mm ? (int32_t)r : f->plan.runway_leap_mm;
+}
+#endif
 
 static int32_t runway(const cubiq_fsm *f, cubiq_gesture g) {
     if (g == G_JUMP) return f->plan.runway_jump_mm + (f->range_mm >= 200 ? 50 : 0);
+#ifndef CUBIQ_R21_MUT_FIXED_RUNWAY /* M17: a stride keeps the full LEAP runway */
+    if (g == G_LEAP && f->stride_um > 0) return stride_runway(f, f->stride_um);
+#endif
     if (g == G_LEAP) return f->plan.runway_leap_mm;
     return f->plan.runway_hop_mm;
+}
+
+static int64_t leap_flight_nom(const cubiq_fsm *f) {
+#ifdef CUBIQ_R21_MUT_FIXED_FLIGHT /* M16: a stride keeps the LEAP's nominal flight */
+    (void)f;
+    return T_FLIGHT_LEAP_US;
+#else
+    return f->stride_um > 0 ? cubiq_fsm_stride_flight_us(f->stride_um) : T_FLIGHT_LEAP_US;
+#endif
 }
 
 /* begin a non-ballistic-spring gesture from the current state (IDLE or DECOCK) */
@@ -107,6 +160,10 @@ static void begin_simple(cubiq_fsm *f, cubiq_gesture g, int64_t precharge_credit
 }
 
 int cubiq_fsm_start(cubiq_fsm *f, const cubiq_plan *p, const cubiq_inputs *in) {
+    return cubiq_fsm_start_stride(f, p, in, 0);
+}
+
+int cubiq_fsm_start_stride(cubiq_fsm *f, const cubiq_plan *p, const cubiq_inputs *in, int32_t stride_um) {
     (void)in;
     if (f->state != S_IDLE || f->fall_latch || f->redecide) return -1;
     f->plan = *p;
@@ -124,6 +181,7 @@ int cubiq_fsm_start(cubiq_fsm *f, const cubiq_plan *p, const cubiq_inputs *in) {
     f->waiting = 0;
     f->recover_n = 0;
     f->range_mm = p->range_mm;
+    f->stride_um = 0;
     cubiq_gesture g = p->gesture;
     if (g == G_JUMP && !p->v1) { g = G_LEAP; f->reason = "device_capability"; f->downgraded = 1; }
     if (g == G_JUMP) {
@@ -135,6 +193,12 @@ int cubiq_fsm_start(cubiq_fsm *f, const cubiq_plan *p, const cubiq_inputs *in) {
         else if (f->range_mm > ok) { f->range_mm = ok; f->reason = "G12_range_150"; }
     }
     f->gesture = g;
+    if (g == G_LEAP && p->gesture == G_LEAP && stride_um > 0) { /* v0.6: a stride, only if asked as one */
+        int32_t s = stride_um;
+        if (s < CUBIQ_STRIDE_MIN_UM) s = CUBIQ_STRIDE_MIN_UM;
+        if (s >= CUBIQ_STRIDE_LEAP_UM) s = 0; /* a 40 mm stride is the LEAP itself */
+        f->stride_um = s;
+    }
     if (g == G_LEAP || g == G_JUMP) {
         f->cam_entry = f->cam;
         go(f, S_ARM, arm_target(f, g) - f->cam);
@@ -192,6 +256,19 @@ static void recheck(cubiq_fsm *f, const cubiq_inputs *in) {
     int32_t need = runway(f, f->gesture);
     if (in->free_ahead_mm < need) {
         f->waiting = 0;
+#ifndef CUBIQ_R21_MUT_NO_SHORTEN /* M18: a stride that does not fit goes straight to HOP/NUDGE */
+        if (f->gesture == G_LEAP && f->stride_um > 0) { /* F179: the longest stride that still fits */
+            int64_t fit = ((int64_t)in->free_ahead_mm - f->plan.runway_hop_mm) * 1000;
+            if (fit >= CUBIQ_STRIDE_MIN_UM && fit < f->stride_um) {
+                f->stride_um = (int32_t)fit;
+                f->downgrade = G_LEAP;
+                f->reason = "G1_stride_shortened";
+                f->downgraded = 1;
+                go(f, S_UNLOCK, T_UNLOCK_US);
+                return;
+            }
+        }
+#endif
         if (f->gesture == G_JUMP && in->free_ahead_mm >= runway(f, G_LEAP)) f->downgrade = G_LEAP;
         else if (in->free_ahead_mm >= runway(f, G_HOP)) f->downgrade = G_HOP;
         else f->downgrade = G_NUDGE;
@@ -262,7 +339,7 @@ static void complete(cubiq_fsm *f, const cubiq_inputs *in) {
         f->cam = 0;
         int64_t stroke = f->gesture == G_JUMP ? T_JUMP_STROKE_US : T_LEAP_STROKE_US;
         f->flight_nom = f->gesture == G_JUMP ? (f->range_mm >= 200 ? T_FLIGHT_J200_US : T_FLIGHT_J150_US)
-                                             : T_FLIGHT_LEAP_US;
+                                             : leap_flight_nom(f);
         f->flight_true = in->flight_us > 0 ? in->flight_us : f->flight_nom;
         f->liftoff = f->t + stroke;
         f->overrun = 0;
