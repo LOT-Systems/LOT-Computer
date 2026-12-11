@@ -4880,7 +4880,16 @@ export function recordAstrologySignal(
   moonPhase: string,
   moonIllumination: number,
   hourlyZodiac: string,
-  westernZodiac: string
+  westernZodiac: string,
+  // v2 (2026-12-11): personalization derived from the user's own Logs —
+  // the rokuyo/moon phase they journal under most, and whether today matches.
+  personal?: {
+    timeZone: string | null
+    resonantRokuyo: string | null
+    resonantMoonPhase: string | null
+    resonantDay: boolean
+    stampedLogs: number
+  }
 ) {
   recordSignal('astrology', 'ambient_reading', {
     rokuyo,
@@ -4889,6 +4898,8 @@ export function recordAstrologySignal(
     hourlyZodiac,
     westernZodiac,
     auspicious: rokuyo === 'Taian',
+    inauspicious: rokuyo === 'Butsumetsu',
+    ...(personal || {}),
   })
 }
 

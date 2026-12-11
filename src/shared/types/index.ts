@@ -68,6 +68,9 @@ export type UserProfile = {
   city: string | null;
   address: string | null;
   phone: string | null;
+  // Saved home timeZone (derived from city) — anchors the ambient astrology
+  // reading on the dashboard so it matches the Logs snapshot (2026-12-11)
+  timeZone?: string | null;
   tags: string[];
   hideActivityLogs: boolean;
   timeChime?: boolean;
