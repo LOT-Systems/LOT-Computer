@@ -42,7 +42,8 @@ const BASE = cn(
   'inline-flex justify-center items-center',
   'text-base leading-1.5',
   'cursor-pointer',
-  'disabled:cursor-not-allowed'
+  'disabled:cursor-not-allowed',
+  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acc/50'
 )
 
 function renderEl(props: InnerProps, className: string): React.ReactElement {
