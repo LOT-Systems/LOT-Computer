@@ -226,3 +226,26 @@ automatically. No code change needed to switch keys.
 
 (SR-20260630-01: plannerContext minted; plan_set + emotional_checkin added
 to formatLog(); Together AI restored as primary.)
+
+## Deterministic Compression (DETERMINISTIC-COMPRESSION)
+
+When an AI vendor narrates the operator's data, every quantitative claim —
+peaks, shifts, counts, streaks, windows — is computed in code before the
+prompt is built, and passed in as labelled facts. The model narrates; it
+never measures. The same computed facts are returned to the client as a
+COCKPIT-RULE header and stored in the log metadata, so the narrative is
+auditable against its inputs. Compression modules are pure (no DB, no
+network, injected `now`) so they are testable without the vendor.
+(SR-20261211-01: /story periods — story-compression.ts; HIGH/LOW/SHIFT
+computed server-side; also exposed that the old route filtered the wrong
+journal event and never saw a Log entry.)
+
+## Ignored Source Trap (GITIGNORE-SERVER)
+
+`.gitignore` contains `server/` (intended for compiled output). It also
+matches `src/server/`. Existing server files are tracked, so edits commit
+normally — but a NEW file under `src/server/` is silently ignored. The
+local build passes, the push omits the file, and the deploy fails on a
+missing import. Every new server file: `git add -f`, then confirm with
+`git show --stat HEAD`.
+(SR-20261211-01: story-compression.ts caught by check-ignore before push.)
