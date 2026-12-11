@@ -380,6 +380,13 @@ export default async (fastify: FastifyInstance) => {
           write({ event, data: { ...payload, isLiked: !!myLike } })
           break
         }
+        case 'lot_email': {
+          // Private: deliver only to the two parties of the letter
+          if (data.receiverId === req.user.id || data.senderId === req.user.id) {
+            write({ event, data })
+          }
+          break
+        }
         case 'settings_updated': {
           if (data.userId === req.user.id) {
             write({ event, data: {} })
@@ -4082,6 +4089,156 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
     } catch (error) {
       console.error('Error sending direct message:', error)
       return reply.status(500).send({ error: 'Failed to send message' })
+    }
+  })
+
+  // ============================================================================
+  // LOT® EMAIL — composed in Log (`/email to Hitomi.`), delivered into Sync.
+  // Member-to-member only. Recipients resolved by name among joined members.
+  // ============================================================================
+
+  const EMAIL_MAX_BODY = 4000
+  const emailUserView = (u: any) => u
+    ? { id: u.id, firstName: u.firstName || '', lastName: u.lastName || '' }
+    : null
+
+  // Resolve "/email to <name>" → candidate recipients (max 5)
+  fastify.get('/email/resolve', async (req: FastifyRequest<{
+    Querystring: { to?: string }
+  }>, reply) => {
+    const raw = String(req.query.to || '').trim().replace(/[.,:;!?]+$/, '').slice(0, 80)
+    if (raw.length < 2) return reply.send({ matches: [] })
+    const parts = raw.split(/\s+/).filter(Boolean)
+    const first = parts[0]
+    const last = parts.slice(1).join(' ')
+    const nameWhere: any = last
+      ? {
+          firstName: { [Op.iLike]: first },
+          lastName: { [Op.iLike]: `${last}%` },
+        }
+      : {
+          [Op.or]: [
+            { firstName: { [Op.iLike]: first } },
+            { lastName: { [Op.iLike]: first } },
+          ],
+        }
+    try {
+      const users = await fastify.models.User.findAll({
+        where: {
+          ...nameWhere,
+          id: { [Op.ne]: req.user.id },
+          joinedAt: { [Op.not]: null },
+        },
+        attributes: ['id', 'firstName', 'lastName'],
+        order: [['lastSeenAt', 'DESC NULLS LAST']],
+        limit: 5,
+      })
+      return reply.send({ matches: users.map(emailUserView) })
+    } catch (error) {
+      console.error('Error resolving email recipient:', error)
+      return reply.status(500).send({ error: 'Failed to resolve recipient' })
+    }
+  })
+
+  // Inbox — letters received (latest 50) + unread count
+  fastify.get('/email', async (req, reply) => {
+    try {
+      const emails = await fastify.models.LotEmail.findAll({
+        where: { receiverId: req.user.id },
+        order: [['createdAt', 'DESC']],
+        limit: 50,
+      })
+      const senderIds = Array.from(new Set(emails.map((e) => e.senderId)))
+      const senders = senderIds.length
+        ? await fastify.models.User.findAll({
+            where: { id: { [Op.in]: senderIds } },
+            attributes: ['id', 'firstName', 'lastName'],
+          })
+        : []
+      const byId = new Map(senders.map((u) => [u.id, emailUserView(u)]))
+      return reply.send({
+        unread: emails.filter((e) => !e.readAt).length,
+        emails: emails.map((e) => ({
+          id: e.id,
+          from: byId.get(e.senderId) || { id: e.senderId, firstName: 'Member', lastName: '' },
+          body: e.body,
+          readAt: e.readAt,
+          createdAt: e.createdAt,
+        })),
+      })
+    } catch (error) {
+      console.error('Error fetching LOT email:', error)
+      return reply.status(500).send({ error: 'Failed to fetch email' })
+    }
+  })
+
+  // Send a letter
+  fastify.post('/email', async (req: FastifyRequest<{
+    Body: { receiverId?: string; body?: string }
+  }>, reply) => {
+    try {
+      const receiverId = String(req.body?.receiverId || '')
+      const body = String(req.body?.body || '').trim().slice(0, EMAIL_MAX_BODY)
+      if (!receiverId || !body) {
+        return reply.status(400).send({ error: 'Recipient and message are required' })
+      }
+      if (receiverId === req.user.id) {
+        return reply.status(400).send({ error: 'Cannot email yourself' })
+      }
+      const receiver = await fastify.models.User.findByPk(receiverId)
+      if (!receiver || !receiver.joinedAt) {
+        return reply.status(404).send({ error: 'Recipient not found' })
+      }
+
+      // Simple flood guard: max 20 letters per sender per hour
+      const sentLastHour = await fastify.models.LotEmail.count({
+        where: {
+          senderId: req.user.id,
+          createdAt: { [Op.gte]: dayjs().subtract(1, 'hour').toDate() },
+        },
+      })
+      if (sentLastHour >= 20) {
+        return reply.status(429).send({ error: 'Hourly email limit reached' })
+      }
+
+      const email = await fastify.models.LotEmail.create({
+        senderId: req.user.id,
+        receiverId,
+        body,
+      })
+
+      const payload = {
+        id: email.id,
+        senderId: req.user.id,
+        receiverId,
+        from: emailUserView(req.user),
+        to: emailUserView(receiver),
+        body: email.body,
+        readAt: null,
+        createdAt: email.createdAt,
+      }
+      sync.emit('lot_email', payload)
+
+      return reply.send(payload)
+    } catch (error) {
+      console.error('Error sending LOT email:', error)
+      return reply.status(500).send({ error: 'Failed to send email' })
+    }
+  })
+
+  // Mark a received letter as read
+  fastify.post('/email/:id/read', async (req: FastifyRequest<{
+    Params: { id: string }
+  }>, reply) => {
+    try {
+      const [count] = await fastify.models.LotEmail.update(
+        { readAt: new Date() },
+        { where: { id: req.params.id, receiverId: req.user.id, readAt: null } }
+      )
+      return reply.send({ ok: true, updated: count })
+    } catch (error) {
+      console.error('Error marking LOT email read:', error)
+      return reply.status(500).send({ error: 'Failed to mark read' })
     }
   })
 

@@ -85,3 +85,7 @@ export const lastAnsweredMemoryQuestionId = persistentAtom<string | null>(
 
 // computed
 export const isLoggedIn = computed(me, (m) => !!m)
+
+// LOT® Email — text queued for the primary Log editor (e.g. "/email to Hitomi.")
+// Set by Cohort / Community surfaces; consumed once by the Log editor.
+export const logPrefill = atom<string | null>(null)

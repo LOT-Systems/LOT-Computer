@@ -446,8 +446,26 @@ export type ChatMessageLikeEventPayload = {
 };
 
 // Sync Events
+export type LotEmailParty = {
+  id: string;
+  firstName: string;
+  lastName: string;
+};
+
+export type LotEmailEvent = {
+  id: string;
+  senderId: string;
+  receiverId: string;
+  from: LotEmailParty | null;
+  to: LotEmailParty | null;
+  body: string;
+  readAt: string | Date | null;
+  createdAt: string | Date;
+};
+
 export type SyncEvents = {
   chatMessage: PublicChatMessage;
   chatMessageLike: ChatMessageLikeEventPayload;
   settings_updated: Record<string, never>;
+  lot_email: LotEmailEvent;
 };

@@ -14,6 +14,7 @@ import { useCohorts, useEnergy, useProfile } from '#client/queries'
 import { useLogContext } from '#client/hooks/useLogContext'
 import { usePunctuationContext } from '#client/hooks/usePunctuationContext'
 import { recordSignal, getUserState } from '#client/stores/intentionEngine'
+import { buildEmailCommand } from '#client/utils/lotEmail'
 
 /**
  * Cohort Connect Widget - Find and connect with cohort members
@@ -124,6 +125,21 @@ export const CohortConnectWidget: React.FC = () => {
       hour: new Date().getHours()
     })
     stores.goTo('sync')
+  }
+
+  // LOT® Email — cohort introduction letter, composed in Log
+  const handleEmail = (
+    user: { id: string; firstName?: string | null; lastName?: string | null },
+    similarity: number
+  ) => {
+    if (!user.firstName) return
+    recordSignal('mood', 'cohort_email_initiated', {
+      userId: user.id,
+      similarity,
+      hour: new Date().getHours(),
+    })
+    stores.logPrefill.set(buildEmailCommand(user.firstName, user.lastName))
+    stores.goTo('logs')
   }
 
   const handleToggleExpand = (userId: string) => {
@@ -269,6 +285,17 @@ export const CohortConnectWidget: React.FC = () => {
                       >
                         Send message
                       </Button>
+                      {match.user.firstName && (
+                        <Button
+                          size="small"
+                          onClick={(e: React.MouseEvent) => {
+                            e.stopPropagation()
+                            handleEmail(match.user, match.similarity)
+                          }}
+                        >
+                          Email
+                        </Button>
+                      )}
                     </div>
                   </div>
                 )}

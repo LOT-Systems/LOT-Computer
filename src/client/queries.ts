@@ -912,3 +912,41 @@ export const useStoryGeneration = createMutation<
     logId: string | null
   }
 >('post', '/api/story')
+
+// ============================================================================
+// LOT® Email — compose in Log (`/email to Hitomi.`), read in Sync
+// ============================================================================
+
+export interface LotEmailRecord {
+  id: string
+  from: { id: string; firstName: string; lastName: string }
+  body: string
+  readAt: string | null
+  createdAt: string
+}
+
+export const useLotEmails = createQuery<{
+  unread: number
+  emails: LotEmailRecord[]
+}>('/api/email', {
+  refetchOnWindowFocus: false,
+})
+
+export async function resolveEmailRecipient(to: string): Promise<
+  { id: string; firstName: string; lastName: string }[]
+> {
+  const { data } = await api.get<{
+    matches: { id: string; firstName: string; lastName: string }[]
+  }>('/api/email/resolve', { params: { to } })
+  return data.matches || []
+}
+
+export const useSendLotEmail = createMutation<
+  { receiverId: string; body: string },
+  { id: string }
+>('post', '/api/email')
+
+export const useMarkLotEmailRead = createMutation<{ id: string }, void>(
+  'post',
+  (data) => `/api/email/${data.id}/read`
+)

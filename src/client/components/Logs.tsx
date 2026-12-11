@@ -36,6 +36,7 @@ import { getEarnedBadges, BADGES } from '#client/utils/badges'
 import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration } from '#client/queries'
 import { useBreathe } from '#client/utils/breathe'
 import { getFastingState } from '#client/utils/fasting'
+import { LogEmailComposer } from '#client/components/LogEmailComposer'
 
 const localStore = {
   logById: map<Record<string, Log>>({}),
@@ -3931,6 +3932,32 @@ const NoteEditor = ({
   // the editor. We compare against the previous value via ref so
   // editing around an existing trigger doesn't re-fire it.
   // --------------------------------------------------------------------
+  // LOT® Email — append a line to this log and persist it
+  const appendLine = React.useCallback((line: string) => {
+    const current = valueRef.current
+    const separator = current.trim() ? '\n' : ''
+    const updated = current + separator + line
+    setValue(updated)
+    valueRef.current = updated
+    onChangeRef.current(updated)
+    setIsSaved(true)
+  }, [])
+
+  // LOT® Email — Cohort / Community surfaces queue "/email to Name." here
+  const logPrefill = useStore(stores.logPrefill)
+  React.useEffect(() => {
+    if (!primary || !logPrefill) return
+    stores.logPrefill.set(null)
+    appendLine(logPrefill + '\n')
+    setTimeout(() => {
+      const ta = containerRef.current?.querySelector('textarea')
+      if (ta) {
+        ta.focus()
+        ta.setSelectionRange(ta.value.length, ta.value.length)
+      }
+    }, 50)
+  }, [primary, logPrefill, appendLine])
+
   const lastTriggerScanRef = React.useRef(log.text || '')
   React.useEffect(() => {
     const fresh = detectNewTriggers(value, lastTriggerScanRef.current)
@@ -4132,6 +4159,7 @@ const NoteEditor = ({
           '/phys         Physiological cohort report',
           '/qos          Quantum OS state analysis',
           '/fast         Orthodox fasting calendar',
+          '/email to Name.  Send a LOT® Email (arrives in Sync)',
           '/breathe      4-2-6 breathing exercise',
           '/freeze       Pause and reflect protocol',
           '/silent       Signal silence check',
@@ -4326,6 +4354,7 @@ const NoteEditor = ({
             </Block>
           </div>
         )}
+        <LogEmailComposer text={value} onSent={appendLine} />
         {scanResult && (
           <div className="mt-8">
             <Block label="SCAN:" blockView>
