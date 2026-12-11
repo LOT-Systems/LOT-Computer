@@ -1835,7 +1835,7 @@ export default async (fastify: FastifyInstance) => {
 
       const careMomentsToday = await fastify.models.Log.count({
         where: {
-          event: 'self_care',
+          event: { [Op.in]: ['self_care_complete', 'self_care_completed'] },
           createdAt: { [Op.gte]: todayStart }
         }
       })

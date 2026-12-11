@@ -184,7 +184,7 @@ function logToEnergyTransaction(log: Log): EnergyTransaction | null {
   }
 
   // Self-care (major replenishment)
-  else if (log.event === 'self_care_completed') {
+  else if ((['self_care_complete', 'self_care_completed'].includes(log.event))) {
     energyCost = ENERGY_COSTS.self_care_completed
     category = 'rest'
     activity = 'Self-care moment'

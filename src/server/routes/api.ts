@@ -1835,6 +1835,27 @@ export default async (fastify: FastifyInstance) => {
     return csv
   })
 
+  // Export complete activity log as CSV (advertised on the API page)
+  fastify.get('/export/all-logs', async (req, reply) => {
+    const logs = await fastify.models.Log.findAll({
+      where: { userId: req.user.id },
+      order: [['createdAt', 'ASC']],
+    })
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
+    const csvRows = ['Date,Time,Event,Text']
+    logs.forEach((log: any) => {
+      csvRows.push([
+        dayjs(log.createdAt).format('YYYY-MM-DD'),
+        dayjs(log.createdAt).format('HH:mm:ss'),
+        esc(log.event),
+        esc(log.text),
+      ].join(','))
+    })
+    reply.header('Content-Type', 'text/csv')
+    reply.header('Content-Disposition', `attachment; filename="all-logs-${dayjs().format('YYYY-MM-DD')}.csv"`)
+    return csvRows.join('\n')
+  })
+
   // Export complete training dataset for AI (humanoids, cars, personal AI)
   fastify.get('/export/training-data', async (req, reply) => {
     console.log(`📦 Training data export requested by user ${req.user.id}`)
@@ -4136,7 +4157,7 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
             where: { event: 'intention', createdAt: { [Op.gte]: todayStart } }
           }),
           fastify.models.Log.count({
-            where: { event: 'self_care', createdAt: { [Op.gte]: todayStart } }
+            where: { event: { [Op.in]: ['self_care_complete', 'self_care_completed'] }, createdAt: { [Op.gte]: todayStart } }
           }),
           fastify.models.Log.count({
             where: { createdAt: { [Op.gte]: todayStart } }
@@ -4332,7 +4353,7 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
             where: { event: 'note', createdAt: { [Op.gte]: todayStart } }
           }),
           fastify.models.Log.count({
-            where: { event: 'self_care', createdAt: { [Op.gte]: todayStart } }
+            where: { event: { [Op.in]: ['self_care_complete', 'self_care_completed'] }, createdAt: { [Op.gte]: todayStart } }
           }),
           // Only fetch createdAt, cap at 5000 rows to prevent unbounded reads
           fastify.models.Log.findAll({

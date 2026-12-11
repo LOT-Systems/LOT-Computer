@@ -136,7 +136,7 @@ export function detectSemanticStruggle(logs: Log[]): {
   }
 
   // Absence of positive activities (semantic void)
-  const selfCareCount = recentLogs.filter(l => l.event === 'self_care_completed').length
+  const selfCareCount = recentLogs.filter(l => (['self_care_complete', 'self_care_completed'].includes(l.event))).length
   const chatCount = recentLogs.filter(l => l.event === 'chat_message').length
   const positiveCheckIns = checkIns.filter(c => {
     const state = c.metadata?.emotionalState as string

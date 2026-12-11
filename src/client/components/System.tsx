@@ -45,7 +45,6 @@ import { EnergyCapacitor } from './EnergyCapacitor'
 import { NarrativeWidget } from './NarrativeWidget'
 import { InterventionsWidget } from './InterventionsWidget'
 import { ChatCatalystWidget } from './ChatCatalystWidget'
-import { SystemProgressWidget } from './SystemProgressWidget'
 import { SystemPulseWidget } from './SystemPulseWidget'
 import { EvolutionWidget } from './EvolutionWidget'
 import { CohortConnectWidget } from './CohortConnectWidget'
@@ -77,7 +76,6 @@ import { QuantumEngineWidgets } from './QuantumEngineWidgets'
 import { ChakraErgonomicsWidget } from './ChakraErgonomicsWidget'
 import { CalendarWidget } from './CalendarWidget'
 import { BenchmarkWidget } from './BenchmarkWidget'
-import { ArchitectWidget } from './ArchitectWidget'
 import { IntegrityWidget } from './IntegrityWidget'
 import { recomputeAssembly } from '#client/stores/selfAssembly'
 import { $layoutDensity } from '#client/stores/evolution'
@@ -90,6 +88,25 @@ function LazyMount({ children }: { children: React.ReactNode }) {
   const ref = React.useRef<HTMLDivElement>(null)
   const inViewport = useInViewport(ref)
   return <div ref={ref}>{inViewport ? children : null}</div>
+}
+
+// Code-split heavy widgets: SystemProgressWidget carries ~177 KB (minified)
+// of release-history data and ArchitectWidget imports from it. Loading them
+// on demand keeps that payload out of the critical app.js path.
+const SystemProgressWidget = React.lazy(() =>
+  import('./SystemProgressWidget').then((m) => ({ default: m.SystemProgressWidget }))
+)
+const ArchitectWidget = React.lazy(() =>
+  import('./ArchitectWidget').then((m) => ({ default: m.ArchitectWidget }))
+)
+
+// Viewport-deferred + Suspense wrapper for below-the-fold widget stacks.
+function DeferredStack({ children }: { children: React.ReactNode }) {
+  return (
+    <LazyMount>
+      <React.Suspense fallback={null}>{children}</React.Suspense>
+    </LazyMount>
+  )
 }
 
 function LoadingDots() {
@@ -375,6 +392,21 @@ export const System = React.memo(function SystemInner() {
   }, [weather])
 
   const optimalWidget = React.useMemo(() => getOptimalWidget(), [logs])
+
+  // Per-mount visibility decisions. These were previously evaluated inside
+  // render IIFEs: Intentions wrote 'intentions-last-shown' during render, so
+  // the next re-render (weather / users-online / live-message ticks) saw the
+  // cooldown as NOT passed and unmounted the widget; Subscribe re-rolled its
+  // 20% chance on every render and flickered in and out. Decide once per mount.
+  const intentionsCooldownPassedRef = React.useRef<boolean | null>(null)
+  if (intentionsCooldownPassedRef.current === null) {
+    let lastShown: string | null = null
+    try { lastShown = localStorage.getItem('intentions-last-shown') } catch {}
+    const twoDaysMs = 2 * 24 * 60 * 60 * 1000
+    const cooldownPeriod = twoDaysMs + Math.random() * (24 * 60 * 60 * 1000)
+    intentionsCooldownPassedRef.current = !lastShown || (Date.now() - parseInt(lastShown)) >= cooldownPeriod
+  }
+  const subscribeRollRef = React.useRef<boolean>(Math.random() < 0.2)
 
   // Community pulse — atmosphere layer
   const convergence = React.useMemo(() => getConvergenceSignal(), [])
@@ -881,15 +913,8 @@ export const System = React.memo(function SystemInner() {
       <WidgetErrorBoundary name="Intentions">
         {(() => {
           const hasIntention = !!localStorage.getItem('current-intention')
-
-          // Check cooldown (2-3 days since last shown)
           const lastShown = localStorage.getItem('intentions-last-shown')
-          const twoDaysMs = 2 * 24 * 60 * 60 * 1000
-          const threeDaysMs = 3 * 24 * 60 * 60 * 1000
-
-          // Random cooldown between 2-3 days
-          const cooldownPeriod = twoDaysMs + Math.random() * (threeDaysMs - twoDaysMs)
-          const cooldownPassed = !lastShown || (Date.now() - parseInt(lastShown)) >= cooldownPeriod
+          const cooldownPassed = !!intentionsCooldownPassedRef.current
 
           const intentionSuggestsIntentions = optimalWidget?.widget === 'intentions'
 
@@ -936,8 +961,8 @@ export const System = React.memo(function SystemInner() {
             return null
           }
 
-          // Random 20% chance to show when all conditions met
-          const shouldShow = Math.random() < 0.2
+          // 20% chance to show when all conditions met — rolled once per mount
+          const shouldShow = subscribeRollRef.current
           return shouldShow && <div><SubscribeWidget /></div>
         })()}
       </WidgetErrorBoundary>
@@ -1009,56 +1034,68 @@ export const System = React.memo(function SystemInner() {
 
       {/* CQGS Biofield Engine Widgets */}
       <WidgetErrorBoundary name="Biofield Engine">
-        <div className={cn('flex flex-col', density.sectionGap)}>
-          <QuantumStateWidget />
-          <PatternRecognitionWidget />
-          <AIFeedbackWidget />
-          <SignalStreamWidget />
-          <IntegrityWidget />
-        </div>
+        <DeferredStack>
+          <div className={cn('flex flex-col', density.sectionGap)}>
+            <QuantumStateWidget />
+            <PatternRecognitionWidget />
+            <AIFeedbackWidget />
+            <SignalStreamWidget />
+            <IntegrityWidget />
+          </div>
+        </DeferredStack>
       </WidgetErrorBoundary>
 
       {/* CQGS Dashboard stack */}
       <WidgetErrorBoundary name="Dashboard">
-        <div className={cn('flex flex-col', density.stackGap)}>
-          {/* CQGS Dashboard - Bioethics health, performance, version */}
-          <UserMetricsWidget />
+        <DeferredStack>
+          <div className={cn('flex flex-col', density.stackGap)}>
+            {/* CQGS Dashboard - Bioethics health, performance, version */}
+            <UserMetricsWidget />
 
-          {/* Correlated Indexes - Four-dimensional weekly tracking */}
-          <CorrelatedIndexesWidget />
+            {/* Correlated Indexes - Four-dimensional weekly tracking */}
+            <CorrelatedIndexesWidget />
 
-          {/* System Progress - Deployment info with feedback */}
-          <SystemProgressWidget />
+            {/* System Progress - Deployment info with feedback */}
+            <SystemProgressWidget />
 
-          {/* System Pulse - Real-time system metrics */}
-          <SystemPulseWidget />
-        </div>
+            {/* System Pulse - Real-time system metrics */}
+            <SystemPulseWidget />
+          </div>
+        </DeferredStack>
       </WidgetErrorBoundary>
 
       {/* Architect — executive self-assembly telemetry, paid users only */}
       <WidgetErrorBoundary name="Architect">
-        <ArchitectWidget />
+        <DeferredStack>
+          <ArchitectWidget />
+        </DeferredStack>
       </WidgetErrorBoundary>
 
       {/* Stats stack */}
       <WidgetErrorBoundary name="Stats">
-        <div className={cn('flex flex-col', density.sectionGap)}>
-          <IntentionPatterns />
-          <CollectiveConsciousness />
-          <WellnessPulse />
-          <MemoryEngineStats />
-          <GrowthMilestones />
-          <BadgeUnlockFeed />
-        </div>
+        <DeferredStack>
+          <div className={cn('flex flex-col', density.sectionGap)}>
+            <IntentionPatterns />
+            <CollectiveConsciousness />
+            <WellnessPulse />
+            <MemoryEngineStats />
+            <GrowthMilestones />
+            <BadgeUnlockFeed />
+          </div>
+        </DeferredStack>
       </WidgetErrorBoundary>
 
       {/* Calendar — Personal date planner */}
       <WidgetErrorBoundary name="Calendar">
-        <CalendarWidget />
+        <DeferredStack>
+          <CalendarWidget />
+        </DeferredStack>
       </WidgetErrorBoundary>
 
       <WidgetErrorBoundary name="Benchmark">
-        <BenchmarkWidget />
+        <DeferredStack>
+          <BenchmarkWidget />
+        </DeferredStack>
       </WidgetErrorBoundary>
 
       {/* The original. Imitation is the sincerest form of flattery, but the quantum field knows. */}
