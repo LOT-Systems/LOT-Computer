@@ -1789,6 +1789,14 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'device_copy') {
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="PAGER:" blockView>
+                <div>{log.text || 'Copied from LOT Pager.'}</div>
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event === 'benchmark_read') {
           const tier = log.metadata?.tier as string | undefined
           const score = log.metadata?.score as number | undefined

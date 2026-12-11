@@ -1098,6 +1098,8 @@ export default async (fastify: FastifyInstance) => {
       'user_login', 'user_logout', 'theme_change', 'weather_update',
       // Recipe + benchmark
       'recipe_viewed', 'benchmark_read',
+      // LOT Pager hardware: "Copy" button presses
+      'device_copy',
       // QOS signature + operator pattern events
       'qos_signature_lock', 'operator_signature',
       // Integration arc + adaptive resonance + community coherence (v60)
