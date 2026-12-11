@@ -419,3 +419,68 @@ td:last-child {
   content: 'built different since day one';
   display: none;
 }
+
+/* ==========================================================================
+   LOT TERMINAL — BASIC (RATION) / OPEN TAB
+   LOT-FM-001 REV A §4.1 CORE TOKENS + §4.2 COMPONENT RULES
+   White ground, black ink. Hierarchy by inversion + 2px rules only.
+   No radius. No shadow. No gradient. No icons. One font, one weight, one size.
+   Ground/ink map to the active theme tokens; default theme = #FFF / #000.
+   ========================================================================== */
+.lot-term {
+  --lot-bg: var(--base-color);
+  --lot-ink: rgb(var(--acc-color-default));
+  --lot-invert-bg: var(--lot-ink);
+  --lot-invert-fg: var(--lot-bg);
+  --lot-rule: 2px solid var(--lot-ink);
+  --lot-font: "LiberationMono-Bold", "Liberation Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --lot-pad: 6px;
+  --lot-radius: 0;
+  font-family: var(--lot-font);
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 24px;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  color: var(--lot-ink);
+  background: var(--lot-bg);
+  max-width: 96ch;
+  overflow-wrap: anywhere;
+}
+.lot-term * { border-radius: 0 !important; box-shadow: none !important; }
+.lot-term .lt-inv { background: var(--lot-invert-bg); color: var(--lot-invert-fg); }
+.lot-term .lt-rule { border-top: var(--lot-rule); }
+.lot-term .lt-rule-b { border-bottom: var(--lot-rule); }
+.lot-term .lt-bar { padding: 0 var(--lot-pad); }
+.lot-term .lt-section { margin-top: 24px; }
+.lot-term .lt-row { display: grid; column-gap: 2ch; padding: 0 var(--lot-pad); }
+.lot-term .lt-ledger { grid-template-columns: 4ch minmax(0, 1fr) 11ch 18ch; }
+.lot-term .lt-cad { grid-template-columns: 4ch repeat(12, minmax(2ch, 1fr)); column-gap: 1ch; text-align: center; }
+.lot-term .lt-cad > :first-child { text-align: left; }
+.lot-term .lt-kv { grid-template-columns: 19ch minmax(0, 1fr); }
+.lot-term .lt-dim { opacity: 0.4; }
+.lot-term .lt-key {
+  display: inline-block;
+  border: var(--lot-rule);
+  padding: 0 var(--lot-pad);
+  background: var(--lot-bg);
+  color: var(--lot-ink);
+  font: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.lot-term .lt-key:hover:not(:disabled),
+.lot-term .lt-key:focus-visible { text-decoration: underline; outline: none; }
+.lot-term .lt-key[aria-pressed="true"] { background: var(--lot-invert-bg); color: var(--lot-invert-fg); }
+.lot-term .lt-key:disabled { cursor: not-allowed; opacity: 0.4; }
+.lot-term .lt-keys { display: flex; flex-wrap: wrap; gap: 8px; }
+.lot-term .lt-cursor::after { content: "_"; animation: lt-blink 1s steps(1) infinite; }
+@keyframes lt-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .lot-term .lt-cursor::after { animation: none; } }
+@media (max-width: 640px) {
+  .lot-term { font-size: 12px; }
+  .lot-term .lt-ledger { grid-template-columns: 4ch minmax(0, 1fr) 17ch; column-gap: 1ch; }
+  .lot-term .lt-ledger > .lt-col-class { display: none; }
+  .lot-term .lt-kv { grid-template-columns: 1fr; margin-bottom: 8px; }
+  .lot-term .lt-cad { column-gap: 0; }
+}

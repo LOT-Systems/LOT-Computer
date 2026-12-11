@@ -20,6 +20,15 @@ import { toCelsius } from '#shared/utils'
 import fs from 'fs'
 import path from 'path'
 import dayjs from 'dayjs'
+import {
+  RATION_MANIFEST,
+  RATION_DOCTRINE,
+  RATION_TERMS,
+  RATION_PRICE_LINE,
+  RATION_PRICE_USD,
+  RATION_TIER,
+  rationCycle,
+} from '#shared/constants/ration'
 
 // Read package.json to get version
 const packageJson = JSON.parse(
@@ -374,6 +383,26 @@ let analyticsLastCheck = 0
 const ANALYTICS_CACHE_DURATION = 60 * 1000 // 1 minute
 
 export default async (fastify: FastifyInstance) => {
+  // OPEN TAB — machine-readable public ledger (LOT-FM-001 §5.3).
+  // Nomenclature + cadence only. COGS, margin, supplier data WITHHELD.
+  fastify.get('/basics', async () => ({
+    document: 'LOT-FM-001',
+    rev: 'A',
+    tab: 'OPEN',
+    tier: RATION_TIER,
+    price: { usd: RATION_PRICE_USD, interval: 'month', line: RATION_PRICE_LINE },
+    doctrine: RATION_DOCTRINE,
+    manifest: RATION_MANIFEST.map(({ code, nomenclature, class: cls, cadence, months }) => ({
+      code,
+      nomenclature,
+      class: cls,
+      cadence,
+      months,
+    })),
+    cycle: rationCycle(),
+    terms: RATION_TERMS,
+  }))
+
   fastify.get('/analytics', async (req, reply) => {
     const now = Date.now()
     if (analyticsCache && (now - analyticsLastCheck) < ANALYTICS_CACHE_DURATION) {
