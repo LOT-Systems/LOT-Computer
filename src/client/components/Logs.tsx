@@ -2083,7 +2083,30 @@ export const Logs: React.FC = React.memo(function LogsInner() {
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
               <Block label="CAL:" blockView>
                 <div className="uppercase tracking-widest">{entryType || 'ENTRY'}</div>
-                {date && <div className="opacity-40 mt-8">{date}</div>}
+                {date && (
+                  <div className="opacity-40 mt-8 tabular-nums">
+                    {date}{log.metadata?.time ? ` · ${log.metadata.time}` : ''}
+                  </div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'calendar_alert') {
+          const phase = log.metadata?.phase as string | undefined
+          const precedence = log.metadata?.precedence as string | undefined
+          const entryType = log.metadata?.entryType as string | undefined
+          const isStatus = phase === 'DONE' || phase === 'SCRUB'
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label={isStatus ? 'CAL:' : 'CAL-ALRT:'} blockView>
+                <div className="uppercase tracking-widest tabular-nums">
+                  {isStatus ? phase : `${precedence || 'ROUTINE'} · ${phase}`}
+                  {entryType && <span className="opacity-40"> · {entryType}</span>}
+                </div>
+                {log.metadata?.text && <div className="mt-8">{log.metadata.text as string}</div>}
+                {log.metadata?.dtg && (
+                  <div className="opacity-30 mt-8 tabular-nums uppercase tracking-widest">{log.metadata.dtg as string}</div>
+                )}
               </Block>
             </LogContainer>
           )

@@ -141,6 +141,11 @@ export const useCreateLog = createMutation<{ text: string; event?: string; metad
   '/api/logs'
 )
 
+export const useCalendarLogs = createQuery<Log[]>('/api/calendar', {
+  refetchOnWindowFocus: true, // alerts depend on fresh status (done/scrub from another device)
+  staleTime: 60 * 1000,
+})
+
 export const useUpdateLog = createMutation<{ id: string; text: string }, Log>(
   'put',
   (data) => `/api/logs/${data.id}`
