@@ -44,6 +44,17 @@ import { generateChatCatalysts, generateConversationStarters, shouldShowChatCata
 import { generateCompassionateInterventions, shouldShowIntervention } from '#server/utils/compassionate-interventions'
 import dayjs from '#server/utils/dayjs'
 import { registerOSRoutes } from './os-api.js'
+import {
+  normalizePeriod,
+  windowStart,
+  compressStoryWindow,
+  renderStoryDataBlock,
+  buildStorySystemPrompt,
+  formatPeak,
+  JOURNAL_EVENTS,
+  SELF_CARE_EVENTS,
+  PERIOD_ROW_LIMIT,
+} from '#server/utils/story-compression'
 
 // ============================================================================
 // Helper Functions
@@ -5490,6 +5501,7 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
       req: FastifyRequest<{
         Body: {
           logText: string
+          period?: string
           quantumState?: {
             energy?: string
             clarity?: string
@@ -5514,30 +5526,36 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
       }
 
       const { logText, quantumState, userIndex } = req.body
+      const period = normalizePeriod(req.body.period)
+      const now = new Date()
 
+      // Window-scoped fetch. Journal notes are event 'note' — the pre-v1
+      // route filtered 'log_entry'/'journal' only and silently missed
+      // every Log entry (fixed in SR-20261211-01).
       const logs = await fastify.models.Log.findAll({
-        where: { userId: req.user.id },
+        where: {
+          userId: req.user.id,
+          createdAt: { [Op.gte]: windowStart(period, now) },
+          event: {
+            [Op.in]: [...JOURNAL_EVENTS, 'emotional_checkin', ...SELF_CARE_EVENTS],
+          },
+        },
+        attributes: ['event', 'text', 'createdAt', 'context', 'metadata'],
         order: [['createdAt', 'DESC']],
-        limit: 200,
+        limit: PERIOD_ROW_LIMIT[period],
       })
 
-      const recentEntries = logs
-        .filter(l => l.event === 'log_entry' || l.event === 'journal')
-        .slice(0, 10)
-        .map(l => (l.text || '').substring(0, 200))
-        .filter(Boolean)
-
-      const moodLogs = logs.filter(l => l.event === 'emotional_checkin').slice(0, 10)
-      const recentMoods = moodLogs.map(l => (l.metadata?.emotionalState as string || '').toUpperCase()).filter(Boolean)
-
-      const selfCareLogs = logs.filter(l =>
-        l.event === 'memory_answer' || l.event === 'self_care_checkin' || l.event === 'energy_checkin'
-      ).slice(0, 10)
-      const selfCareNotes = selfCareLogs.map(l => {
-        const q = (l.metadata?.question as string || '')
-        const a = (l.metadata?.option as string || l.metadata?.answer as string || '')
-        return q && a ? `${q}: ${a}` : ''
-      }).filter(Boolean)
+      const compressed = compressStoryWindow(
+        logs.map(l => ({
+          event: l.event,
+          text: l.text,
+          createdAt: l.createdAt,
+          context: l.context as any,
+          metadata: l.metadata as any,
+        })),
+        period,
+        now
+      )
 
       let stateBlock = ''
       if (quantumState && quantumState.energy) {
@@ -5547,35 +5565,20 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
         stateBlock += `\nUSER INDEX: ${userIndex.overall}/100 (trend: ${userIndex.trend || '—'})`
       }
 
-      const systemPrompt = `You are the Story module of LOT Systems — a personal operating system that weaves the operator's recent data into a short narrative.
-
-The operator typed a log entry and invoked /story. Your task: write 1-2 paragraphs (100-200 words) that reflect their recent journey, mood trajectory, and self-care patterns. The story should feel personal, grounded, and real — not generic motivational writing.
-
-RULES:
-- Write in second person ("You...")
-- Draw from their actual log entries, moods, and self-care answers below
-- Reference specific details from their data — make it feel like THEIR story
-- If they've been consistent with check-ins, acknowledge the discipline
-- If there are gaps or struggle, acknowledge that with compassion
-- The tone should match their current energy: reflective if low, energized if high
-- End with a single forward-looking sentence — not a pep talk, just a quiet truth
-- Return ONLY the story paragraphs. No title. No commentary. No preamble.
-- Keep it under 200 words.`
-
-      const dataBlock = `
-OPERATOR LOG ENTRY: "${logText || '(no text)'}"
-
-${stateBlock ? stateBlock : 'STATE: unknown'}
-
-RECENT MOODS: ${recentMoods.slice(0, 5).join(', ') || 'NO DATA'}
-
-RECENT LOG ENTRIES:
-${recentEntries.slice(0, 5).map(e => `- ${e}`).join('\n') || '- (none)'}
-
-SELF-CARE DATA:
-${selfCareNotes.slice(0, 5).map(n => `- ${n}`).join('\n') || '- (none)'}`
-
+      const systemPrompt = buildStorySystemPrompt(period)
+      const dataBlock = renderStoryDataBlock(compressed, logText || '', stateBlock)
       const fullPrompt = `${systemPrompt}\n\n${dataBlock}`
+
+      const meta = {
+        period,
+        entries: compressed.entries,
+        activeDays: compressed.activeDays,
+        high: formatPeak(compressed.high),
+        low: formatPeak(compressed.low),
+        shift: compressed.shift
+          ? `${compressed.shift.direction} ${compressed.shift.delta >= 0 ? '+' : ''}${compressed.shift.delta}`
+          : null,
+      }
 
       try {
         const { aiEngineManager } = await import('#server/utils/ai-engines.js')
@@ -5583,7 +5586,8 @@ ${selfCareNotes.slice(0, 5).map(n => `- ${n}`).join('\n') || '- (none)'}`
 
         console.log(`📖 Story generation for ${req.user.email}: "${(logText || '').substring(0, 80)}"`)
 
-        const story = await engine.generateCompletion(fullPrompt, 512)
+        const maxTokens = period === 'day' ? 512 : 768
+        const story = await engine.generateCompletion(fullPrompt, maxTokens)
 
         const cleaned = story.trim().replace(/^["']|["']$/g, '')
 
@@ -5597,6 +5601,10 @@ ${selfCareNotes.slice(0, 5).map(n => `- ${n}`).join('\n') || '- (none)'}`
             story: cleaned,
             logText: (logText || '').substring(0, 500),
             quantumState: quantumState || null,
+            period,
+            window: { since: compressed.since, entries: compressed.entries, activeDays: compressed.activeDays },
+            peaks: { high: compressed.high, low: compressed.low },
+            shift: compressed.shift,
             timestamp: new Date().toISOString(),
           },
         })
@@ -5604,12 +5612,14 @@ ${selfCareNotes.slice(0, 5).map(n => `- ${n}`).join('\n') || '- (none)'}`
         return {
           story: cleaned,
           logId: storyLog.id,
+          meta,
         }
       } catch (error: any) {
         console.error('Story generation failed:', error)
         return {
           story: 'The system holds your data quietly. When the engine returns, your story will be here.',
           logId: null,
+          meta,
         }
       }
     }

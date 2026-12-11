@@ -895,6 +895,7 @@ export const usePrayerScripture = createMutation<
 export const useStoryGeneration = createMutation<
   {
     logText: string
+    period?: 'day' | 'week' | 'month' | 'year'
     quantumState?: {
       energy?: string
       clarity?: string
@@ -910,5 +911,13 @@ export const useStoryGeneration = createMutation<
   {
     story: string
     logId: string | null
+    meta?: {
+      period: 'day' | 'week' | 'month' | 'year'
+      entries: number
+      activeDays: number
+      high: string | null
+      low: string | null
+      shift: string | null
+    }
   }
 >('post', '/api/story')

@@ -41,6 +41,7 @@ export type LogTrigger =
   | 'system-help'       // /system — list all available slash commands
   | 'story-mode'        // /story — generate contextual story from recent data
   | 'how-checkin'       // /how — open LOT AI check-in (navigates to System tab)
+  | 'arcade-level'      // /level — Arcade rank / XP readout from earned badges
 
 interface TriggerRule {
   trigger: LogTrigger
@@ -67,6 +68,7 @@ const RULES: TriggerRule[] = [
   { trigger: 'system-help',    emojis: [],        keywords: ['system', 'commands'] },
   { trigger: 'story-mode',     emojis: ['📖'],    keywords: ['story'] },
   { trigger: 'how-checkin',    emojis: [],        keywords: ['how'] },
+  { trigger: 'arcade-level',   emojis: [],        keywords: ['level', 'xp'] },
 ]
 
 /**
@@ -114,4 +116,111 @@ export function detectNewTriggers(
   const fresh: LogTrigger[] = []
   current.forEach(t => { if (!prior.has(t)) fresh.push(t) })
   return fresh
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// COMMAND REGISTRY — single source of truth for the /system help screen.
+// Every user-facing slash command lives here exactly once. The /system
+// screen is rendered from this table, so adding a RULE without a COMMANDS
+// row (or vice versa) is caught by `auditCommandRegistry()`.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type CommandGroup = 'NARRATIVE' | 'ENGINE' | 'RITUAL' | 'ARCADE' | 'INTERFACE'
+
+export interface CommandSpec {
+  trigger: LogTrigger
+  usage: string          // what the user types, e.g. "/story [week]"
+  desc: string           // one-line instrument description
+  group: CommandGroup
+}
+
+export const COMMAND_GROUP_ORDER: CommandGroup[] = [
+  'NARRATIVE', 'ENGINE', 'RITUAL', 'ARCADE', 'INTERFACE',
+]
+
+export const COMMANDS: CommandSpec[] = [
+  { trigger: 'story-mode',     usage: '/story',           desc: 'Compressed story of today',                group: 'NARRATIVE' },
+  { trigger: 'story-mode',     usage: '/story week',      desc: 'Compress the last 7 days',                 group: 'NARRATIVE' },
+  { trigger: 'story-mode',     usage: '/story month',     desc: 'Compress the last 30 days',                group: 'NARRATIVE' },
+  { trigger: 'story-mode',     usage: '/story year',      desc: 'Compress the last 365 days',               group: 'NARRATIVE' },
+  { trigger: 'prayer-mode',    usage: '/prayer',          desc: 'Contextual scripture',                     group: 'NARRATIVE' },
+  { trigger: 'qi-rfi',         usage: '/qi [query]',      desc: 'Ask the Quantum Intent Engine',            group: 'ENGINE' },
+  { trigger: 'ai-scan',        usage: '/scan',            desc: 'System status overview',                   group: 'ENGINE' },
+  { trigger: 'qos-report',     usage: '/qos',             desc: 'Quantum OS state analysis',                group: 'ENGINE' },
+  { trigger: 'assembly-check', usage: '/assembly',        desc: 'Self-assembly module status',              group: 'ENGINE' },
+  { trigger: 'phys-report',    usage: '/phys',            desc: 'Physiological cohort report',              group: 'ENGINE' },
+  { trigger: 'silent-mode',    usage: '/silent',          desc: 'Signal silence check',                     group: 'ENGINE' },
+  { trigger: 'sil-check',      usage: '/sil',             desc: 'Silence pattern probe',                    group: 'ENGINE' },
+  { trigger: 'breathe',        usage: '/breathe',         desc: '4-2-6 breathing exercise',                 group: 'RITUAL' },
+  { trigger: 'freeze-widgets', usage: '/freeze',          desc: 'Pause and reflect protocol',               group: 'RITUAL' },
+  { trigger: 'force-fast',     usage: '/fast',            desc: 'Orthodox fasting calendar',                group: 'RITUAL' },
+  { trigger: 'how-checkin',    usage: '/how',             desc: 'Open LOT AI check-in (System tab)',        group: 'RITUAL' },
+  { trigger: 'arcade-level',   usage: '/level',           desc: 'Arcade rank, XP and next unlock',          group: 'ARCADE' },
+  { trigger: 'toggle-synth',   usage: '/synth',           desc: 'Toggle keyboard sound',                    group: 'INTERFACE' },
+  { trigger: 'radio-toggle',   usage: '/radio',           desc: 'Toggle radio',                             group: 'INTERFACE' },
+  { trigger: 'night-mode',     usage: '/night',           desc: 'Dark mode',                                group: 'INTERFACE' },
+  { trigger: 'system-help',    usage: '/system',          desc: 'This command index',                       group: 'INTERFACE' },
+]
+
+/**
+ * Renders the /system help screen as plain text lines. Group headers are
+ * upper-case lines without a leading slash; command rows start with "/"
+ * and separate usage from description with 2+ spaces (the Logs renderer
+ * splits on that gap).
+ */
+export function buildSystemHelp(): string[] {
+  const pad = Math.max(...COMMANDS.map(c => c.usage.length)) + 3
+  const lines: string[] = []
+  for (const group of COMMAND_GROUP_ORDER) {
+    const rows = COMMANDS.filter(c => c.group === group)
+    if (!rows.length) continue
+    if (lines.length) lines.push('')
+    lines.push(group)
+    for (const c of rows) lines.push(c.usage.padEnd(pad) + c.desc)
+  }
+  lines.push('', 'SHORTCUTS', 'Ctrl+Enter'.padEnd(pad) + 'Save log immediately')
+  return lines
+}
+
+/**
+ * Returns triggers that are detectable by RULES but absent from COMMANDS
+ * (undocumented) and vice versa. Emoji-only triggers (cohort-support) are
+ * exempt — they have no slash form.
+ */
+export function auditCommandRegistry(): { undocumented: LogTrigger[]; orphaned: LogTrigger[] } {
+  const ruleSet = new Set(RULES.filter(r => r.keywords.length).map(r => r.trigger))
+  const docSet = new Set(COMMANDS.map(c => c.trigger))
+  return {
+    undocumented: [...ruleSet].filter(t => !docSet.has(t)),
+    orphaned: [...docSet].filter(t => !ruleSet.has(t)),
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// /story period parsing — "/story", "/story week", "/story month", "/story year"
+// Also accepts short forms: d, w, m, y, 7d, 30d, 365d, today.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type StoryPeriod = 'day' | 'week' | 'month' | 'year'
+
+const PERIOD_ALIASES: Record<string, StoryPeriod> = {
+  day: 'day', d: 'day', today: 'day', '1d': 'day',
+  week: 'week', w: 'week', '7d': 'week',
+  month: 'month', m: 'month', '30d': 'month',
+  year: 'year', y: 'year', '365d': 'year',
+}
+
+export function parseStoryPeriod(text: string): StoryPeriod {
+  if (!text) return 'day'
+  const m = text.match(/(?:^|\s)\/story(?:\s+([a-z0-9]+))?/i)
+  if (!m || !m[1]) return 'day'
+  return PERIOD_ALIASES[m[1].toLowerCase()] || 'day'
+}
+
+/** Strips the /story command (and its period argument) plus 📖 from text. */
+export function stripStoryCommand(text: string): string {
+  return (text || '')
+    .replace(/(^|\s)\/story(\s+(day|d|today|1d|week|w|7d|month|m|30d|year|y|365d))?\b/gi, '$1')
+    .replace(/📖/g, '')
+    .trim()
 }

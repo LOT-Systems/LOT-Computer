@@ -28,7 +28,8 @@ import {
   playSynthActivationChime,
   playSynthDeactivationChime,
 } from '#client/utils/sovietKeyboard'
-import { detectNewTriggers, type LogTrigger } from '#client/utils/logTriggers'
+import { detectNewTriggers, buildSystemHelp, parseStoryPeriod, stripStoryCommand, type LogTrigger } from '#client/utils/logTriggers'
+import { computeArcadeRank, formatArcadeRank, type Rarity } from '#client/utils/arcade'
 import { runJournalEasterEggs } from '#client/utils/easter-eggs'
 import { recordLogSignal, recordJournalSignal, recordBadgeSignal, analyzeIntentions, getUserState, getUserIndex, intentionEngine } from '#client/stores/intentionEngine'
 import { getAssemblyState } from '#client/stores/selfAssembly'
@@ -3713,6 +3714,8 @@ const NoteEditor = ({
   const [freezeResult, setFreezeResult] = React.useState<string | null>(null)
   const [fastResult, setFastResult] = React.useState<string | null>(null)
   const [physResult, setPhysResult] = React.useState<string | null>(null)
+  const [levelResult, setLevelResult] = React.useState<string | null>(null)
+  const [storyMeta, setStoryMeta] = React.useState<string | null>(null)
   const { mutate: submitPrayer } = usePrayerScripture({
     onSuccess: (data) => {
       setPrayerResponse(data.scripture)
@@ -3743,6 +3746,16 @@ const NoteEditor = ({
     onSuccess: (data) => {
       setStoryResponse(data.story)
       setStoryLoading(false)
+      if (data.meta) {
+        const m = data.meta
+        const metaLines = [
+          `WINDOW          ${m.period.toUpperCase()} · ${m.entries} ENTRIES · ${m.activeDays} ACTIVE DAYS`,
+          m.high ? `HIGH            ${m.high}` : null,
+          m.low ? `LOW             ${m.low}` : null,
+          m.shift ? `SHIFT           ${m.shift}` : null,
+        ].filter(Boolean)
+        setStoryMeta(metaLines.join('\n'))
+      }
       const current = valueRef.current
       const separator = current.trim() ? '\n\n' : ''
       const updated = current + separator + '📖 ' + data.story
@@ -4121,47 +4134,39 @@ const NoteEditor = ({
           setPhysResult('PHYS STATE UNAVAILABLE')
         }
       } else if (trigger === 'system-help') {
-        const lines = [
-          'AVAILABLE COMMANDS',
-          '',
-          '/prayer       Generate contextual scripture',
-          '/story        Generate a personal story from recent data',
-          '/scan         System status overview',
-          '/qi [query]   Ask the Quantum Intelligence engine',
-          '/assembly     Self-assembly module status',
-          '/phys         Physiological cohort report',
-          '/qos          Quantum OS state analysis',
-          '/fast         Orthodox fasting calendar',
-          '/breathe      4-2-6 breathing exercise',
-          '/freeze       Pause and reflect protocol',
-          '/silent       Signal silence check',
-          '/synth        Toggle keyboard sound',
-          '/radio        Toggle radio',
-          '/night        Dark mode',
-          '/how          Open LOT AI check-in (System tab)',
-          '/system       This help screen',
-          '',
-          'SHORTCUTS',
-          'Ctrl+Enter    Save log immediately',
-        ]
+        const lines = buildSystemHelp()
         setSystemHelp(lines.join('\n'))
+      } else if (trigger === 'arcade-level') {
+        try {
+          const earned = getEarnedBadges()
+          const rarities = earned
+            .map(id => BADGES[id]?.rarity)
+            .filter(Boolean) as Rarity[]
+          const rank = computeArcadeRank(rarities)
+          setLevelResult(formatArcadeRank(rank, Object.keys(BADGES).length).join('\n'))
+        } catch {
+          setLevelResult('RANK            UNAVAILABLE')
+        }
       } else if (trigger === 'how-checkin') {
         stores.goTo('system')
       } else if (trigger === 'story-mode') {
         if (!storyLoading) {
           setStoryLoading(true)
           setStoryResponse(null)
+          setStoryMeta(null)
+          const period = parseStoryPeriod(value)
+          const logText = stripStoryCommand(value)
           try {
-            const logText = value.replace(/\/story/i, '').replace(/📖/g, '').trim()
             const state = getUserState()
             const index = getUserIndex()
             submitStory({
               logText,
+              period,
               quantumState: state,
               userIndex: index,
             })
           } catch {
-            submitStory({ logText: value })
+            submitStory({ logText, period })
           }
         }
       }
@@ -4387,6 +4392,13 @@ const NoteEditor = ({
             </Block>
           </div>
         )}
+        {levelResult && (
+          <div className="mt-8">
+            <Block label="LEVEL:" blockView>
+              <div className="opacity-60" style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '14px', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>{levelResult}</div>
+            </Block>
+          </div>
+        )}
         {systemHelp && (
           <div className="mt-8">
             <Block label="SYSTEM:" blockView>
@@ -4399,7 +4411,7 @@ const NoteEditor = ({
                     const desc = spaceIdx > -1 ? line.slice(spaceIdx).trim() : ''
                     return (
                       <div key={idx} style={{ display: 'flex', gap: '1.5rem', padding: '3px 0', fontSize: '14px', lineHeight: '1.5' }}>
-                        <span style={{ minWidth: '100px', opacity: 1 }}>{cmd}</span>
+                        <span style={{ minWidth: '120px', opacity: 1 }}>{cmd}</span>
                         <span style={{ opacity: 0.6 }}>{desc}</span>
                       </div>
                     )
@@ -4419,6 +4431,9 @@ const NoteEditor = ({
             <Block label="📖" blockView>
               {storyLoading && !storyResponse && (
                 <div className="opacity-40 tracking-widest">...</div>
+              )}
+              {storyMeta && (
+                <div className="opacity-40 mb-4" style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '12px', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>{storyMeta}</div>
               )}
               {storyResponse && (
                 <div className="opacity-60">
