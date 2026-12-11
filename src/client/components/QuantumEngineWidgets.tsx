@@ -164,6 +164,10 @@ const PATTERN_DISPLAY: Record<string, string> = {
   'dream-protocol-active':            'DREAM',
   'theta-state-emergence':            'THETA',
   'lucid-operating-window':           'LUCID',
+  // ── v156 patterns (P208–P210)
+  'circadian-sovereignty':            'CIRCSOV',
+  'quantum-momentum-field':           'QMOMFIELD',
+  'presence-embodiment-arc':          'PRESEMB',
 }
 
 type QOSOperatingMode = 'maintenance' | 'recovery' | 'growth' | 'peak'

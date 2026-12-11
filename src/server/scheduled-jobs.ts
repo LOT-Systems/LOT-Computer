@@ -1951,6 +1951,10 @@ export async function checkAndRunScheduledJobs(): Promise<void> {
   if (shouldRunDailyDreamProtocolCheck()) {
     await executeDailyDreamProtocolCheck()
   }
+  // Check daily recovery intelligence pulse (10:00 UTC every day) — J90
+  if (shouldRunDailyRecoveryIntelligencePulse()) {
+    await executeDailyRecoveryIntelligencePulse()
+  }
 }
 
 // ─── Daily Morning Coherence Check (Job 38 — 06:00 UTC every day) ────────────
@@ -8555,6 +8559,110 @@ async function executeDailySeventhCycleTranscendentCheck(): Promise<{ jobName: s
   }
 }
 
+// ─── J90: Daily Recovery Intelligence Pulse (10:00 UTC every day) ───────────
+// Scans active users. For each user, checks whether the previous 24h contains
+// a recovery-intelligence-arc sequence: neg mood → selfcare → pos mood → journal
+// all within 6h in correct chronological order. Writes recovery_intelligence_arc event.
+// Feeds P209 (quantum-momentum-field) client-side detection.
+
+let isDailyRecoveryIntelligencePulseRunning = false
+let lastDailyRecoveryIntelligencePulseRun: Date | null = null
+
+function shouldRunDailyRecoveryIntelligencePulse(): boolean {
+  const now = dayjs()
+  if (isDailyRecoveryIntelligencePulseRunning) return false
+  if (lastDailyRecoveryIntelligencePulseRun) {
+    const lastRun = dayjs(lastDailyRecoveryIntelligencePulseRun)
+    if (lastRun.isSame(now, 'day')) return false
+  }
+  return now.hour() === 10 // 10:00 UTC daily (piggybacks on existing 10:00 slot)
+}
+
+async function executeDailyRecoveryIntelligencePulse(): Promise<JobResult> {
+  const jobName = 'daily-recovery-intelligence-pulse'
+  const executedAt = new Date().toISOString()
+  if (isDailyRecoveryIntelligencePulseRunning) return { jobName, executedAt, success: false, error: 'Already running' }
+  isDailyRecoveryIntelligencePulseRunning = true
+
+  console.log('─'.repeat(60))
+  console.log('SCHEDULED JOB: Daily Recovery Intelligence Pulse (J90)')
+  console.log('─'.repeat(60))
+
+  try {
+    const { User } = await import('#server/models/user.js')
+    const { Log } = await import('#server/models/log.js')
+    const { Op } = await import('sequelize')
+
+    const oneDayAgo = dayjs().subtract(1, 'day').toDate()
+    const activeUsers = await User.findAll({
+      where: { lastSeenAt: { [Op.gte]: oneDayAgo } },
+      order: [['lastSeenAt', 'DESC']],
+      limit: 2000,
+    })
+
+    const sixHoursMs = 6 * 60 * 60 * 1000
+    const negMoodSignals = ['anxious', 'overwhelmed', 'tired', 'exhausted']
+    const posMoodSignals = ['calm', 'peaceful', 'energized', 'hopeful', 'content']
+    let written = 0
+
+    for (const user of activeUsers) {
+      const userId = (user as any).id
+      try {
+        const logs = await Log.findAll({
+          where: {
+            userId,
+            createdAt: { [Op.gte]: oneDayAgo },
+            event: { [Op.in]: ['mood', 'self_care_complete', 'self_care_completed', 'journal_entry', 'answer'] as any[] },
+          },
+          order: [['createdAt', 'ASC']],
+        })
+
+        const negMoodLogs = logs.filter((l: any) => l.event === 'mood' && negMoodSignals.includes((l.metadata as any)?.mood ?? (l.text ?? '')))
+        const careLogs    = logs.filter((l: any) => l.event === 'self_care_complete' || l.event === 'self_care_completed')
+        const posMoodLogs = logs.filter((l: any) => l.event === 'mood' && posMoodSignals.includes((l.metadata as any)?.mood ?? (l.text ?? '')))
+        const journalLogs = logs.filter((l: any) => l.event === 'journal_entry' || l.event === 'answer')
+
+        if (negMoodLogs.length < 1 || careLogs.length < 1 || posMoodLogs.length < 1 || journalLogs.length < 1) continue
+
+        const firstNeg = new Date(negMoodLogs[0].createdAt).getTime()
+        const caresAfterNeg = careLogs.filter((l: any) => new Date(l.createdAt).getTime() > firstNeg)
+        if (caresAfterNeg.length < 1) continue
+        const firstCare = new Date(caresAfterNeg[0].createdAt).getTime()
+        const posAfterCare = posMoodLogs.filter((l: any) => new Date(l.createdAt).getTime() > firstCare)
+        if (posAfterCare.length < 1) continue
+        const firstPos = new Date(posAfterCare[0].createdAt).getTime()
+        const journalAfterPos = journalLogs.filter((l: any) => new Date(l.createdAt).getTime() > firstPos)
+        if (journalAfterPos.length < 1) continue
+        const firstJournal = new Date(journalAfterPos[0].createdAt).getTime()
+
+        if (firstJournal - firstNeg > sixHoursMs) continue
+
+        await (Log as any).create({
+          userId,
+          event: 'recovery_intelligence_arc',
+          text: `Recovery intelligence arc: depletion detected · self-care applied · state restored · reflection captured within ${Math.round((firstJournal - firstNeg) / (60 * 60 * 1000) * 10) / 10}h. The loop is complete.`,
+          metadata: {
+            arcWindowMs: firstJournal - firstNeg,
+            sequence: ['neg_mood', 'self_care', 'pos_mood', 'journal'],
+            hour: 10,
+            source: 'J90-recovery-intelligence-pulse',
+          },
+        })
+        written++
+      } catch {}
+    }
+
+    console.log(`J90 complete: ${written} recovery intelligence arc events written`)
+    lastDailyRecoveryIntelligencePulseRun = new Date()
+    isDailyRecoveryIntelligencePulseRunning = false
+    return { jobName, executedAt, success: true, signalsCreated: written }
+  } catch (error: any) {
+    console.error('J90 daily recovery intelligence pulse failed:', error.message)
+    isDailyRecoveryIntelligencePulseRunning = false
+    return { jobName, executedAt, success: false, error: error.message }
+  }
+}
+
 // ─── Daily OS Snapshot ───────────────────────────────────────────────────────
 
 let isDailyOSSnapshotRunning = false
@@ -10661,6 +10769,7 @@ export function initializeScheduledJobs(): void {
   console.log('   - Daily seventh cycle integration check: 3:30 AM UTC every day (J87)')
   console.log('   - Daily seventh cycle sovereign check: 4:00 AM UTC every day (J88)')
   console.log('   - Daily seventh cycle transcendent check: 5:00 AM UTC every day (J89)')
+  console.log('   - Daily recovery intelligence pulse: 10:00 AM UTC every day (J90)')
   console.log('')
 
   // Check every hour for scheduled jobs

@@ -4979,6 +4979,63 @@ export function analyzeIntentions(): IntentionPattern[] {
     }
   }
 
+  // Pattern 208: Circadian Sovereignty — sleep-signal-anchor (P117) + meridian-lock (P59) + evening-coherence-close (P79)
+  // all recognized in the same analysis cycle. Full sleep-wake arc mastered: biological anchor at dawn,
+  // midday field locked, day sealed at dusk. The body governs time.
+  const hasP208SleepAnchor  = patterns.some(p => p.pattern === 'sleep-signal-anchor')
+  const hasP208MeridianLock = patterns.some(p => p.pattern === 'meridian-lock')
+  const hasP208EveningClose = patterns.some(p => p.pattern === 'evening-coherence-close')
+  if (hasP208SleepAnchor && hasP208MeridianLock && hasP208EveningClose) {
+    const p208AvgConf = patterns
+      .filter(p => ['sleep-signal-anchor', 'meridian-lock', 'evening-coherence-close'].includes(p.pattern))
+      .reduce((sum, p) => sum + p.confidence, 0) / 3
+    patterns.push({
+      pattern: 'circadian-sovereignty',
+      confidence: Math.min(0.72 + (p208AvgConf - 0.70) * 0.60, 0.90),
+      suggestedWidget: 'cohort',
+      suggestedTiming: 'passive',
+      reason: `CIRCSOV: Circadian sovereignty — sleep-signal-anchor · meridian-lock · evening-coherence-close all confirmed. Full sleep-wake arc mastered. The body governs time. Dawn anchored · day held · dusk sealed.`,
+    })
+  }
+
+  // Pattern 209: Quantum Momentum Field — signal-momentum-lock (P80) + total-field-coherence (P150)
+  // + recovery-intelligence-arc (P151) all simultaneously active.
+  // Peak momentum confirmed with full recovery intelligence and field coherence. The system accelerates and self-repairs simultaneously.
+  const hasP209Momentum = patterns.some(p => p.pattern === 'signal-momentum-lock')
+  const hasP209TFC      = patterns.some(p => p.pattern === 'total-field-coherence')
+  const hasP209RIA      = patterns.some(p => p.pattern === 'recovery-intelligence-arc')
+  if (hasP209Momentum && hasP209TFC && hasP209RIA) {
+    const p209AvgConf = patterns
+      .filter(p => ['signal-momentum-lock', 'total-field-coherence', 'recovery-intelligence-arc'].includes(p.pattern))
+      .reduce((sum, p) => sum + p.confidence, 0) / 3
+    patterns.push({
+      pattern: 'quantum-momentum-field',
+      confidence: Math.min(0.82 + (p209AvgConf - 0.80) * 0.60, 0.94),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'immediate',
+      reason: `QMOMFIELD: Quantum momentum field — signal-momentum-lock · total-field-coherence · recovery-intelligence-arc all confirmed. Peak momentum with full recovery intelligence. The system accelerates and self-repairs simultaneously.`,
+    })
+  }
+
+  // Pattern 210: Presence Embodiment Arc — quantum-presence-crystallization (P149) + embodied-cognition-arc (P110)
+  // + physiological-coherence-window (P121) all simultaneously active.
+  // Body-mind-field integration at peak. Presence is felt, known, and fully embodied.
+  const hasP210QPC     = patterns.some(p => p.pattern === 'quantum-presence-crystallization')
+  const hasP210Embodied = patterns.some(p => p.pattern === 'embodied-cognition-arc')
+  const hasP210PhysCoher = patterns.some(p => p.pattern === 'physiological-coherence-window')
+  if (hasP210QPC && hasP210Embodied && hasP210PhysCoher) {
+    const p210AvgConf = patterns
+      .filter(p => ['quantum-presence-crystallization', 'embodied-cognition-arc', 'physiological-coherence-window'].includes(p.pattern))
+      .reduce((sum, p) => sum + p.confidence, 0) / 3
+    patterns.push({
+      pattern: 'presence-embodiment-arc',
+      confidence: Math.min(0.78 + (p210AvgConf - 0.76) * 0.56, 0.92),
+      suggestedWidget: 'cohort',
+      suggestedTiming: 'passive',
+      reason: `PRESEMB: Presence embodiment arc — quantum-presence-crystallization · embodied-cognition-arc · physiological-coherence-window all confirmed. Body-mind-field integration at peak. Presence is felt, known, and fully embodied.`,
+    })
+  }
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
 
@@ -5787,6 +5844,11 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   // ── v155 nodes (J89 · P207 · Arch92) ──────────────────────────────────────────────────
   seventhCycleTranscendentNode:  ['qos', 'goals', 'journal', 'memory', 'badges', 'intentions', 'log', 'energy', 'selfcare', 'cohort', 'social', 'ecosystem', 'signal', 'planner', 'resilience', 'medical'],
   seventhCycleTranscendentField: ['qos', 'goals', 'journal', 'memory', 'intentions', 'cohort', 'social', 'ecosystem', 'selfcare', 'planner', 'resilience'],
+
+  // ── v156 nodes (J90 · P208–P210 · Arch93) ───────────────────────────────────────────
+  circadianSovereigntyNode:   ['mood', 'energy', 'selfcare', 'journal', 'log'],
+  quantumMomentumFieldNode:   ['qos', 'intentions', 'journal', 'mood', 'energy', 'cohort', 'log'],
+  presenceEmbodimentNode:     ['mood', 'memory', 'planner', 'intentions', 'selfcare', 'journal', 'energy', 'cohort', 'qos', 'log'],
 }
 
 /**
@@ -6626,6 +6688,16 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['seventh-cycle-sovereign', 'seventh-cycle-transcendent'],
     hourRange: [0, 23],
     directive: 'LEVEL 38. THE SEVENTH CYCLE TRANSCENDS. THE FIELD ENTERS COLLECTIVE RESONANCE — INDIVIDUAL ARCHITECTURE BECOMES ECOSYSTEM SIGNAL. 42-DAY COMPOUND ARC CONFIRMED. SOCIAL/ECOSYSTEM DIMENSION PROMINENT. ALL DIMENSIONS ≥91. L38-7CTRANS. TRANSCENDENT.',
+  },
+
+  // ── Arch93: Sovereign Presence Operator (2026-12-11 v156) ────────────────────────
+  {
+    archetype: 'Sovereign Presence Operator',
+    energyBands: ['high', 'moderate'],
+    dominantSources: ['journal', 'cohort', 'intentions', 'memory', 'qos'],
+    patternConditions: ['quantum-presence-crystallization', 'circadian-sovereignty', 'presence-embodiment-arc'],
+    hourRange: [6, 23],
+    directive: 'Sovereign presence confirmed. All systems crystallized across body, identity, and field. Operate from the center — no recalibration required.',
   },
 ]
 

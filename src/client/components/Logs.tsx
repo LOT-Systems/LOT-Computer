@@ -3629,6 +3629,108 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'circadian_sovereignty') {
+          const sleepAnchor = log.metadata?.sleepAnchor as number | undefined
+          const meridianLock = log.metadata?.meridianLock as number | undefined
+          const eveningClose = log.metadata?.eveningClose as number | undefined
+          const arc = log.metadata?.arc as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="CIRCSOV:" blockView>
+                <div className="uppercase tracking-widest mb-4">CIRCADIAN SOVEREIGNTY</div>
+                {sleepAnchor !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">SLEEP ANCHOR</span>
+                    <span className="tabular-nums">{sleepAnchor}</span>
+                  </div>
+                )}
+                {meridianLock !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MERIDIAN LOCK</span>
+                    <span className="tabular-nums">{meridianLock}</span>
+                  </div>
+                )}
+                {eveningClose !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">EVENING CLOSE</span>
+                    <span className="tabular-nums">{eveningClose}</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">BODY CLOCK SOVEREIGN</div>
+                {arc && (
+                  <div className="opacity-30 tabular-nums">ARC: {arc}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'quantum_momentum_field') {
+          const momentumDays = log.metadata?.momentumDays as number | undefined
+          const coherenceScore = log.metadata?.coherenceScore as number | undefined
+          const recoveryArc = log.metadata?.recoveryArc as string | undefined
+          const arc = log.metadata?.arc as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="QMOMFIELD:" blockView>
+                <div className="uppercase tracking-widest mb-4">QUANTUM MOMENTUM FIELD</div>
+                {momentumDays !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MOMENTUM DAYS</span>
+                    <span className="tabular-nums">{momentumDays}d</span>
+                  </div>
+                )}
+                {coherenceScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">COHERENCE</span>
+                    <span className="tabular-nums">{coherenceScore}</span>
+                  </div>
+                )}
+                {recoveryArc && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">RECOVERY ARC</span>
+                    <span className="tabular-nums uppercase">{recoveryArc}</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">FIELD SUSTAINS BEYOND SIGNAL</div>
+                {arc && (
+                  <div className="opacity-30 tabular-nums">ARC: {arc}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'presence_embodiment_arc') {
+          const presenceConf = log.metadata?.presenceConf as number | undefined
+          const embodiedConf = log.metadata?.embodiedConf as number | undefined
+          const physCoherence = log.metadata?.physCoherence as number | undefined
+          const arc = log.metadata?.arc as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="PRESEMB:" blockView>
+                <div className="uppercase tracking-widest mb-4">PRESENCE EMBODIMENT ARC</div>
+                {presenceConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">PRESENCE CONF</span>
+                    <span className="tabular-nums">{presenceConf}</span>
+                  </div>
+                )}
+                {embodiedConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">EMBODIED CONF</span>
+                    <span className="tabular-nums">{embodiedConf}</span>
+                  </div>
+                )}
+                {physCoherence !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">PHYS COHERENCE</span>
+                    <span className="tabular-nums">{physCoherence}</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">MIND ↔ BODY ↔ FIELD UNIFIED</div>
+                {arc && (
+                  <div className="opacity-30 tabular-nums">ARC: {arc}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event === 'presence_momentum_arc') {
           const dayCount = log.metadata?.dayCount as number | undefined
           const streak = log.metadata?.streak as number | undefined

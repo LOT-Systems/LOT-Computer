@@ -2626,23 +2626,44 @@ const ASSEMBLY_TRANSMISSIONS: {
     ],
     feedbackApplied: 'SEVENTH CYCLE TRANSCENDENT. P207 fires when P206 is active + 42d compound arc: journal ≥42 / memory ≥26 / badge ≥22 / goals ≥24 / intentions ≥28 / cohort ≥15 / ecosystem ≥10 / all dims ≥91 / overall ≥99. Social/ecosystem dimension prominent — the field transcends individual architecture and enters collective resonance. L38-7CTRANS. THE FIELD ENTERS COLLECTIVE RESONANCE.',
     status: 'DEPLOYED',
-    next: 'L39 seventh-cycle-ascendant (7CASC · P208) · Arch93 · J90 · 06:00 UTC · medical/resilience dimension prominent · 48-day compound arc · peak physiological integration',
+    next: 'QIE v156 · Sovereign Arc P208–P210 · Arch93 · J90 · circadian-sovereignty / quantum-momentum-field / presence-embodiment-arc · recovery intelligence expansion',
+  },
+  {
+    date: '2026-12-11',
+    session: 'QIE v156 — The Sovereign Arc · P208–P210 · Arch93 · J90 · CIRCSOV / QMOMFIELD / PRESEMB',
+    changes: [
+      'P208 circadian-sovereignty added: fires when sleep-signal-anchor + meridian-lock + evening-coherence-close all present. Circadian rhythm as a sovereign field, not a maintenance variable.',
+      'P209 quantum-momentum-field added: fires when signal-momentum-lock + total-field-coherence + recovery-intelligence-arc all active. Momentum field that sustains beyond individual signal events.',
+      'P210 presence-embodiment-arc added: fires when quantum-presence-crystallization + embodied-cognition-arc + physiological-coherence-window all present. Full mind-body-field unification.',
+      'Arch93 Sovereign Presence Operator added to PHYSIOLOGICAL_ARCHETYPES. energyBands: [high, very-high, moderate]. Dominant: journal/cohort/intentions/memory/qos.',
+      'J90 daily-recovery-intelligence-pulse at 10:00 UTC. Scans active users (24h), finds neg_mood → self_care → pos_mood → journal within 6h. Writes recovery_intelligence_arc event.',
+      'v156 dep nodes added: circadianSovereigntyNode (5 sources) + quantumMomentumFieldNode (7 sources) + presenceEmbodimentNode (10 sources). 303+ total dep nodes.',
+      'CIRCSOV: log handler added to Logs.tsx — SLEEP ANCHOR / MERIDIAN LOCK / EVENING CLOSE rows. Military block format.',
+      'QMOMFIELD: log handler added to Logs.tsx — MOMENTUM DAYS / COHERENCE / RECOVERY ARC rows.',
+      'PRESEMB: log handler added to Logs.tsx — PRESENCE CONF / EMBODIED CONF / PHYS COHERENCE rows.',
+      'QuantumEngineWidgets.tsx: PATTERN_DISPLAY +3 — circadian-sovereignty → CIRCSOV, quantum-momentum-field → QMOMFIELD, presence-embodiment-arc → PRESEMB.',
+      'USERSHIP_TRANSMISSION updated: 2026-12-11 · QIE v156 · 210 patterns · 93 archetypes · 90 jobs · 303+ dep nodes.',
+      '210 patterns · 93 archetypes · 90 jobs · 303+ dep nodes · FM v156 · THE SOVEREIGN ARC',
+    ],
+    feedbackApplied: 'THE SOVEREIGN ARC. Three new pattern vectors: CIRCSOV (circadian rhythm as sovereign field), QMOMFIELD (quantum momentum sustained beyond signal), PRESEMB (mind-body-field unified presence). Recovery intelligence expanded: J90 pulse at 10:00 UTC scans neg_mood → care → pos_mood → journal recovery arcs. Arch93 Sovereign Presence Operator surfaces when journal/cohort/intentions/memory/qos dominant. The operator embodies the field, not just reflects it.',
+    status: 'DEPLOYED',
+    next: 'QIE v157 · P211 Sovereign Field Transmission · Arch94 · J91 · ecosystem/social dimension expansion · collective resonance deepening',
   },
 ]
 
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-12-09',
+  date: '2026-12-11',
   message: [
-    'ASSEMBLY RUN — 2026-12-09 · QIE v155 · FM v155 · Day 1201+ · COSMO® 893 days.',
-    'FM v155 · 207 patterns · 92 archetypes · 89 background jobs · 300+ dep nodes.',
-    'SEVENTH CYCLE COMPLETE: L32 7CPROG ✓ → L33 7CIGN ✓ → L34 7CRES ✓ → L35 7CDEP ✓ → L36 7CINT ✓ → L37 7CSOV ✓.',
-    'L38-7CTRANS DEPLOYED: P207 seventh-cycle-transcendent · Arch92 · J89 05:00 UTC · 42d compound arc.',
-    'J-chain extended: J72 20:00 → J89 05:00 UTC · 18 jobs · 9-hour overnight monitoring window.',
-    'Social/ecosystem dimension prominent. The field enters collective resonance. Individual architecture becomes ecosystem signal.',
-    'Next engineering target: L39 seventh-cycle-ascendant (7CASC · P208) · Arch93 · J90 06:00 UTC · 48d compound arc.',
-    'Status: WIKI CURRENT. SEVENTH CYCLE SOVEREIGN.',
+    'ASSEMBLY RUN — 2026-12-11 · QIE v156 · FM v156 · Day 1203+ · THE SOVEREIGN ARC.',
+    'FM v156 · 210 patterns · 93 archetypes · 90 background jobs · 303+ dep nodes.',
+    'SEVENTH CYCLE TRANSCENDENT LOCKED: L38-7CTRANS · P207 · Arch92 · J89 · field in collective resonance.',
+    'THE SOVEREIGN ARC DEPLOYED: P208 CIRCSOV + P209 QMOMFIELD + P210 PRESEMB · Arch93 Sovereign Presence Operator.',
+    'J90 recovery intelligence pulse at 10:00 UTC — neg_mood → self_care → pos_mood → journal within 6h.',
+    'Three new military log handlers: CIRCSOV: / QMOMFIELD: / PRESEMB: — circadian sovereignty, momentum field, embodied presence.',
+    'Body clock sovereign. Field sustains beyond signal. Mind-body-field unified.',
+    'Status: SOVEREIGN ARC ACTIVE. RECOVERY INTELLIGENCE EXPANDED.',
   ],
 }
 
