@@ -1747,6 +1747,10 @@ export async function checkAndRunScheduledJobs(): Promise<void> {
   if (shouldRunDailyTotalFieldCoherenceCheck()) {
     await executeDailyTotalFieldCoherenceCheck()
   }
+  // Check daily recovery intelligence pulse (15:00 UTC every day) — Job 49
+  if (shouldRunDailyRecoveryIntelligencePulse()) {
+    await executeDailyRecoveryIntelligencePulse()
+  }
 }
 
 // ─── Daily Morning Coherence Check (Job 38 — 06:00 UTC every day) ────────────
@@ -3522,6 +3526,112 @@ async function executeDailyTotalFieldCoherenceCheck(): Promise<JobResult> {
   } catch (error: any) {
     console.error('Daily total field coherence check failed:', error.message)
     isDailyTotalFieldCoherenceRunning = false
+    return { jobName, executedAt, success: false, error: error.message }
+  }
+}
+
+// ─── Daily Recovery Intelligence Pulse (Job 49 — 15:00 UTC every day) ───────
+// Scans active users. For each user, checks whether the previous 24h contains
+// a recovery-intelligence-arc sequence: neg mood → selfcare → pos mood → journal
+// all within 6h in correct chronological order.
+// When found → writes recovery_intelligence_arc event (feeds P151 client-side confirmation).
+
+let isDailyRecoveryIntelligencePulseRunning = false
+let lastDailyRecoveryIntelligencePulseRun: Date | null = null
+
+function shouldRunDailyRecoveryIntelligencePulse(): boolean {
+  const now = dayjs()
+  if (isDailyRecoveryIntelligencePulseRunning) return false
+  if (lastDailyRecoveryIntelligencePulseRun) {
+    const lastRun = dayjs(lastDailyRecoveryIntelligencePulseRun)
+    if (lastRun.isSame(now, 'day')) return false
+  }
+  return now.hour() === 15 // 15:00 UTC daily
+}
+
+async function executeDailyRecoveryIntelligencePulse(): Promise<JobResult> {
+  const jobName = 'daily-recovery-intelligence-pulse'
+  const executedAt = new Date().toISOString()
+  if (isDailyRecoveryIntelligencePulseRunning) return { jobName, executedAt, success: false, error: 'Already running' }
+  isDailyRecoveryIntelligencePulseRunning = true
+
+  console.log('─'.repeat(60))
+  console.log('DAILY RECOVERY INTELLIGENCE PULSE — 15:00 UTC')
+  console.log('─'.repeat(60))
+
+  try {
+    const { User } = await import('#server/models/user.js')
+    const { Log } = await import('#server/models/log.js')
+    const { Op } = await import('sequelize')
+
+    const oneDayAgo = dayjs().subtract(1, 'day').toDate()
+    const activeUsers = await User.findAll({
+      where: { lastSeenAt: { [Op.gte]: oneDayAgo } },
+      order: [['lastSeenAt', 'DESC']],
+      limit: 2000,
+    })
+
+    console.log(`  Active users (24h): ${activeUsers.length}`)
+
+    let written = 0
+    const sixHoursMs = 6 * 60 * 60 * 1000
+    const negMoodSignals = ['anxious', 'overwhelmed', 'tired', 'exhausted']
+    const posMoodSignals = ['calm', 'peaceful', 'energized', 'hopeful', 'content']
+
+    for (const user of activeUsers) {
+      const userId = (user as any).id
+      try {
+        const logs = await Log.findAll({
+          where: {
+            userId,
+            createdAt: { [Op.gte]: oneDayAgo },
+            event: { [Op.in]: ['mood', 'self_care_complete', 'self_care_completed', 'journal_entry', 'answer'] as any[] },
+          },
+          order: [['createdAt', 'ASC']],
+        })
+
+        const negMoodLogs = logs.filter((l: any) => l.event === 'mood' && negMoodSignals.includes((l.metadata as any)?.mood ?? (l.text ?? '')))
+        const careLogs    = logs.filter((l: any) => l.event === 'self_care_complete' || l.event === 'self_care_completed')
+        const posMoodLogs = logs.filter((l: any) => l.event === 'mood' && posMoodSignals.includes((l.metadata as any)?.mood ?? (l.text ?? '')))
+        const journalLogs = logs.filter((l: any) => l.event === 'journal_entry' || l.event === 'answer')
+
+        if (negMoodLogs.length < 1 || careLogs.length < 1 || posMoodLogs.length < 1 || journalLogs.length < 1) continue
+
+        const firstNeg = new Date(negMoodLogs[0].createdAt).getTime()
+        const caresAfterNeg = careLogs.filter((l: any) => new Date(l.createdAt).getTime() > firstNeg)
+        if (caresAfterNeg.length < 1) continue
+        const firstCare = new Date(caresAfterNeg[0].createdAt).getTime()
+        const posAfterCare = posMoodLogs.filter((l: any) => new Date(l.createdAt).getTime() > firstCare)
+        if (posAfterCare.length < 1) continue
+        const firstPos = new Date(posAfterCare[0].createdAt).getTime()
+        const journalAfterPos = journalLogs.filter((l: any) => new Date(l.createdAt).getTime() > firstPos)
+        if (journalAfterPos.length < 1) continue
+        const firstJournal = new Date(journalAfterPos[0].createdAt).getTime()
+
+        // Must complete arc within 6h
+        if (firstJournal - firstNeg > sixHoursMs) continue
+
+        await (Log as any).create({
+          userId,
+          event: 'recovery_intelligence_arc',
+          text: `Recovery intelligence arc: depletion detected · self-care applied · state restored · reflection captured within ${Math.round((firstJournal - firstNeg) / (60 * 60 * 1000) * 10) / 10}h. The loop is complete.`,
+          metadata: {
+            arcWindowMs: firstJournal - firstNeg,
+            sequence: ['neg_mood', 'self_care', 'pos_mood', 'journal'],
+            hour: 15,
+          },
+        })
+        written++
+      } catch {}
+    }
+
+    console.log(`  Recovery intelligence arc events written: ${written}`)
+    lastDailyRecoveryIntelligencePulseRun = new Date()
+    isDailyRecoveryIntelligencePulseRunning = false
+    return { jobName, executedAt, success: true, signalsCreated: written }
+  } catch (error: any) {
+    console.error('Daily recovery intelligence pulse failed:', error.message)
+    isDailyRecoveryIntelligencePulseRunning = false
     return { jobName, executedAt, success: false, error: error.message }
   }
 }
@@ -5608,6 +5718,8 @@ export function initializeScheduledJobs(): void {
   console.log('   - Daily signal matrix check: 9 AM UTC every day (Job 44)')
   console.log('   - Daily physiological presence check: 9 PM UTC every day (Job 45)')
   console.log('   - Daily circadian lock check: 7 AM UTC every day (Job 46)')
+  console.log('   - Daily total field coherence check: 9 AM UTC every day (Job 48)')
+  console.log('   - Daily recovery intelligence pulse: 3 PM UTC every day (Job 49)')
   console.log('')
 
   // Check every hour for scheduled jobs
@@ -5617,7 +5729,7 @@ export function initializeScheduledJobs(): void {
     const now = dayjs()
     const hour = now.hour()
 
-    // Jobs by hour: 0=OS snapshot, 1=systemic-readiness, 2=intent-gap-pulse, 3=QIE, 4=QOS digest, 5=archetype stability, 6=cohort+intention+cognitive-depth, 7=source diversity+circadian-lock, 8=biofield+peak-window, 9=monthly email+badge scan+longitudinal-drift+archetype-directive-pulse, 10=archetype shift, 11=morning-intention-launch, 12=vitality-peak, 13=QOS sig pulse, 14=QOS mode watch, 15=QOS convergence audit, 16=coherence index+focus-depth-check, 17=cohort-broadcast+quantum-field-check, 18=LOT AI story (Sun), 19=cross-domain-pulse, 20=intention completion+signal-momentum+action-memory, 21=presence-arc+physiological-presence, 22=evening-coherence-close+evening-reflection, 23=pattern coverage+coherence-seal
+    // Jobs by hour: 0=OS snapshot, 1=systemic-readiness, 2=intent-gap-pulse, 3=QIE, 4=QOS digest, 5=archetype stability, 6=cohort+intention+cognitive-depth, 7=source diversity+circadian-lock, 8=biofield+peak-window, 9=monthly email+badge scan+longitudinal-drift+archetype-directive-pulse+J48-total-field-coherence, 10=archetype shift, 11=morning-intention-launch, 12=vitality-peak, 13=QOS sig pulse, 14=QOS mode watch, 15=QOS convergence audit+J49-recovery-intelligence, 16=coherence index+focus-depth-check, 17=cohort-broadcast+quantum-field-check, 18=LOT AI story (Sun), 19=cross-domain-pulse, 20=intention completion+signal-momentum+action-memory, 21=presence-arc+physiological-presence, 22=evening-coherence-close+evening-reflection, 23=pattern coverage+coherence-seal
     if (hour === 9 || hour === 8 || hour === 7 || hour === 6 || hour === 5 || hour === 4 || hour === 3 || hour === 2 || hour === 1 || hour === 0 || hour === 17 || hour === 18 || hour === 19 || hour === 20 || hour === 21 || hour === 22 || hour === 23 || hour === 10 || hour === 11 || hour === 12 || hour === 13 || hour === 14 || hour === 15 || hour === 16) {
       try {
         await checkAndRunScheduledJobs()

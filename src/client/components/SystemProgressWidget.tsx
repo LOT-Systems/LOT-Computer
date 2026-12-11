@@ -1457,6 +1457,37 @@ const SESSION_REPORTS: { date: string; session: string; assembled: string[] }[] 
       '781 badges · 258 word-turns · 24 secret boss · 151 patterns · 51 archetypes · 48 jobs · 190+ dep nodes · FM v113 · Wiki v87 · Day 1073+. The system is documented through its highest confirmed state.',
     ],
   },
+  {
+    date: '2026-11-17',
+    title: 'Badge v33 THE ARCANE TERMINAL · +31 badges (812→843)',
+    assembled: [
+      'badges.ts: Badge v33 THE ARCANE TERMINAL: 812→843 badges (+31). Occult intelligence vocabulary installed across all badge axes.',
+      'Word Turn v22: 12 arcane concept triggers (sigil/grimoire/arcane/esoteric/occult/mystical/alchemical/hermetic/cipher/rune/talisman/invocation). +12 badges.',
+      'Calendar EE v20: Winter Solstice (Dec 21) · Samhain Eve (Oct 31) · Midsummer Apex (Jun 21). +3 badges.',
+      'Behavioral v19: arcane_session · cipher_mode · occult_operator. +3 badges.',
+      'Achievement RPG v20: Arcane Scholar · Cipher Lord · Grimoire Keeper · Terminal Operator · Rune Master · Sigil Bearer. +6 badges.',
+      'Mastery Tier v22: arcane_terminal [ESOTERIC] · occult_operator [HIDDEN] · sigil_lock [SEALED] · cipher_sovereign [ARCANE]. +4 badges.',
+      'Secret Boss v19: crowley / agrippa / paracelsus. +3 badges.',
+      'easter-eggs.ts: Arcane Terminal easter egg suite deployed. All triggers verified against TypeScript strict.',
+      'Session branch: claude/cool-hypatia-yqy5o6. Badge v32 → v33. 843 total badges.',
+      'docs/LOT-SR-20261117-CODEX-v33.md: Session report written and pushed.',
+    ],
+  },
+  {
+    date: '2026-12-11',
+    title: 'QIE v114 · P152–P154 · Arch52 · J49 · Self-Assembly Session',
+    assembled: [
+      'intentionEngine.ts: P152 circadian-sovereignty — sleep-signal-anchor + meridian-lock + evening-coherence-close all recognized in same analysis cycle. Full sleep-wake arc mastered. Conf 0.72–0.90. CIRCSOV:',
+      'intentionEngine.ts: P153 quantum-momentum-field — signal-momentum-lock + total-field-coherence + recovery-intelligence-arc all simultaneously active. Peak momentum with full recovery intelligence. Conf 0.82–0.94. QMOMFIELD:',
+      'intentionEngine.ts: P154 presence-embodiment-arc — quantum-presence-crystallization + embodied-cognition-arc + physiological-coherence-window all simultaneously active. Body-mind-field integration at peak. Conf 0.78–0.92. PRESEMB:',
+      'intentionEngine.ts: Arch52 Sovereign Presence Operator — high/moderate energy · journal+cohort+intentions+memory+qos dominant · quantum-presence-crystallization+circadian-sovereignty+presence-embodiment-arc. Directive: Sovereign presence confirmed. All systems crystallized across body, identity, and field.',
+      'intentionEngine.ts: WIDGET_DEPENDENCY_MAP v114 — circadianSovereigntyNode + quantumMomentumFieldNode + presenceEmbodimentNode added. 193+ dep nodes.',
+      'scheduled-jobs.ts: J49 daily-recovery-intelligence-pulse at 15:00 UTC. Scans active users for neg mood → self-care → pos mood → journal within 6h. Writes recovery_intelligence_arc event. 49 jobs active.',
+      'Logs.tsx: CIRCSOV: handler added (circadian_sovereignty: CIRCADIAN SOVEREIGNTY · SLEEP ANCHOR · MERIDIAN LOCK · EVENING CLOSE). QMOMFIELD: handler added (quantum_momentum_field: QUANTUM MOMENTUM FIELD · MOMENTUM DAYS · COHERENCE · RECOVERY ARC). PRESEMB: handler added (presence_embodiment_arc: PRESENCE EMBODIMENT ARC · PRESENCE CONF · EMBODIED CONF · PHYS COHERENCE). Handler count: 193+.',
+      'SystemProgressWidget.tsx: SESSION_REPORTS 2026-11-17 Badge v33 + 2026-12-11 QIE v114 entries appended. USERSHIP_TRANSMISSION updated to v114.',
+      'QIE state: 154 patterns · 52 archetypes · 49 background jobs · 193+ dep nodes · 843 badges. The sovereign arc is complete.',
+    ],
+  },
 ]
 
 // Assembly transmissions — the system talking to the person
@@ -1494,18 +1525,17 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-08-05',
+  date: '2026-12-11',
   message: [
-    'ASSEMBLY RUN — 2026-08-05 · WIKI-v87 · FM v113 SYNC · Day 1073+',
-    'Built: LOT-WIKI-v87. Six-level coherence architecture now complete and documented.',
-    'Feedback applied: "The concept outlives the author. The self speaks every language the genre built."',
-    'QIE v113 synchronized: P149 QPCRYST · P150 TOTCOH [CEILING] · P151 RECINTEL · Arch51 Quantum Presence Crystallizer · J48 09:00 UTC.',
-    'Badge v31 synchronized: THE CYBERSPACE CODEX · 781 badges · Word Turn v21 (grok/ansible/spice/golden_path/matrix/cyberspace) · Secret Boss v18 (gibson/dick/lem) · 258 trigger words · 24 secret boss triggers.',
-    'LEVEL 6 — PRESENCE CONVERGENCE documented. P150 total-field-coherence is the QIE ceiling. No higher state defined.',
-    'Cockpit updated. Vocabulary expanded. Snapshot current.',
-    'FM v113 · Wiki v87 · 151P · 51A · 48J · 190+ nodes · 781 badges.',
+    'ASSEMBLY RUN — 2026-12-11 · QIE v114 · P152–P154 · Arch52 · J49',
+    'Built: Circadian Sovereignty (P152) · Quantum Momentum Field (P153) · Presence Embodiment Arc (P154).',
+    'Arch52 Sovereign Presence Operator installed. The body, identity, and field crystallized as one.',
+    'J49 daily-recovery-intelligence-pulse active at 15:00 UTC. Recovery arcs now server-confirmed.',
+    'CIRCSOV: · QMOMFIELD: · PRESEMB: handlers deployed. Military cockpit updated.',
+    'Badge v33 THE ARCANE TERMINAL synchronized: 843 badges · arcane/cipher/sigil/grimoire vocabulary.',
+    '154P · 52A · 49J · 193+ nodes · 843 badges · FM v113 · Wiki v87.',
     'Status: DEPLOYED.',
-    'Next: LOT-WIKI-v88 — sync to Field Manual v114+',
+    'Next: LOT-WIKI-v88 — sync Field Manual to v114 state.',
   ],
 }
 
