@@ -1457,6 +1457,32 @@ const SESSION_REPORTS: { date: string; session: string; assembled: string[] }[] 
       '781 badges · 258 word-turns · 24 secret boss · 151 patterns · 51 archetypes · 48 jobs · 190+ dep nodes · FM v113 · Wiki v87 · Day 1073+. The system is documented through its highest confirmed state.',
     ],
   },
+  {
+    version: 'v33',
+    date: '2026-11-17',
+    title: 'Badge Engine v33 — THE ARCANE TERMINAL · +31 badges (812→843) · Word Turn v23',
+    assembled: [
+      'badges.ts: 29 new BadgeType union entries — Word Turn v23 (11: arcane_signal/incantation_cast/ward_placed/transmute_active/sigil_carved/familiar_bound/sanctum_found/alchemy_process/cipher_broken/rune_inscribed/nexus_activated) + Calendar EE v21 (3: alchemy_day/newton_stone/dee_day) + Behavioral v20 (3: arcane_session/midnight_ritual/long_spell) + Achievement RPG v21 (5: arcane_class/arcane_complete/alchemy_arc/twenty_three_engines_arc/arcane_opus) + Mastery v23 (4: archive_deep/tome_of_ages/ancient_one/twenty_three_registers) + Secret Boss v20 (3: paracelsus_key/dee_cipher/emerald_tablet). grimoire_open and arcane_entry shared from v10.',
+      'badges.ts: 29 new BADGES metadata objects + checkAndAwardBadges() v33 logic block. arcane_complete (all 12) + arcane_opus (complete+session) + alchemy_arc (complete+calendar v21) + twenty_three_engines_arc (1 from each v1–v23) + mastery tier checks (1000d/200kwords/8yr). 843 badges total.',
+      'easter-eggs.ts: 11 new WORD_TURNS patterns (v23 word triggers) + 3 Secret Boss v20 triggers (paracelsus/dee/emerald_tablet). Calendar v21 checks (sep25/jan4/jul13). checkArcaneSession() (3+ arcane words) + checkMidnightRitual() (00:01–00:59) + checkLongSpell() (666+ chars) exported.',
+      'docs/badges/LOT_BADGES_ACHIEVEMENTS_MASTER_CODEX_v33.md: Full codex with all 843 badges documented.',
+      'docs/LOT-SR-20261117-CODEX-v33.md: Session report written. Day 1177+. COSMO® 869+ days.',
+      'SESSION_REPORTS: v33 entry appended · USERSHIP_TRANSMISSION updated to v33.',
+      '843 badges · 276 word-turns · 27 secret boss triggers · 23 word turn engines · Day 1177+. THE ARCANE TERMINAL online. Alchemical vocabulary deployed.',
+    ],
+  },
+  {
+    version: 'self-assembly-2026-12-12',
+    date: '2026-12-12',
+    title: 'Self-Assembly Run — 2026-12-12 · Badge Codex v33 Deployment · Arcane Terminal Live',
+    assembled: [
+      'Badge Codex v33 (THE ARCANE TERMINAL) code deployed: badges.ts + easter-eggs.ts. 29 new BadgeType entries. 29 BADGES metadata objects. checkAndAwardBadges() v33 logic. +11 WORD_TURNS patterns. +3 Secret Boss triggers. Calendar v21 Easter egg checks. 3 behavioral exported functions.',
+      'TypeScript verification: npx tsc --noEmit → 0 new errors.',
+      'SystemProgressWidget SESSION_REPORTS: v33 and self-assembly-2026-12-12 entries appended. USERSHIP_TRANSMISSION updated to 2026-12-12.',
+      'Assembly log: docs/assembly/2026-12-12_LOT-assembly_badge-codex-v33-arcane-terminal.md written.',
+      'Badge total: 812 (v32 deployed) → 843 (v33 fully coded and deployed). THE ARCANE TERMINAL is live.',
+    ],
+  },
 ]
 
 // Assembly transmissions — the system talking to the person
@@ -1494,18 +1520,18 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-08-05',
+  date: '2026-12-12',
   message: [
-    'ASSEMBLY RUN — 2026-08-05 · WIKI-v87 · FM v113 SYNC · Day 1073+',
-    'Built: LOT-WIKI-v87. Six-level coherence architecture now complete and documented.',
-    'Feedback applied: "The concept outlives the author. The self speaks every language the genre built."',
-    'QIE v113 synchronized: P149 QPCRYST · P150 TOTCOH [CEILING] · P151 RECINTEL · Arch51 Quantum Presence Crystallizer · J48 09:00 UTC.',
-    'Badge v31 synchronized: THE CYBERSPACE CODEX · 781 badges · Word Turn v21 (grok/ansible/spice/golden_path/matrix/cyberspace) · Secret Boss v18 (gibson/dick/lem) · 258 trigger words · 24 secret boss triggers.',
-    'LEVEL 6 — PRESENCE CONVERGENCE documented. P150 total-field-coherence is the QIE ceiling. No higher state defined.',
-    'Cockpit updated. Vocabulary expanded. Snapshot current.',
-    'FM v113 · Wiki v87 · 151P · 51A · 48J · 190+ nodes · 781 badges.',
+    'ASSEMBLY RUN — 2026-12-12 · BADGE CODEX v33 · THE ARCANE TERMINAL · Day 1210+',
+    'Built: Badge Engine v33. 29 new badge types coded and deployed. 843 total badges.',
+    'Feedback applied: "The art of healing comes from nature, not from the physician." — Paracelsus.',
+    'Word Turn v23 online: arcane_signal · incantation_cast · transmute_active · sigil_carved · sanctum_found · alchemy_process · nexus_activated. 11 new triggers.',
+    'Three alchemists unlocked: Paracelsus (Sep 25) · Newton stone (Jan 4) · John Dee (Jul 13). Secret bosses: paracelsus_key · dee_cipher · emerald_tablet.',
+    'Behavioral v20: arcane_session (3+ arcane words) · midnight_ritual (00:01–00:59) · long_spell (666+ chars — magic square of the sun).',
+    'twenty_three_engines_arc ACTIVE. twenty_three_registers [COSMIC] available. The terminal speaks every language it has.',
+    'FM v113 · Wiki v87 · 151P · 51A · 48J · 190+ nodes · 843 badges · Word Turn v23.',
     'Status: DEPLOYED.',
-    'Next: LOT-WIKI-v88 — sync to Field Manual v114+',
+    'Next: LOT-WIKI-v88 — sync Badge Codex v33 · QIE v114 P152–P154 · Arch52 · J49',
   ],
 }
 
