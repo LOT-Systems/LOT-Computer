@@ -1213,6 +1213,9 @@ export default async (fastify: FastifyInstance) => {
       'quantum_presence_crystallization',
       'total_field_coherence',
       'recovery_intelligence_arc',
+      // LOT·PAGER hardware: site → device notification · device "Copy" button signal
+      'device_notify',
+      'device_copy',
     ]
     const logs = await fastify.models.Log.findAll({
       where: {
