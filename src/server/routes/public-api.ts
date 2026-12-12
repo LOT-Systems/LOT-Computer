@@ -248,13 +248,19 @@ async function checkMemory(): Promise<SystemCheck> {
     // Check if Log model is available (logging system)
     await models.Log.findOne()
 
-    // Check if Anthropic API key is configured for Claude-powered Memory
-    const hasAnthropicKey = !!process.env.ANTHROPIC_API_KEY || !!config.anthropic?.apiKey
-    if (!hasAnthropicKey) {
+    // Check if at least one AI engine key is configured (any provider works)
+    const hasAnyAIKey =
+      !!process.env.ANTHROPIC_API_KEY ||
+      !!config.anthropic?.apiKey ||
+      !!process.env.TOGETHER_API_KEY ||
+      !!process.env.OPENAI_API_KEY ||
+      !!process.env.GOOGLE_API_KEY ||
+      !!process.env.MISTRAL_API_KEY
+    if (!hasAnyAIKey) {
       return {
         name: 'Memory Engine',
         status: 'error',
-        message: 'Claude API key not configured',
+        message: 'No AI engine key configured (set TOGETHER_API_KEY, ANTHROPIC_API_KEY, OPENAI_API_KEY, GOOGLE_API_KEY, or MISTRAL_API_KEY)',
         duration: Date.now() - start,
       }
     }
