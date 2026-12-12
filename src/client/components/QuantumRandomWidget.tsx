@@ -30,30 +30,47 @@ function pickCountdown(): number {
   return COUNTDOWN_OPTIONS[quantumRandom(0, COUNTDOWN_OPTIONS.length - 1)]
 }
 
+// QIE signal throttle — the two 1s counters used to emit a
+// 'calculator:quantum_random' signal on every roll (~6/min), which filled the
+// 1000-entry intention-signal buffer within hours and evicted real user
+// signals (mood, check-ins, plans). One ambient sample per window is enough
+// for the bus. (2026-12-12 widget health scan)
+const QUANTUM_SIGNAL_WINDOW_MS = 15 * 60 * 1000
+let lastQuantumSignalAt = 0
+
+function maybeRecordQuantumSignal(value: number, interval: number) {
+  const now = Date.now()
+  if (now - lastQuantumSignalAt < QUANTUM_SIGNAL_WINDOW_MS) return
+  lastQuantumSignalAt = now
+  recordSignal('calculator', 'quantum_random', { value, interval })
+}
+
 function useQuantumNumber() {
   const [number, setNumber] = React.useState(() => quantumRandom(0, 99))
-  const [countdown, setCountdown] = React.useState(() => pickCountdown())
-  const [remaining, setRemaining] = React.useState(countdown)
+  const [remaining, setRemaining] = React.useState(() => pickCountdown())
+  const rollDue = remaining <= 0
 
   React.useEffect(() => {
     const iv = setInterval(() => {
-      setRemaining((prev) => {
-        if (prev <= 1) {
-          const next = quantumRandom(0, 99)
-          const nextCountdown = pickCountdown()
-          setNumber(next)
-          setCountdown(nextCountdown)
-          recordSignal('calculator', 'quantum_random', { value: next, interval: nextCountdown })
-          return nextCountdown
-        }
-        return prev - 1
-      })
+      // Off-tab: freeze the countdown (background-work-off-tab doctrine).
+      if (document.hidden) return
+      setRemaining((prev) => prev - 1)
     }, 1000)
-
     return () => clearInterval(iv)
   }, [])
 
-  return { number, remaining }
+  // Side effects live outside the state updater so StrictMode's double
+  // invocation can't double-roll or double-signal.
+  React.useEffect(() => {
+    if (!rollDue) return
+    const next = quantumRandom(0, 99)
+    const nextCountdown = pickCountdown()
+    setNumber(next)
+    setRemaining(nextCountdown)
+    maybeRecordQuantumSignal(next, nextCountdown)
+  }, [rollDue])
+
+  return { number, remaining: Math.max(remaining, 0) }
 }
 
 export function QuantumRandomWidget() {
@@ -63,6 +80,7 @@ export function QuantumRandomWidget() {
 
   React.useEffect(() => {
     const iv = setInterval(() => {
+      if (document.hidden) return
       setShowPair(Math.random() < 0.5)
     }, 10000)
     return () => clearInterval(iv)

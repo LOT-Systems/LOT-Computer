@@ -135,6 +135,10 @@ export const System = React.memo(function SystemInner() {
   const [showWeatherSuggestion, setShowWeatherSuggestion] = React.useState(false)
   const [isSoundToggling, setIsSoundToggling] = React.useState(false)
   const [showSharedEmotion, setShowSharedEmotion] = React.useState(false)
+  // Subscribe roll — decided once per mount. Rolling Math.random() inside
+  // render made the widget flicker in/out on every System re-render
+  // (logs, weather, online-count ticks). (2026-12-12 widget health scan)
+  const [subscribeRoll] = React.useState(() => Math.random() < 0.2)
   const [selectedQuantumCell, setSelectedQuantumCell] = React.useState(0)
 
   // Compute whether to show sunset or sunrise based on current time
@@ -937,8 +941,7 @@ export const System = React.memo(function SystemInner() {
           }
 
           // Random 20% chance to show when all conditions met
-          const shouldShow = Math.random() < 0.2
-          return shouldShow && <div><SubscribeWidget /></div>
+          return subscribeRoll && <div><SubscribeWidget /></div>
         })()}
       </WidgetErrorBoundary>
 
@@ -1007,32 +1010,36 @@ export const System = React.memo(function SystemInner() {
         </LazyMount>
       </WidgetErrorBoundary>
 
-      {/* CQGS Biofield Engine Widgets */}
+      {/* CQGS Biofield Engine Widgets — lazy-mounted below the fold (2026-12-12 widget health scan) */}
       <WidgetErrorBoundary name="Biofield Engine">
-        <div className={cn('flex flex-col', density.sectionGap)}>
-          <QuantumStateWidget />
-          <PatternRecognitionWidget />
-          <AIFeedbackWidget />
-          <SignalStreamWidget />
-          <IntegrityWidget />
-        </div>
+        <LazyMount>
+          <div className={cn('flex flex-col', density.sectionGap)}>
+            <QuantumStateWidget />
+            <PatternRecognitionWidget />
+            <AIFeedbackWidget />
+            <SignalStreamWidget />
+            <IntegrityWidget />
+          </div>
+        </LazyMount>
       </WidgetErrorBoundary>
 
       {/* CQGS Dashboard stack */}
       <WidgetErrorBoundary name="Dashboard">
-        <div className={cn('flex flex-col', density.stackGap)}>
-          {/* CQGS Dashboard - Bioethics health, performance, version */}
-          <UserMetricsWidget />
+        <LazyMount>
+          <div className={cn('flex flex-col', density.stackGap)}>
+            {/* CQGS Dashboard - Bioethics health, performance, version */}
+            <UserMetricsWidget />
 
-          {/* Correlated Indexes - Four-dimensional weekly tracking */}
-          <CorrelatedIndexesWidget />
+            {/* Correlated Indexes - Four-dimensional weekly tracking */}
+            <CorrelatedIndexesWidget />
 
-          {/* System Progress - Deployment info with feedback */}
-          <SystemProgressWidget />
+            {/* System Progress - Deployment info with feedback */}
+            <SystemProgressWidget />
 
-          {/* System Pulse - Real-time system metrics */}
-          <SystemPulseWidget />
-        </div>
+            {/* System Pulse - Real-time system metrics */}
+            <SystemPulseWidget />
+          </div>
+        </LazyMount>
       </WidgetErrorBoundary>
 
       {/* Architect — executive self-assembly telemetry, paid users only */}
@@ -1042,14 +1049,16 @@ export const System = React.memo(function SystemInner() {
 
       {/* Stats stack */}
       <WidgetErrorBoundary name="Stats">
-        <div className={cn('flex flex-col', density.sectionGap)}>
-          <IntentionPatterns />
-          <CollectiveConsciousness />
-          <WellnessPulse />
-          <MemoryEngineStats />
-          <GrowthMilestones />
-          <BadgeUnlockFeed />
-        </div>
+        <LazyMount>
+          <div className={cn('flex flex-col', density.sectionGap)}>
+            <IntentionPatterns />
+            <CollectiveConsciousness />
+            <WellnessPulse />
+            <MemoryEngineStats />
+            <GrowthMilestones />
+            <BadgeUnlockFeed />
+          </div>
+        </LazyMount>
       </WidgetErrorBoundary>
 
       {/* Calendar — Personal date planner */}
