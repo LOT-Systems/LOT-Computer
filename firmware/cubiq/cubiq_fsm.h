@@ -32,6 +32,10 @@
  *        (>= CUBIQ_STRIDE_MIN_UM) and re-locks: F98's JUMP -> LEAP path, generalised to the scale.
  *   The stroke time is unchanged (a linear spring's release time does not depend on its preload).
  *   stride 0 (and cubiq_fsm_start) is v0.4.1 exactly (proved by differential build in scripts/cubiq-r21-fsm-stride.py).
+ *
+ * v0.7 (R22 §02-§03, D114 b; F185-F187): cubiq_fsm_start_walk(). A walk stride carries a turn floor and
+ *   stays shortenable at 40 mm. cubiq_fsm_start and cubiq_fsm_start_stride are v0.6 exactly (proved by
+ *   the R21 driver's diff, fuzz and scenarios built against both FSMs in scripts/cubiq-r22-walk-floor.py).
  */
 #ifndef CUBIQ_FSM_H
 #define CUBIQ_FSM_H
@@ -108,6 +112,8 @@ struct cubiq_fsm {
     cubiq_gesture gesture;   /* the gesture being executed (after any downgrade) */
     int32_t range_mm;
     int32_t stride_um;       /* v0.6: the stride being thrown now (0 = fixed LEAP level); F179 may shorten it */
+    int32_t floor_um;        /* v0.7: a walk stride is never shortened below this (0 unless walk) */
+    uint8_t walk;            /* v0.7: started by cubiq_fsm_start_walk (a 40 mm stride stays shortenable) */
     cubiq_plan plan;
     cubiq_gesture downgrade; /* pending substitute after UNLOCK/DECOCK */
     cubiq_gesture pending;   /* redirected gesture after a re-decide */
@@ -133,6 +139,13 @@ int cubiq_fsm_start(cubiq_fsm *f, const cubiq_plan *p, const cubiq_inputs *in);
 /* v0.6: the same, for a LEAP thrown as a v.2 stride of stride_um micrometres. 0 = cubiq_fsm_start exactly.
  * Ignored unless p->gesture is G_LEAP; clamped to [CUBIQ_STRIDE_MIN_UM, CUBIQ_STRIDE_LEAP_UM]; 40 mm = LEAP. */
 int cubiq_fsm_start_stride(cubiq_fsm *f, const cubiq_plan *p, const cubiq_inputs *in, int32_t stride_um);
+/* v0.7 (R22 §02-§03, F185-F187): a stride thrown by the WALK driver. As cubiq_fsm_start_stride, plus:
+ *   - a 40 mm walk stride flies exactly as the LEAP but, unlike a LEAP, F179 may shorten it (F185);
+ *   - F179 never shortens below floor_um, the shortest stride whose flight still carries the turn the
+ *     walk asked for (cubiq_stride_floor_um, D114 b). Below it the stride becomes a HOP, as in R08.
+ * floor_um is clamped to [CUBIQ_STRIDE_MIN_UM, the stride]. cubiq_fsm_start_stride is unchanged (F186). */
+int cubiq_fsm_start_walk(cubiq_fsm *f, const cubiq_plan *p, const cubiq_inputs *in, int32_t stride_um,
+                         int32_t floor_um);
 /* Advance to time now (>= f->t) with the inputs as they are at now. */
 void cubiq_fsm_poll(cubiq_fsm *f, const cubiq_inputs *in, int64_t now);
 /* After f->redecide: the gesture the contract chose with the new state (SETTLE/NUDGE/HOP/NONE). */

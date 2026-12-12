@@ -159,11 +159,24 @@ static void begin_simple(cubiq_fsm *f, cubiq_gesture g, int64_t precharge_credit
     }
 }
 
+static int cubiq_fsm_start_walk_(cubiq_fsm *f, const cubiq_plan *p, const cubiq_inputs *in, int32_t stride_um,
+                                 int32_t floor_um, int walk);
+
 int cubiq_fsm_start(cubiq_fsm *f, const cubiq_plan *p, const cubiq_inputs *in) {
     return cubiq_fsm_start_stride(f, p, in, 0);
 }
 
 int cubiq_fsm_start_stride(cubiq_fsm *f, const cubiq_plan *p, const cubiq_inputs *in, int32_t stride_um) {
+    return cubiq_fsm_start_walk_(f, p, in, stride_um, 0, 0);
+}
+
+int cubiq_fsm_start_walk(cubiq_fsm *f, const cubiq_plan *p, const cubiq_inputs *in, int32_t stride_um,
+                         int32_t floor_um) {
+    return cubiq_fsm_start_walk_(f, p, in, stride_um, floor_um, 1);
+}
+
+static int cubiq_fsm_start_walk_(cubiq_fsm *f, const cubiq_plan *p, const cubiq_inputs *in, int32_t stride_um,
+                                 int32_t floor_um, int walk) {
     (void)in;
     if (f->state != S_IDLE || f->fall_latch || f->redecide) return -1;
     f->plan = *p;
@@ -182,6 +195,8 @@ int cubiq_fsm_start_stride(cubiq_fsm *f, const cubiq_plan *p, const cubiq_inputs
     f->recover_n = 0;
     f->range_mm = p->range_mm;
     f->stride_um = 0;
+    f->walk = 0;
+    f->floor_um = 0;
     cubiq_gesture g = p->gesture;
     if (g == G_JUMP && !p->v1) { g = G_LEAP; f->reason = "device_capability"; f->downgraded = 1; }
     if (g == G_JUMP) {
@@ -198,6 +213,15 @@ int cubiq_fsm_start_stride(cubiq_fsm *f, const cubiq_plan *p, const cubiq_inputs
         if (s < CUBIQ_STRIDE_MIN_UM) s = CUBIQ_STRIDE_MIN_UM;
         if (s >= CUBIQ_STRIDE_LEAP_UM) s = 0; /* a 40 mm stride is the LEAP itself */
         f->stride_um = s;
+    }
+    if (walk && g == G_LEAP && p->gesture == G_LEAP && stride_um > 0) {
+        /* v0.7 (R22 F186): a walk stride stays shortenable at full length (F185), and is never shortened
+         * below the turn floor (F187, D114 b). The floor is clamped to [CUBIQ_STRIDE_MIN_UM, stride]. */
+        int32_t cur = f->stride_um ? f->stride_um : CUBIQ_STRIDE_LEAP_UM;
+        int32_t fl = floor_um < CUBIQ_STRIDE_MIN_UM ? CUBIQ_STRIDE_MIN_UM : floor_um;
+        if (fl > cur) fl = cur;
+        f->walk = 1;
+        f->floor_um = fl;
     }
     if (g == G_LEAP || g == G_JUMP) {
         f->cam_entry = f->cam;
@@ -257,9 +281,19 @@ static void recheck(cubiq_fsm *f, const cubiq_inputs *in) {
     if (in->free_ahead_mm < need) {
         f->waiting = 0;
 #ifndef CUBIQ_R21_MUT_NO_SHORTEN /* M18: a stride that does not fit goes straight to HOP/NUDGE */
-        if (f->gesture == G_LEAP && f->stride_um > 0) { /* F179: the longest stride that still fits */
+#ifndef CUBIQ_R22_MUT_WALK40_FIXED /* M20: a 40 mm walk stride is not shortenable (R21 behaviour) */
+        if (f->gesture == G_LEAP && (f->stride_um > 0 || f->walk)) { /* F179: the longest stride that still fits */
+#else
+        if (f->gesture == G_LEAP && f->stride_um > 0) {
+#endif
             int64_t fit = ((int64_t)in->free_ahead_mm - f->plan.runway_hop_mm) * 1000;
-            if (fit >= CUBIQ_STRIDE_MIN_UM && fit < f->stride_um) {
+            int32_t cur = f->stride_um > 0 ? f->stride_um : CUBIQ_STRIDE_LEAP_UM; /* F185: a walk's 40 mm */
+#ifndef CUBIQ_R22_MUT_NO_FLOOR /* M21: the walk floor is ignored (R21 F181 left open) */
+            int32_t lo = f->walk && f->floor_um > CUBIQ_STRIDE_MIN_UM ? f->floor_um : CUBIQ_STRIDE_MIN_UM;
+#else
+            int32_t lo = CUBIQ_STRIDE_MIN_UM;
+#endif
+            if (fit >= lo && fit < cur) {
                 f->stride_um = (int32_t)fit;
                 f->downgrade = G_LEAP;
                 f->reason = "G1_stride_shortened";

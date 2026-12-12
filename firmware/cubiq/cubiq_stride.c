@@ -3,6 +3,7 @@
  */
 #include "cubiq_stride.h"
 
+#include "cubiq_fsm.h"  /* cubiq_fsm_stride_flight_us (R22 D113) */
 #include "cubiq_loop.h" /* cubiq_turn_energy_limit_mdeg */
 #include "cubiq_yaw.h"  /* cubiq_yaw_limit_mdeg, YAW_LEAP_CAP_MDEG */
 
@@ -26,6 +27,7 @@ cubiq_stride_cfg cubiq_stride_swing(void) {
     s.km_unm = 2800;
     s.min_um = 8000;
     s.finish = 0;
+    s.fsm_clock = 0;
     return s;
 }
 
@@ -37,8 +39,32 @@ cubiq_stride_cfg cubiq_stride_leap(void) {
     return s;
 }
 
+cubiq_stride_cfg cubiq_stride_swing_fsm(void) {
+    cubiq_stride_cfg s = cubiq_stride_swing();
+    s.flight_us = cubiq_fsm_stride_flight_us(s.stride_um); /* one clock (D113): 83,257 us at 20 mm */
+    s.fsm_clock = 1;
+    return s;
+}
+
+int32_t cubiq_stride_floor_um(const cubiq_stride_cfg *s, int32_t turn_mdeg) {
+    int64_t need = turn_mdeg < 0 ? -(int64_t)turn_mdeg : turn_mdeg;
+    if (s->stride_um <= 0 || s->flight_us <= 0 || s->min_um <= 0 || s->min_um > s->stride_um) return 0;
+    if (cubiq_stride_limit_mdeg(s, cubiq_stride_flight_us(s, s->stride_um)) < need) return 0;
+    int32_t lo = s->min_um, hi = s->stride_um; /* invariant: limit(hi) >= need */
+    if (cubiq_stride_limit_mdeg(s, cubiq_stride_flight_us(s, lo)) >= need) return lo;
+    while (hi - lo > 1) { /* limit(lo) < need <= limit(hi) */
+        int32_t m = lo + (hi - lo) / 2;
+        if (cubiq_stride_limit_mdeg(s, cubiq_stride_flight_us(s, m)) >= need) hi = m;
+        else lo = m;
+    }
+    return hi;
+}
+
 int64_t cubiq_stride_flight_us(const cubiq_stride_cfg *s, int32_t um) {
     if (s->stride_um <= 0 || um <= 0) return 0;
+#ifndef CUBIQ_R22_MUT_OLD_CLOCK /* M22: the swing keeps its own scaled clock (R20/R21) */
+    if (s->fsm_clock) return um <= CUBIQ_STRIDE_LEAP_UM ? cubiq_fsm_stride_flight_us(um) : 0; /* F188 */
+#endif
     /* t = t_nom * sqrt(um / stride); ratio in Q40, sqrt in Q20. Strides up to 2^23 um. */
     if (um > (1 << 23) || s->stride_um > (1 << 23)) return 0;
     uint64_t q = ((uint64_t)(uint32_t)um << 40) / (uint32_t)s->stride_um;

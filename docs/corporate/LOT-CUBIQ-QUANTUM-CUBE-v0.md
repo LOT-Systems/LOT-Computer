@@ -698,6 +698,26 @@ entry — never editing or removing a prior one.
   but visibly.
   Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R21.md, Section 10.
 
+  USE CASE 22 — THE BOOKSHOP COUNTER                        2026-12-12
+  ─────────────────────────────────────────────────────────────────
+  The owner of a small second-hand bookshop, 58, Usership tier, alone
+  behind a 1,200 × 450 mm oak counter most weekdays, who cannot look at
+  a phone while serving. A v.2 cube's pad sits at the back-left; the
+  operator works at the right-hand end with the stock ledger; the till
+  sits in the middle, 60 mm from the customer side. The walk to the
+  ledger must bend about 9° just past the till, where the front edge is
+  close. Under R21, a stride that meets a short re-check is shortened
+  to what fits (12 mm), which can only turn 5.9°, so the bend is missed
+  and the walk risks a corridor stop beside the till. In R22 the FSM
+  knows the turn floor (18.3 mm for 9°) and pivots instead, which turns
+  the full 9°. On the straight, a 40 mm stride that meets a book slid
+  across the counter now shortens to 15 mm instead of thumping in place.
+  The cube waits for the customer to leave, walks, and NUDGEs once by
+  the pencil. Proves that a walk turning near an edge needs a floor,
+  that a 40 mm walk stride must be as shortenable as any other, and
+  that in a shop where the cube stops is public.
+  Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R22.md, Section 10.
+
 --------------------------------------------------------------------------------
 08 // BRAND
 --------------------------------------------------------------------------------
