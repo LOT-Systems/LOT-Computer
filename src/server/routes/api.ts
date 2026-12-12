@@ -6,6 +6,13 @@
  * Made in the USA | brand.lot-systems.com
  */
 
+import {
+  compressLogs,
+  formatDigest,
+  JOURNAL_EVENTS,
+  STORY_HORIZON_DAYS,
+  type StoryHorizon,
+} from '#shared/utils/logCompression'
 import { Op, Sequelize } from 'sequelize'
 import { FastifyInstance, FastifyRequest } from 'fastify'
 import seedrandom from 'seedrandom'
@@ -5490,6 +5497,7 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
       req: FastifyRequest<{
         Body: {
           logText: string
+          horizon?: 'day' | 'week' | 'month' | 'year'
           quantumState?: {
             energy?: string
             clarity?: string
@@ -5514,15 +5522,21 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
       }
 
       const { logText, quantumState, userIndex } = req.body
+      const horizon: StoryHorizon =
+        req.body.horizon && req.body.horizon in STORY_HORIZON_DAYS ? req.body.horizon : 'day'
 
       const logs = await fastify.models.Log.findAll({
         where: { userId: req.user.id },
         order: [['createdAt', 'DESC']],
-        limit: 200,
+        // Year compression needs the full window; sampling happens in compressLogs.
+        limit: horizon === 'year' ? 5000 : horizon === 'month' ? 1500 : 400,
       })
 
+      const digest = compressLogs(logs as any, horizon, new Date())
+
+      // Journal entries are stored as event 'note' (legacy aliases kept).
       const recentEntries = logs
-        .filter(l => l.event === 'log_entry' || l.event === 'journal')
+        .filter(l => JOURNAL_EVENTS.has(l.event))
         .slice(0, 10)
         .map(l => (l.text || '').substring(0, 200))
         .filter(Boolean)
@@ -5549,7 +5563,7 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
 
       const systemPrompt = `You are the Story module of LOT Systems — a personal operating system that weaves the operator's recent data into a short narrative.
 
-The operator typed a log entry and invoked /story. Your task: write 1-2 paragraphs (100-200 words) that reflect their recent journey, mood trajectory, and self-care patterns. The story should feel personal, grounded, and real — not generic motivational writing.
+The operator typed a log entry and invoked /story ${horizon}. Your task: compress their ${horizon === 'day' ? 'day' : `last ${STORY_HORIZON_DAYS[horizon]} days`} into 1-2 paragraphs (100-200 words) that reflect their journey, mood trajectory, and self-care patterns. The story should feel personal, grounded, and real — not generic motivational writing. The longer the window, the more compressed the story: a year is told as its turning points, not its days.
 
 RULES:
 - Write in second person ("You...")
@@ -5557,6 +5571,9 @@ RULES:
 - Reference specific details from their data — make it feel like THEIR story
 - If they've been consistent with check-ins, acknowledge the discipline
 - If there are gaps or struggle, acknowledge that with compassion
+- Name the HIGH and LOW peaks from the digest if present — these are the intimate moments
+- If SIGNAL SHIFT is SPIKE or DROP, gently name the change in rhythm
+- Weave in the environment context (place, weather, moon) only where it fits naturally
 - The tone should match their current energy: reflective if low, energized if high
 - End with a single forward-looking sentence — not a pep talk, just a quiet truth
 - Return ONLY the story paragraphs. No title. No commentary. No preamble.
@@ -5573,7 +5590,10 @@ RECENT LOG ENTRIES:
 ${recentEntries.slice(0, 5).map(e => `- ${e}`).join('\n') || '- (none)'}
 
 SELF-CARE DATA:
-${selfCareNotes.slice(0, 5).map(n => `- ${n}`).join('\n') || '- (none)'}`
+${selfCareNotes.slice(0, 5).map(n => `- ${n}`).join('\n') || '- (none)'}
+
+COMPRESSION DIGEST:
+${formatDigest(digest)}`
 
       const fullPrompt = `${systemPrompt}\n\n${dataBlock}`
 
@@ -5596,6 +5616,15 @@ ${selfCareNotes.slice(0, 5).map(n => `- ${n}`).join('\n') || '- (none)'}`
           metadata: {
             story: cleaned,
             logText: (logText || '').substring(0, 500),
+            horizon,
+            digest: {
+              from: digest.from,
+              to: digest.to,
+              journalEntries: digest.journalEntries,
+              activeDays: digest.activeDays,
+              shift: digest.shift,
+              peaks: digest.peaks,
+            },
             quantumState: quantumState || null,
             timestamp: new Date().toISOString(),
           },
@@ -5604,6 +5633,7 @@ ${selfCareNotes.slice(0, 5).map(n => `- ${n}`).join('\n') || '- (none)'}`
         return {
           story: cleaned,
           logId: storyLog.id,
+          horizon,
         }
       } catch (error: any) {
         console.error('Story generation failed:', error)

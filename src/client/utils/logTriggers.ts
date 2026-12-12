@@ -41,6 +41,8 @@ export type LogTrigger =
   | 'system-help'       // /system — list all available slash commands
   | 'story-mode'        // /story — generate contextual story from recent data
   | 'how-checkin'       // /how — open LOT AI check-in (navigates to System tab)
+  | 'context-snapshot'  // /context — snapshot of the environment around this moment
+  | 'arcade-rank'       // /rank — Arcade evolution: XP, level, rank, streak
 
 interface TriggerRule {
   trigger: LogTrigger
@@ -67,7 +69,75 @@ const RULES: TriggerRule[] = [
   { trigger: 'system-help',    emojis: [],        keywords: ['system', 'commands'] },
   { trigger: 'story-mode',     emojis: ['📖'],    keywords: ['story'] },
   { trigger: 'how-checkin',    emojis: [],        keywords: ['how'] },
+  { trigger: 'context-snapshot', emojis: [],      keywords: ['context', 'now'] },
+  { trigger: 'arcade-rank',    emojis: [],        keywords: ['rank', 'xp', 'arcade'] },
 ]
+
+/**
+ * Triggers that take an argument after the command (e.g. "/qi why",
+ * "/story week"). Detection fires on the first keystroke that completes
+ * the command token, before the argument is typed — so call sites must
+ * resolve these against a *debounced* value. See NoteEditor.
+ */
+export const ARG_TRIGGERS: ReadonlySet<LogTrigger> = new Set<LogTrigger>([
+  'qi-rfi',
+  'story-mode',
+])
+
+/**
+ * Command registry — single source of truth for the /system screen.
+ * Order is the display order. Keep in sync with RULES above
+ * (logTriggers.test enforces that every listed command is detectable).
+ */
+export interface CommandDoc {
+  usage: string
+  description: string
+  group: 'NARRATIVE' | 'CONTEXT' | 'ARCADE' | 'ENGINE' | 'RITUAL' | 'INTERFACE'
+}
+
+export const COMMANDS: CommandDoc[] = [
+  { group: 'NARRATIVE', usage: '/story',          description: 'Compressed story of your day' },
+  { group: 'NARRATIVE', usage: '/story week',     description: 'Compress the last 7 days' },
+  { group: 'NARRATIVE', usage: '/story month',    description: 'Compress the last 30 days' },
+  { group: 'NARRATIVE', usage: '/story year',     description: 'Compress the last 365 days' },
+  { group: 'NARRATIVE', usage: '/prayer',         description: 'Contextual scripture' },
+  { group: 'CONTEXT',   usage: '/context',        description: 'Snapshot of this moment: time, weather, sky' },
+  { group: 'CONTEXT',   usage: '/how',            description: 'Open LOT AI check-in (System tab)' },
+  { group: 'ARCADE',    usage: '/rank',           description: 'XP, level, rank and streak' },
+  { group: 'ENGINE',    usage: '/qi [query]',     description: 'Ask the Quantum Intelligence engine' },
+  { group: 'ENGINE',    usage: '/scan',           description: 'System status overview' },
+  { group: 'ENGINE',    usage: '/qos',            description: 'Quantum OS state analysis' },
+  { group: 'ENGINE',    usage: '/assembly',       description: 'Self-assembly module status' },
+  { group: 'ENGINE',    usage: '/phys',           description: 'Physiological cohort report' },
+  { group: 'RITUAL',    usage: '/breathe',        description: '4-2-6 breathing exercise' },
+  { group: 'RITUAL',    usage: '/freeze',         description: 'Pause and reflect protocol' },
+  { group: 'RITUAL',    usage: '/silent',         description: 'Signal silence check' },
+  { group: 'RITUAL',    usage: '/fast',           description: 'Orthodox fasting calendar' },
+  { group: 'INTERFACE', usage: '/synth',          description: 'Toggle keyboard sound' },
+  { group: 'INTERFACE', usage: '/radio',          description: 'Toggle radio' },
+  { group: 'INTERFACE', usage: '/night',          description: 'Dark mode' },
+  { group: 'INTERFACE', usage: '/system',         description: 'This screen' },
+]
+
+/**
+ * Renders the /system screen. Group headers are plain uppercase lines;
+ * command lines start with "/" and separate usage from description by
+ * two or more spaces (the Log renderer splits on that).
+ */
+export function formatSystemHelp(): string {
+  const lines: string[] = []
+  let group = ''
+  for (const c of COMMANDS) {
+    if (c.group !== group) {
+      if (lines.length) lines.push('')
+      lines.push(c.group)
+      group = c.group
+    }
+    lines.push(`${c.usage.padEnd(14)}  ${c.description}`)
+  }
+  lines.push('', 'SHORTCUTS', 'Ctrl+Enter      Save log immediately')
+  return lines.join('\n')
+}
 
 /**
  * Returns every trigger present in `text`. An empty array means the

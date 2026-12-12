@@ -28,7 +28,9 @@ import {
   playSynthActivationChime,
   playSynthDeactivationChime,
 } from '#client/utils/sovietKeyboard'
-import { detectNewTriggers, type LogTrigger } from '#client/utils/logTriggers'
+import { detectNewTriggers, ARG_TRIGGERS, formatSystemHelp, type LogTrigger } from '#client/utils/logTriggers'
+import { computeArcade, arcadeBar, parseStoryHorizon } from '#shared/utils/logCompression'
+import { getMoonPhase, getHourlyZodiac, getWesternZodiac, getRokuyo } from '#shared/utils/astrology'
 import { runJournalEasterEggs } from '#client/utils/easter-eggs'
 import { recordLogSignal, recordJournalSignal, recordBadgeSignal, analyzeIntentions, getUserState, getUserIndex, intentionEngine } from '#client/stores/intentionEngine'
 import { getAssemblyState } from '#client/stores/selfAssembly'
@@ -3713,6 +3715,10 @@ const NoteEditor = ({
   const [freezeResult, setFreezeResult] = React.useState<string | null>(null)
   const [fastResult, setFastResult] = React.useState<string | null>(null)
   const [physResult, setPhysResult] = React.useState<string | null>(null)
+  const [contextResult, setContextResult] = React.useState<string | null>(null)
+  const [rankResult, setRankResult] = React.useState<string | null>(null)
+  const { data: allLogsForArcade = [] } = useLogs()
+  const debouncedTriggerValue = useDebounce(value, 1200)
   const { mutate: submitPrayer } = usePrayerScripture({
     onSuccess: (data) => {
       setPrayerResponse(data.scripture)
@@ -3938,6 +3944,9 @@ const NoteEditor = ({
     if (fresh.length === 0) return
 
     for (const trigger of fresh as LogTrigger[]) {
+      // Argument-bearing commands (/qi, /story) resolve on the debounced
+      // value below so the argument is present when they fire.
+      if (ARG_TRIGGERS.has(trigger)) continue
       if (trigger === 'toggle-synth') {
         const next = !stores.isKeyboardSoundOn.get()
         stores.isKeyboardSoundOn.set(next)
@@ -4033,24 +4042,6 @@ const NoteEditor = ({
         } catch {
           setScanResult('SCAN FAILED — Unable to read system state.')
         }
-      } else if (trigger === 'qi-rfi') {
-        const qiMatch = value.match(/\/qi\s+(.+)/i)
-        if (qiMatch && qiMatch[1].trim().length >= 2 && !qiLoading) {
-          const query = qiMatch[1].trim()
-          setQiLoading(true)
-          setQiResponse(null)
-          try {
-            const state = getUserState()
-            const index = getUserIndex()
-            submitQi({
-              query,
-              quantumState: state,
-              userIndex: index,
-            })
-          } catch {
-            submitQi({ query })
-          }
-        }
       } else if (trigger === 'breathe') {
         setBreatheEnabled(prev => !prev)
       } else if (trigger === 'silent-mode') {
@@ -4121,52 +4112,91 @@ const NoteEditor = ({
           setPhysResult('PHYS STATE UNAVAILABLE')
         }
       } else if (trigger === 'system-help') {
-        const lines = [
-          'AVAILABLE COMMANDS',
-          '',
-          '/prayer       Generate contextual scripture',
-          '/story        Generate a personal story from recent data',
-          '/scan         System status overview',
-          '/qi [query]   Ask the Quantum Intelligence engine',
-          '/assembly     Self-assembly module status',
-          '/phys         Physiological cohort report',
-          '/qos          Quantum OS state analysis',
-          '/fast         Orthodox fasting calendar',
-          '/breathe      4-2-6 breathing exercise',
-          '/freeze       Pause and reflect protocol',
-          '/silent       Signal silence check',
-          '/synth        Toggle keyboard sound',
-          '/radio        Toggle radio',
-          '/night        Dark mode',
-          '/how          Open LOT AI check-in (System tab)',
-          '/system       This help screen',
-          '',
-          'SHORTCUTS',
-          'Ctrl+Enter    Save log immediately',
-        ]
-        setSystemHelp(lines.join('\n'))
+        setSystemHelp(formatSystemHelp())
+      } else if (trigger === 'context-snapshot') {
+        setContextResult(buildContextSnapshot())
+      } else if (trigger === 'arcade-rank') {
+        try {
+          const a = computeArcade(allLogsForArcade as any, new Date())
+          const lines = [
+            `RANK            ${a.rank}`,
+            `LEVEL           ${a.level}`,
+            `XP              ${a.xp} / ${a.nextLevelXp}`,
+            `PROGRESS        ${arcadeBar(a.progress)} ${Math.round(a.progress * 100)}%`,
+            `STREAK          ${a.streak} DAY${a.streak === 1 ? '' : 'S'}`,
+            `LONGEST         ${a.longestStreak} DAY${a.longestStreak === 1 ? '' : 'S'}`,
+            `JOURNAL DAYS    ${a.journalDays}`,
+            `BADGES          ${getEarnedBadges().length}`,
+          ]
+          setRankResult(lines.join('\n'))
+        } catch {
+          setRankResult('ARCADE STATE UNAVAILABLE')
+        }
       } else if (trigger === 'how-checkin') {
         stores.goTo('system')
-      } else if (trigger === 'story-mode') {
-        if (!storyLoading) {
-          setStoryLoading(true)
-          setStoryResponse(null)
+      }
+    }
+  }, [value])
+
+  // --------------------------------------------------------------------
+  // Argument-bearing triggers (/qi <query>, /story [day|week|month|year])
+  // resolve against the debounced value so "/story week" is read whole
+  // instead of firing on the bare "/story" keystroke.
+  // --------------------------------------------------------------------
+  const lastArgTriggerScanRef = React.useRef(log.text || '')
+  React.useEffect(() => {
+    const fresh = detectNewTriggers(debouncedTriggerValue, lastArgTriggerScanRef.current)
+      .filter(t => ARG_TRIGGERS.has(t))
+    // A bare "/qi" (no query yet) is kept out of the baseline so the
+    // query typed later still fires it.
+    const qiPending = fresh.includes('qi-rfi') && !/\/qi\s+\S{2,}/i.test(debouncedTriggerValue)
+    lastArgTriggerScanRef.current = qiPending
+      ? debouncedTriggerValue.replace(/\/qi\b/gi, '')
+      : debouncedTriggerValue
+    const value = debouncedTriggerValue
+    for (const trigger of fresh) {
+      if (trigger === 'qi-rfi') {
+        if (qiPending) continue
+        const qiMatch = value.match(/\/qi\s+(.+)/i)
+        if (qiMatch && qiMatch[1].trim().length >= 2 && !qiLoading) {
+          const query = qiMatch[1].trim()
+          setQiLoading(true)
+          setQiResponse(null)
           try {
-            const logText = value.replace(/\/story/i, '').replace(/📖/g, '').trim()
             const state = getUserState()
             const index = getUserIndex()
-            submitStory({
-              logText,
+            submitQi({
+              query,
               quantumState: state,
               userIndex: index,
             })
           } catch {
-            submitStory({ logText: value })
+            submitQi({ query })
+          }
+        }
+      } else if (trigger === 'story-mode') {
+        if (!storyLoading) {
+          setStoryLoading(true)
+          setStoryResponse(null)
+          const horizon = parseStoryHorizon(value)
+          const logText = value
+            .replace(/\/story(\s+(day|week|month|year|w|m|y|\d{4}))?/i, '')
+            .replace(/📖/g, '')
+            .trim()
+          try {
+            submitStory({
+              logText,
+              horizon,
+              quantumState: getUserState(),
+              userIndex: getUserIndex(),
+            })
+          } catch {
+            submitStory({ logText, horizon })
           }
         }
       }
     }
-  }, [value])
+  }, [debouncedTriggerValue])
 
   const contextText = React.useMemo(() => {
     if (!log?.context) return ''
@@ -4387,6 +4417,20 @@ const NoteEditor = ({
             </Block>
           </div>
         )}
+        {contextResult && (
+          <div className="mt-8">
+            <Block label="CONTEXT:" blockView>
+              <div className="opacity-60" style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '14px', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>{contextResult}</div>
+            </Block>
+          </div>
+        )}
+        {rankResult && (
+          <div className="mt-8">
+            <Block label="ARCADE:" blockView>
+              <div className="opacity-60" style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '14px', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>{rankResult}</div>
+            </Block>
+          </div>
+        )}
         {systemHelp && (
           <div className="mt-8">
             <Block label="SYSTEM:" blockView>
@@ -4433,6 +4477,45 @@ const NoteEditor = ({
       </div>
     </div>
   )
+}
+
+/**
+ * /context — a snapshot of the moment without photo or sound: local time,
+ * place, weather, sun window and the ambient sky (moon, zodiac, rokuyo).
+ * Reads only client stores, so it works offline.
+ */
+function buildContextSnapshot(now: Date = new Date()): string {
+  const lines: string[] = []
+  const pad = (n: number) => n.toString().padStart(2, '0')
+  lines.push(`TIME            ${pad(now.getHours())}:${pad(now.getMinutes())} · ${dayjs(now).format('ddd D MMM YYYY').toUpperCase()}`)
+  try {
+    const me = stores.me.get() as any
+    const place = [me?.city, me?.country].filter(Boolean).join(', ')
+    if (place) lines.push(`PLACE           ${place.toUpperCase()}`)
+  } catch {}
+  try {
+    const w = stores.weather.get() as any
+    if (w) {
+      const k = typeof w.tempKelvin === 'number' ? w.tempKelvin : w.temperature
+      const parts: string[] = []
+      if (typeof k === 'number') parts.push(`${Math.round(k > 150 ? toCelsius(k) : k)}°C`)
+      if (typeof w.humidity === 'number') parts.push(`${Math.round(w.humidity)}% RH`)
+      if (w.description) parts.push(String(w.description).toUpperCase())
+      if (parts.length) lines.push(`WEATHER         ${parts.join(' · ')}`)
+      if (w.sunrise && w.sunset) {
+        const fmt = (t: number) => dayjs(t * 1000).format('HH:mm')
+        lines.push(`SUN             ${fmt(w.sunrise)} → ${fmt(w.sunset)}`)
+      }
+    }
+  } catch {}
+  try {
+    const moon = getMoonPhase(now)
+    lines.push(`MOON            ${moon.phase.toUpperCase()} · ${Math.round(moon.illumination)}%`)
+    lines.push(`ZODIAC          ${getWesternZodiac(now).toUpperCase()} · HOUR OF ${getHourlyZodiac(now).toUpperCase()}`)
+    lines.push(`ROKUYO          ${getRokuyo(now).toUpperCase()}`)
+  } catch {}
+  lines.push('RECORD          SNAPSHOT SAVED WITH THIS ENTRY')
+  return lines.join('\n')
 }
 
 const LogContainer: React.FC<{
