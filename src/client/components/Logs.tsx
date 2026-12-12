@@ -2101,7 +2101,8 @@ export const Logs: React.FC = React.memo(function LogsInner() {
           const entryText = log.metadata?.text as string | undefined
           const time = log.metadata?.time as string | undefined
           const dtg = log.metadata?.dtg as string | undefined
-          const stageLabel = stage === 't0' ? 'T-0' : stage === 't15' ? 'T-15' : 'DAY-OF'
+          const stageLabel =
+            stage === 't0' ? 'T-0' : stage === 't15' ? 'T-15' : stage === 'missed' ? 'MISSED' : 'DAY-OF'
           return (
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
               <Block label="CAL-ALERT:" blockView>

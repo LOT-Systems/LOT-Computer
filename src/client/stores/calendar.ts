@@ -74,3 +74,29 @@ export function writeLocalFired(key: string): void {
     localStorage.setItem(FIRED_KEY, JSON.stringify(arr.slice(-FIRED_MAX)))
   } catch {}
 }
+
+/**
+ * Run the alert fire step under a cross-tab Web Lock (serialised across every
+ * open LOT tab on this device). Falls back to running directly where the
+ * Locks API is unavailable — the localStorage ledger still dedups.
+ */
+export function withFireLock(fn: () => void): void {
+  const locks = typeof navigator !== 'undefined' ? (navigator as any).locks : null
+  if (!locks || typeof locks.request !== 'function') {
+    fn()
+    return
+  }
+  let ran = false
+  try {
+    Promise.resolve(
+      locks.request('lot-calendar-fire', () => {
+        ran = true
+        fn()
+      })
+    ).catch(() => {
+      if (!ran) fn()
+    })
+  } catch {
+    if (!ran) fn()
+  }
+}

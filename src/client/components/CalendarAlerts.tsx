@@ -18,6 +18,11 @@
  * Stages: DAY-OF (ROUTINE, 08:00 for all-day) · T-15 (PRIORITY) · T-0 (FLASH).
  * FLASH dispatches stay on screen until acknowledged.
  * PRIORITY / FLASH can be SNOOZED: T-0 re-arms 10 min out (logged as calendar_edit).
+ *
+ * v4: MISSED (IMMEDIATE) — a timed entry whose T-0 passed with no tab open is
+ * reported once on the next open, and stays on screen until acknowledged.
+ * The fire step runs under a cross-tab Web Lock so two open tabs can never
+ * both log the same alert.
  */
 
 import * as React from 'react'
@@ -30,6 +35,7 @@ import {
   $calendarSystemAlerts,
   notificationsSupported,
   readLocalFired,
+  withFireLock,
   writeLocalFired,
 } from '#client/stores/calendar'
 import {
@@ -57,6 +63,8 @@ import {
 const TICK_MS = 15_000
 const ROUTINE_AUTOHIDE_MS = 30_000
 const PRIORITY_AUTOHIDE_MS = 120_000
+/** Stages that stay on screen until ACK. */
+const STICKY: AlertStage[] = ['t0', 'missed']
 
 type Dispatch = {
   key: string
@@ -146,7 +154,7 @@ function beep(stage: AlertStage) {
     const Ctx = (window as any).AudioContext || (window as any).webkitAudioContext
     if (!Ctx) return
     const ctx = new Ctx()
-    const pulses = stage === 't0' ? 3 : stage === 't15' ? 2 : 1
+    const pulses = stage === 't0' ? 3 : stage === 't15' || stage === 'missed' ? 2 : 1
     for (let i = 0; i < pulses; i++) {
       const osc = ctx.createOscillator()
       const gain = ctx.createGain()
@@ -199,11 +207,15 @@ export function CalendarAlerts() {
 
   const optsRef = React.useRef({ soundOn, systemAlerts })
   optsRef.current = { soundOn, systemAlerts }
+  // Latest data for the (possibly async, lock-guarded) fire step.
+  const dataRef = React.useRef({ entries, serverFired })
+  dataRef.current = { entries, serverFired }
 
-  const check = React.useCallback(() => {
-    if (!calendarLogs) return // wait for first load — never fire against an empty ledger
+  const fire = React.useCallback(() => {
+    const { entries, serverFired } = dataRef.current
     const nowDate = new Date()
     setNow(nowDate.getTime())
+    // Ledger is re-read inside the lock, so another tab's fire is always visible here.
     const fired = new Set<string>([...serverFired, ...firedRef.current, ...readLocalFired()])
     const due = getDueAlerts(entries, nowDate, fired)
     if (!due.length) return
@@ -244,7 +256,11 @@ export function CalendarAlerts() {
     }
 
     if (optsRef.current.soundOn) {
-      const top = fresh.some((d) => d.stage === 't0') ? 't0' : fresh.some((d) => d.stage === 't15') ? 't15' : 'day'
+      const top: AlertStage = fresh.some((d) => d.stage === 't0')
+        ? 't0'
+        : fresh.some((d) => d.stage === 't15' || d.stage === 'missed')
+          ? 't15'
+          : 'day'
       beep(top)
     }
 
@@ -252,7 +268,12 @@ export function CalendarAlerts() {
       const ids = new Set(prev.map((p) => p.key))
       return [...prev, ...fresh.filter((f) => !ids.has(f.key))].slice(-4)
     })
-  }, [calendarLogs, entries, serverFired, createLog, queryClient])
+  }, [createLog, queryClient])
+
+  const check = React.useCallback(() => {
+    if (!calendarLogs) return // wait for first load — never fire against an empty ledger
+    withFireLock(fire)
+  }, [calendarLogs, fire])
 
   React.useEffect(() => {
     check()
@@ -271,7 +292,7 @@ export function CalendarAlerts() {
   React.useEffect(() => {
     setDispatches((prev) => {
       const next = prev.filter((d) => {
-        if (d.stage === 't0') return true
+        if (STICKY.includes(d.stage)) return true
         const ttl = d.stage === 'day' ? ROUTINE_AUTOHIDE_MS : PRIORITY_AUTOHIDE_MS
         return now - d.firedAt < ttl
       })
@@ -311,12 +332,13 @@ export function CalendarAlerts() {
     >
       {dispatches.map((d) => {
         const isFlash = d.stage === 't0'
+        const isSticky = STICKY.includes(d.stage)
         return (
           <div
             key={d.key}
             className={cn(
               'pointer-events-auto bg-[var(--base-color)] text-acc border px-16 py-12 grid-fill-light',
-              isFlash ? 'border-acc' : 'border-acc/30'
+              isSticky ? 'border-acc' : 'border-acc/30'
             )}
             style={{ animation: 'lotCalIn 0.25s ease-out' }}
           >
@@ -357,7 +379,7 @@ export function CalendarAlerts() {
                   onClick={() => snooze(d)}
                   title="Re-arm T-0 in 10 minutes"
                 >
-                  SNOOZE +10
+                  {d.stage === 'missed' ? 'RE-ARM +10' : 'SNOOZE +10'}
                 </button>
               )}
             </div>

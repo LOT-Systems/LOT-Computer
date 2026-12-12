@@ -14,17 +14,21 @@
  * Data model (all persisted as Log rows):
  *   calendar_entry  — metadata { date: 'YYYY-MM-DD', time?: 'HH:mm', at?: ISO, text, entryType }
  *   calendar_status — metadata { entryId, status: 'done' | 'cancelled', text, date, time? }
- *   calendar_alert  — metadata { entryId, stage: 'day' | 't15' | 't0', rev?, text, date, time?, dtg }
+ *   calendar_alert  — metadata { entryId, stage: 'day' | 't15' | 't0' | 'missed', rev?, text, date, time?, dtg }
  *   calendar_edit   — metadata { entryId, text, date, time?, at?, reason: 'edit' | 'snooze' }
  *
  * Edits are event-sourced: the latest calendar_edit per entry wins. A schedule
  * change (date/time) bumps the entry's `rev`, which is part of the alert dedup
  * key — so a rescheduled entry alerts again at its new time, exactly once.
+ *
+ * v4: MISSED — if no LOT tab was open during a timed entry's T-0 window, the
+ * next app open logs one `missed` alert (IMMEDIATE) instead of staying silent.
+ * Open tasks/calls whose time has passed surface as OVERDUE in the widget.
  */
 
 export type EntryType = 'note' | 'task' | 'call'
 export type EntryStatus = 'open' | 'done' | 'cancelled'
-export type AlertStage = 'day' | 't15' | 't0'
+export type AlertStage = 'day' | 't15' | 't0' | 'missed'
 
 export type CalendarEntry = {
   id: string
@@ -41,6 +45,8 @@ export type CalendarEntry = {
   snoozed: boolean
   /** Number of edits applied (text or schedule). */
   edits: number
+  /** When the current schedule was set (entry createdAt, or the rev edit's createdAt). */
+  scheduledAt: number
 }
 
 export type EditReason = 'edit' | 'snooze'
@@ -58,7 +64,8 @@ export const ENTRY_TYPES: EntryType[] = ['note', 'task', 'call']
 export const DAY_ALERT_HOUR = 8 // all-day entries alert at 08:00 local
 export const T15_MS = 15 * 60 * 1000
 export const T0_GRACE_MS = 60 * 60 * 1000 // T-0 still fires up to 60 min late
-export const ALERT_STAGES: AlertStage[] = ['day', 't15', 't0']
+export const ALERT_STAGES: AlertStage[] = ['day', 't15', 't0', 'missed']
+export const MISSED_LOOKBACK_MS = 7 * 24 * 3600 * 1000 // MISSED / OVERDUE look back 7 days
 export const SNOOZE_MS = 10 * 60 * 1000 // SNOOZE re-arms T-0 ten minutes out
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
@@ -165,6 +172,7 @@ export function buildEntries(logs: CalendarLogLike[]): CalendarEntry[] {
       rev: '',
       snoozed: false,
       edits: 0,
+      scheduledAt: ms(log.createdAt),
     }
     for (const edit of editsById.get(log.id) || []) applyEdit(entry, edit)
     entries.push(entry)
@@ -196,6 +204,7 @@ function applyEdit(entry: CalendarEntry, edit: CalendarLogLike): void {
   if (scheduleChanged) {
     entry.rev = edit.id
     entry.snoozed = m.reason === 'snooze'
+    entry.scheduledAt = ms(edit.createdAt)
   }
 }
 
@@ -250,6 +259,7 @@ export function stageWindow(e: CalendarEntry, stage: AlertStage): [number, numbe
   }
   if (e.at === null) return null
   if (stage === 't15') return [e.at - T15_MS, e.at]
+  if (stage === 'missed') return [e.at + T0_GRACE_MS, e.at + MISSED_LOOKBACK_MS]
   return [e.at, e.at + T0_GRACE_MS]
 }
 
@@ -270,8 +280,13 @@ export function getDueAlerts(
   const due: { entry: CalendarEntry; stage: AlertStage }[] = []
   for (const e of entries) {
     if (e.status !== 'open') continue
-    for (const stage of ['t0', 't15', 'day'] as AlertStage[]) {
+    for (const stage of ['missed', 't0', 't15', 'day'] as AlertStage[]) {
       if (stage === 't15' && e.snoozed) continue // snoozed: only the re-armed T-0
+      if (stage === 'missed') {
+        // Only a real miss: scheduled before it happened, and T-0 never fired for this rev.
+        if (e.at === null || e.at <= e.scheduledAt) continue
+        if (fired.has(alertKey(e.id, 't0', e.rev))) continue
+      }
       const w = stageWindow(e, stage)
       if (!w) continue
       if (t < w[0] || t >= w[1]) continue
@@ -281,6 +296,20 @@ export function getDueAlerts(
     }
   }
   return due
+}
+
+/**
+ * Open tasks/calls whose time has passed (timed: after the T-0 grace; all-day: after the day),
+ * within the lookback window. Notes never go overdue. Oldest first.
+ */
+export function getOverdue(entries: CalendarEntry[], now: Date, limit = 5): CalendarEntry[] {
+  const t = now.getTime()
+  const todayKey = toDateKey(now)
+  const floorKey = toDateKey(new Date(t - MISSED_LOOKBACK_MS))
+  return entries
+    .filter((e) => e.status === 'open' && e.type !== 'note' && e.date >= floorKey)
+    .filter((e) => (e.at !== null ? e.at + T0_GRACE_MS <= t : e.date < todayKey))
+    .slice(-limit)
 }
 
 /** Collect fired alert keys from calendar_alert logs. */
@@ -324,18 +353,28 @@ export const STAGE_PRIORITY: Record<AlertStage, string> = {
   day: 'ROUTINE',
   t15: 'PRIORITY',
   t0: 'FLASH',
+  missed: 'IMMEDIATE',
 }
 
 export const STAGE_LABEL: Record<AlertStage, string> = {
   day: 'DAY-OF',
   t15: 'T-15',
   t0: 'T-0',
+  missed: 'MISSED',
 }
 
 export const TYPE_CODE: Record<EntryType, string> = {
   note: 'NOTE',
   task: 'TASK',
   call: 'CALL',
+}
+
+/** Overdue readout: T+02:13 within a day, T+3D after. All-day entries count from end of day. */
+export function formatOverdue(e: CalendarEntry, now: Date): string {
+  const since = e.at !== null ? e.at : (parseLocal(e.date)?.getTime() ?? now.getTime()) + 86_400_000
+  const mins = Math.max(0, Math.floor((now.getTime() - since) / 60_000))
+  if (mins >= 1440) return `T+${Math.floor(mins / 1440)}D`
+  return `T+${pad2(Math.floor(mins / 60))}:${pad2(mins % 60)}`
 }
 
 /** One-line Log text for a fired alert. */

@@ -25,9 +25,11 @@ import {
   EntryType,
   TYPE_CODE,
   buildEntries,
+  formatOverdue,
   formatTMinus,
   getMonthGrid,
   getNextEvent,
+  getOverdue,
   getUpcoming,
   isValidTime,
   parseLocal,
@@ -136,6 +138,7 @@ function useNow(fastMode: boolean) {
 function EntryRow({
   entry,
   showDate,
+  overdueSince,
   isOpen,
   onToggle,
   onStatus,
@@ -143,6 +146,8 @@ function EntryRow({
 }: {
   entry: CalendarEntry
   showDate: boolean
+  /** T+ readout for overdue rows (already formatted). */
+  overdueSince?: string
   isOpen: boolean
   onToggle: () => void
   onStatus: (s: 'done' | 'cancelled' | 'open') => void
@@ -153,9 +158,11 @@ function EntryRow({
     if (!isOpen) setEditing(false)
   }, [isOpen])
   const closed = entry.status !== 'open'
-  const when = showDate
-    ? `${dayjs(entry.date).format('dddd, MMMM D, YYYY')}${entry.time ? ` · ${entry.time}` : ''}`
-    : entry.time || 'All day'
+  const when = overdueSince
+    ? `${dayjs(entry.date).format('ddd, MMM D')}${entry.time ? ` · ${entry.time}` : ''} · ${overdueSince}`
+    : showDate
+      ? `${dayjs(entry.date).format('dddd, MMMM D, YYYY')}${entry.time ? ` · ${entry.time}` : ''}`
+      : entry.time || 'All day'
   return (
     <div>
       <button
@@ -163,7 +170,8 @@ function EntryRow({
           'flex justify-between gap-16 w-full text-left transition-opacity',
           entry.status === 'done' && 'text-acc/40 line-through',
           entry.status === 'cancelled' && 'text-acc/20 line-through',
-          !closed && 'text-acc hover:opacity-60'
+          !closed && !overdueSince && 'text-acc hover:opacity-60',
+          !closed && overdueSince && 'text-acc/60 hover:opacity-60'
         )}
         onClick={onToggle}
       >
@@ -236,6 +244,7 @@ export function CalendarWidget() {
 
   const today = toDateKey(now)
   const upcomingEntries = React.useMemo(() => getUpcoming(entries, now), [entries, now])
+  const overdueEntries = React.useMemo(() => getOverdue(entries, now), [entries, now])
 
   const entriesOnDate = React.useMemo(
     () => (selectedDate ? entries.filter((e) => e.date === selectedDate) : []),
@@ -500,6 +509,26 @@ export function CalendarWidget() {
           </div>
         )}
 
+        {overdueEntries.length > 0 && (
+          <div className="mb-16">
+            <div className="text-acc/40 uppercase tracking-widest mb-4">Overdue</div>
+            <div className="space-y-1">
+              {overdueEntries.map((entry) => (
+                <EntryRow
+                  key={entry.id}
+                  entry={entry}
+                  showDate
+                  overdueSince={formatOverdue(entry, now)}
+                  isOpen={expandedId === entry.id}
+                  onToggle={() => setExpandedId(expandedId === entry.id ? null : entry.id)}
+                  onStatus={(s) => setStatus(entry, s)}
+                  onEdit={(patch) => editEntry(entry, patch)}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
         {upcomingEntries.length > 0 && (
           <div className="space-y-1">
             {upcomingEntries.map((entry) => (
@@ -516,7 +545,7 @@ export function CalendarWidget() {
           </div>
         )}
 
-        {upcomingEntries.length === 0 && !isCalendarOpen && (
+        {upcomingEntries.length === 0 && overdueEntries.length === 0 && !isCalendarOpen && (
           <div className="text-acc/40">
             {isLoading ? 'Loading...' : isError ? 'Calendar offline.' : 'No upcoming dates.'}
           </div>
