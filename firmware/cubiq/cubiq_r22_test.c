@@ -55,7 +55,7 @@ static int clock_(void) {
            cubiq_stride_limit_mdeg(&o, f20o), cubiq_stride_limit_mdeg(&a, cubiq_stride_flight_us(&a, 20000)),
            cubiq_stride_limit_mdeg(&o, f20), cubiq_stride_limit_mdeg(&l, cubiq_stride_flight_us(&l, 40000)),
            cubiq_stride_limit_mdeg(&o, T_FLIGHT_HOP_US), cubiq_stride_limit_mdeg(&a, cubiq_fsm_stride_flight_us(8000)));
-    return worst > 1 ? 1 : 0;
+    return (mism || lmism) ? 1 : 0; /* one clock means zero mismatches (M22) */
 }
 
 /* ------------------------------------------------------------------ floor (D114 b, F187) */

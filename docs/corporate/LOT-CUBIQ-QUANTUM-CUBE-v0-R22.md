@@ -36,7 +36,7 @@ third gap that neither R20 nor R21 saw (F185). There are seven results.
      shortenable at 40 mm, and it carries a floor. cubiq_fsm_start() and
      cubiq_fsm_start_stride() are v0.6 exactly: the R21 driver's 1,000,000-
      run hash, its fuzz, scenarios and levels, and every earlier driver
-     (R12-R21, 22 commands), give identical output on the R21 and R22
+     (R12-R21, 27 commands), give identical output on the R21 and R22
      trees.
   3. THE TURN FLOOR (F187, D114 b). cubiq_stride_floor_um(cfg, turn) is
      the shortest stride whose flight still carries the turn. F179 never
@@ -306,7 +306,41 @@ PROCESS NOTE — CONTINUITY, S-2 (twentieth time)
        turn it made (R17 F150).
     2  one clock (cubiq_stride_swing_fsm), world as in mode 1.
 
-@@GRID@@
+    σ   finish shove | mode 0 (R20)        | mode 1 (real flight)          | mode 2 (one clock)
+                     | p98 path pivots mJ  | p98 path pivots clipped mJ    | p98 path ≥15 pivots mJ
+    1°  0      0     | 7.54  1.087  913.5  | 7.54  1.088  0.093   933.7    | 7.45  0  1.170   921.9
+    1°  0      1     | 7.33  3.448 1650.4  | 7.33  3.451  0.100  1672.8    | 7.25  0  3.537  1661.2
+    1°  1      0     | 7.54  1.577 1002.8  | 7.54  1.573  0.105  1023.4    | 7.48  0  1.638  1007.9
+    1°  1      1     | 7.34  3.932 1742.2  | 7.31  3.927  0.113  1762.6    | 7.34  0  4.022  1748.7
+    2°  0      0     | 7.86  1.087  916.3  | 7.86  1.087  0.091   936.5    | 7.88  0  1.177   925.7
+    2°  0      1     | 7.83  3.456 1651.4  | 7.83  3.456  0.100  1671.1    | 7.71  0  3.546  1660.6
+    2°  1      0     | 7.83  1.549 1002.0  | 7.81  1.547  0.105  1022.4    | 7.85  0  1.637  1013.7
+    2°  1      1     | 7.70  3.902 1736.4  | 7.69  3.912  0.111  1759.8    | 7.68  0  4.016  1748.4
+    3°  0      0     | 8.51  1.090  920.1  | 8.50  1.093  0.093   939.5    | 8.34  0  1.176   929.7
+    3°  0      1     | 8.54  3.464 1660.0  | 8.53  3.456  0.101  1679.5    | 8.59  4  3.547  1666.1
+    3°  1      0     | 8.44  1.556 1008.8  | 8.44  1.554  0.104  1028.8    | 8.35  0  1.632  1011.7
+    3°  1      1     | 8.47  3.916 1741.3  | 8.50  3.904  0.112  1759.4    | 8.42  2  3.985  1747.2
+    (p98 path = worst cross-track, mm; pivots, clipped turns and wheel
+    energy per traverse. All 720,000 traverses arrive. Mode 0 has 0 paths
+    ≥ 15 mm in every cell, mode 1 likewise.)
+
+  · Mode 0 equals the R20 driver to the last printed digit in all 12
+    cells, so the copied loop is the R20 loop.
+  · Mode 1 is what the R20 config would really do on the R21 FSM: about
+    one stride in ten per traverse (0.09-0.11) asks for a turn the
+    flight cannot make and loses 8-9 mdeg of it. Path and arrival barely
+    move, because the next look corrects it, but each traverse spends
+    18-23 mJ more wheel energy than R20 reported (the same turns on a
+    shorter flight).
+  · Mode 2 (one clock) clips nothing. It pivots 3.4 % more (2.504 →
+    2.590 per traverse, mean over the grid), as R21 predicted, and uses
+    9-17 mJ less energy than mode 1. Paths are within ±0.17 mm.
+  · The cost: at σ 3° with a shove, 4 and 2 of 20,000 traverses pass
+    15 mm in mode 2, against 0 in modes 0 and 1. R18 F159 / D95 already
+    restrict v.2 walking to σ ≤ 2°, where mode 2 has 0 in every cell, so
+    this does not change the gate. It is recorded, not hidden: the R20
+    config's slightly larger planned turn was doing a little real work
+    at σ 3°, even though the wheel could not deliver all of it.
 
 --------------------------------------------------------------------------------
 06 // THE FUZZ (W1-W9)
@@ -328,7 +362,10 @@ PROCESS NOTE — CONTINUITY, S-2 (twentieth time)
     W8 at rest with cam 0 after the tail
     W9 the floor is set once, at start, to clamp(floor, 8 mm, stride),
        and never changes
-@@FUZZ@@
+    gcc and clang: 1,000,000 runs, 131,150 fired, 760,416 walks (415,301
+    with a floor above 8 mm), 1,721 shortened; 0 violations; identical
+    counts. Mutant M21 (floor ignored) gives 3,678 W6 violations in
+    200,000 runs.
 
   A NOTE ON THE FIRST FUZZ RUN
     The first gcc and clang runs disagreed on the counts (130,688 vs
@@ -343,7 +380,45 @@ PROCESS NOTE — CONTINUITY, S-2 (twentieth time)
 --------------------------------------------------------------------------------
 
   python3 -I scripts/cubiq-r22-walk-floor.py
-@@VERIFY@@
+  0. BUILD + SCENARIOS  gcc and clang, -std=c99 -Wall -Wextra -Wpedantic
+                        -Werror. w1-w10 identical across compilers and as
+                        specified (w1 40 → 15 mm; w2 walk 40 = LEAP; w3
+                        floor 9° → HOP; w4 4° → 12 mm; w5 fit = floor →
+                        19 mm; w6 floor > stride → HOP; w7 floor 0 = R21;
+                        w8 LEAP-cap floor 20.15 mm → HOP; w9 JUMP and
+                        w10 HOP ignore the walk). PASS.
+  1. CLOCK              swing on the FSM clock vs FSM: 0 flight and 0 limit
+                        mismatches, 1 µm-20 mm. R21 F182 numbers
+                        (10,002 / 9,826 mdeg) reproduced. PASS.
+  2. FLOOR              0 limit decreases over 12,001 / 12,001 / 32,001
+                        lengths; binary = linear at 4,572 turns × 3. PASS.
+  3. FUZZ               1,000,000 × gcc and clang, W1-W9 all 0, same
+                        counts. PASS.
+  4. DIFFERENTIAL       R12, R13, R14, R16, R17, R18, R19, R20 and R21
+                        drivers, 27 commands (including the R21 diff hash and
+                        fuzz over 1,000,000 runs each), built on the R21
+                        and the R22 trees: identical output. PASS.
+  5. D113 GRID          36 cells × 20,000, all arrive; mode 0 = R20 driver
+                        in all 12 cells; mode 2 clips 0. PASS.
+  6. INDEPENDENT MODEL  budget torque 9.32 / 7.41 / 7.11 / 6.23 mN·m > cap
+                        6.00 on every flight; floor = 20 mm × ψ / 9.826°
+                        within 1.0 µm of C. PASS.
+  7. MUTATIONS          M20 (40 mm walk stride fixed), M21 (floor ignored),
+                        M22 (old clock): 3 of 3 caught.
+  8. SANITIZERS         gcc ASan + UBSan on scenarios, clock, floor,
+                        100,000 fuzz and 500 traverses: identical, clean.
+  9. REGRESSION         R21 script, unmodified, in a worktree at 080bf8c,
+                        and through it R20 → R13: PASS. Every firmware
+                        file but cubiq_fsm.[ch] and cubiq_stride.[ch], and
+                        src/, unchanged since R21: yes.
+  RESULT: PASS.
+
+  A NOTE ON THE FIRST FULL RUN
+    It failed one check: M22 (the old clock) was MISSED. The clock mode
+    only failed on a difference above 1 µs, and the old clock is wrong
+    by exactly 1 µs. That is the error §04 is about, so the check was
+    too loose for its own finding. Any mismatch now fails; M22 is
+    caught. Parts 0-6 printed identical output before and after.
 
 --------------------------------------------------------------------------------
 08 // VALIDATION PLAN — DELTAS TO R21 §08
