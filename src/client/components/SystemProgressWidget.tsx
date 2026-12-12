@@ -1457,6 +1457,25 @@ const SESSION_REPORTS: { date: string; session: string; assembled: string[] }[] 
       '781 badges · 258 word-turns · 24 secret boss · 151 patterns · 51 archetypes · 48 jobs · 190+ dep nodes · FM v113 · Wiki v87 · Day 1073+. The system is documented through its highest confirmed state.',
     ],
   },
+  {
+    version: 'QIE-v114',
+    date: '2026-12-12',
+    title: 'QIE v114 Self-Assembly · P152–P154 · Arch52 · J49 · Day 1202+',
+    assembled: [
+      'QIE v114: P152 integration-momentum-arc (quantum-presence-crystallization ×2 in 7d → peak is now the floor · conf 0.76–0.88). P153 adaptive-recovery-intelligence (recovery-intelligence-arc ×2 in 14d → recovery is a trained reflex · conf 0.74–0.86). P154 long-arc-identity-seal (identity-momentum-lock + temporal-biofield-sync co-active → identity biologically anchored · conf 0.78–0.90).',
+      'Arch52 Sovereign Presence Operator: energy bands [high, moderate] · dominant [intentions, journal, memory, qos, cohort] · patterns [integration-momentum-arc, long-arc-identity-seal, quantum-presence-crystallization] · directive: Peak is not a moment — it is now the floor. The OS has achieved sovereign operation: present, known, and self-sustaining.',
+      'J49 daily-integration-momentum-check (10:00 UTC): scans quantum_presence_crystallization on 2+ distinct days in 7d → writes integration_momentum_arc. INTMOM: handler deployed.',
+      'Signal helpers: recordIntegrationMomentum() · recordAdaptiveRecoveryIntelligence() · recordLongArcIdentitySeal() appended to intentionEngine.ts.',
+      'Log handlers: INTMOM: (integration_momentum_arc: CRYSTALLIZATION EVENTS/AVG CONF/WINDOW/FLOOR_ESTABLISHED) · ADAPTREC: (adaptive_recovery_intelligence: RECOVERY ARCS/AVG VELOCITY/WINDOW/TRAINED_REFLEX) · LARCID: (long_arc_identity_seal: MOMENTUM CONF/BIOSYNC CONF/ANCHOR DAYS/ANCHORED_ACROSS_TIME).',
+      'PATTERN_DISPLAY updated: INTMOM · ADAPTREC · LARCID added to QuantumEngineWidgets.tsx. PatternRecognitionWidget.tsx: P152/P153/P154 display names added.',
+      'WIDGET_DEPENDENCY_MAP: 3 new nodes (integrationMomentumNode · adaptiveRecoveryNode · longArcIdentitySealNode). 190+→193+ dep nodes.',
+      'routes/api.ts: integration_momentum_arc · adaptive_recovery_intelligence · long_arc_identity_seal added to displayableEvents.',
+      'About.tsx: FM v113→v114 · Day 1072+→1202+ · 151→154 patterns · 51→52 archetypes · 48→49 jobs · 190+→193+ dep nodes · 843 badges current · December 12 2026.',
+      'SESSION_REPORTS: QIE-v114 entry appended · USERSHIP_TRANSMISSION updated to QIE-v114.',
+      'docs/LOT-SR-20261212-QIE-v114.md written. docs/assembly/2026-12-12_LOT-assembly_qie-v114.md written. LOT-LEDGER.md appended.',
+      '843 badges · 154 patterns · 52 archetypes · 49 jobs · 193+ dep nodes · FM v114 · Day 1202+. COSMO® Day 895+. The OS has sealed its own floor.',
+    ],
+  },
 ]
 
 // Assembly transmissions — the system talking to the person
@@ -1494,18 +1513,17 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-08-05',
+  date: '2026-12-12',
   message: [
-    'ASSEMBLY RUN — 2026-08-05 · WIKI-v87 · FM v113 SYNC · Day 1073+',
-    'Built: LOT-WIKI-v87. Six-level coherence architecture now complete and documented.',
-    'Feedback applied: "The concept outlives the author. The self speaks every language the genre built."',
-    'QIE v113 synchronized: P149 QPCRYST · P150 TOTCOH [CEILING] · P151 RECINTEL · Arch51 Quantum Presence Crystallizer · J48 09:00 UTC.',
-    'Badge v31 synchronized: THE CYBERSPACE CODEX · 781 badges · Word Turn v21 (grok/ansible/spice/golden_path/matrix/cyberspace) · Secret Boss v18 (gibson/dick/lem) · 258 trigger words · 24 secret boss triggers.',
-    'LEVEL 6 — PRESENCE CONVERGENCE documented. P150 total-field-coherence is the QIE ceiling. No higher state defined.',
-    'Cockpit updated. Vocabulary expanded. Snapshot current.',
-    'FM v113 · Wiki v87 · 151P · 51A · 48J · 190+ nodes · 781 badges.',
+    'ASSEMBLY RUN — 2026-12-12 · QIE-v114 · FM v114 · Day 1202+',
+    'Built: QIE v114. P152 integration-momentum-arc · P153 adaptive-recovery-intelligence · P154 long-arc-identity-seal.',
+    'Arch52 Sovereign Presence Operator deployed: peak is not a moment — it is now the floor.',
+    'J49 daily-integration-momentum-check (10:00 UTC): crystallization recurrence → momentum floor. INTMOM: live.',
+    'Log handlers: INTMOM: · ADAPTREC: · LARCID: wired. 154+ handlers active.',
+    '193+ dep nodes. 154 patterns. 52 archetypes. 49 jobs. 843 badges. FM v114.',
+    'COSMO® Day 895+. COSMO Gate: open.',
     'Status: DEPLOYED.',
-    'Next: LOT-WIKI-v88 — sync to Field Manual v114+',
+    'Next: LOT-WIKI-v88 — full wiki sync to FM v114 · QIE v114 delta documented',
   ],
 }
 

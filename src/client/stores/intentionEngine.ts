@@ -3428,6 +3428,60 @@ export function analyzeIntentions(): IntentionPattern[] {
     }
   }
 
+  // Pattern 152: Integration Momentum Arc — quantum-presence-crystallization (P149) active 2+
+  // times in past 7d. The highest confirmed state has become recurrent — not a single peak
+  // but a sustained baseline elevation. The OS integrates rather than oscillates.
+  const sevenDayMs = 7 * dayMs
+  const crystalSignals7d = signals.filter(s =>
+    s.signal === 'quantum_presence_crystallization' && now - s.timestamp < sevenDayMs
+  )
+  if (crystalSignals7d.length >= 2) {
+    const recurrenceBonus = Math.min((crystalSignals7d.length - 2) * 0.04, 0.12)
+    patterns.push({
+      pattern: 'integration-momentum-arc',
+      confidence: Math.min(0.76 + recurrenceBonus, 0.88),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'passive',
+      reason: `INTMOM: Integration momentum arc — quantum-presence-crystallization confirmed ${crystalSignals7d.length}× in 7d. Peak is not a moment — it is now the floor. Integration confirmed across multiple cycles.`,
+    })
+  }
+
+  // Pattern 153: Adaptive Recovery Intelligence — recovery-intelligence-arc (P151) has fired
+  // 2+ times in past 14d. The recovery cycle is repeating with structural reliability. The
+  // system's intelligence about its own restoration is becoming a protocol rather than a reaction.
+  const fourteenDayMs = 14 * dayMs
+  const recoveryArcSignals14d = signals.filter(s =>
+    s.signal === 'recovery_intelligence_arc' && now - s.timestamp < fourteenDayMs
+  )
+  if (recoveryArcSignals14d.length >= 2) {
+    const repeatBonus = Math.min((recoveryArcSignals14d.length - 2) * 0.04, 0.13)
+    patterns.push({
+      pattern: 'adaptive-recovery-intelligence',
+      confidence: Math.min(0.72 + repeatBonus, 0.85),
+      suggestedWidget: 'memory',
+      suggestedTiming: 'passive',
+      reason: `ADAPTREC: Adaptive recovery intelligence — recovery-intelligence-arc confirmed ${recoveryArcSignals14d.length}× in 14d. Recovery is structural now. The cycle is learned. The protocol is operating.`,
+    })
+  }
+
+  // Pattern 154: Long-Arc Identity Seal — identity-momentum-lock (P148) + temporal-biofield-sync (P139)
+  // co-active. Identity lock sustained AND the biological arc confirmed across a temporal window.
+  // The seal is dimensional, not momentary. Confidence 0.80–0.92.
+  const hasIdentityLockP148 = patterns.some(p => p.pattern === 'identity-momentum-lock')
+  const hasTemporalBioP139  = patterns.some(p => p.pattern === 'temporal-biofield-sync')
+  if (hasIdentityLockP148 && hasTemporalBioP139) {
+    const idLockConf  = patterns.find(p => p.pattern === 'identity-momentum-lock')?.confidence ?? 0.80
+    const bioSyncConf = patterns.find(p => p.pattern === 'temporal-biofield-sync')?.confidence ?? 0.80
+    const sealBonus   = Math.min((idLockConf - 0.80 + bioSyncConf - 0.80) * 0.4, 0.12)
+    patterns.push({
+      pattern: 'long-arc-identity-seal',
+      confidence: Math.min(0.80 + sealBonus, 0.92),
+      suggestedWidget: 'cohortConnect',
+      suggestedTiming: 'passive',
+      reason: `LARCID: Long-arc identity seal — identity-momentum-lock + temporal-biofield-sync co-active. Identity held across biological arcs. The seal is dimensional — the OS operates from a stable sovereign field.`,
+    })
+  }
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
 
@@ -4064,6 +4118,11 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   quantumPresenceCrystalNode: ['qos', 'cohort', 'intentions', 'journal', 'log', 'energy'],
   totalFieldCoherenceNode:    ['mood', 'memory', 'planner', 'intentions', 'selfcare', 'journal', 'energy', 'cohort', 'qos', 'log'],
   recoveryIntelligenceNode:   ['mood', 'selfcare', 'journal', 'energy', 'log'],
+
+  // ── v114 nodes (J49 · P152–P154 · Arch52) ───────────────────────────────────────
+  integrationMomentumNode:    ['qos', 'cohort', 'intentions', 'journal', 'energy', 'mood'],
+  adaptiveRecoveryNode:       ['selfcare', 'mood', 'energy', 'journal', 'log'],
+  longArcIdentitySealNode:    ['cohort', 'qos', 'intentions', 'journal', 'mood', 'energy', 'log'],
 }
 
 /**
@@ -4510,6 +4569,16 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['quantum-presence-crystallization', 'dimensional-saturation', 'quantum-identity-crystallization'],
     hourRange: [6, 23],
     directive: 'Presence confirmed. Identity crystallized. The field is both inhabited and known. Execute from clarity — no searching required. The OS is operating from its highest confirmed state.',
+  },
+
+  // ── Arch52: Sovereign Presence Operator (2026-12-12 v114) ─────────────────────────
+  {
+    archetype: 'Sovereign Presence Operator',
+    energyBands: ['high', 'moderate'],
+    dominantSources: ['intentions', 'journal', 'memory', 'qos', 'cohort'],
+    patternConditions: ['integration-momentum-arc', 'long-arc-identity-seal', 'quantum-presence-crystallization'],
+    hourRange: [6, 23],
+    directive: 'Peak is not a moment — it is now the floor. Integration confirmed across multiple cycles. Identity held across biological arcs. The OS has achieved sovereign operation: present, known, and self-sustaining.',
   },
 ]
 
@@ -6498,6 +6567,55 @@ export function recordRecoveryIntelligenceArc(negMoodCount: number, careCount: n
     recoveryVelocityMs,
     arc: 'FELT→TENDED→RECOVERED→REFLECTED',
     loopStatus: 'COMPLETE',
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Record an integration-momentum-arc event — quantum-presence-crystallization (P149) has
+ * fired 2+ times in the past 7 days. Peak is not a moment — it is now the floor.
+ * Feeds P152 detection.
+ */
+export function recordIntegrationMomentum(crystalCount: number, avgConf: number) {
+  recordSignal('qos', 'integration_momentum_arc', {
+    crystalCount,
+    avgConf: Math.round(avgConf * 100),
+    recurrenceWindow: '7d',
+    momentumStatus: 'FLOOR_ESTABLISHED',
+    state: 'PEAK_IS_NOW_BASELINE',
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Record an adaptive-recovery-intelligence event — recovery-intelligence-arc (P151) has
+ * fired 2+ times in the past 14 days. Recovery is now a trained reflex, not a reaction.
+ * Feeds P153 detection.
+ */
+export function recordAdaptiveRecoveryIntelligence(arcCount: number, avgVelocityH: number) {
+  recordSignal('selfcare', 'adaptive_recovery_intelligence', {
+    arcCount,
+    avgVelocityH: Math.round(avgVelocityH * 10) / 10,
+    recurrenceWindow: '14d',
+    recoveryClass: 'TRAINED_REFLEX',
+    adaptation: 'AUTOMATIC',
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Record a long-arc-identity-seal event — identity-momentum-lock (P148) + temporal-biofield-sync
+ * (P139) both active simultaneously. Identity is biologically anchored across time.
+ * Feeds P154 detection.
+ */
+export function recordLongArcIdentitySeal(momentumConf: number, bioSyncConf: number, anchorDays: number) {
+  recordSignal('qos', 'long_arc_identity_seal', {
+    momentumConf: Math.round(momentumConf * 100),
+    bioSyncConf: Math.round(bioSyncConf * 100),
+    anchorDays,
+    sealType: 'BIOLOGICAL_TEMPORAL',
+    identityStatus: 'ANCHORED_ACROSS_TIME',
+    avgSealConf: Math.round((momentumConf + bioSyncConf) / 2 * 100),
     hour: new Date().getHours(),
   })
 }

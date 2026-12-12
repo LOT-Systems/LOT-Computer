@@ -1213,6 +1213,10 @@ export default async (fastify: FastifyInstance) => {
       'quantum_presence_crystallization',
       'total_field_coherence',
       'recovery_intelligence_arc',
+      // v114: integration momentum arc · adaptive recovery intelligence · long arc identity seal (P152/P153/P154)
+      'integration_momentum_arc',
+      'adaptive_recovery_intelligence',
+      'long_arc_identity_seal',
     ]
     const logs = await fastify.models.Log.findAll({
       where: {

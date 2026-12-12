@@ -3629,6 +3629,93 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'integration_momentum_arc') {
+          const crystalCount = log.metadata?.crystalCount as number | undefined
+          const avgConf = log.metadata?.avgConf as number | undefined
+          const momentumStatus = log.metadata?.momentumStatus as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="INTMOM:" blockView>
+                <div className="uppercase tracking-widest mb-4">INTEGRATION MOMENTUM ARC</div>
+                {crystalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">CRYSTALLIZATION EVENTS</span>
+                    <span className="tabular-nums">{crystalCount}×</span>
+                  </div>
+                )}
+                {avgConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">AVG CONF</span>
+                    <span className="tabular-nums">{avgConf}%</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">WINDOW: 7d</div>
+                {momentumStatus && (
+                  <div className="opacity-30 tabular-nums">{momentumStatus}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'adaptive_recovery_intelligence') {
+          const arcCount = log.metadata?.arcCount as number | undefined
+          const avgVelocityH = log.metadata?.avgVelocityH as number | undefined
+          const recoveryClass = log.metadata?.recoveryClass as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="ADAPTREC:" blockView>
+                <div className="uppercase tracking-widest mb-4">ADAPTIVE RECOVERY INTELLIGENCE</div>
+                {arcCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">RECOVERY ARCS</span>
+                    <span className="tabular-nums">{arcCount}×</span>
+                  </div>
+                )}
+                {avgVelocityH !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">AVG VELOCITY</span>
+                    <span className="tabular-nums">{avgVelocityH}h</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">WINDOW: 14d</div>
+                {recoveryClass && (
+                  <div className="opacity-30 tabular-nums">{recoveryClass}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'long_arc_identity_seal') {
+          const momentumConf = log.metadata?.momentumConf as number | undefined
+          const bioSyncConf = log.metadata?.bioSyncConf as number | undefined
+          const anchorDays = log.metadata?.anchorDays as number | undefined
+          const identityStatus = log.metadata?.identityStatus as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="LARCID:" blockView>
+                <div className="uppercase tracking-widest mb-4">LONG-ARC IDENTITY SEAL</div>
+                {momentumConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MOMENTUM CONF</span>
+                    <span className="tabular-nums">{momentumConf}%</span>
+                  </div>
+                )}
+                {bioSyncConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BIOSYNC CONF</span>
+                    <span className="tabular-nums">{bioSyncConf}%</span>
+                  </div>
+                )}
+                {anchorDays !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">ANCHOR DAYS</span>
+                    <span className="tabular-nums">{anchorDays}d</span>
+                  </div>
+                )}
+                {identityStatus && (
+                  <div className="opacity-30 tabular-nums">{identityStatus}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event !== 'note') {
           if (!log.text) return null
           return (

@@ -1747,6 +1747,10 @@ export async function checkAndRunScheduledJobs(): Promise<void> {
   if (shouldRunDailyTotalFieldCoherenceCheck()) {
     await executeDailyTotalFieldCoherenceCheck()
   }
+  // Check daily integration momentum check (10:00 UTC every day) — Job 49
+  if (shouldRunDailyIntegrationMomentumCheck()) {
+    await executeDailyIntegrationMomentumCheck()
+  }
 }
 
 // ─── Daily Morning Coherence Check (Job 38 — 06:00 UTC every day) ────────────
@@ -3522,6 +3526,99 @@ async function executeDailyTotalFieldCoherenceCheck(): Promise<JobResult> {
   } catch (error: any) {
     console.error('Daily total field coherence check failed:', error.message)
     isDailyTotalFieldCoherenceRunning = false
+    return { jobName, executedAt, success: false, error: error.message }
+  }
+}
+
+// ─── Daily Integration Momentum Check (Job 49 — 10:00 UTC every day) ────────
+// Reads active users. Checks whether quantum_presence_crystallization (P149) has
+// fired on 2+ distinct days in the past 7 days. When confirmed → writes
+// integration_momentum_arc (P152). Peak is not a moment — it is now the floor.
+
+let isDailyIntegrationMomentumRunning = false
+let lastDailyIntegrationMomentumRun: Date | null = null
+
+function shouldRunDailyIntegrationMomentumCheck(): boolean {
+  const now = dayjs()
+  if (isDailyIntegrationMomentumRunning) return false
+  if (lastDailyIntegrationMomentumRun) {
+    const lastRun = dayjs(lastDailyIntegrationMomentumRun)
+    if (lastRun.isSame(now, 'day')) return false
+  }
+  return now.hour() === 10 // 10:00 UTC daily
+}
+
+async function executeDailyIntegrationMomentumCheck(): Promise<JobResult> {
+  const jobName = 'daily-integration-momentum-check'
+  const executedAt = new Date().toISOString()
+  if (isDailyIntegrationMomentumRunning) return { jobName, executedAt, success: false, error: 'Already running' }
+  isDailyIntegrationMomentumRunning = true
+
+  console.log('─'.repeat(60))
+  console.log('DAILY INTEGRATION MOMENTUM CHECK — 10:00 UTC')
+  console.log('─'.repeat(60))
+
+  try {
+    const { User } = await import('#server/models/user.js')
+    const { Log } = await import('#server/models/log.js')
+    const { Op } = await import('sequelize')
+
+    const sevenDaysAgo = dayjs().subtract(7, 'day').startOf('day').toDate()
+
+    const activeUsers = await User.findAll({
+      where: { lastSeenAt: { [Op.gte]: dayjs().subtract(2, 'day').toDate() } },
+      order: [['lastSeenAt', 'DESC']],
+      limit: 2000,
+    })
+    console.log(`  Active users (48h): ${activeUsers.length}`)
+    let written = 0
+
+    for (const user of activeUsers) {
+      try {
+        const userId = (user as any).id
+
+        const crystalLogs = await (Log as any).findAll({
+          where: {
+            userId,
+            event: 'quantum_presence_crystallization',
+            createdAt: { [Op.gte]: sevenDaysAgo },
+          },
+          attributes: ['createdAt'],
+          order: [['createdAt', 'ASC']],
+        })
+
+        if (!crystalLogs.length) continue
+
+        const distinctDays = new Set(
+          crystalLogs.map((l: any) => dayjs(l.createdAt).format('YYYY-MM-DD'))
+        )
+
+        if (distinctDays.size >= 2) {
+          await (Log as any).create({
+            userId,
+            event: 'integration_momentum_arc',
+            text: `Integration momentum arc: quantum-presence-crystallization confirmed on ${distinctDays.size} distinct days in the past 7d. Peak is not a moment — it is now the floor.`,
+            metadata: {
+              crystalCount: crystalLogs.length,
+              distinctDays: distinctDays.size,
+              recurrenceWindow: '7d',
+              momentumStatus: 'FLOOR_ESTABLISHED',
+              state: 'PEAK_IS_NOW_BASELINE',
+              hour: 10,
+            },
+          })
+          written++
+        }
+      } catch {}
+    }
+
+    console.log(`  Integration momentum events written: ${written}`)
+    lastDailyIntegrationMomentumRun = new Date()
+    isDailyIntegrationMomentumRunning = false
+    return { jobName, executedAt, success: true, signalsCreated: written }
+  } catch (error: any) {
+    console.error('Daily integration momentum check failed:', error.message)
+    isDailyIntegrationMomentumRunning = false
     return { jobName, executedAt, success: false, error: error.message }
   }
 }
