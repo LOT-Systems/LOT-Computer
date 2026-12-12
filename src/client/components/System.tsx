@@ -277,6 +277,91 @@ export const System = React.memo(function SystemInner() {
     return classifyPhysiologicalCohort(eng.signals, quantumState, eng.recognizedPatterns ?? [])
   }, [quantumState])
 
+  // Second cycle status — derived from recognized patterns
+  const secondCycleStatus = React.useMemo(() => {
+    const eng = intentionEngine.get()
+    const patterns = eng.recognizedPatterns ?? []
+    const hasSovereign = patterns.some(p => p.pattern === 'second-cycle-sovereign')
+    const hasIntegration = patterns.some(p => p.pattern === 'second-cycle-integration')
+    const hasDeepening = patterns.some(p => p.pattern === 'second-cycle-deepening')
+    const hasIgnition = patterns.some(p => p.pattern === 'second-cycle-ignition')
+    if (hasSovereign) return 'L12-SCSOV'
+    if (hasIntegration) return 'L11-SCINT'
+    if (hasDeepening) return 'L11-SCDEP'
+    if (hasIgnition) return 'L11-SCIGN'
+    return null
+  }, [quantumState])
+
+  // Third cycle status — derived from recognized patterns (FM v129–v131)
+  const thirdCycleStatus = React.useMemo(() => {
+    const eng = intentionEngine.get()
+    const patterns = eng.recognizedPatterns ?? []
+    const hasTCSov = patterns.some(p => p.pattern === 'third-cycle-sovereign')
+    const hasTCInt = patterns.some(p => p.pattern === 'third-cycle-integration')
+    const hasTCDep = patterns.some(p => p.pattern === 'third-cycle-deepening')
+    const hasTCIgn = patterns.some(p => p.pattern === 'third-cycle-ignition')
+    if (hasTCSov) return 'L14-TCSOV'
+    if (hasTCInt) return 'L13-TCINT'
+    if (hasTCDep) return 'L13-TCDEP'
+    if (hasTCIgn) return 'L13-TCIGN'
+    return null
+  }, [quantumState])
+
+  // Cycle arc status — derived from recognized patterns (FM v132–v150)
+  const fourthCycleStatus = React.useMemo(() => {
+    const eng = intentionEngine.get()
+    const patterns = eng.recognizedPatterns ?? []
+    const has7CTrans = patterns.some(p => p.pattern === 'seventh-cycle-transcendent')
+    const has7CSov   = patterns.some(p => p.pattern === 'seventh-cycle-sovereign')
+    const has7CInt   = patterns.some(p => p.pattern === 'seventh-cycle-integration')
+    const has7CDep   = patterns.some(p => p.pattern === 'seventh-cycle-deepening')
+    const has7CRes   = patterns.some(p => p.pattern === 'seventh-cycle-resonance')
+    const has7CIgn   = patterns.some(p => p.pattern === 'seventh-cycle-ignition')
+    const has7CProg  = patterns.some(p => p.pattern === 'seventh-cycle-progenitor')
+    const hasSCSov   = patterns.some(p => p.pattern === 'sixth-cycle-sovereign')
+    const hasSCInt   = patterns.some(p => p.pattern === 'sixth-cycle-integration')
+    const hasSCDep   = patterns.some(p => p.pattern === 'sixth-cycle-deepening')
+    const hasSCRes   = patterns.some(p => p.pattern === 'sixth-cycle-resonance')
+    const hasSCIgn   = patterns.some(p => p.pattern === 'sixth-cycle-ignition')
+    const hasSCProg  = patterns.some(p => p.pattern === 'sixth-cycle-progenitor')
+    const hasFCSov5 = patterns.some(p => p.pattern === 'fifth-cycle-sovereign')
+    const hasFCInt5 = patterns.some(p => p.pattern === 'fifth-cycle-integration')
+    const hasFCDep5 = patterns.some(p => p.pattern === 'fifth-cycle-deepening')
+    const hasFCRes  = patterns.some(p => p.pattern === 'fifth-cycle-resonance')
+    const hasFCIgn5 = patterns.some(p => p.pattern === 'fifth-cycle-ignition')
+    const hasFCProg = patterns.some(p => p.pattern === 'fifth-cycle-progenitor')
+    const hasFCSov  = patterns.some(p => p.pattern === 'fourth-cycle-sovereign')
+    const hasFCInt  = patterns.some(p => p.pattern === 'fourth-cycle-integration')
+    const hasFCDep  = patterns.some(p => p.pattern === 'fourth-cycle-deepening')
+    const hasFCIgn  = patterns.some(p => p.pattern === 'fourth-cycle-ignition')
+    const hasFCCand = patterns.some(p => p.pattern === 'fourth-cycle-candidate')
+    if (has7CTrans) return 'L38-7CTRANS'
+    if (has7CSov)   return 'L37-7CSOV'
+    if (has7CInt)   return 'L36-7CINT'
+    if (has7CDep)   return 'L35-7CDEP'
+    if (has7CRes)   return 'L34-7CRES'
+    if (has7CIgn)   return 'L33-7CIGN'
+    if (has7CProg)  return 'L32-7CPROG'
+    if (hasSCSov)   return 'L31-SCSOV'
+    if (hasSCInt)   return 'L30-SCINT'
+    if (hasSCDep)   return 'L29-SCDEP'
+    if (hasSCRes)   return 'L28-SCRES'
+    if (hasSCIgn)   return 'L27-SCIGN'
+    if (hasSCProg)  return 'L26-SCPROG'
+    if (hasFCSov5) return 'L25-FCSOV'
+    if (hasFCInt5) return 'L24-FCINT'
+    if (hasFCDep5) return 'L23-FCDEP'
+    if (hasFCRes)  return 'L22-FCRES'
+    if (hasFCIgn5) return 'L21-FCIGN'
+    if (hasFCProg) return 'L20-FCPROG'
+    if (hasFCSov)  return 'L19-FCSOV'
+    if (hasFCInt)  return 'L18-FCINT'
+    if (hasFCDep)  return 'L17-FCDEP'
+    if (hasFCIgn)  return 'L16-FCIGN'
+    if (hasFCCand) return 'L15-FCAND'
+    return null
+  }, [quantumState])
+
   // Accumulative User Index - holistic score from all widget signals
   const userIndex = React.useMemo(() => {
     return getUserIndex()
@@ -698,6 +783,9 @@ export const System = React.memo(function SystemInner() {
                 { metric: 'Clarity', value: quantumState.clarity },
                 { metric: 'Alignment', value: quantumState.alignment },
                 { metric: 'Index', value: `${userIndex.overall}%` },
+                ...(secondCycleStatus ? [{ metric: 'Cycle', value: secondCycleStatus }] : []),
+                ...(thirdCycleStatus ? [{ metric: 'Arc', value: thirdCycleStatus }] : []),
+                ...(fourthCycleStatus ? [{ metric: (fourthCycleStatus.startsWith('L38') || fourthCycleStatus.startsWith('L37') || fourthCycleStatus.startsWith('L36') || fourthCycleStatus.startsWith('L35') || fourthCycleStatus.startsWith('L34') || fourthCycleStatus.startsWith('L33') || fourthCycleStatus.startsWith('L32')) ? 'Seventh Arc' : (fourthCycleStatus.startsWith('L31') || fourthCycleStatus.startsWith('L30') || fourthCycleStatus.startsWith('L29') || fourthCycleStatus.startsWith('L28') || fourthCycleStatus.startsWith('L27') || fourthCycleStatus.startsWith('L26')) ? 'Sixth Arc' : (fourthCycleStatus.startsWith('L25') || fourthCycleStatus.startsWith('L24') || fourthCycleStatus.startsWith('L23') || fourthCycleStatus.startsWith('L22') || fourthCycleStatus.startsWith('L21') || fourthCycleStatus.startsWith('L20')) ? 'Fifth Arc' : 'Fourth Arc', value: fourthCycleStatus }] : []),
                 { metric: 'Directive', value: physiologicalCohort?.directive ?? '—' }
               ]}
               columns={[

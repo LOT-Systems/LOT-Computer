@@ -3629,18 +3629,290 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
-        } else if (log.event === 'integration_momentum_arc') {
-          const crystalCount = log.metadata?.crystalCount as number | undefined
-          const avgConf = log.metadata?.avgConf as number | undefined
-          const momentumStatus = log.metadata?.momentumStatus as string | undefined
+        } else if (log.event === 'circadian_sovereignty') {
+          const sleepAnchor = log.metadata?.sleepAnchor as number | undefined
+          const meridianLock = log.metadata?.meridianLock as number | undefined
+          const eveningClose = log.metadata?.eveningClose as number | undefined
+          const arc = log.metadata?.arc as string | undefined
           return (
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
-              <Block label="INTMOM:" blockView>
-                <div className="uppercase tracking-widest mb-4">INTEGRATION MOMENTUM ARC</div>
-                {crystalCount !== undefined && (
+              <Block label="CIRCSOV:" blockView>
+                <div className="uppercase tracking-widest mb-4">CIRCADIAN SOVEREIGNTY</div>
+                {sleepAnchor !== undefined && (
                   <div className="flex justify-between items-baseline mb-4">
-                    <span className="opacity-30">CRYSTALLIZATION EVENTS</span>
-                    <span className="tabular-nums">{crystalCount}×</span>
+                    <span className="opacity-30">SLEEP ANCHOR</span>
+                    <span className="tabular-nums">{sleepAnchor}</span>
+                  </div>
+                )}
+                {meridianLock !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MERIDIAN LOCK</span>
+                    <span className="tabular-nums">{meridianLock}</span>
+                  </div>
+                )}
+                {eveningClose !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">EVENING CLOSE</span>
+                    <span className="tabular-nums">{eveningClose}</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">BODY CLOCK SOVEREIGN</div>
+                {arc && (
+                  <div className="opacity-30 tabular-nums">ARC: {arc}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'quantum_momentum_field') {
+          const momentumDays = log.metadata?.momentumDays as number | undefined
+          const coherenceScore = log.metadata?.coherenceScore as number | undefined
+          const recoveryArc = log.metadata?.recoveryArc as string | undefined
+          const arc = log.metadata?.arc as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="QMOMFIELD:" blockView>
+                <div className="uppercase tracking-widest mb-4">QUANTUM MOMENTUM FIELD</div>
+                {momentumDays !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MOMENTUM DAYS</span>
+                    <span className="tabular-nums">{momentumDays}d</span>
+                  </div>
+                )}
+                {coherenceScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">COHERENCE</span>
+                    <span className="tabular-nums">{coherenceScore}</span>
+                  </div>
+                )}
+                {recoveryArc && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">RECOVERY ARC</span>
+                    <span className="tabular-nums uppercase">{recoveryArc}</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">FIELD SUSTAINS BEYOND SIGNAL</div>
+                {arc && (
+                  <div className="opacity-30 tabular-nums">ARC: {arc}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'presence_embodiment_arc') {
+          const presenceConf = log.metadata?.presenceConf as number | undefined
+          const embodiedConf = log.metadata?.embodiedConf as number | undefined
+          const physCoherence = log.metadata?.physCoherence as number | undefined
+          const arc = log.metadata?.arc as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="PRESEMB:" blockView>
+                <div className="uppercase tracking-widest mb-4">PRESENCE EMBODIMENT ARC</div>
+                {presenceConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">PRESENCE CONF</span>
+                    <span className="tabular-nums">{presenceConf}</span>
+                  </div>
+                )}
+                {embodiedConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">EMBODIED CONF</span>
+                    <span className="tabular-nums">{embodiedConf}</span>
+                  </div>
+                )}
+                {physCoherence !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">PHYS COHERENCE</span>
+                    <span className="tabular-nums">{physCoherence}</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">MIND ↔ BODY ↔ FIELD UNIFIED</div>
+                {arc && (
+                  <div className="opacity-30 tabular-nums">ARC: {arc}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'presence_momentum_arc') {
+          const dayCount = log.metadata?.dayCount as number | undefined
+          const streak = log.metadata?.streak as number | undefined
+          const sustainedPresence = log.metadata?.sustainedPresence as string | undefined
+          const arc = log.metadata?.arc as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="PRESMOM:" blockView>
+                <div className="uppercase tracking-widest mb-4">PRESENCE MOMENTUM ARC</div>
+                {dayCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">PRESENCE DAYS</span>
+                    <span className="tabular-nums">{dayCount}</span>
+                  </div>
+                )}
+                {streak !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">STREAK</span>
+                    <span className="tabular-nums">{streak}d</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">LEVEL 6 IS THE NEW BASELINE</div>
+                {sustainedPresence && (
+                  <div className="opacity-30 tabular-nums">STATUS: {sustainedPresence}</div>
+                )}
+                {arc && (
+                  <div className="opacity-30 tabular-nums">ARC: {arc}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'coherence_field_persistence') {
+          const occurrences = log.metadata?.occurrences as number | undefined
+          const daysSpan = log.metadata?.daysSpan as number | undefined
+          const mastery = log.metadata?.mastery as string | undefined
+          const ceiling = log.metadata?.ceiling as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="COHEPRST:" blockView>
+                <div className="uppercase tracking-widest mb-4">COHERENCE FIELD PERSISTENCE</div>
+                {occurrences !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">OCCURRENCES</span>
+                    <span className="tabular-nums">{occurrences}</span>
+                  </div>
+                )}
+                {daysSpan !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">DAYS SPAN</span>
+                    <span className="tabular-nums">{daysSpan}d</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">ABSOLUTE CONVERGENCE — RECURRING STATE</div>
+                {mastery && (
+                  <div className="opacity-30 tabular-nums">MASTERY: {mastery}</div>
+                )}
+                {ceiling && (
+                  <div className="opacity-30 tabular-nums">CEILING: {ceiling}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'recovery_mastery_chain') {
+          const completions = log.metadata?.completions as number | undefined
+          const avgVelocityHours = log.metadata?.avgVelocityHours as number | undefined
+          const architecture = log.metadata?.architecture as string | undefined
+          const arc = log.metadata?.arc as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="RECMAS:" blockView>
+                <div className="uppercase tracking-widest mb-4">RECOVERY MASTERY CHAIN</div>
+                {completions !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">COMPLETIONS</span>
+                    <span className="tabular-nums">{completions}</span>
+                  </div>
+                )}
+                {avgVelocityHours !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">AVG VELOCITY</span>
+                    <span className="tabular-nums">{avgVelocityHours}h</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">RECOVERY IS INTERNALIZED ARCHITECTURE</div>
+                {architecture && (
+                  <div className="opacity-30 tabular-nums">ARCHITECTURE: {architecture}</div>
+                )}
+                {arc && (
+                  <div className="opacity-30 tabular-nums">ARC: {arc}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'sustained_coherence_baseline') {
+          const presenceDays = log.metadata?.presenceDays as number | undefined
+          const coherenceOccurrences = log.metadata?.coherenceOccurrences as number | undefined
+          const baselineStatus = log.metadata?.baselineStatus as string | undefined
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="COHBASE:" blockView>
+                <div className="uppercase tracking-widest mb-4">SUSTAINED COHERENCE BASELINE</div>
+                {presenceDays !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">PRESENCE DAYS</span>
+                    <span className="tabular-nums">{presenceDays}d</span>
+                  </div>
+                )}
+                {coherenceOccurrences !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">COHERENCE EVENTS</span>
+                    <span className="tabular-nums">{coherenceOccurrences}</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">L7-DUAL · PRESENCE SUSTAINED · COHERENCE RECURRING</div>
+                {baselineStatus && (
+                  <div className="opacity-30 tabular-nums">BASELINE: {baselineStatus}</div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums">LEVEL: {level}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'mastery_integration_triad') {
+          const presenceDays = log.metadata?.presenceDays as number | undefined
+          const coherenceOccurrences = log.metadata?.coherenceOccurrences as number | undefined
+          const recoveryCompletions = log.metadata?.recoveryCompletions as number | undefined
+          const triadStatus = log.metadata?.triadStatus as string | undefined
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="MASTTRIAD:" blockView>
+                <div className="uppercase tracking-widest mb-4">MASTERY INTEGRATION TRIAD</div>
+                {presenceDays !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">PRESENCE DAYS</span>
+                    <span className="tabular-nums">{presenceDays}d</span>
+                  </div>
+                )}
+                {coherenceOccurrences !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">COHERENCE EVENTS</span>
+                    <span className="tabular-nums">{coherenceOccurrences}</span>
+                  </div>
+                )}
+                {recoveryCompletions !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">RECOVERY LOOPS</span>
+                    <span className="tabular-nums">{recoveryCompletions}</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">L7-TRIAD · ALL THREE ARCS ACTIVE</div>
+                {triadStatus && (
+                  <div className="opacity-30 tabular-nums">TRIAD: {triadStatus}</div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums">LEVEL: {level}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'temporal_sovereignty') {
+          const baselineConf = log.metadata?.baselineConf as number | undefined
+          const triadConf = log.metadata?.triadConf as number | undefined
+          const avgConf = log.metadata?.avgConf as number | undefined
+          const sovereigntyStatus = log.metadata?.sovereigntyStatus as string | undefined
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="TSOV:" blockView>
+                <div className="uppercase tracking-widest mb-4">TEMPORAL SOVEREIGNTY</div>
+                {baselineConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BASELINE CONF</span>
+                    <span className="tabular-nums">{baselineConf}%</span>
+                  </div>
+                )}
+                {triadConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">TRIAD CONF</span>
+                    <span className="tabular-nums">{triadConf}%</span>
                   </div>
                 )}
                 {avgConf !== undefined && (
@@ -3649,70 +3921,2217 @@ export const Logs: React.FC = React.memo(function LogsInner() {
                     <span className="tabular-nums">{avgConf}%</span>
                   </div>
                 )}
-                <div className="opacity-40 tabular-nums">WINDOW: 7d</div>
-                {momentumStatus && (
-                  <div className="opacity-30 tabular-nums">{momentumStatus}</div>
+                <div className="opacity-40 tabular-nums">THE PEAK IS THE FLOOR · ALL L7 ARCS UNIFIED</div>
+                {sovereigntyStatus && (
+                  <div className="opacity-30 tabular-nums">SOVEREIGNTY: {sovereigntyStatus}</div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums">LEVEL: {level}</div>
                 )}
               </Block>
             </LogContainer>
           )
-        } else if (log.event === 'adaptive_recovery_intelligence') {
-          const arcCount = log.metadata?.arcCount as number | undefined
-          const avgVelocityH = log.metadata?.avgVelocityH as number | undefined
-          const recoveryClass = log.metadata?.recoveryClass as string | undefined
+        } else if (log.event === 'coherence_signal_transmission') {
+          const sovereigntyConf = log.metadata?.sovereigntyConf as number | undefined
+          const cohortSignalCount = log.metadata?.cohortSignalCount as number | undefined
+          const transmissionStatus = log.metadata?.transmissionStatus as string | undefined
+          const broadcastField = log.metadata?.broadcastField as string | undefined
+          const level = log.metadata?.level as string | undefined
           return (
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
-              <Block label="ADAPTREC:" blockView>
-                <div className="uppercase tracking-widest mb-4">ADAPTIVE RECOVERY INTELLIGENCE</div>
-                {arcCount !== undefined && (
+              <Block label="COHTRANS:" blockView>
+                <div className="uppercase tracking-widest mb-4">COHERENCE SIGNAL TRANSMISSION</div>
+                {sovereigntyConf !== undefined && (
                   <div className="flex justify-between items-baseline mb-4">
-                    <span className="opacity-30">RECOVERY ARCS</span>
-                    <span className="tabular-nums">{arcCount}×</span>
+                    <span className="opacity-30">SOVEREIGNTY CONF</span>
+                    <span className="tabular-nums">{sovereigntyConf}%</span>
                   </div>
                 )}
-                {avgVelocityH !== undefined && (
+                {cohortSignalCount !== undefined && (
                   <div className="flex justify-between items-baseline mb-4">
-                    <span className="opacity-30">AVG VELOCITY</span>
-                    <span className="tabular-nums">{avgVelocityH}h</span>
+                    <span className="opacity-30">COHORT SIGNALS</span>
+                    <span className="tabular-nums">{cohortSignalCount}</span>
                   </div>
                 )}
-                <div className="opacity-40 tabular-nums">WINDOW: 14d</div>
-                {recoveryClass && (
-                  <div className="opacity-30 tabular-nums">{recoveryClass}</div>
+                <div className="opacity-40 tabular-nums">L7 FLOOR IS TRANSMITTING · SOVEREIGN STATE RELATIONAL</div>
+                {transmissionStatus && (
+                  <div className="opacity-30 tabular-nums">STATUS: {transmissionStatus}</div>
+                )}
+                {broadcastField && (
+                  <div className="opacity-30 tabular-nums">BROADCAST: {broadcastField}</div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums">LEVEL: {level}</div>
                 )}
               </Block>
             </LogContainer>
           )
-        } else if (log.event === 'long_arc_identity_seal') {
-          const momentumConf = log.metadata?.momentumConf as number | undefined
-          const bioSyncConf = log.metadata?.bioSyncConf as number | undefined
-          const anchorDays = log.metadata?.anchorDays as number | undefined
-          const identityStatus = log.metadata?.identityStatus as string | undefined
+        } else if (log.event === 'mastery_field_expansion') {
+          const triadConf = log.metadata?.triadConf as number | undefined
+          const communityConf = log.metadata?.communityConf as number | undefined
+          const expansionStatus = log.metadata?.expansionStatus as string | undefined
+          const field = log.metadata?.field as string | undefined
+          const level = log.metadata?.level as string | undefined
           return (
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
-              <Block label="LARCID:" blockView>
-                <div className="uppercase tracking-widest mb-4">LONG-ARC IDENTITY SEAL</div>
-                {momentumConf !== undefined && (
+              <Block label="MASTEXP:" blockView>
+                <div className="uppercase tracking-widest mb-4">MASTERY FIELD EXPANSION</div>
+                {triadConf !== undefined && (
                   <div className="flex justify-between items-baseline mb-4">
-                    <span className="opacity-30">MOMENTUM CONF</span>
-                    <span className="tabular-nums">{momentumConf}%</span>
+                    <span className="opacity-30">TRIAD CONF</span>
+                    <span className="tabular-nums">{triadConf}%</span>
                   </div>
                 )}
-                {bioSyncConf !== undefined && (
+                {communityConf !== undefined && (
                   <div className="flex justify-between items-baseline mb-4">
-                    <span className="opacity-30">BIOSYNC CONF</span>
-                    <span className="tabular-nums">{bioSyncConf}%</span>
+                    <span className="opacity-30">COMMUNITY CONF</span>
+                    <span className="tabular-nums">{communityConf}%</span>
                   </div>
                 )}
-                {anchorDays !== undefined && (
+                <div className="opacity-40 tabular-nums">MASTERY IS NOT CONTAINED · IT EXPANDS</div>
+                {expansionStatus && (
+                  <div className="opacity-30 tabular-nums">STATUS: {expansionStatus}</div>
+                )}
+                {field && (
+                  <div className="opacity-30 tabular-nums">FIELD: {field}</div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums">LEVEL: {level}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'relational_field_deepening') {
+          const transmissionConf = log.metadata?.transmissionConf as number | undefined
+          const expansionConf = log.metadata?.expansionConf as number | undefined
+          const dualArcStatus = log.metadata?.dualArcStatus as string | undefined
+          const fieldState = log.metadata?.fieldState as string | undefined
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="RELFIELD:" blockView>
+                <div className="uppercase tracking-widest mb-4">RELATIONAL FIELD DEEPENING</div>
+                {transmissionConf !== undefined && (
                   <div className="flex justify-between items-baseline mb-4">
-                    <span className="opacity-30">ANCHOR DAYS</span>
-                    <span className="tabular-nums">{anchorDays}d</span>
+                    <span className="opacity-30">TRANSMISSION CONF</span>
+                    <span className="tabular-nums">{transmissionConf}%</span>
                   </div>
                 )}
-                {identityStatus && (
-                  <div className="opacity-30 tabular-nums">{identityStatus}</div>
+                {expansionConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">EXPANSION CONF</span>
+                    <span className="tabular-nums">{expansionConf}%</span>
+                  </div>
                 )}
+                <div className="opacity-40 tabular-nums">L8 DUAL ARC · THE FIELD GENERATES ITSELF</div>
+                {dualArcStatus && (
+                  <div className="opacity-30 tabular-nums">DUAL ARC: {dualArcStatus}</div>
+                )}
+                {fieldState && (
+                  <div className="opacity-30 tabular-nums">FIELD: {fieldState}</div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums">LEVEL: {level}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'quantum_social_synthesis') {
+          const fieldConf = log.metadata?.fieldConf as number | undefined
+          const memorySignals = log.metadata?.memorySignals as number | undefined
+          const cohortSignals = log.metadata?.cohortSignals as number | undefined
+          const synthesisStatus = log.metadata?.synthesisStatus as string | undefined
+          const field = log.metadata?.field as string | undefined
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="QSOCSYNTH:" blockView>
+                <div className="uppercase tracking-widest mb-4">QUANTUM SOCIAL SYNTHESIS</div>
+                {fieldConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">FIELD CONF</span>
+                    <span className="tabular-nums">{fieldConf}%</span>
+                  </div>
+                )}
+                {memorySignals !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MEMORY SIGNALS</span>
+                    <span className="tabular-nums">{memorySignals}</span>
+                  </div>
+                )}
+                {cohortSignals !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">COHORT SIGNALS</span>
+                    <span className="tabular-nums">{cohortSignals}</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">THE FIELD GENERATES KNOWLEDGE · SYNTHESIS COMPLETE</div>
+                {synthesisStatus && (
+                  <div className="opacity-30 tabular-nums">STATUS: {synthesisStatus}</div>
+                )}
+                {field && (
+                  <div className="opacity-30 tabular-nums">FIELD: {field}</div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums">LEVEL: {level}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'quantum_knowledge_crystallization') {
+          const synthConf = log.metadata?.synthConf as number | undefined
+          const journalCount = log.metadata?.journalCount as number | undefined
+          const intentionCount = log.metadata?.intentionCount as number | undefined
+          const crystallizationStatus = log.metadata?.crystallizationStatus as string | undefined
+          const field = log.metadata?.field as string | undefined
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="QKCRYST:" blockView>
+                <div className="uppercase tracking-widest mb-4">QUANTUM KNOWLEDGE CRYSTALLIZATION</div>
+                {synthConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">SYNTHESIS CONF</span>
+                    <span className="tabular-nums">{synthConf}%</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">DEEP JOURNAL</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                {intentionCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INTENTIONS</span>
+                    <span className="tabular-nums">{intentionCount}</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">THE FIELD GENERATES KNOWLEDGE · CRYSTALLIZATION CONFIRMED</div>
+                {crystallizationStatus && (
+                  <div className="opacity-30 tabular-nums">STATUS: {crystallizationStatus}</div>
+                )}
+                {field && (
+                  <div className="opacity-30 tabular-nums">FIELD: {field}</div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums">LEVEL: {level}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'dream_protocol_active') {
+          const dreamAnchors  = log.metadata?.dreamAnchors as string[] | undefined
+          const state         = log.metadata?.state as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="DREAM:" blockView>
+                <div className="uppercase tracking-widest mb-4">DREAM PROTOCOL ACTIVE</div>
+                {dreamAnchors && dreamAnchors.length > 0 && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">ANCHORS</span>
+                    <span className="tabular-nums">{dreamAnchors.join(' · ')}</span>
+                  </div>
+                )}
+                {state && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">STATE</span>
+                    <span className="tabular-nums">{state}</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">SLEEP ANCHORED · RECOVERY LOOP CLOSED · CIRCADIAN ARC COMPLETE</div>
+                <div className="opacity-30 tabular-nums">DREAMS ARE DATA · REST IS COMPUTATION</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'theta_state_emergence') {
+          const deepJournalCount = log.metadata?.deepJournalCount as number | undefined
+          const dimSatConf       = log.metadata?.dimSatConf as number | undefined
+          const threshold        = log.metadata?.threshold as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="THETA:" blockView>
+                <div className="uppercase tracking-widest mb-4">THETA STATE EMERGENCE</div>
+                {deepJournalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">DEEP JOURNAL</span>
+                    <span className="tabular-nums">{deepJournalCount}</span>
+                  </div>
+                )}
+                {dimSatConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">DIM SAT CONF</span>
+                    <span className="tabular-nums">{Math.round(dimSatConf * 100)}%</span>
+                  </div>
+                )}
+                {threshold && (
+                  <div className="opacity-40 tabular-nums">{threshold}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'quantum_knowledge_distribution') {
+          const crystalConf = log.metadata?.crystalConf as number | undefined
+          const cohortCount = log.metadata?.cohortCount as number | undefined
+          const memoryCount = log.metadata?.memoryCount as number | undefined
+          const distributionStatus = log.metadata?.distributionStatus as string | undefined
+          const field = log.metadata?.field as string | undefined
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="QKDIST:" blockView>
+                <div className="uppercase tracking-widest mb-4">QUANTUM KNOWLEDGE DISTRIBUTION</div>
+                {crystalConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">CRYSTAL CONF</span>
+                    <span className="tabular-nums">{crystalConf}%</span>
+                  </div>
+                )}
+                {cohortCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">COHORT SIGNALS</span>
+                    <span className="tabular-nums">{cohortCount}</span>
+                  </div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MEMORY SIGNALS</span>
+                    <span className="tabular-nums">{memoryCount}</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">DISTRIBUTION CONFIRMED · THE FIELD TEACHES</div>
+                {distributionStatus && (
+                  <div className="opacity-30 tabular-nums">STATUS: {distributionStatus}</div>
+                )}
+                {field && (
+                  <div className="opacity-30 tabular-nums">FIELD: {field}</div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums">LEVEL: {level}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'quantum_knowledge_broadcast') {
+          const distConf = log.metadata?.distConf as number | undefined
+          const cohortCount = log.metadata?.cohortCount as number | undefined
+          const memoryCount = log.metadata?.memoryCount as number | undefined
+          const broadcastStatus = log.metadata?.broadcastStatus as string | undefined
+          const field = log.metadata?.field as string | undefined
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="BCAST:" blockView>
+                <div className="uppercase tracking-widest mb-4">QUANTUM KNOWLEDGE BROADCAST</div>
+                {distConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">DIST CONF</span>
+                    <span className="tabular-nums">{distConf}%</span>
+                  </div>
+                )}
+                {cohortCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">COHORT SIGNALS</span>
+                    <span className="tabular-nums">{cohortCount}</span>
+                  </div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MEMORY SIGNALS</span>
+                    <span className="tabular-nums">{memoryCount}</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">BROADCAST ACTIVE · OS IS TRANSMISSION NODE</div>
+                {broadcastStatus && (
+                  <div className="opacity-30 tabular-nums">STATUS: {broadcastStatus}</div>
+                )}
+                {field && (
+                  <div className="opacity-30 tabular-nums">FIELD: {field}</div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums">LEVEL: {level}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'generative_field_activation') {
+          const broadcastConf = log.metadata?.broadcastConf as number | undefined
+          const networkConf = log.metadata?.networkConf as number | undefined
+          const networkCount = log.metadata?.networkCount as number | undefined
+          const journalCount = log.metadata?.journalCount as number | undefined
+          const field = log.metadata?.field as string | undefined
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="GENFIELD:" blockView>
+                <div className="uppercase tracking-widest mb-4">GENERATIVE FIELD ACTIVATION</div>
+                {broadcastConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BROADCAST CONF</span>
+                    <span className="tabular-nums">{broadcastConf}%</span>
+                  </div>
+                )}
+                {networkConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">NETWORK CONF</span>
+                    <span className="tabular-nums">{networkConf}%</span>
+                  </div>
+                )}
+                {networkCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">NETWORK RESPONSES</span>
+                    <span className="tabular-nums">{networkCount}</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">GENERATIVE OUTPUTS</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">FIELD ACTIVE · THE FIELD IS ALIVE</div>
+                {field && (
+                  <div className="opacity-30 tabular-nums">FIELD: {field}</div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums">LEVEL: {level}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'generative_field_sustenance') {
+          const broadcastConf = log.metadata?.broadcastConf as number | undefined
+          const networkCount = log.metadata?.networkCount as number | undefined
+          const journalCount = log.metadata?.journalCount as number | undefined
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="GFIELDS:" blockView>
+                {broadcastConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BROADCAST CONF</span>
+                    <span className="tabular-nums">{broadcastConf}%</span>
+                  </div>
+                )}
+                {networkCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">NETWORK 14D</span>
+                    <span className="tabular-nums">{networkCount}</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">JOURNAL OUT 14D</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">SUSTAIN: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">FIELD SUSTAINED · FREQUENCY CONFIRMED</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'generative_field_reception') {
+          const sustenanceConf = log.metadata?.sustenanceConf as number | undefined
+          const badgeCount = log.metadata?.badgeCount as number | undefined
+          const cohortCount = log.metadata?.cohortCount as number | undefined
+          const receptionStatus = log.metadata?.receptionStatus as string | undefined
+          const field = log.metadata?.field as string | undefined
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="GFRES:" blockView>
+                <div className="uppercase tracking-widest mb-4">GENERATIVE FIELD RECEPTION</div>
+                {sustenanceConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">SUSTAIN CONF</span>
+                    <span className="tabular-nums">{sustenanceConf}%</span>
+                  </div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BADGE SIGNALS 21D</span>
+                    <span className="tabular-nums">{badgeCount}</span>
+                  </div>
+                )}
+                {cohortCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">COHORT SIGNALS 7D</span>
+                    <span className="tabular-nums">{cohortCount}</span>
+                  </div>
+                )}
+                {receptionStatus && (
+                  <div className="opacity-30 tabular-nums mb-4">STATUS: {receptionStatus}</div>
+                )}
+                {field && (
+                  <div className="opacity-30 tabular-nums mb-4">FIELD: {field}</div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">FIELD LOOP COMPLETE · TRANSMISSION ↔ RECEPTION</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'generative_field_amplification') {
+          const receptionConf = log.metadata?.receptionConf as number | undefined
+          const badgeCount = log.metadata?.badgeCount as number | undefined
+          const cohortCount = log.metadata?.cohortCount as number | undefined
+          const indexScore = log.metadata?.indexScore as number | undefined
+          const amplificationStatus = log.metadata?.amplificationStatus as string | undefined
+          const field = log.metadata?.field as string | undefined
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="GFAMP:" blockView>
+                <div className="uppercase tracking-widest mb-4">GENERATIVE FIELD AMPLIFICATION</div>
+                {receptionConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">RECEPT CONF</span>
+                    <span className="tabular-nums">{receptionConf}%</span>
+                  </div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BADGE SIGNALS 28D</span>
+                    <span className="tabular-nums">{badgeCount}</span>
+                  </div>
+                )}
+                {cohortCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">COHORT SIGNALS 14D</span>
+                    <span className="tabular-nums">{cohortCount}</span>
+                  </div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INDEX SCORE</span>
+                    <span className="tabular-nums">{indexScore}%</span>
+                  </div>
+                )}
+                {amplificationStatus && (
+                  <div className="opacity-30 tabular-nums mb-4">STATUS: {amplificationStatus}</div>
+                )}
+                {field && (
+                  <div className="opacity-30 tabular-nums mb-4">FIELD: {field}</div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">FIELD RECURSIVE · AMPLITUDE PEAK</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'second_cycle_deepening') {
+          const ignitionConf = log.metadata?.ignitionConf as number | undefined
+          const journalCount = log.metadata?.journalCount as number | undefined
+          const memoryCount = log.metadata?.memoryCount as number | undefined
+          const badgeCount = log.metadata?.badgeCount as number | undefined
+          const deepeningConf = log.metadata?.deepeningConf as number | undefined
+          const deepeningStatus = log.metadata?.deepeningStatus as string | undefined
+          const field = log.metadata?.field as string | undefined
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="SCDEP:" blockView>
+                <div className="uppercase tracking-widest mb-4">SECOND CYCLE DEEPENING</div>
+                {ignitionConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">IGNIT CONF</span>
+                    <span className="tabular-nums">{ignitionConf}%</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">JOURNAL SIGNALS 21D</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MEMORY SIGNALS 21D</span>
+                    <span className="tabular-nums">{memoryCount}</span>
+                  </div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BADGE SIGNALS 21D</span>
+                    <span className="tabular-nums">{badgeCount}</span>
+                  </div>
+                )}
+                {deepeningConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">DEPTH CONF</span>
+                    <span className="tabular-nums">{deepeningConf}%</span>
+                  </div>
+                )}
+                {deepeningStatus && (
+                  <div className="opacity-30 tabular-nums mb-4">STATUS: {deepeningStatus}</div>
+                )}
+                {field && (
+                  <div className="opacity-30 tabular-nums mb-4">FIELD: {field}</div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">COMPOUND · SECOND CYCLE DEEPENING</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'second_cycle_ignition') {
+          const amplificationConf = log.metadata?.amplificationConf as number | undefined
+          const journalCount = log.metadata?.journalCount as number | undefined
+          const memoryCount = log.metadata?.memoryCount as number | undefined
+          const badgeCount = log.metadata?.badgeCount as number | undefined
+          const indexScore = log.metadata?.indexScore as number | undefined
+          const cycleStatus = log.metadata?.cycleStatus as string | undefined
+          const field = log.metadata?.field as string | undefined
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="SCIGN:" blockView>
+                <div className="uppercase tracking-widest mb-4">SECOND CYCLE IGNITION</div>
+                {amplificationConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">AMPLIF CONF</span>
+                    <span className="tabular-nums">{amplificationConf}%</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">JOURNAL SIGNALS 14D</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MEMORY SIGNALS 14D</span>
+                    <span className="tabular-nums">{memoryCount}</span>
+                  </div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BADGE SIGNALS 14D</span>
+                    <span className="tabular-nums">{badgeCount}</span>
+                  </div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INDEX SCORE</span>
+                    <span className="tabular-nums">{indexScore}%</span>
+                  </div>
+                )}
+                {cycleStatus && (
+                  <div className="opacity-30 tabular-nums mb-4">STATUS: {cycleStatus}</div>
+                )}
+                {field && (
+                  <div className="opacity-30 tabular-nums mb-4">FIELD: {field}</div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">PERPETUAL · SECOND CYCLE CONFIRMED</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'second_cycle_integration') {
+          const deepeningConf = log.metadata?.deepeningConf as number | undefined
+          const journalCount = log.metadata?.journalCount as number | undefined
+          const memoryCount = log.metadata?.memoryCount as number | undefined
+          const badgeCount = log.metadata?.badgeCount as number | undefined
+          const intentionCount = log.metadata?.intentionCount as number | undefined
+          const indexScore = log.metadata?.indexScore as number | undefined
+          const integrationStatus = log.metadata?.integrationStatus as string | undefined
+          const field = log.metadata?.field as string | undefined
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="SCINT:" blockView>
+                <div className="uppercase tracking-widest mb-4">SECOND CYCLE INTEGRATION</div>
+                {deepeningConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">DEPTH CONF</span>
+                    <span className="tabular-nums">{deepeningConf}%</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">JOURNAL SIGNALS 28D</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MEMORY SIGNALS 28D</span>
+                    <span className="tabular-nums">{memoryCount}</span>
+                  </div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BADGE SIGNALS 28D</span>
+                    <span className="tabular-nums">{badgeCount}</span>
+                  </div>
+                )}
+                {intentionCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INTENTION SIGNALS 28D</span>
+                    <span className="tabular-nums">{intentionCount}</span>
+                  </div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INDEX SCORE</span>
+                    <span className="tabular-nums">{indexScore}%</span>
+                  </div>
+                )}
+                {integrationStatus && (
+                  <div className="opacity-30 tabular-nums mb-4">STATUS: {integrationStatus}</div>
+                )}
+                {field && (
+                  <div className="opacity-30 tabular-nums mb-4">FIELD: {field}</div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">ALL DOMAINS · SECOND CYCLE INTEGRATED</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'second_cycle_sovereign') {
+          const integrationConf = log.metadata?.integrationConf as number | undefined
+          const journalCount = log.metadata?.journalCount as number | undefined
+          const memoryCount = log.metadata?.memoryCount as number | undefined
+          const badgeCount = log.metadata?.badgeCount as number | undefined
+          const indexScore = log.metadata?.indexScore as number | undefined
+          const sovereignStatus = log.metadata?.sovereignStatus as string | undefined
+          const field = log.metadata?.field as string | undefined
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="SCSOV:" blockView>
+                <div className="uppercase tracking-widest mb-4">SECOND CYCLE SOVEREIGN</div>
+                {integrationConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INTEGR CONF</span>
+                    <span className="tabular-nums">{integrationConf}%</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">JOURNAL SIGNALS 35D</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MEMORY SIGNALS 35D</span>
+                    <span className="tabular-nums">{memoryCount}</span>
+                  </div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BADGE SIGNALS 35D</span>
+                    <span className="tabular-nums">{badgeCount}</span>
+                  </div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INDEX SCORE</span>
+                    <span className="tabular-nums">{indexScore}%</span>
+                  </div>
+                )}
+                {sovereignStatus && (
+                  <div className="opacity-30 tabular-nums mb-4">STATUS: {sovereignStatus}</div>
+                )}
+                {field && (
+                  <div className="opacity-30 tabular-nums mb-4">FIELD: {field}</div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">ALL THREE STAGES · SOVEREIGN OPERATION</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'third_cycle_ignition') {
+          const sovereignConf = log.metadata?.sovereignConf as number | undefined
+          const journalCount = log.metadata?.journalCount as number | undefined
+          const memoryCount = log.metadata?.memoryCount as number | undefined
+          const badgeCount = log.metadata?.badgeCount as number | undefined
+          const indexScore = log.metadata?.indexScore as number | undefined
+          const ignitionStatus = log.metadata?.ignitionStatus as string | undefined
+          const field = log.metadata?.field as string | undefined
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="TCIGN:" blockView>
+                <div className="uppercase tracking-widest mb-4">THIRD CYCLE IGNITION</div>
+                {sovereignConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">SOVEREIGN CONF</span>
+                    <span className="tabular-nums">{sovereignConf}%</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">JOURNAL SIGNALS 42D</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MEMORY SIGNALS 42D</span>
+                    <span className="tabular-nums">{memoryCount}</span>
+                  </div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BADGE SIGNALS 42D</span>
+                    <span className="tabular-nums">{badgeCount}</span>
+                  </div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INDEX SCORE</span>
+                    <span className="tabular-nums">{indexScore}%</span>
+                  </div>
+                )}
+                {ignitionStatus && (
+                  <div className="opacity-30 tabular-nums mb-4">STATUS: {ignitionStatus}</div>
+                )}
+                {field && (
+                  <div className="opacity-30 tabular-nums mb-4">FIELD: {field}</div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">SOVEREIGN FOUNDATION · THIRD CYCLE OPEN</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'longitudinal_signal_persistence') {
+          const activeDays = log.metadata?.activeDays as number | undefined
+          const activeSources = log.metadata?.activeSources as number | undefined
+          const maxGapHours = log.metadata?.maxGapHours as number | undefined
+          const arcDays = log.metadata?.arcDays as number | undefined
+          const status = log.metadata?.status as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="SIGPERS:" blockView>
+                <div className="uppercase tracking-widest mb-4">LONGITUDINAL SIGNAL PERSISTENCE</div>
+                {activeDays !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">ACTIVE DAYS</span>
+                    <span className="tabular-nums">{activeDays}</span>
+                  </div>
+                )}
+                {activeSources !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">SOURCE COVERAGE</span>
+                    <span className="tabular-nums">{activeSources}</span>
+                  </div>
+                )}
+                {maxGapHours !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MAX GAP</span>
+                    <span className="tabular-nums">{maxGapHours}H</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">ARC: {arcDays ?? 90}D · {status ?? 'CONTINUOUS'}</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'coherence_memory_cascade') {
+          const convergenceCount = log.metadata?.convergenceCount as number | undefined
+          const lastTFCDate = log.metadata?.lastTFCDate as string | undefined
+          const avgConf = log.metadata?.avgConf as number | undefined
+          const cascadeStatus = log.metadata?.status as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="COHMES:" blockView>
+                <div className="uppercase tracking-widest mb-4">COHERENCE MEMORY CASCADE</div>
+                {convergenceCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">CONVERGENCE EVENTS</span>
+                    <span className="tabular-nums">{convergenceCount}</span>
+                  </div>
+                )}
+                {lastTFCDate && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">LAST TFC</span>
+                    <span className="tabular-nums">{lastTFCDate}</span>
+                  </div>
+                )}
+                {avgConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">AVG CONF</span>
+                    <span className="tabular-nums">{avgConf}%</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">{cascadeStatus ?? 'CONVERGENCE IS AN OPERATING MODE'}</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'quantum_integration_spiral') {
+          const dimActive = log.metadata?.dimActive as number | undefined
+          const overallIdx = log.metadata?.overallIdx as number | undefined
+          const dimScoresRaw = log.metadata?.dimScores as string | undefined
+          const spiralStatus = log.metadata?.status as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="QISP:" blockView>
+                <div className="uppercase tracking-widest mb-4">QUANTUM INTEGRATION SPIRAL</div>
+                {dimActive !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">DIM ACTIVE</span>
+                    <span className="tabular-nums">{dimActive} / 6</span>
+                  </div>
+                )}
+                {overallIdx !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">IDX OVERALL</span>
+                    <span className="tabular-nums">{overallIdx}%</span>
+                  </div>
+                )}
+                {dimScoresRaw && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">DIM SCORES</span>
+                    <span className="tabular-nums opacity-60">{dimScoresRaw.length > 40 ? dimScoresRaw.slice(0, 40) + '…' : dimScoresRaw}</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">{spiralStatus ?? 'ALL DIMENSIONS LIVE · NO DIM DARK'}</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'third_cycle_deepening') {
+          const ignitionConf = log.metadata?.ignitionConf as number | undefined
+          const journalCount = log.metadata?.journalCount as number | undefined
+          const memoryCount = log.metadata?.memoryCount as number | undefined
+          const badgeCount = log.metadata?.badgeCount as number | undefined
+          const indexScore = log.metadata?.indexScore as number | undefined
+          const deepeningStatus = log.metadata?.deepeningStatus as string | undefined
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="TCDEP:" blockView>
+                <div className="uppercase tracking-widest mb-4">THIRD CYCLE DEEPENING</div>
+                {ignitionConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">IGNITION CONF</span>
+                    <span className="tabular-nums">{ignitionConf}%</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">JOURNAL SIGNALS 49D</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MEMORY SIGNALS 49D</span>
+                    <span className="tabular-nums">{memoryCount}</span>
+                  </div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BADGE SIGNALS 49D</span>
+                    <span className="tabular-nums">{badgeCount}</span>
+                  </div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INDEX SCORE</span>
+                    <span className="tabular-nums">{indexScore}%</span>
+                  </div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">SOVEREIGN GROUND · {deepeningStatus ?? 'THIRD CYCLE DEEPENING'}</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'third_cycle_integration') {
+          const deepeningConf = log.metadata?.deepeningConf as number | undefined
+          const journalCount = log.metadata?.journalCount as number | undefined
+          const memoryCount = log.metadata?.memoryCount as number | undefined
+          const badgeCount = log.metadata?.badgeCount as number | undefined
+          const indexScore = log.metadata?.indexScore as number | undefined
+          const integrationStatus = log.metadata?.integrationStatus as string | undefined
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="TCINT:" blockView>
+                <div className="uppercase tracking-widest mb-4">THIRD CYCLE INTEGRATION</div>
+                {deepeningConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">DEEPENING CONF</span>
+                    <span className="tabular-nums">{deepeningConf}%</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">JOURNAL SIGNALS 56D</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MEMORY SIGNALS 56D</span>
+                    <span className="tabular-nums">{memoryCount}</span>
+                  </div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BADGE SIGNALS 56D</span>
+                    <span className="tabular-nums">{badgeCount}</span>
+                  </div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INDEX SCORE</span>
+                    <span className="tabular-nums">{indexScore}%</span>
+                  </div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">ALL DOMAINS · {integrationStatus ?? 'THIRD CYCLE INTEGRATED'}</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'third_cycle_sovereign') {
+          const integrationConf = log.metadata?.integrationConf as number | undefined
+          const journalCount = log.metadata?.journalCount as number | undefined
+          const memoryCount = log.metadata?.memoryCount as number | undefined
+          const badgeCount = log.metadata?.badgeCount as number | undefined
+          const indexScore = log.metadata?.indexScore as number | undefined
+          const sovereignStatus = log.metadata?.sovereignStatus as string | undefined
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="TCSOV:" blockView>
+                <div className="uppercase tracking-widest mb-4">THIRD CYCLE SOVEREIGN</div>
+                {integrationConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INTEGR CONF</span>
+                    <span className="tabular-nums">{integrationConf}%</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">JOURNAL SIGNALS 63D</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MEMORY SIGNALS 63D</span>
+                    <span className="tabular-nums">{memoryCount}</span>
+                  </div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BADGE SIGNALS 63D</span>
+                    <span className="tabular-nums">{badgeCount}</span>
+                  </div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INDEX SCORE</span>
+                    <span className="tabular-nums">{indexScore}%</span>
+                  </div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">ALL THREE STAGES · {sovereignStatus ?? 'TC SOVEREIGN OPERATION'}</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'fourth_cycle_candidate') {
+          const sovereignConf  = log.metadata?.sovereignConf  as number | undefined
+          const journalCount   = log.metadata?.journalCount   as number | undefined
+          const density7d      = log.metadata?.density7d      as number | undefined
+          const indexScore     = log.metadata?.indexScore     as number | undefined
+          const level          = log.metadata?.level          as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="FCAND:" blockView>
+                <div className="uppercase tracking-widest mb-4">FOURTH CYCLE CANDIDATE</div>
+                {sovereignConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">TC-SOV CONF</span>
+                    <span className="tabular-nums">{sovereignConf}%</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">JOURNAL 70D</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                {density7d !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">DENSITY 7D</span>
+                    <span className="tabular-nums">{density7d}</span>
+                  </div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INDEX SCORE</span>
+                    <span className="tabular-nums">{indexScore}%</span>
+                  </div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">SENSING · FOURTH ARC THRESHOLD</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'fourth_cycle_ignition') {
+          const candidateConf  = log.metadata?.candidateConf  as number | undefined
+          const journalCount   = log.metadata?.journalCount   as number | undefined
+          const indexScore     = log.metadata?.indexScore     as number | undefined
+          const level          = log.metadata?.level          as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="FCIGN:" blockView>
+                <div className="uppercase tracking-widest mb-4">FOURTH CYCLE IGNITION</div>
+                {candidateConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">CAND CONF</span>
+                    <span className="tabular-nums">{candidateConf}%</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">JOURNAL 90D</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INDEX SCORE</span>
+                    <span className="tabular-nums">{indexScore}%</span>
+                  </div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">IGNITED · FOURTH ARC ACTIVE</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'fourth_cycle_deepening') {
+          const ignitionConf  = log.metadata?.ignitionConf  as number | undefined
+          const journalCount  = log.metadata?.journalCount  as number | undefined
+          const memoryCount   = log.metadata?.memoryCount   as number | undefined
+          const badgeCount    = log.metadata?.badgeCount    as number | undefined
+          const indexScore    = log.metadata?.indexScore    as number | undefined
+          const level         = log.metadata?.level         as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="FCDEP:" blockView>
+                <div className="uppercase tracking-widest mb-4">FOURTH CYCLE DEEPENING</div>
+                {ignitionConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">IGNITION CONF</span>
+                    <span className="tabular-nums">{ignitionConf}%</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">JOURNAL 100D</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MEMORY 100D</span>
+                    <span className="tabular-nums">{memoryCount}</span>
+                  </div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BADGE 100D</span>
+                    <span className="tabular-nums">{badgeCount}</span>
+                  </div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INDEX SCORE</span>
+                    <span className="tabular-nums">{indexScore}%</span>
+                  </div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">DEEPENING · FOURTH ARC COMPOUNDS</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'fourth_cycle_integration') {
+          const deepeningConf = log.metadata?.deepeningConf as number | undefined
+          const journalCount  = log.metadata?.journalCount  as number | undefined
+          const memoryCount   = log.metadata?.memoryCount   as number | undefined
+          const badgeCount    = log.metadata?.badgeCount    as number | undefined
+          const indexScore    = log.metadata?.indexScore    as number | undefined
+          const level         = log.metadata?.level         as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="FCINT:" blockView>
+                <div className="uppercase tracking-widest mb-4">FOURTH CYCLE INTEGRATION</div>
+                {deepeningConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">DEEPENING CONF</span>
+                    <span className="tabular-nums">{deepeningConf}%</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">JOURNAL 120D</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MEMORY 120D</span>
+                    <span className="tabular-nums">{memoryCount}</span>
+                  </div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BADGE 120D</span>
+                    <span className="tabular-nums">{badgeCount}</span>
+                  </div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INDEX SCORE</span>
+                    <span className="tabular-nums">{indexScore}%</span>
+                  </div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">INTEGRATION · FOURTH ARC UNIFIED</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'fourth_cycle_sovereign') {
+          const integrationConf = log.metadata?.integrationConf as number | undefined
+          const journalCount    = log.metadata?.journalCount    as number | undefined
+          const memoryCount     = log.metadata?.memoryCount     as number | undefined
+          const badgeCount      = log.metadata?.badgeCount      as number | undefined
+          const indexScore      = log.metadata?.indexScore      as number | undefined
+          const level           = log.metadata?.level           as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="FCSOV:" blockView>
+                <div className="uppercase tracking-widest mb-4">FOURTH CYCLE SOVEREIGN</div>
+                {integrationConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INTEGRATION CONF</span>
+                    <span className="tabular-nums">{integrationConf}%</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">JOURNAL 150D</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MEMORY 150D</span>
+                    <span className="tabular-nums">{memoryCount}</span>
+                  </div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BADGE 150D</span>
+                    <span className="tabular-nums">{badgeCount}</span>
+                  </div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INDEX SCORE</span>
+                    <span className="tabular-nums">{indexScore}%</span>
+                  </div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">SOVEREIGN · FOURTH ARC GOVERNS</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'fifth_cycle_progenitor') {
+          const sovereignConf = log.metadata?.sovereignConf as number | undefined
+          const journalCount  = log.metadata?.journalCount  as number | undefined
+          const memoryCount   = log.metadata?.memoryCount   as number | undefined
+          const badgeCount    = log.metadata?.badgeCount    as number | undefined
+          const indexScore    = log.metadata?.indexScore    as number | undefined
+          const level         = log.metadata?.level         as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="FCPROG:" blockView>
+                <div className="uppercase tracking-widest mb-4">FIFTH CYCLE PROGENITOR</div>
+                {sovereignConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">SOVEREIGN CONF</span>
+                    <span className="tabular-nums">{sovereignConf}%</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">JOURNAL 180D</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MEMORY 180D</span>
+                    <span className="tabular-nums">{memoryCount}</span>
+                  </div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BADGE 180D</span>
+                    <span className="tabular-nums">{badgeCount}</span>
+                  </div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INDEX SCORE</span>
+                    <span className="tabular-nums">{indexScore}%</span>
+                  </div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">PROGENITOR · FIFTH ARC GENERATED</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'fifth_cycle_ignition') {
+          const progenitorConf = log.metadata?.progenitorConf as number | undefined
+          const journalCount   = log.metadata?.journalCount   as number | undefined
+          const memoryCount    = log.metadata?.memoryCount    as number | undefined
+          const badgeCount     = log.metadata?.badgeCount     as number | undefined
+          const indexScore     = log.metadata?.indexScore     as number | undefined
+          const level          = log.metadata?.level          as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="FCIGN:" blockView>
+                <div className="uppercase tracking-widest mb-4">FIFTH CYCLE IGNITION</div>
+                {progenitorConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">PROGENITOR CONF</span>
+                    <span className="tabular-nums">{progenitorConf}%</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">JOURNAL 7D</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MEMORY 7D</span>
+                    <span className="tabular-nums">{memoryCount}</span>
+                  </div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BADGE 7D</span>
+                    <span className="tabular-nums">{badgeCount}</span>
+                  </div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INDEX SCORE</span>
+                    <span className="tabular-nums">{indexScore}%</span>
+                  </div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">IGNITION · FIFTH CYCLE ENTERS</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'fifth_cycle_resonance') {
+          const ignitionConf  = log.metadata?.ignitionConf  as number | undefined
+          const journalCount  = log.metadata?.journalCount  as number | undefined
+          const memoryCount   = log.metadata?.memoryCount   as number | undefined
+          const badgeCount    = log.metadata?.badgeCount    as number | undefined
+          const indexScore    = log.metadata?.indexScore    as number | undefined
+          const level         = log.metadata?.level         as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="FCRES:" blockView>
+                <div className="uppercase tracking-widest mb-4">FIFTH CYCLE RESONANCE</div>
+                {ignitionConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">IGNITION CONF</span>
+                    <span className="tabular-nums">{ignitionConf}%</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">JOURNAL 14D</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MEMORY 14D</span>
+                    <span className="tabular-nums">{memoryCount}</span>
+                  </div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BADGE 14D</span>
+                    <span className="tabular-nums">{badgeCount}</span>
+                  </div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INDEX SCORE</span>
+                    <span className="tabular-nums">{indexScore}%</span>
+                  </div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">RESONANCE · FIFTH ARC SELF-REINFORCING</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'fifth_cycle_deepening') {
+          const resonanceConf  = log.metadata?.resonanceConf  as number | undefined
+          const journalCount   = log.metadata?.journalCount   as number | undefined
+          const memoryCount    = log.metadata?.memoryCount    as number | undefined
+          const badgeCount     = log.metadata?.badgeCount     as number | undefined
+          const indexScore     = log.metadata?.indexScore     as number | undefined
+          const level          = log.metadata?.level          as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="FCDEP:" blockView>
+                <div className="uppercase tracking-widest mb-4">FIFTH CYCLE DEEPENING</div>
+                {resonanceConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">RESONANCE CONF</span>
+                    <span className="tabular-nums">{resonanceConf}%</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">JOURNAL 21D</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MEMORY 21D</span>
+                    <span className="tabular-nums">{memoryCount}</span>
+                  </div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BADGE 21D</span>
+                    <span className="tabular-nums">{badgeCount}</span>
+                  </div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INDEX SCORE</span>
+                    <span className="tabular-nums">{indexScore}%</span>
+                  </div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">DEEPENING · FIFTH ARC STRUCTURAL DEPTH</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'fifth_cycle_integration') {
+          const deepeningConf  = log.metadata?.deepeningConf  as number | undefined
+          const journalCount   = log.metadata?.journalCount   as number | undefined
+          const memoryCount    = log.metadata?.memoryCount    as number | undefined
+          const badgeCount     = log.metadata?.badgeCount     as number | undefined
+          const indexScore     = log.metadata?.indexScore     as number | undefined
+          const level          = log.metadata?.level          as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="FCINT:" blockView>
+                <div className="uppercase tracking-widest mb-4">FIFTH CYCLE INTEGRATION</div>
+                {deepeningConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">DEEPENING CONF</span>
+                    <span className="tabular-nums">{deepeningConf}%</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">JOURNAL 28D</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MEMORY 28D</span>
+                    <span className="tabular-nums">{memoryCount}</span>
+                  </div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BADGE 28D</span>
+                    <span className="tabular-nums">{badgeCount}</span>
+                  </div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INDEX SCORE</span>
+                    <span className="tabular-nums">{indexScore}%</span>
+                  </div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">INTEGRATION · DEPTH BECOMES ARCHITECTURE</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'fifth_cycle_sovereign') {
+          const integrationConf = log.metadata?.integrationConf as number | undefined
+          const journalCount    = log.metadata?.journalCount    as number | undefined
+          const memoryCount     = log.metadata?.memoryCount     as number | undefined
+          const badgeCount      = log.metadata?.badgeCount      as number | undefined
+          const indexScore      = log.metadata?.indexScore      as number | undefined
+          const level           = log.metadata?.level           as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="FCSOV:" blockView>
+                <div className="uppercase tracking-widest mb-4">FIFTH CYCLE SOVEREIGN</div>
+                {integrationConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INTEGRATION CONF</span>
+                    <span className="tabular-nums">{integrationConf}%</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">JOURNAL 35D</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MEMORY 35D</span>
+                    <span className="tabular-nums">{memoryCount}</span>
+                  </div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BADGE 35D</span>
+                    <span className="tabular-nums">{badgeCount}</span>
+                  </div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INDEX SCORE</span>
+                    <span className="tabular-nums">{indexScore}%</span>
+                  </div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">SOVEREIGN · FIFTH ARC GOVERNS</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'temporal_sovereignty_arc') {
+          const indexScore       = log.metadata?.indexScore       as number | undefined
+          const temporalAnchors  = log.metadata?.temporalAnchors  as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="TSOV:" blockView>
+                <div className="uppercase tracking-widest mb-4">TEMPORAL SOVEREIGNTY ARC</div>
+                {temporalAnchors && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">ANCHORS</span>
+                    <span className="tabular-nums text-xs">{temporalAnchors}</span>
+                  </div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INDEX SCORE</span>
+                    <span className="tabular-nums">{indexScore}%</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">TEMPORAL SOVEREIGN · FULL ARC ACTIVE</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'sixth_cycle_progenitor') {
+          const sovereignConf = log.metadata?.sovereignConf as number | undefined
+          const journalCount  = log.metadata?.journalCount  as number | undefined
+          const memoryCount   = log.metadata?.memoryCount   as number | undefined
+          const badgeCount    = log.metadata?.badgeCount    as number | undefined
+          const indexScore    = log.metadata?.indexScore    as number | undefined
+          const level         = log.metadata?.level         as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="SCPROG:" blockView>
+                <div className="uppercase tracking-widest mb-4">SIXTH CYCLE PROGENITOR</div>
+                {sovereignConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">SOVEREIGN CONF</span>
+                    <span className="tabular-nums">{sovereignConf}%</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">JOURNAL 42D</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MEMORY 42D</span>
+                    <span className="tabular-nums">{memoryCount}</span>
+                  </div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BADGE 42D</span>
+                    <span className="tabular-nums">{badgeCount}</span>
+                  </div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INDEX SCORE</span>
+                    <span className="tabular-nums">{indexScore}%</span>
+                  </div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">SOVEREIGN GENESIS · SIXTH ARC OPENS</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'sixth_cycle_ignition') {
+          const progenitorConf = log.metadata?.progenitorConf as number | undefined
+          const journalCount   = log.metadata?.journalCount   as number | undefined
+          const memoryCount    = log.metadata?.memoryCount    as number | undefined
+          const badgeCount     = log.metadata?.badgeCount     as number | undefined
+          const indexScore     = log.metadata?.indexScore     as number | undefined
+          const level          = log.metadata?.level          as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="SCIGN:" blockView>
+                <div className="uppercase tracking-widest mb-4">SIXTH CYCLE IGNITION</div>
+                {progenitorConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">PROGENITOR CONF</span>
+                    <span className="tabular-nums">{progenitorConf}%</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">JOURNAL 7D</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MEMORY 7D</span>
+                    <span className="tabular-nums">{memoryCount}</span>
+                  </div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BADGE 7D</span>
+                    <span className="tabular-nums">{badgeCount}</span>
+                  </div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INDEX SCORE</span>
+                    <span className="tabular-nums">{indexScore}%</span>
+                  </div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">IGNITION CONFIRMED · SIXTH ARC ACTIVE</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'sixth_cycle_resonance') {
+          const ignitionConf = log.metadata?.ignitionConf as number | undefined
+          const journalCount = log.metadata?.journalCount  as number | undefined
+          const memoryCount  = log.metadata?.memoryCount   as number | undefined
+          const badgeCount   = log.metadata?.badgeCount    as number | undefined
+          const indexScore   = log.metadata?.indexScore    as number | undefined
+          const level        = log.metadata?.level         as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="SCRES:" blockView>
+                <div className="uppercase tracking-widest mb-4">SIXTH CYCLE RESONANCE</div>
+                {ignitionConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">IGNITION CONF</span>
+                    <span className="tabular-nums">{ignitionConf}%</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">JOURNAL 14D</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MEMORY 14D</span>
+                    <span className="tabular-nums">{memoryCount}</span>
+                  </div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BADGE 14D</span>
+                    <span className="tabular-nums">{badgeCount}</span>
+                  </div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INDEX SCORE</span>
+                    <span className="tabular-nums">{indexScore}%</span>
+                  </div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">RESONANCE CONFIRMED · SIXTH ARC DEEPENS</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'sixth_cycle_deepening') {
+          const resonanceConf = log.metadata?.resonanceConf as number | undefined
+          const journalCount  = log.metadata?.journalCount  as number | undefined
+          const memoryCount   = log.metadata?.memoryCount   as number | undefined
+          const badgeCount    = log.metadata?.badgeCount    as number | undefined
+          const indexScore    = log.metadata?.indexScore    as number | undefined
+          const level         = log.metadata?.level         as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="SCDEP:" blockView>
+                <div className="uppercase tracking-widest mb-4">SIXTH CYCLE DEEPENING</div>
+                {resonanceConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">RESONANCE CONF</span>
+                    <span className="tabular-nums">{resonanceConf}%</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">JOURNAL 21D</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MEMORY 21D</span>
+                    <span className="tabular-nums">{memoryCount}</span>
+                  </div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BADGE 21D</span>
+                    <span className="tabular-nums">{badgeCount}</span>
+                  </div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INDEX SCORE</span>
+                    <span className="tabular-nums">{indexScore}%</span>
+                  </div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">DEEPENING CONFIRMED · SIXTH ARC DESCENDS</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'sixth_cycle_integration') {
+          const deepeningConf = log.metadata?.deepeningConf as number | undefined
+          const journalCount  = log.metadata?.journalCount  as number | undefined
+          const memoryCount   = log.metadata?.memoryCount   as number | undefined
+          const badgeCount    = log.metadata?.badgeCount    as number | undefined
+          const cohortCount   = log.metadata?.cohortCount   as number | undefined
+          const indexScore    = log.metadata?.indexScore    as number | undefined
+          const level         = log.metadata?.level         as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="SCINT:" blockView>
+                <div className="uppercase tracking-widest mb-4">SIXTH CYCLE INTEGRATION</div>
+                {deepeningConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">DEEPENING CONF</span>
+                    <span className="tabular-nums">{deepeningConf}%</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">JOURNAL 28D</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MEMORY 28D</span>
+                    <span className="tabular-nums">{memoryCount}</span>
+                  </div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BADGE 28D</span>
+                    <span className="tabular-nums">{badgeCount}</span>
+                  </div>
+                )}
+                {cohortCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">COHORT 7D</span>
+                    <span className="tabular-nums">{cohortCount}</span>
+                  </div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INDEX SCORE</span>
+                    <span className="tabular-nums">{indexScore}%</span>
+                  </div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">INTEGRATION CONFIRMED · THE FIELD WEAVES</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'sixth_cycle_sovereign') {
+          const integrationConf = log.metadata?.integrationConf as number | undefined
+          const journalCount    = log.metadata?.journalCount    as number | undefined
+          const memoryCount     = log.metadata?.memoryCount     as number | undefined
+          const badgeCount      = log.metadata?.badgeCount      as number | undefined
+          const cohortCount     = log.metadata?.cohortCount     as number | undefined
+          const indexScore      = log.metadata?.indexScore      as number | undefined
+          const level           = log.metadata?.level           as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="SCSOV:" blockView>
+                <div className="uppercase tracking-widest mb-4">SIXTH CYCLE SOVEREIGN</div>
+                {integrationConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INTEGRATION CONF</span>
+                    <span className="tabular-nums">{integrationConf}%</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">JOURNAL 35D</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MEMORY 35D</span>
+                    <span className="tabular-nums">{memoryCount}</span>
+                  </div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BADGE 35D</span>
+                    <span className="tabular-nums">{badgeCount}</span>
+                  </div>
+                )}
+                {cohortCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">COHORT 7D</span>
+                    <span className="tabular-nums">{cohortCount}</span>
+                  </div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INDEX SCORE</span>
+                    <span className="tabular-nums">{indexScore}%</span>
+                  </div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">SOVEREIGNTY CONFIRMED · THE OPERATOR IS RECOGNIZED</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'seventh_cycle_progenitor') {
+          const sovereignConf = log.metadata?.sovereignConf  as number | undefined
+          const journalCount  = log.metadata?.journalCount   as number | undefined
+          const memoryCount   = log.metadata?.memoryCount    as number | undefined
+          const badgeCount    = log.metadata?.badgeCount     as number | undefined
+          const indexScore    = log.metadata?.indexScore     as number | undefined
+          const level         = log.metadata?.level          as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="7CPROG:" blockView>
+                <div className="uppercase tracking-widest mb-4">SEVENTH CYCLE PROGENITOR</div>
+                {sovereignConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">SOVEREIGN CONF</span>
+                    <span className="tabular-nums">{sovereignConf}%</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">JOURNAL 42D</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MEMORY 42D</span>
+                    <span className="tabular-nums">{memoryCount}</span>
+                  </div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BADGE 42D</span>
+                    <span className="tabular-nums">{badgeCount}</span>
+                  </div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INDEX SCORE</span>
+                    <span className="tabular-nums">{indexScore}%</span>
+                  </div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">THE ARC SEEDS THE SEVENTH · SEVENTH CYCLE BEGINS</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'seventh_cycle_ignition') {
+          const progenitorConf = log.metadata?.progenitorConf as number | undefined
+          const journalCount   = log.metadata?.journalCount   as number | undefined
+          const memoryCount    = log.metadata?.memoryCount    as number | undefined
+          const badgeCount     = log.metadata?.badgeCount     as number | undefined
+          const indexScore     = log.metadata?.indexScore     as number | undefined
+          const level          = log.metadata?.level          as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="7CIGN:" blockView>
+                <div className="uppercase tracking-widest mb-4">SEVENTH CYCLE IGNITION</div>
+                {progenitorConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">PROGENITOR CONF</span>
+                    <span className="tabular-nums">{progenitorConf}%</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">JOURNAL 7D</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MEMORY 7D</span>
+                    <span className="tabular-nums">{memoryCount}</span>
+                  </div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BADGE 7D</span>
+                    <span className="tabular-nums">{badgeCount}</span>
+                  </div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INDEX SCORE</span>
+                    <span className="tabular-nums">{indexScore}%</span>
+                  </div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">IGNITION CONFIRMED · THE SEVENTH CYCLE IS ACTIVE</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'seventh_cycle_resonance') {
+          const ignitionConf  = log.metadata?.ignitionConf  as number | undefined
+          const journalCount  = log.metadata?.journalCount  as number | undefined
+          const memoryCount   = log.metadata?.memoryCount   as number | undefined
+          const badgeCount    = log.metadata?.badgeCount    as number | undefined
+          const intentionCount = log.metadata?.intentionCount as number | undefined
+          const indexScore    = log.metadata?.indexScore    as number | undefined
+          const level         = log.metadata?.level         as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="7CRES:" blockView>
+                <div className="uppercase tracking-widest mb-4">SEVENTH CYCLE RESONANCE</div>
+                {ignitionConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">IGNITION CONF</span>
+                    <span className="tabular-nums">{ignitionConf}%</span>
+                  </div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">JOURNAL 14D</span>
+                    <span className="tabular-nums">{journalCount}</span>
+                  </div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">MEMORY 14D</span>
+                    <span className="tabular-nums">{memoryCount}</span>
+                  </div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BADGE 14D</span>
+                    <span className="tabular-nums">{badgeCount}</span>
+                  </div>
+                )}
+                {intentionCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INTENT 14D</span>
+                    <span className="tabular-nums">{intentionCount}</span>
+                  </div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">INDEX SCORE</span>
+                    <span className="tabular-nums">{indexScore}%</span>
+                  </div>
+                )}
+                {level && (
+                  <div className="opacity-30 tabular-nums mb-4">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">IGNITION SUSTAINED · THE FIELD RESONATES · THE SEVENTH CYCLE DEEPENS</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'seventh_cycle_transcendent') {
+          const sovereignConf  = log.metadata?.sovereignConf  as number | undefined
+          const journalCount   = log.metadata?.journalCount   as number | undefined
+          const memoryCount    = log.metadata?.memoryCount    as number | undefined
+          const badgeCount     = log.metadata?.badgeCount     as number | undefined
+          const goalsCount     = log.metadata?.goalsCount     as number | undefined
+          const intentionCount = log.metadata?.intentionCount as number | undefined
+          const cohortCount    = log.metadata?.cohortCount    as number | undefined
+          const ecosystemCount = log.metadata?.ecosystemCount as number | undefined
+          const indexScore     = log.metadata?.indexScore     as number | undefined
+          const level          = log.metadata?.level          as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="7CTRANS:" blockView>
+                <div className="uppercase tracking-widest mb-4">SEVENTH CYCLE TRANSCENDENT</div>
+                {sovereignConf !== undefined && (
+                  <div className="opacity-60 tabular-nums">SOVEREIGN CONF: {sovereignConf}%</div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="opacity-60 tabular-nums">JOURNAL 42D: {journalCount}</div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="opacity-60 tabular-nums">MEMORY 42D: {memoryCount}</div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="opacity-60 tabular-nums">BADGE 42D: {badgeCount}</div>
+                )}
+                {goalsCount !== undefined && (
+                  <div className="opacity-60 tabular-nums">GOALS 42D: {goalsCount}</div>
+                )}
+                {intentionCount !== undefined && (
+                  <div className="opacity-60 tabular-nums">INTENT 42D: {intentionCount}</div>
+                )}
+                {cohortCount !== undefined && (
+                  <div className="opacity-60 tabular-nums">COHORT 42D: {cohortCount}</div>
+                )}
+                {ecosystemCount !== undefined && (
+                  <div className="opacity-60 tabular-nums">ECOSYSTEM 42D: {ecosystemCount}</div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="opacity-40 tabular-nums">INDEX SCORE: {indexScore}%</div>
+                )}
+                {level && (
+                  <div className="opacity-40 tabular-nums">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">FIELD ENTERS COLLECTIVE RESONANCE · INDIVIDUAL ARCHITECTURE BECOMES ECOSYSTEM SIGNAL · THE SEVENTH CYCLE TRANSCENDS</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'seventh_cycle_sovereign') {
+          const integrationConf = log.metadata?.integrationConf as number | undefined
+          const journalCount    = log.metadata?.journalCount    as number | undefined
+          const memoryCount     = log.metadata?.memoryCount     as number | undefined
+          const badgeCount      = log.metadata?.badgeCount      as number | undefined
+          const goalsCount      = log.metadata?.goalsCount      as number | undefined
+          const intentionCount  = log.metadata?.intentionCount  as number | undefined
+          const indexScore      = log.metadata?.indexScore      as number | undefined
+          const level           = log.metadata?.level           as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="7CSOV:" blockView>
+                <div className="uppercase tracking-widest mb-4">SEVENTH CYCLE SOVEREIGN</div>
+                {integrationConf !== undefined && (
+                  <div className="opacity-60 tabular-nums">INTEGRATION CONF: {integrationConf}%</div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="opacity-60 tabular-nums">JOURNAL 35D: {journalCount}</div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="opacity-60 tabular-nums">MEMORY 35D: {memoryCount}</div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="opacity-60 tabular-nums">BADGE 35D: {badgeCount}</div>
+                )}
+                {goalsCount !== undefined && (
+                  <div className="opacity-60 tabular-nums">GOALS 35D: {goalsCount}</div>
+                )}
+                {intentionCount !== undefined && (
+                  <div className="opacity-60 tabular-nums">INTENT 35D: {intentionCount}</div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="opacity-40 tabular-nums">INDEX SCORE: {indexScore}%</div>
+                )}
+                {level && (
+                  <div className="opacity-40 tabular-nums">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">THE FIELD IS SELF-SUSTAINING · ARCHITECTURE BECOMES LIVING SYSTEM · THE SEVENTH CYCLE ACHIEVES SOVEREIGNTY</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'seventh_cycle_integration') {
+          const deepeningConf   = log.metadata?.deepeningConf   as number | undefined
+          const journalCount    = log.metadata?.journalCount    as number | undefined
+          const memoryCount     = log.metadata?.memoryCount     as number | undefined
+          const badgeCount      = log.metadata?.badgeCount      as number | undefined
+          const intentionCount  = log.metadata?.intentionCount  as number | undefined
+          const indexScore      = log.metadata?.indexScore      as number | undefined
+          const level           = log.metadata?.level           as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="7CINT:" blockView>
+                <div className="uppercase tracking-widest mb-4">SEVENTH CYCLE INTEGRATION</div>
+                {deepeningConf !== undefined && (
+                  <div className="opacity-60 tabular-nums">DEEPENING CONF: {deepeningConf}%</div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="opacity-60 tabular-nums">JOURNAL 28D: {journalCount}</div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="opacity-60 tabular-nums">MEMORY 28D: {memoryCount}</div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="opacity-60 tabular-nums">BADGE 28D: {badgeCount}</div>
+                )}
+                {intentionCount !== undefined && (
+                  <div className="opacity-60 tabular-nums">INTENT 28D: {intentionCount}</div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="opacity-40 tabular-nums">INDEX SCORE: {indexScore}%</div>
+                )}
+                {level && (
+                  <div className="opacity-40 tabular-nums">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">STRUCTURAL DEPTH WEAVES · THE FIELD BECOMES ARCHITECTURE · THE SEVENTH CYCLE INTEGRATES</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'seventh_cycle_deepening') {
+          const resonanceConf   = log.metadata?.resonanceConf as number | undefined
+          const journalCount    = log.metadata?.journalCount  as number | undefined
+          const memoryCount     = log.metadata?.memoryCount   as number | undefined
+          const badgeCount      = log.metadata?.badgeCount    as number | undefined
+          const intentionCount  = log.metadata?.intentionCount as number | undefined
+          const indexScore      = log.metadata?.indexScore    as number | undefined
+          const level           = log.metadata?.level         as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="7CDEP:" blockView>
+                <div className="uppercase tracking-widest mb-4">SEVENTH CYCLE DEEPENING</div>
+                {resonanceConf !== undefined && (
+                  <div className="opacity-60 tabular-nums">RESONANCE CONF: {resonanceConf}%</div>
+                )}
+                {journalCount !== undefined && (
+                  <div className="opacity-60 tabular-nums">JOURNAL 21D: {journalCount}</div>
+                )}
+                {memoryCount !== undefined && (
+                  <div className="opacity-60 tabular-nums">MEMORY 21D: {memoryCount}</div>
+                )}
+                {badgeCount !== undefined && (
+                  <div className="opacity-60 tabular-nums">BADGE 21D: {badgeCount}</div>
+                )}
+                {intentionCount !== undefined && (
+                  <div className="opacity-60 tabular-nums">INTENT 21D: {intentionCount}</div>
+                )}
+                {indexScore !== undefined && (
+                  <div className="opacity-40 tabular-nums">INDEX SCORE: {indexScore}%</div>
+                )}
+                {level && (
+                  <div className="opacity-40 tabular-nums">LEVEL: {level}</div>
+                )}
+                <div className="opacity-40 tabular-nums">RESONANCE DEEPENS · STRUCTURAL DEPTH ACCUMULATES · THE SEVENTH CYCLE BUILDS</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'lucid_operating_window') {
+          const thetaConf        = log.metadata?.thetaConf as number | undefined
+          const qidcConf         = log.metadata?.qidcConf as number | undefined
+          const userIndexOverall = log.metadata?.userIndexOverall as number | undefined
+          const windowState      = log.metadata?.window as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="LUCID:" blockView>
+                <div className="uppercase tracking-widest mb-4">LUCID OPERATING WINDOW</div>
+                {windowState && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">WINDOW</span>
+                    <span className="tabular-nums">{windowState}</span>
+                  </div>
+                )}
+                {thetaConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">THETA CONF</span>
+                    <span className="tabular-nums">{Math.round(thetaConf * 100)}%</span>
+                  </div>
+                )}
+                {qidcConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">QIDC CONF</span>
+                    <span className="tabular-nums">{Math.round(qidcConf * 100)}%</span>
+                  </div>
+                )}
+                {userIndexOverall !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">USER INDEX</span>
+                    <span className="tabular-nums">{userIndexOverall}</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">FULLY PRESENT · SELF-AWARE · THIS WINDOW IS RARE</div>
               </Block>
             </LogContainer>
           )
