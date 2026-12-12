@@ -56,6 +56,7 @@ export class User
       'tags',
       'hideActivityLogs',
       'timeChime',
+      'timeZone', // own /me only — anchors the dashboard Astrology reading to the same tz Logs use
     ])(this.toJSON())
 
     // Add memory engine status based on tags

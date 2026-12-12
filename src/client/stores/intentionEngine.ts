@@ -4880,7 +4880,15 @@ export function recordAstrologySignal(
   moonPhase: string,
   moonIllumination: number,
   hourlyZodiac: string,
-  westernZodiac: string
+  westernZodiac: string,
+  // v2 (2026-12-12): cross-widget sync extras — moon bucket, the rendered
+  // guidance line, and how today's sky relates to the user's own Logs.
+  extras: {
+    moonBucket?: string
+    guidance?: string
+    logResonance?: number
+    peakMoonBucket?: string | null
+  } = {}
 ) {
   recordSignal('astrology', 'ambient_reading', {
     rokuyo,
@@ -4889,6 +4897,9 @@ export function recordAstrologySignal(
     hourlyZodiac,
     westernZodiac,
     auspicious: rokuyo === 'Taian',
+    inauspicious: rokuyo === 'Butsumetsu',
+    ...extras,
+    peakAlignment: !!extras.peakMoonBucket && extras.peakMoonBucket === extras.moonBucket,
   })
 }
 
