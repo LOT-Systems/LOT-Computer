@@ -401,6 +401,42 @@ export const System = React.memo(function SystemInner() {
 
   // Sound is now managed globally in app.tsx via useSound hook
 
+  // Intentions visibility — decided once per mount. Previously this ran
+  // inline in render with a fresh Math.random() cooldown and wrote
+  // `intentions-last-shown` on the same render, so the next re-render
+  // (any SSE tick) found the cooldown "not passed" and unmounted the widget.
+  const intentionSuggestsIntentions = optimalWidget?.widget === 'intentions'
+  const [intentionsGate] = React.useState(() => {
+    try {
+      const hasIntention = !!localStorage.getItem('current-intention')
+      const lastShown = localStorage.getItem('intentions-last-shown')
+      const twoDaysMs = 2 * 24 * 60 * 60 * 1000
+      const threeDaysMs = 3 * 24 * 60 * 60 * 1000
+      const cooldownPeriod = twoDaysMs + Math.random() * (threeDaysMs - twoDaysMs)
+      const cooldownPassed = !lastShown || (Date.now() - parseInt(lastShown)) >= cooldownPeriod
+      const show = hasIntention || intentionSuggestsIntentions || cooldownPassed
+      // Same rule as before: only a cooldown/engine-driven showing resets the timer.
+      const touch = show && (!lastShown || cooldownPassed || intentionSuggestsIntentions)
+      return { show, touch }
+    } catch {
+      return { show: false, touch: false }
+    }
+  })
+  // Engine suggestion stays live (memoized on logs, deterministic), so a
+  // suggestion that arrives after logs load still surfaces the widget.
+  const showIntentions = intentionsGate.show || intentionSuggestsIntentions
+  React.useEffect(() => {
+    if (!showIntentions) return
+    try {
+      if (intentionsGate.touch || intentionSuggestsIntentions) localStorage.setItem('intentions-last-shown', Date.now().toString())
+      if (intentionSuggestsIntentions && optimalWidget?.reason) {
+        localStorage.setItem('intentions-quantum-reason', optimalWidget.reason)
+      } else {
+        localStorage.removeItem('intentions-quantum-reason')
+      }
+    } catch {}
+  }, [showIntentions, intentionsGate.touch, intentionSuggestsIntentions, optimalWidget?.reason])
+
   // Paid account check — R&D and Usership get the full condensed pro layout
   const isPaidAccount = React.useMemo(() => {
     if (!me?.tags) return false
@@ -877,44 +913,11 @@ export const System = React.memo(function SystemInner() {
         })()}
       </WidgetErrorBoundary>
 
-      {/* Intentions - Show if user has intention OR when intention engine detects seeking-direction pattern */}
+      {/* Intentions - Show if user has intention OR when intention engine detects seeking-direction pattern.
+          Visibility is decided once per mount (see showIntentions) so SSE ticks
+          (users online, live message) and the breathe timer don't re-roll it. */}
       <WidgetErrorBoundary name="Intentions">
-        {(() => {
-          const hasIntention = !!localStorage.getItem('current-intention')
-
-          // Check cooldown (2-3 days since last shown)
-          const lastShown = localStorage.getItem('intentions-last-shown')
-          const twoDaysMs = 2 * 24 * 60 * 60 * 1000
-          const threeDaysMs = 3 * 24 * 60 * 60 * 1000
-
-          // Random cooldown between 2-3 days
-          const cooldownPeriod = twoDaysMs + Math.random() * (threeDaysMs - twoDaysMs)
-          const cooldownPassed = !lastShown || (Date.now() - parseInt(lastShown)) >= cooldownPeriod
-
-          const intentionSuggestsIntentions = optimalWidget?.widget === 'intentions'
-
-          // Show if:
-          // 1. User has an existing intention to display, OR
-          // 2. Intention engine detects seeking-direction or morning-clarity patterns, OR
-          // 3. Cooldown passed (fallback for periodic prompting)
-          if (hasIntention || intentionSuggestsIntentions || cooldownPassed) {
-            // Update last shown time
-            if (!lastShown || cooldownPassed || intentionSuggestsIntentions) {
-              localStorage.setItem('intentions-last-shown', Date.now().toString())
-            }
-
-            // Store quantum reasoning for widget to display
-            if (intentionSuggestsIntentions && optimalWidget?.reason) {
-              localStorage.setItem('intentions-quantum-reason', optimalWidget.reason)
-            } else {
-              localStorage.removeItem('intentions-quantum-reason')
-            }
-
-            return <div><IntentionsWidget /></div>
-          }
-
-          return null
-        })()}
+        {showIntentions && <div><IntentionsWidget /></div>}
       </WidgetErrorBoundary>
 
       {/* Subscribe - Show occasionally to engaged users without subscription */}

@@ -30,39 +30,60 @@ function pickCountdown(): number {
   return COUNTDOWN_OPTIONS[quantumRandom(0, COUNTDOWN_OPTIONS.length - 1)]
 }
 
-function useQuantumNumber() {
+// The generator ticks every second, two hooks at a time. Recording every
+// roll as a QIE signal (~320/h) flooded the 1000-signal ring buffer within
+// hours, evicting real journal/memory/mood signals, and each one was synced
+// to the server as a `quantum_intent_signal` Log row. Keep the widget as a
+// Tier 0 node in the dependency graph, but emit at most one ambient signal
+// per hour per session.
+const SIGNAL_MIN_INTERVAL_MS = 60 * 60 * 1000
+let lastSignalAt = 0
+
+function maybeRecordQuantumSignal(value: number, interval: number) {
+  const now = Date.now()
+  if (now - lastSignalAt < SIGNAL_MIN_INTERVAL_MS) return
+  lastSignalAt = now
+  recordSignal('calculator', 'quantum_random', { value, interval })
+}
+
+function useQuantumNumber(recordSignals: boolean) {
   const [number, setNumber] = React.useState(() => quantumRandom(0, 99))
-  const [countdown, setCountdown] = React.useState(() => pickCountdown())
-  const [remaining, setRemaining] = React.useState(countdown)
+  const [remaining, setRemaining] = React.useState(() => pickCountdown())
+  const remainingRef = React.useRef(remaining)
 
   React.useEffect(() => {
     const iv = setInterval(() => {
-      setRemaining((prev) => {
-        if (prev <= 1) {
-          const next = quantumRandom(0, 99)
-          const nextCountdown = pickCountdown()
-          setNumber(next)
-          setCountdown(nextCountdown)
-          recordSignal('calculator', 'quantum_random', { value: next, interval: nextCountdown })
-          return nextCountdown
-        }
-        return prev - 1
-      })
+      // Pause off-tab: no re-renders, no signals while nobody is watching.
+      if (document.hidden) return
+      // Side effects stay outside the state updater (updaters may be
+      // invoked twice in StrictMode).
+      if (remainingRef.current <= 1) {
+        const next = quantumRandom(0, 99)
+        const nextCountdown = pickCountdown()
+        remainingRef.current = nextCountdown
+        setNumber(next)
+        setRemaining(nextCountdown)
+        if (recordSignals) maybeRecordQuantumSignal(next, nextCountdown)
+      } else {
+        remainingRef.current -= 1
+        setRemaining(remainingRef.current)
+      }
     }, 1000)
 
     return () => clearInterval(iv)
-  }, [])
+  }, [recordSignals])
 
   return { number, remaining }
 }
 
 export function QuantumRandomWidget() {
-  const a = useQuantumNumber()
-  const b = useQuantumNumber()
+  const a = useQuantumNumber(true)
+  const b = useQuantumNumber(false)
   const [showPair, setShowPair] = React.useState(() => Math.random() < 0.5)
 
   React.useEffect(() => {
     const iv = setInterval(() => {
+      if (document.hidden) return
       setShowPair(Math.random() < 0.5)
     }, 10000)
     return () => clearInterval(iv)
