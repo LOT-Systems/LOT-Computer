@@ -4,7 +4,7 @@
 
 # LOT·PAGER — 02 · Components Buying List (BOM)
 
-**Doc:** LOT-PAGER-02 · **Rev:** 0.1 (2026-12-12)
+**Doc:** LOT-PAGER-02 · **Rev:** 0.2 (2026-12-13)
 
 **About the prices:** prices are planning estimates for a 100-unit order as of late 2026. They have not been verified against live distributor stock, because distributor sites were not reachable from the build environment. Re-quote before ordering. Links go to distributor keyword searches, so they keep working when SKUs and reels change.
 
@@ -58,20 +58,19 @@
 | Renesas **PTX130W** NFC-WLC poller with matching network | Up to ~1 W transmit | 3.50 |
 | USB-C receptacle (power only), 5 V; TPS2595 eFuse | | 1.20 |
 | 2-layer PCB plus PCBA (PCBWay) | Ø 50 mm | 4.00 |
-| Aluminium or 316L CNC puck body, felt top (protects the glass), silicone foot | Ø 55 × 8 mm | 12.00 |
-| Ring magnets ×4 (aligns the device face-down) | | 0.80 |
+| Aluminium or 316L CNC puck body with a 40.4 mm square, felt-lined pocket that aligns the device; silicone foot | Ø 55 × 8 mm | 11.50 |
 | USB-C cable, 1 m | | 1.50 |
-| **Puck subtotal (est.)** | | **≈ $23** |
+| **Puck subtotal (est.)** | | **≈ $21.70** (Rev 0.2: magnets removed, because 316L is non-magnetic; see LOT-PAGER-07 §2) |
 
 ## D. 100-unit cost summary (planning)
 
 | Item | Total |
 |---|---|
 | 100 × device ($103) | $10,300 |
-| 100 × charger ($23) | $2,300 |
+| 100 × charger ($21.70) | $2,170 |
 | Packaging (rigid box, printed quick card with QR to the PDF manuals) 100 × $6 | $600 |
-| Scrap and yield buffer, 10 % | $1,320 |
-| **Recurring subtotal** | **≈ $14,500 (≈ $145 per set)** |
+| Scrap and yield buffer, 10 % | $1,307 |
+| **Recurring subtotal** | **≈ $14,380 (≈ $144 per set)** |
 | NRE: stencils, fixtures, CNC programming, glass tooling, antenna tune | $4,000–7,000 |
 | EVT ×10 plus DVT ×20 build rounds | $6,000–9,000 |
 | Certification: FCC 15C/15B, ISED, CE-RED; UN38.3 paperwork | $12,000–20,000 |

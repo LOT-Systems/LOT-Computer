@@ -26,7 +26,7 @@ The toolchain and library versions are pinned in `platformio.ini`.
 | Copy touch pad | 3 (T3) | Also the deep-sleep wake source |
 | Piezo | 21 | LEDC PWM, 4 kHz, two 40 ms taps |
 | Charger INT / WLC IRQ | 6 / 7 | Wake on "placed on puck" |
-| Camera DVP | see `camera.cpp` (DVT) | Power-gated by a TPS22916 |
+| Camera DVP | XCLK 15 · D0–D2 16/17/18 · D3–D7 38–42 · VSYNC 1 · HREF 2 · PCLK 47 | Driver in `src/camera.cpp`, built only with `-DLOT_CAMERA=1`. Power-gated by a TPS22916. Uses LEDC channel 1; the piezo uses channel 0. |
 
 ## 3. Session state machine
 
@@ -90,4 +90,15 @@ Measure on the Nordic PPK2 at P1. The firmware writes `wakeCount` and `rssi` int
 4. BSEC2 library: IAQ index and AI gas classes (coffee, fresh air, smoke), as an optional cue for "Coffee time!"
 5. BMI270: flip the device face-down to snooze notifications for 1 h; double-tap the steel to dismiss.
 6. OTA from `/api/device/firmware` (signed images).
-7. Camera: GC0308 at QVGA JPEG, upload on long-press to `/api/device/capture`, visible "CAM" banner.
+7. Camera: the driver exists (S2). Still to do: wire the long-press (≥ 1.5 s) to it, upload to `/api/device/photo`, and show the visible "CAM" banner.
+
+## 8. Changes in S2 (2026-12-13)
+
+| Change | Why |
+|---|---|
+| `include/lot_text.h`: a pure word-wrap that lays text out as 6 rows × 10 columns, turns UTF-8 into ASCII (`…` becomes `..`), and marks overflow | In S1, GFX wrapped text mid-word, and its comment claimed "3 × 16" at size 2, which is wrong: size-2 cells are 12 × 16 px, so 10 columns. The server's "…" would have rendered as garbage in the ASCII font. |
+| `test/test_lot_text.cpp`: 11 host checks, **GREEN** | The layout is verified without hardware |
+| `chime()` moved to the Arduino-ESP32 **core 2.0.x** LEDC API (`ledcSetup`, `ledcAttachPin`, channel 0) | `platform = espressif32@6.9.0` ships core 2.0.17. The S1 calls (`ledcAttach` and `ledcDetach`) exist only in core 3.x, **so S1 firmware would not compile.** |
+| `src/camera.cpp`, `include/camera.h` and the camera pin map | Requirement 5, off by default |
+
+**Note:** a full `pio run` is still unverified, because the PlatformIO registry is blocked in the build environment. The first P1 task is `pio run` on a workstation.

@@ -60,6 +60,8 @@ Rev B has zero margin. The DVT must measure every layer from real samples before
 
 ## 5. Charger (requirements 12 and 19)
 
+> **Superseded by LOT-PAGER-07 (Rev 0.2).** The magnet alignment below does not work, because 316L is non-magnetic. The puck now uses a square pocket instead.
+
 **Why not Qi:** the back is solid steel, and Qi cannot pass through it; it would only heat the plate. The front face is mostly display, so there is no room for a ≥ 20 mm Qi coil and ferrite.
 
 **Solution: NFC Wireless Charging (NFC Forum WLC).**

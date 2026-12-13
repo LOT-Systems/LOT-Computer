@@ -28,13 +28,14 @@
 | GET | `/api/device/devices` | — | `[{ id, name, createdAt, lastSeenAt, fw, telemetry }]` |
 | DELETE | `/api/device/devices/:id` | — | `{ ok }` |
 | POST | `/api/device/notify` | `{ text }` | `{ id, text }`. Creates a `device_notify` Log entry, compressed to 48 chars. |
+| PUT | `/api/device/pulse` | `{ enabled }` | `{ enabled }`. Turns Pager Pulse on or off; it is on by default. |
 
 ### Device (bearer)
 
 | Method | Path | Body / Query | Returns |
 |---|---|---|---|
 | GET | `/api/device/inbox` | `?since=ISO` (default: last 24 h) | `{ now, pollSeconds, items: [{ id, event, text≤48, at }] }`, newest first, at most 8 |
-| POST | `/api/device/copy` | `{ text, notificationId? }` | `{ id }`. Creates a `device_copy` Log entry. |
+| POST | `/api/device/copy` | `{ text, notificationId? }` | `{ id }`, or `{ id, deduped: true }` when the same device sent the same text within 60 s (a double press). Creates a `device_copy` Log entry. |
 | POST | `/api/device/telemetry` | `{ tempC, humidity, pressureHpa, gasKOhm, iaq, batteryPct, rssi, fw }` | `{ ok, pollSeconds }`. Stores the latest values on the device record only. |
 
 ## 3. Log tab integration (requirement 16)
@@ -74,7 +75,27 @@ POST /api/device/copy
 200 {"id":"a1…"}
 ```
 
-## 6. Bridge software (requirement 10): `hardware/lot-pager/tools/lot_pager_bridge.py`
+## 6. Pager Pulse: autonomous notifications (added in S2)
+
+`src/server/utils/pager-pulse.ts` is a pure function. `/inbox` calls it on each device poll, so it needs no new cron job and does no work for users without a device.
+
+| Local time (user `timeZone`) | Line |
+|---|---|
+| 07–10 | `Coffee time!` |
+| 12–14 | `Water. Stand up. Look far.` |
+| 15–17 | `Walk ten minutes. Find light.` |
+| 21–23 | `Screens down. Log one line.` |
+| 07–23, sensor gas < 20 kΩ | `Air is heavy. Open a window.` (at most once per 4-hour block) |
+| 07–23, sensor RH < 30 % | `Dry air. Drink water.` (at most once per 4-hour block) |
+
+- Each line fires once per slot per day. The sent keys live in `user.metadata.pagerPulse.keys`, pruned to today and yesterday.
+- Each line is written as a `device_notify` Log entry with `metadata.source = 'pager_pulse'`, so it appears in the Log tab and on the pager at the same moment.
+- The night is silent (23–07).
+- AI phrasing (an LLM rewrite of the line from QIE and circadian context) is a later layer. The deterministic table is the fallback and costs nothing per call.
+
+**Rate limit:** every bearer route takes from a per-device token bucket of 20 requests per 5 minutes. When the bucket is empty the route returns `429` with `Retry-After: 60`. A healthy pager makes at most 3 calls per wake.
+
+## 7. Bridge software (requirement 10): `hardware/lot-pager/tools/lot_pager_bridge.py`
 
 ```bash
 export LOT_SESSION_COOKIE=…      # from your browser while logged in
@@ -87,9 +108,10 @@ python3 lot_pager_bridge.py simulate --cycles 3 --interval 20 --copy   # virtual
 
 Secrets are read only from environment variables, so they never end up in shell history.
 
-## 7. Hardening backlog (before DVT)
+## 8. Hardening backlog (before DVT)
 
-- Rate limit: 60 requests per minute per device on `/api/device/*`
-- Copy de-duplication by `notificationId`
+- ~~Rate limit per device~~: done in S2 (20 requests per 5 minutes, token bucket, in-memory). A multi-process deploy would need Redis.
+- ~~Copy de-duplication~~: done in S2 (same device, same text, within 60 s)
+- Rate limit for `/pair` per user (cookie routes)
 - A Settings → Devices UI, replacing cookie-copy pairing with a 6-digit code typed on the site
 - Rotate the device token on OTA update

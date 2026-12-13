@@ -17,4 +17,20 @@
 // Charger status (BQ25120A /INT) and NFC-WLC listener IRQ
 #define PIN_CHG_INT    6
 #define PIN_WLC_IRQ    7
-// Camera (DVP, GC0308 Rev A): see camera_pins in src/camera.cpp
+// Camera: pin map below, driver in src/camera.cpp
+// Camera DVP (Rev A dev kit wiring; ESP32-S3-DevKitC-1 free GPIOs). The camera is power-gated
+// by a TPS22916 load switch on the LOT board and stays off unless LOT_CAMERA=1 and opted in.
+#define CAM_PIN_PWDN   -1
+#define CAM_PIN_RESET  -1
+#define CAM_PIN_XCLK   15
+#define CAM_PIN_D0     16
+#define CAM_PIN_D1     17
+#define CAM_PIN_D2     18
+#define CAM_PIN_D3     38
+#define CAM_PIN_D4     39
+#define CAM_PIN_D5     40
+#define CAM_PIN_D6     41
+#define CAM_PIN_D7     42
+#define CAM_PIN_VSYNC  1
+#define CAM_PIN_HREF   2
+#define CAM_PIN_PCLK   47

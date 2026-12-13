@@ -20,11 +20,17 @@ import crypto from 'crypto'
 import { Op } from 'sequelize'
 import { FastifyInstance, FastifyRequest } from 'fastify'
 import { jwt } from '#server/utils'
+import { composePagerPulse, localClock, prunePulseKeys } from '#server/utils/pager-pulse'
 
 export const DEVICE_TOKEN_TYPE = 'lot-device'
 export const DEVICE_TEXT_MAX = 48 // 128×128 memory LCD, 3 lines × 16 chars
 export const DEVICE_POLL_SECONDS = 300
 const MAX_DEVICES_PER_USER = 4
+// Per-device request budget (token bucket). A healthy pager makes ≤ 3 calls per wake.
+const RATE_CAPACITY = 20
+const RATE_REFILL_PER_SEC = 20 / 300 // 20 requests per 5 minutes
+// A second Copy of the same notification within this window is treated as a double press.
+const COPY_DEDUP_MS = 60 * 1000
 
 // Log events that the pager is allowed to surface as autonomous notifications.
 // Long-form events (assembly_directive, lot_ai_story, …) are NOT mapped yet: they need an
@@ -71,6 +77,20 @@ async function saveDevices(user: DeviceUser, devices: DeviceRecord[]) {
   await user.save()
 }
 
+const buckets = new Map<string, { tokens: number; at: number }>()
+
+/** Token bucket keyed by device id. In-memory: enough for one Node process (the LOT deploy). */
+export function takeDeviceToken(deviceId: string, now = Date.now()): boolean {
+  const b = buckets.get(deviceId) || { tokens: RATE_CAPACITY, at: now }
+  b.tokens = Math.min(RATE_CAPACITY, b.tokens + ((now - b.at) / 1000) * RATE_REFILL_PER_SEC)
+  b.at = now
+  const ok = b.tokens >= 1
+  if (ok) b.tokens -= 1
+  buckets.set(deviceId, b)
+  if (buckets.size > 10000) buckets.clear() // hard cap; resets budgets rather than grow unbounded
+  return ok
+}
+
 function pickNumber(v: unknown): number | undefined {
   const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v) : NaN
   return Number.isFinite(n) ? Math.round(n * 100) / 100 : undefined
@@ -92,6 +112,10 @@ export default async (fastify: FastifyInstance) => {
     if (!user) return reply.status(401).send({ error: 'Invalid device token' })
     const device = getDevices(user).find((d) => d.id === verified.data.did)
     if (!device) return reply.status(401).send({ error: 'Device revoked' })
+    if (!takeDeviceToken(device.id)) {
+      reply.header('Retry-After', '60')
+      return reply.status(429).send({ error: 'Too many requests', pollSeconds: DEVICE_POLL_SECONDS })
+    }
     ;(req as any).deviceUser = user
     ;(req as any).device = device
   }
@@ -102,6 +126,33 @@ export default async (fastify: FastifyInstance) => {
       return false
     }
     return true
+  }
+
+  /**
+   * Pager Pulse: write at most one autonomous notification per poll into the Log as
+   * device_notify, so it shows on the pager and in the site's Log tab at the same time.
+   */
+  async function runPagerPulse(user: DeviceUser, device: DeviceRecord) {
+    const state = (user.metadata?.pagerPulse || {}) as { enabled?: boolean; keys?: string[] }
+    if (state.enabled === false) return
+    const { localDate, localHour } = localClock((user as any).timeZone)
+    const pulse = composePagerPulse({
+      localDate,
+      localHour,
+      telemetry: device.telemetry as any,
+      sentKeys: state.keys,
+    })
+    if (!pulse) return
+    const keys = prunePulseKeys([...(state.keys || []), pulse.key], localDate)
+    user.metadata = { ...(user.metadata || {}), pagerPulse: { ...state, keys } }
+    user.changed('metadata', true)
+    await user.save()
+    await fastify.models.Log.create({
+      userId: user.id,
+      event: 'device_notify',
+      text: pulse.text,
+      metadata: { source: 'pager_pulse', kind: pulse.kind, key: pulse.key },
+    })
   }
 
   // ---------------------------------------------------------------------------
@@ -153,6 +204,20 @@ export default async (fastify: FastifyInstance) => {
     return { id: log.id, text }
   })
 
+  // Pager Pulse on/off (autonomous rhythm and air notifications). Default: on.
+  fastify.put('/pulse', async (req: FastifyRequest<{ Body: { enabled?: boolean } }>, reply) => {
+    if (!requireSiteUser(req, reply)) return
+    const user = req.user as unknown as DeviceUser
+    const enabled = req.body?.enabled !== false
+    user.metadata = {
+      ...(user.metadata || {}),
+      pagerPulse: { ...(user.metadata?.pagerPulse || {}), enabled },
+    }
+    user.changed('metadata', true)
+    await user.save()
+    return { enabled }
+  })
+
   // ---------------------------------------------------------------------------
   // Device routes (bearer)
   // ---------------------------------------------------------------------------
@@ -163,6 +228,8 @@ export default async (fastify: FastifyInstance) => {
     { preHandler: authDevice },
     async (req) => {
       const user = (req as any).deviceUser as DeviceUser
+      const device = (req as any).device as DeviceRecord
+      await runPagerPulse(user, device)
       const sinceRaw = req.query?.since ? new Date(req.query.since) : null
       const since =
         sinceRaw && !isNaN(sinceRaw.getTime())
@@ -202,6 +269,18 @@ export default async (fastify: FastifyInstance) => {
       const device = (req as any).device as DeviceRecord
       const text = compressForDevice(req.body?.text, 280)
       if (!text) return reply.status(400).send({ error: 'text required' })
+      const recent = await fastify.models.Log.findOne({
+        where: {
+          userId: user.id,
+          event: 'device_copy',
+          text,
+          createdAt: { [Op.gt]: new Date(Date.now() - COPY_DEDUP_MS) },
+        },
+        order: [['createdAt', 'DESC']],
+      })
+      if (recent && ((recent.metadata || {}) as Record<string, any>).deviceId === device.id) {
+        return { id: recent.id, deduped: true }
+      }
       const log = await fastify.models.Log.create({
         userId: user.id,
         event: 'device_copy',

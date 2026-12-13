@@ -8,7 +8,7 @@
 
 # LOT·PAGER — 01 · Plan, Analysis & Roadmap
 
-**Doc:** LOT-PAGER-01 · **Rev:** 0.1 (2026-12-12) · **Owner:** Vadik, Inventor (COSMO® CIA) · **Status:** Plan, pre-EVT
+**Doc:** LOT-PAGER-01 · **Rev:** 0.2 (2026-12-13) · **Owner:** Vadik, Inventor (COSMO® CIA) · **Status:** Plan, pre-EVT
 
 `LOT·PAGER` is the working name for this device. Rename it whenever you like; nothing depends on the name.
 
@@ -43,24 +43,24 @@ A 40 × 40 mm stainless-steel square. It is a pocket or desk pager for LOT.
 | # | Requirement | Answer | Where |
 |---|---|---|---|
 | 1 | PCBWay | PCBWay does the PCB (4-layer HDI, 0.6 mm), PCBA, CNC of the 316L steel and polishing. The charger puck PCB also goes to PCBWay. | LOT-PAGER-06 |
-| 2 | Pager-like notification from the AI site | `GET /api/device/inbox`. The site writes `device_notify` log events; the device polls, then renders and chimes. | LOT-PAGER-04, -05 |
+| 2 | Pager-like notification from the AI site | `GET /api/device/inbox`. The site writes `device_notify` log events; the device polls, then renders and chimes. **Pager Pulse** (S2) writes the autonomous lines: "Coffee time!" and air alerts. | LOT-PAGER-04 §6, -05 |
 | 3 | 2-part stainless body | CNC 316L **frame** (glass pocket, display, camera and button openings) plus a polished **back plate** | LOT-PAGER-03 |
 | 4 | 40 × 40 × 5 mm flat silver square | Rev B (DVT) targets 5.0 mm. Rev A (EVT) is allowed 6.5 mm to de-risk. | LOT-PAGER-03 §2 |
-| 5 | Camera | Ultra-small DVP camera (GC0308-class, VGA) in a corner column. It is **off by default** (see §5). | LOT-PAGER-02, -05 |
+| 5 | Camera | Ultra-small DVP camera (GC0308-class, VGA) in a corner column, **off by default**. The opt-in driver `src/camera.cpp` was added in S2. | LOT-PAGER-08 §3 |
 | 6 | LOT API connector | **Built this session:** `src/server/routes/device-api.ts`, mounted at `/api/device` | LOT-PAGER-04 |
 | 7 | Result in PDF manuals | `docs/hardware/pdf/*.pdf`, generated from these Markdown sources | `hardware/lot-pager/tools/build_manuals.py` |
 | 8 | Compress the information in each session | Server: `compressForDevice()` cuts text to 48 chars on a word boundary. Device: session state lives in about 120 B of RTC RAM; telemetry keeps only the latest value. | LOT-PAGER-04 §4, -05 §4 |
 | 9 | Firmware documents | LOT-PAGER-05 plus `hardware/lot-pager/firmware/` | |
 | 10 | Software to connect with firmware | `hardware/lot-pager/tools/lot_pager_bridge.py`: pair, provision over USB, simulate a pager, notify | LOT-PAGER-04 §6 |
 | 11 | Separate documents | 00 index · 01 plan · 02 BOM · 03 mechanical · 04 API · 05 firmware · 06 manufacturing. Each has its own PDF. | |
-| 12 | Charger | LOT charger puck: USB-C in, NFC-WLC transmitter, felt top | LOT-PAGER-02, -03 §5 |
+| 12 | Charger | LOT Puck: USB-C in, NFC-WLC transmitter, felt-lined square pocket | **LOT-PAGER-07** |
 | 13 | 100-unit run | Cost model, NRE, schedule, certification | LOT-PAGER-06 |
-| 14 | Weather sensor | Bosch **BME688**: temperature, humidity, pressure and gas, behind an ePTFE vent | LOT-PAGER-02 |
+| 14 | Weather sensor | Bosch **BME688**: temperature, humidity, pressure and gas, behind an ePTFE vent. Pressure, humidity and gas feed Pulse; temperature is never shown as room temperature. | **LOT-PAGER-08** |
 | 15 | AI-grade off-the-shelf sensors | BME688 with Bosch BSEC AI gas classification; BMI270 IMU with on-chip gesture and wrist AI; ESP32-S3 vector instructions for on-device ML | LOT-PAGER-02 |
 | 16 | "Copy" button → signal to the Log tab | `POST /api/device/copy` creates a `device_copy` log. The Log tab renders it as **COPY:** with **FROM LOT·PAGER** underneath. **Built.** | LOT-PAGER-04 |
 | 17 | One side is polished steel | Back plate: 316L mirror #8, no holes, no screws | LOT-PAGER-03 |
 | 18 | Other side: camera, screen, button | Front glass: 1.28" memory LCD, camera aperture, capacitive Copy pad | LOT-PAGER-03 |
-| 19 | Wireless charger | **NFC Wireless Charging (WLC)** through the front glass. Qi through steel is physically blocked (§4 R1). | LOT-PAGER-03 §5 |
+| 19 | Wireless charger | **NFC Wireless Charging (WLC)** through the front glass. Qi through steel is physically blocked (§4 R1). | **LOT-PAGER-07** |
 
 ## 3. Architecture
 
@@ -97,7 +97,7 @@ lot-systems.com (Fastify + Postgres)                 LOT·PAGER (ESP32-S3)
 |---|---|---|---|
 | **P0 · Software spine** | **Done in this session** | `/api/device` connector, `device_copy` and `device_notify` in the Log tab, firmware skeleton, bridge CLI, docs and PDFs | Server typechecks; `simulate` round-trip against staging |
 | **P1 · Dev-kit proto** | Wk 1–3 | ESP32-S3 DevKitC, Sharp LS013B7DH03 breakout, BME688 breakout and piezo on a breadboard, running the real API | 24 h soak, Copy shows in the Log tab, more than 95 % of polls succeed |
-| **P2 · Pager Pulse (AI)** | Wk 2–4 | Scheduled job that writes ≤ 48-char `device_notify` nudges from LOT's circadian, self-care and weather signals ("Coffee time!", "Water.", "Walk — 14°C, dry."). AI summary maps long events (assembly_directive, lot_ai_story) into the inbox. Settings → Devices UI (pair, revoke, mode). | 7-day dogfood, at most 6 nudges a day, none at night |
+| **P2 · Pager Pulse (AI)** — *software half done in S2* | Wk 2–4 | Scheduled job that writes ≤ 48-char `device_notify` nudges from LOT's circadian, self-care and weather signals ("Coffee time!", "Water.", "Walk — 14°C, dry."). AI summary maps long events (assembly_directive, lot_ai_story) into the inbox. Settings → Devices UI (pair, revoke, mode). | 7-day dogfood, at most 6 nudges a day, none at night |
 | **P3 · EVT (Rev A)** | Wk 4–10 | Custom 4-layer PCB at 6.5 mm, CNC 316L frame and back ×10 at PCBWay, NFC-WLC puck ×5, antenna tune | 10 units working, charging at ≥ 250 mW, Wi-Fi RSSI within 6 dB of a dev kit |
 | **P4 · DVT (Rev B)** | Wk 10–18 | 5.0 mm stack, HDI board, mirror-polish process, ePTFE vent, camera column, ULP VCOM, TLS pinning, OTA. 20 units. | Drop test 1.2 m ×10, 48 h humidity soak, 7-day battery in Calm mode |
 | **P5 · Certification** | Wk 14–22 | FCC/ISED/CE pre-scan, then formal tests; UN38.3 docs for the cell | Grants issued |
@@ -110,6 +110,25 @@ lot-systems.com (Fastify + Postgres)                 LOT·PAGER (ESP32-S3)
 3. **Notification cadence default**: Calm (15 min) or Pager (5 min).
 4. **Back-plate marking**: a fully blank mirror, or a micro laser-etched LOT mark on the *inside* only.
 
-## 7. Notes on sources
+## 7. Roadmap analysis (S2, 2026-12-13)
+
+**Critical path.** No software item is on the critical path any more. The program waits on three human actions:
+
+1. **Buy the P1 dev-kit list** (about $120 per kit plus about $250 of shared tools). Until hardware exists, firmware cannot be compiled on target, battery numbers stay modelled, and RF risks R1 and R2 stay open.
+2. **Answer D1 (camera)** before EVT CAD is frozen. It decides the Z stack and the frame CNC program.
+3. **Choose the certification route (D2)** by week 10. FCC and CE lab slots book 4–6 weeks out.
+
+**Earliest dates if parts are ordered this week:** P1 soak done by about 2027-01-08 · EVT Rev A ×10 in hand by about 2027-02-19 · DVT by about 2027-04-16 · 100 units by about 2027-06-25 (26 weeks, holiday shipping slack included).
+
+**Risk movement this session:**
+
+| ID | Before | After | Why |
+|---|---|---|---|
+| R1 (charging) | Blocking | High | The magnet-alignment error was found and replaced by a pocket. The NFC-WLC path still needs measurement at EVT. |
+| R5 (battery) | Medium | Medium | Pulse adds no wakes because it is generated on the server during the normal poll. |
+| R9 (camera trust) | Product | Lower | Compile-time and per-user opt-in, plus a fixed capture policy (LOT-PAGER-08 §3) |
+| NEW R10 (program drift) | — | **High** | Eight restarts in 13 days (LOT-PAGER-09 §3). Fixed by the continuity rule; needs D5. |
+
+## 8. Notes on sources
 
 `brand.lot-systems.com`, `lot-systems.com/about` and `institute.lot-systems.com/cqgs.html` could not be reached from the build environment, because the hosts are not in the network allow-list. Brand and tone come from the in-repo `docs/technical/LOT-STYLE-GUIDE.md`: monochrome, no emoji, periods over symbols ("Done."), and an opacity hierarchy. That is why the device UI is a black-on-silver memory LCD with plain text. CQGS alignment should be reviewed once those pages can be read.

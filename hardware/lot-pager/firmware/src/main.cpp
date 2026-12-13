@@ -19,6 +19,8 @@
 #include <bme68xLibrary.h>
 #include "pins.h"
 #include "config.h"
+#include "lot_text.h"
+#include "camera.h"
 
 #define BLACK 0
 #define WHITE 1
@@ -74,20 +76,29 @@ static void render(const char* title, const char* body) {
   lcd.begin();
   lcd.clearDisplay();
   lcd.setTextColor(BLACK);
+  lcd.setTextWrap(false);               // layout is done by lot_wrap(), never mid-word by GFX
   lcd.setTextSize(1);
   lcd.setCursor(4, 4);
   lcd.print(title);                     // "LOT" header, LOT minimalist: no icons, no emoji
   lcd.drawFastHLine(4, 16, 120, BLACK);
-  lcd.setTextSize(2);                   // 16 px glyphs → 3 lines × 10 chars visible, wraps
-  lcd.setCursor(4, 28);
-  lcd.print(body);
+  lcd.setTextSize(2);                   // 12×16 px cells → 6 rows × 10 cols (lot_text.h)
+  char lines[LOT_ROWS][LOT_COLS + 1];
+  int n = lot_wrap(body, lines);
+  for (int r = 0; r < n; ++r) {
+    lcd.setCursor(4, 28 + r * 16);
+    lcd.print(lines[r]);
+  }
   lcd.refresh();
 }
 
 static void chime() {                    // pager tap through the steel back
-  ledcAttach(PIN_PIEZO, 4000, 8);
-  for (int i = 0; i < 2; i++) { ledcWrite(PIN_PIEZO, 128); delay(40); ledcWrite(PIN_PIEZO, 0); delay(80); }
-  ledcDetach(PIN_PIEZO);
+  // Arduino-ESP32 core 2.0.x API (platform espressif32@6.9.0). Core 3.x renamed these
+  // to ledcAttach()/ledcDetach(); keep in step with platformio.ini.
+  const uint8_t ch = 0;
+  ledcSetup(ch, 4000, 8);
+  ledcAttachPin(PIN_PIEZO, ch);
+  for (int i = 0; i < 2; i++) { ledcWrite(ch, 128); delay(40); ledcWrite(ch, 0); delay(80); }
+  ledcDetachPin(PIN_PIEZO);
 }
 
 // ---- Network ------------------------------------------------------------------------
