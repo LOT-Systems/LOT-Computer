@@ -4140,27 +4140,42 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
     }
   })
 
-  // Inbox — letters received (latest 50) + unread count
-  fastify.get('/email', async (req, reply) => {
+  // Inbox — letters received (latest 50) + unread count.
+  // `?box=sent` returns letters sent by me instead (latest 50).
+  fastify.get('/email', async (req: FastifyRequest<{
+    Querystring: { box?: string }
+  }>, reply) => {
     try {
+      const sent = req.query.box === 'sent'
       const emails = await fastify.models.LotEmail.findAll({
-        where: { receiverId: req.user.id },
+        where: sent ? { senderId: req.user.id } : { receiverId: req.user.id },
         order: [['createdAt', 'DESC']],
         limit: 50,
       })
-      const senderIds = Array.from(new Set(emails.map((e) => e.senderId)))
-      const senders = senderIds.length
+      const partyIds = Array.from(
+        new Set(emails.map((e) => (sent ? e.receiverId : e.senderId)))
+      )
+      const parties = partyIds.length
         ? await fastify.models.User.findAll({
-            where: { id: { [Op.in]: senderIds } },
+            where: { id: { [Op.in]: partyIds } } as any,
             attributes: ['id', 'firstName', 'lastName'],
           })
         : []
-      const byId = new Map(senders.map((u) => [u.id, emailUserView(u)]))
+      const byId = new Map(parties.map((u) => [u.id, emailUserView(u)]))
+      const party = (id: string) =>
+        byId.get(id) || { id, firstName: 'Member', lastName: '' }
+      const unread = sent
+        ? 0
+        : await fastify.models.LotEmail.count({
+            where: { receiverId: req.user.id, readAt: null },
+          })
       return reply.send({
-        unread: emails.filter((e) => !e.readAt).length,
+        box: sent ? 'sent' : 'inbox',
+        unread,
         emails: emails.map((e) => ({
           id: e.id,
-          from: byId.get(e.senderId) || { id: e.senderId, firstName: 'Member', lastName: '' },
+          from: sent ? emailUserView(req.user) : party(e.senderId),
+          to: sent ? party(e.receiverId) : emailUserView(req.user),
           body: e.body,
           readAt: e.readAt,
           createdAt: e.createdAt,

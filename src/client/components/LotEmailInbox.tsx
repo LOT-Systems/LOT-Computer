@@ -11,6 +11,7 @@
  * New letters arrive live over SSE (`lot_email`, delivered only to the
  * two parties). Click a letter to open it (marks read). Reply drops
  * `/email to <Name>.` into the Log, where all LOT® Email is composed.
+ * `Inbox / Sent` switches to the letters you sent (with a read mark).
  */
 
 import * as React from 'react'
@@ -20,17 +21,28 @@ import * as stores from '#client/stores'
 import { Button } from '#client/components/ui'
 import dayjs from '#client/utils/dayjs'
 import { cn } from '#client/utils'
-import { useLotEmails, useMarkLotEmailRead } from '#client/queries'
+import {
+  useLotEmails,
+  useSentLotEmails,
+  useMarkLotEmailRead,
+} from '#client/queries'
 import { buildEmailCommand } from '#client/utils/lotEmail'
 import { sync } from '../sync'
 
 const INBOX_KEY = ['/api/email']
+const SENT_KEY = ['/api/email?box=sent']
+
+const shortName = (p?: { firstName?: string; lastName?: string } | null) =>
+  `${p?.firstName || ''} ${p?.lastName ? p.lastName.charAt(0) + '.' : ''}`.trim() ||
+  'Member'
 const INBOX_VISIBLE = 5
 
 export const LotEmailInbox: React.FC = () => {
   const me = useStore(stores.me)
   const queryClient = useQueryClient()
   const { data } = useLotEmails()
+  const { data: sentData } = useSentLotEmails()
+  const [box, setBox] = React.useState<'inbox' | 'sent'>('inbox')
   const [openId, setOpenId] = React.useState<string | null>(null)
   const [showAll, setShowAll] = React.useState(false)
 
@@ -43,18 +55,31 @@ export const LotEmailInbox: React.FC = () => {
       if (payload?.receiverId === me?.id) {
         queryClient.invalidateQueries(INBOX_KEY)
       }
+      if (payload?.senderId === me?.id) {
+        queryClient.invalidateQueries(SENT_KEY)
+      }
     })
     return dispose
   }, [me?.id, queryClient])
 
-  const emails = data?.emails || []
-  if (emails.length === 0) return null
+  const inbox = data?.emails || []
+  const sent = sentData?.emails || []
+  if (inbox.length === 0 && sent.length === 0) return null
+
+  const isSent = box === 'sent'
+  const emails = isSent ? sent : inbox
 
   const visible = showAll ? emails : emails.slice(0, INBOX_VISIBLE)
 
   const onOpen = (id: string, isUnread: boolean) => {
     setOpenId((prev) => (prev === id ? null : id))
-    if (isUnread) markRead({ id })
+    if (isUnread && !isSent) markRead({ id })
+  }
+
+  const switchBox = (next: 'inbox' | 'sent') => {
+    setBox(next)
+    setOpenId(null)
+    setShowAll(false)
   }
 
   const onReply = (firstName: string, lastName: string) => {
@@ -64,16 +89,35 @@ export const LotEmailInbox: React.FC = () => {
 
   return (
     <div className="mb-80">
-      <div className="mb-16 text-acc/40">
-        Email{data?.unread ? ` · ${data.unread} new` : ''}
+      <div className="mb-16 flex items-baseline gap-x-8 text-acc/40">
+        <span>Email{data?.unread ? ` · ${data.unread} new` : ''}</span>
+        <span className="flex-1" />
+        <button
+          className={cn('transition-colors hover:text-acc', !isSent && 'text-acc')}
+          onClick={() => switchBox('inbox')}
+        >
+          Inbox
+        </button>
+        <span>/</span>
+        <button
+          className={cn('transition-colors hover:text-acc', isSent && 'text-acc')}
+          onClick={() => switchBox('sent')}
+        >
+          Sent
+        </button>
       </div>
+      {emails.length === 0 && (
+        <div className="text-acc/40">
+          {isSent ? 'Nothing sent yet. Write /email to Name. in Log.' : 'No letters yet.'}
+        </div>
+      )}
       <div>
         {visible.map((e) => {
-          const isUnread = !e.readAt
+          const isUnread = !isSent && !e.readAt
           const isOpen = openId === e.id
-          const name =
-            `${e.from.firstName || ''} ${e.from.lastName ? e.from.lastName.charAt(0) + '.' : ''}`.trim() ||
-            'Member'
+          const other = isSent ? e.to : e.from
+          const name = shortName(other)
+          const mark = isSent ? '→' : isUnread ? '✉' : '·'
           return (
             <div key={e.id} className="-mx-4 px-4 py-2 rounded">
               <div
@@ -83,7 +127,7 @@ export const LotEmailInbox: React.FC = () => {
                 )}
                 onClick={() => onOpen(e.id, isUnread)}
               >
-                <span className="whitespace-nowrap">{isUnread ? '✉' : '·'} {name}</span>
+                <span className="whitespace-nowrap">{mark} {name}</span>
                 <span
                   className="flex-1 truncate"
                   style={{ wordBreak: 'break-word' }}
@@ -91,6 +135,7 @@ export const LotEmailInbox: React.FC = () => {
                   {isOpen ? '' : e.body.split('\n')[0]}
                 </span>
                 <span className="whitespace-nowrap text-acc/40">
+                  {isSent && e.readAt ? 'Read · ' : ''}
                   {dayjs(e.createdAt).fromNow()}
                 </span>
               </div>
@@ -105,9 +150,11 @@ export const LotEmailInbox: React.FC = () => {
                   <Button
                     size="small"
                     kind="secondary"
-                    onClick={() => onReply(e.from.firstName, e.from.lastName)}
+                    onClick={() =>
+                      onReply(other?.firstName || '', other?.lastName || '')
+                    }
                   >
-                    Reply in Log
+                    {isSent ? 'Write again in Log' : 'Reply in Log'}
                   </Button>
                 </div>
               )}

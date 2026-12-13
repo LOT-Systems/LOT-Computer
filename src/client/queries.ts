@@ -920,6 +920,7 @@ export const useStoryGeneration = createMutation<
 export interface LotEmailRecord {
   id: string
   from: { id: string; firstName: string; lastName: string }
+  to?: { id: string; firstName: string; lastName: string } | null
   body: string
   readAt: string | null
   createdAt: string
@@ -929,6 +930,14 @@ export const useLotEmails = createQuery<{
   unread: number
   emails: LotEmailRecord[]
 }>('/api/email', {
+  refetchOnWindowFocus: false,
+})
+
+// Letters I sent — same shape, `to` is the recipient
+export const useSentLotEmails = createQuery<{
+  unread: number
+  emails: LotEmailRecord[]
+}>('/api/email?box=sent', {
   refetchOnWindowFocus: false,
 })
 
