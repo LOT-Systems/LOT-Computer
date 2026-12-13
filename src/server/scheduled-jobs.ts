@@ -1955,6 +1955,10 @@ export async function checkAndRunScheduledJobs(): Promise<void> {
   if (shouldRunDailyRecoveryIntelligencePulse()) {
     await executeDailyRecoveryIntelligencePulse()
   }
+  // Check daily sovereign field pulse (11:00 UTC every day) — J91
+  if (shouldRunDailySovereignFieldPulse()) {
+    await executeDailySovereignFieldPulse()
+  }
 }
 
 // ─── Daily Morning Coherence Check (Job 38 — 06:00 UTC every day) ────────────
@@ -8663,6 +8667,95 @@ async function executeDailyRecoveryIntelligencePulse(): Promise<JobResult> {
   }
 }
 
+// ─── J91: Daily Sovereign Field Pulse (11:00 UTC every day) ───────────────────────
+// Finds users who have both circadian_sovereignty + seventh_cycle_transcendent events
+// in the last 7 days. Writes sovereign_field_transmission event to confirm the
+// collective resonance arc is live. The sovereign field actively transmits.
+
+let isDailySovereignFieldPulseRunning = false
+let lastDailySovereignFieldPulseRun: Date | null = null
+
+function shouldRunDailySovereignFieldPulse(): boolean {
+  const now = dayjs()
+  if (isDailySovereignFieldPulseRunning) return false
+  if (lastDailySovereignFieldPulseRun) {
+    const lastRun = dayjs(lastDailySovereignFieldPulseRun)
+    if (lastRun.isSame(now, 'day')) return false
+  }
+  return now.hour() === 11 // 11:00 UTC daily
+}
+
+async function executeDailySovereignFieldPulse(): Promise<JobResult> {
+  const jobName = 'daily-sovereign-field-pulse'
+  const executedAt = new Date().toISOString()
+  console.log('')
+  console.log('─'.repeat(60))
+  console.log('SCHEDULED JOB: Daily Sovereign Field Pulse (J91)')
+  console.log(`   Started: ${executedAt}`)
+  console.log('─'.repeat(60))
+  console.log('')
+  isDailySovereignFieldPulseRunning = true
+  try {
+    const { User } = await import('#server/models/user.js')
+    const { Log } = await import('#server/models/log.js')
+    const { Op } = await import('sequelize')
+    const oneDayAgo = dayjs().subtract(1, 'day').toDate()
+    const sevenDaysAgo = dayjs().subtract(7, 'day').toDate()
+    const activeUsers = await User.findAll({
+      where: { lastSeenAt: { [Op.gte]: oneDayAgo } },
+      order: [['lastSeenAt', 'DESC']],
+      limit: 2000,
+    })
+    console.log(`  Active users (24h): ${activeUsers.length}`)
+    let written = 0
+
+    for (const user of activeUsers) {
+      const userId = user.id
+      try {
+        const recentEvents = await (Log as any).findAll({
+          where: {
+            userId,
+            event: { [Op.in]: ['circadian_sovereignty', 'seventh_cycle_transcendent'] },
+            createdAt: { [Op.gte]: sevenDaysAgo },
+          },
+        })
+
+        const hasCircSov = recentEvents.some((e: any) => e.event === 'circadian_sovereignty')
+        const has7CTrans = recentEvents.some((e: any) => e.event === 'seventh_cycle_transcendent')
+        if (!hasCircSov || !has7CTrans) continue
+
+        const alreadyWritten = await (Log as any).findOne({
+          where: { userId, event: 'sovereign_field_transmission', createdAt: { [Op.gte]: sevenDaysAgo } },
+        })
+        if (alreadyWritten) continue
+
+        await (Log as any).create({
+          userId,
+          event: 'sovereign_field_transmission',
+          text: `Sovereign field transmission active: circadian sovereignty confirmed · seventh cycle transcendent locked · individual architecture transmitting to ecosystem field.`,
+          metadata: {
+            circsov: true,
+            transConf: true,
+            level: 39,
+            hour: 11,
+            source: 'J91-sovereign-field-pulse',
+          },
+        })
+        written++
+      } catch {}
+    }
+
+    console.log(`J91 complete: ${written} sovereign field transmission events written`)
+    lastDailySovereignFieldPulseRun = new Date()
+    isDailySovereignFieldPulseRunning = false
+    return { jobName, executedAt, success: true, signalsCreated: written }
+  } catch (error: any) {
+    console.error('J91 daily sovereign field pulse failed:', error.message)
+    isDailySovereignFieldPulseRunning = false
+    return { jobName, executedAt, success: false, error: error.message }
+  }
+}
+
 // ─── Daily OS Snapshot ───────────────────────────────────────────────────────
 
 let isDailyOSSnapshotRunning = false
@@ -10770,6 +10863,7 @@ export function initializeScheduledJobs(): void {
   console.log('   - Daily seventh cycle sovereign check: 4:00 AM UTC every day (J88)')
   console.log('   - Daily seventh cycle transcendent check: 5:00 AM UTC every day (J89)')
   console.log('   - Daily recovery intelligence pulse: 10:00 AM UTC every day (J90)')
+  console.log('   - Daily sovereign field pulse: 11:00 AM UTC every day (J91)')
   console.log('')
 
   // Check every hour for scheduled jobs

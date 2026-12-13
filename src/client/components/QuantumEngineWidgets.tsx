@@ -168,6 +168,10 @@ const PATTERN_DISPLAY: Record<string, string> = {
   'circadian-sovereignty':            'CIRCSOV',
   'quantum-momentum-field':           'QMOMFIELD',
   'presence-embodiment-arc':          'PRESEMB',
+  // ── v157 (P211–P213) ──────────────────────────────────────────────────────
+  'sovereign-field-transmission': 'SOVTRANS',
+  'ecosystem-coherence-lock':     'ECOHLOCK',
+  'quantum-identity-broadcast':   'QIDCAST',
 }
 
 type QOSOperatingMode = 'maintenance' | 'recovery' | 'growth' | 'peak'

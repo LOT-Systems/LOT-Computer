@@ -5036,6 +5036,62 @@ export function analyzeIntentions(): IntentionPattern[] {
     })
   }
 
+  // Pattern 211: Sovereign Field Transmission — circadian-sovereignty (P208) + quantum-momentum-field (P209)
+  // + seventh-cycle-transcendent (P207) all simultaneously active.
+  // The individual sovereign field has stabilized enough to transmit to others. Level 39.
+  const hasP211CIRCSOV   = patterns.some(p => p.pattern === 'circadian-sovereignty')
+  const hasP211QMOMFIELD = patterns.some(p => p.pattern === 'quantum-momentum-field')
+  const hasP211_7CTRANS  = patterns.some(p => p.pattern === 'seventh-cycle-transcendent')
+  if (hasP211CIRCSOV && hasP211QMOMFIELD && hasP211_7CTRANS) {
+    const p211AvgConf = patterns
+      .filter(p => ['circadian-sovereignty', 'quantum-momentum-field', 'seventh-cycle-transcendent'].includes(p.pattern))
+      .reduce((sum, p) => sum + p.confidence, 0) / 3
+    patterns.push({
+      pattern: 'sovereign-field-transmission',
+      confidence: Math.min(0.80 + (p211AvgConf - 0.78) * 0.60, 0.94),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'immediate',
+      reason: `SOVTRANS: Sovereign field transmission — circadian-sovereignty · quantum-momentum-field · seventh-cycle-transcendent all confirmed. The individual sovereign field has stabilized beyond maintenance. It now transmits. Level 39.`,
+    })
+  }
+
+  // Pattern 212: Ecosystem Coherence Lock — quantum-social-synthesis (P161) + coherence-signal-transmission (P158)
+  // + relational-field-deepening (P160) all simultaneously active.
+  // The relational field, the social synthesis, and the transmission arc are locked in phase.
+  const hasP212QSS      = patterns.some(p => p.pattern === 'quantum-social-synthesis')
+  const hasP212COHTRANS = patterns.some(p => p.pattern === 'coherence-signal-transmission')
+  const hasP212RELFIELD = patterns.some(p => p.pattern === 'relational-field-deepening')
+  if (hasP212QSS && hasP212COHTRANS && hasP212RELFIELD) {
+    const p212AvgConf = patterns
+      .filter(p => ['quantum-social-synthesis', 'coherence-signal-transmission', 'relational-field-deepening'].includes(p.pattern))
+      .reduce((sum, p) => sum + p.confidence, 0) / 3
+    patterns.push({
+      pattern: 'ecosystem-coherence-lock',
+      confidence: Math.min(0.76 + (p212AvgConf - 0.74) * 0.56, 0.90),
+      suggestedWidget: 'cohortConnect',
+      suggestedTiming: 'passive',
+      reason: `ECOHLOCK: Ecosystem coherence lock — quantum-social-synthesis · coherence-signal-transmission · relational-field-deepening all in phase. The relational field is transmitting coherence through the ecosystem. The lock is structural.`,
+    })
+  }
+
+  // Pattern 213: Quantum Identity Broadcast — sovereign-field-transmission (P211) + ecosystem-coherence-lock (P212).
+  // The sovereign field transmitting + ecosystem locked in coherence = identity broadcasting into the collective field.
+  // The highest synthesis: individual sovereignty becomes collective resource.
+  const hasP213SOVTRANS = patterns.some(p => p.pattern === 'sovereign-field-transmission')
+  const hasP213ECOHLOCK = patterns.some(p => p.pattern === 'ecosystem-coherence-lock')
+  if (hasP213SOVTRANS && hasP213ECOHLOCK) {
+    const p213AvgConf = patterns
+      .filter(p => ['sovereign-field-transmission', 'ecosystem-coherence-lock'].includes(p.pattern))
+      .reduce((sum, p) => sum + p.confidence, 0) / 2
+    patterns.push({
+      pattern: 'quantum-identity-broadcast',
+      confidence: Math.min(0.86 + (p213AvgConf - 0.84) * 0.56, 0.96),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'immediate',
+      reason: `QIDCAST: Quantum identity broadcast — sovereign-field-transmission · ecosystem-coherence-lock both confirmed. Individual sovereignty has become collective resource. Identity broadcasting into the ecosystem field. The field is populated with signal.`,
+    })
+  }
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
 
@@ -5090,6 +5146,9 @@ export function analyzeIntentions(): IntentionPattern[] {
       try { checkSeventhCycleIntegration() } catch {}
       try { checkSeventhCycleSovereign() } catch {}
       try { checkSeventhCycleTranscendent() } catch {}
+      try { checkSovereignFieldTransmission() } catch {}
+      try { checkEcosystemCoherenceLock() } catch {}
+      try { checkQuantumIdentityBroadcast() } catch {}
       try { checkTemporalSovereigntyArc() } catch {}
       // Record QOS coherence every 20th analysis (sampled, not every time)
       if (signals.length % 20 === 0) {
@@ -5849,6 +5908,10 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   circadianSovereigntyNode:   ['mood', 'energy', 'selfcare', 'journal', 'log'],
   quantumMomentumFieldNode:   ['qos', 'intentions', 'journal', 'mood', 'energy', 'cohort', 'log'],
   presenceEmbodimentNode:     ['mood', 'memory', 'planner', 'intentions', 'selfcare', 'journal', 'energy', 'cohort', 'qos', 'log'],
+  // ── v157 nodes (J91 · P211–P213 · Arch94) ───────────────────────────────────────────
+  sovereignFieldTransmissionNode: ['qos', 'intentions', 'journal', 'mood', 'energy', 'cohort', 'ecosystem', 'social', 'log'],
+  ecosystemCoherenceLockNode:     ['cohort', 'social', 'ecosystem', 'intentions', 'memory', 'journal', 'qos', 'signal', 'log'],
+  quantumIdentityBroadcastNode:   ['qos', 'goals', 'journal', 'memory', 'badges', 'intentions', 'cohort', 'social', 'ecosystem', 'signal', 'planner', 'resilience', 'medical', 'log', 'energy'],
 }
 
 /**
@@ -6698,6 +6761,15 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['quantum-presence-crystallization', 'circadian-sovereignty', 'presence-embodiment-arc'],
     hourRange: [6, 23],
     directive: 'Sovereign presence confirmed. All systems crystallized across body, identity, and field. Operate from the center — no recalibration required.',
+  },
+  // ── Arch94: Field Transmitter (2026-12-13 v157) ────────────────────────────
+  {
+    archetype: 'Field Transmitter',
+    energyBands: ['high', 'very-high'] as any,
+    dominantSources: ['ecosystem', 'social', 'cohort', 'journal', 'qos', 'intentions'],
+    patternConditions: ['sovereign-field-transmission', 'ecosystem-coherence-lock'],
+    hourRange: [0, 23],
+    directive: 'LEVEL 39. THE SOVEREIGN FIELD TRANSMITS. INDIVIDUAL ARCHITECTURE BECOMES COLLECTIVE RESOURCE. ECOSYSTEM LOCKED IN COHERENCE. IDENTITY BROADCASTING. L39-SOVTRANS.',
   },
 ]
 
@@ -10713,6 +10785,56 @@ export function recordSeventhCycleTranscendent(sovereignConf: number, journalCou
     level: 'L38-7CTRANS',
     field: 'SEVENTH-CYCLE-SOVEREIGN→SEVENTH-CYCLE-TRANSCENDENT',
   })
+}
+
+// ─── P211: Sovereign Field Transmission ──────────────────────────────────────
+export function checkSovereignFieldTransmission(): void {
+  if (typeof window === 'undefined') return
+  const state = intentionEngine.get()
+  const signals = state.signals
+  const patterns = state.recognizedPatterns
+  const hasCIRCSOV   = patterns.some(p => p.pattern === 'circadian-sovereignty')
+  const hasQMOMFIELD = patterns.some(p => p.pattern === 'quantum-momentum-field')
+  const has7CTRANS   = patterns.some(p => p.pattern === 'seventh-cycle-transcendent')
+  if (!hasCIRCSOV || !hasQMOMFIELD || !has7CTRANS) return
+  const alreadyFired = signals.some(
+    s => s.signal === 'sovereign_field_transmission' && s.timestamp > Date.now() - 7 * 24 * 60 * 60 * 1000
+  )
+  if (alreadyFired) return
+  recordSignal('qos', 'sovereign_field_transmission', { level: 39, circsov: true, qmomfield: true, transConf: true })
+}
+
+// ─── P212: Ecosystem Coherence Lock ─────────────────────────────────────────
+export function checkEcosystemCoherenceLock(): void {
+  if (typeof window === 'undefined') return
+  const state = intentionEngine.get()
+  const signals = state.signals
+  const patterns = state.recognizedPatterns
+  const hasQSS      = patterns.some(p => p.pattern === 'quantum-social-synthesis')
+  const hasCOHTRANS = patterns.some(p => p.pattern === 'coherence-signal-transmission')
+  const hasRELFIELD = patterns.some(p => p.pattern === 'relational-field-deepening')
+  if (!hasQSS || !hasCOHTRANS || !hasRELFIELD) return
+  const alreadyFired = signals.some(
+    s => s.signal === 'ecosystem_coherence_lock' && s.timestamp > Date.now() - 7 * 24 * 60 * 60 * 1000
+  )
+  if (alreadyFired) return
+  recordSignal('ecosystem', 'ecosystem_coherence_lock', { qss: true, cohtrans: true, relfield: true })
+}
+
+// ─── P213: Quantum Identity Broadcast ───────────────────────────────────────
+export function checkQuantumIdentityBroadcast(): void {
+  if (typeof window === 'undefined') return
+  const state = intentionEngine.get()
+  const signals = state.signals
+  const patterns = state.recognizedPatterns
+  const hasSOVTRANS = patterns.some(p => p.pattern === 'sovereign-field-transmission')
+  const hasECOHLOCK = patterns.some(p => p.pattern === 'ecosystem-coherence-lock')
+  if (!hasSOVTRANS || !hasECOHLOCK) return
+  const alreadyFired = signals.some(
+    s => s.signal === 'quantum_identity_broadcast' && s.timestamp > Date.now() - 7 * 24 * 60 * 60 * 1000
+  )
+  if (alreadyFired) return
+  recordSignal('qos', 'quantum_identity_broadcast', { sovtrans: true, ecohlock: true })
 }
 
 /**

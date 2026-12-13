@@ -277,6 +277,28 @@ export const System = React.memo(function SystemInner() {
     return classifyPhysiologicalCohort(eng.signals, quantumState, eng.recognizedPatterns ?? [])
   }, [quantumState])
 
+  // Top pattern — highest-confidence recognized pattern for quantum view surface
+  const topPatternLabel = React.useMemo(() => {
+    const eng = intentionEngine.get()
+    const pats = eng.recognizedPatterns ?? []
+    if (!pats.length) return null
+    const top = pats.slice().sort((a, b) => b.confidence - a.confidence)[0]
+    if (!top) return null
+    const SHORT: Record<string, string> = {
+      'quantum-identity-broadcast': 'QIDCAST',
+      'sovereign-field-transmission': 'SOVTRANS',
+      'ecosystem-coherence-lock': 'ECOHLOCK',
+      'seventh-cycle-transcendent': '7CTRANS',
+      'circadian-sovereignty': 'CIRCSOV',
+      'quantum-momentum-field': 'QMOMFIELD',
+      'presence-embodiment-arc': 'PRESEMB',
+      'total-field-coherence': 'TOTCOH',
+      'quantum-presence-crystallization': 'QPCRYST',
+      'recovery-intelligence-arc': 'RECINTEL',
+    }
+    return SHORT[top.pattern] ?? top.pattern.toUpperCase().replace(/-/g, ' ').slice(0, 12)
+  }, [quantumState])
+
   // Second cycle status — derived from recognized patterns
   const secondCycleStatus = React.useMemo(() => {
     const eng = intentionEngine.get()
@@ -786,7 +808,8 @@ export const System = React.memo(function SystemInner() {
                 ...(secondCycleStatus ? [{ metric: 'Cycle', value: secondCycleStatus }] : []),
                 ...(thirdCycleStatus ? [{ metric: 'Arc', value: thirdCycleStatus }] : []),
                 ...(fourthCycleStatus ? [{ metric: (fourthCycleStatus.startsWith('L38') || fourthCycleStatus.startsWith('L37') || fourthCycleStatus.startsWith('L36') || fourthCycleStatus.startsWith('L35') || fourthCycleStatus.startsWith('L34') || fourthCycleStatus.startsWith('L33') || fourthCycleStatus.startsWith('L32')) ? 'Seventh Arc' : (fourthCycleStatus.startsWith('L31') || fourthCycleStatus.startsWith('L30') || fourthCycleStatus.startsWith('L29') || fourthCycleStatus.startsWith('L28') || fourthCycleStatus.startsWith('L27') || fourthCycleStatus.startsWith('L26')) ? 'Sixth Arc' : (fourthCycleStatus.startsWith('L25') || fourthCycleStatus.startsWith('L24') || fourthCycleStatus.startsWith('L23') || fourthCycleStatus.startsWith('L22') || fourthCycleStatus.startsWith('L21') || fourthCycleStatus.startsWith('L20')) ? 'Fifth Arc' : 'Fourth Arc', value: fourthCycleStatus }] : []),
-                { metric: 'Directive', value: physiologicalCohort?.directive ?? '—' }
+                { metric: 'Directive', value: physiologicalCohort?.directive ?? '—' },
+                ...(topPatternLabel ? [{ metric: 'Top Signal', value: topPatternLabel }] : []),
               ]}
               columns={[
                 {

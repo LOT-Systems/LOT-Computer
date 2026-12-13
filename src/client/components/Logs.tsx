@@ -3731,6 +3731,77 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'sovereign_field_transmission') {
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="SOVTRANS:" blockView>
+                <div className="uppercase tracking-widest mb-4">SOVEREIGN FIELD TRANSMISSION</div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">FIELD STATUS</span>
+                  <span className="tabular-nums">TRANSMITTING</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">CIRCSOV</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">7CTRANS</span>
+                  <span className="tabular-nums">LOCKED</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">LEVEL</span>
+                  <span className="tabular-nums">{log.metadata?.level ?? 39}</span>
+                </div>
+                <div className="opacity-40 tabular-nums">THE SOVEREIGN FIELD TRANSMITS</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'ecosystem_coherence_lock') {
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="ECOHLOCK:" blockView>
+                <div className="uppercase tracking-widest mb-4">ECOSYSTEM COHERENCE LOCK</div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">FIELD STATUS</span>
+                  <span className="tabular-nums">LOCKED</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">SOC SYNTH</span>
+                  <span className="tabular-nums">ACTIVE</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">COHTRANS</span>
+                  <span className="tabular-nums">ACTIVE</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">REL FIELD</span>
+                  <span className="tabular-nums">ACTIVE</span>
+                </div>
+                <div className="opacity-40 tabular-nums">ECOSYSTEM IN COHERENCE</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'quantum_identity_broadcast') {
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="QIDCAST:" blockView>
+                <div className="uppercase tracking-widest mb-4">QUANTUM IDENTITY BROADCAST</div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">BROADCAST</span>
+                  <span className="tabular-nums">ACTIVE</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">SOVTRANS</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">ECOHLOCK</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="opacity-40 tabular-nums">IDENTITY BROADCASTING INTO THE FIELD</div>
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event === 'presence_momentum_arc') {
           const dayCount = log.metadata?.dayCount as number | undefined
           const streak = log.metadata?.streak as number | undefined

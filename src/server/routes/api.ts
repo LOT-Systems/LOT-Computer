@@ -1309,6 +1309,16 @@ export default async (fastify: FastifyInstance) => {
       'dream_protocol_active',
       'theta_state_emergence',
       'lucid_operating_window',
+      // v155: seventh cycle transcendent (P207)
+      'seventh_cycle_transcendent',
+      // v156: circadian sovereignty · quantum momentum field · presence embodiment arc (P208–P210)
+      'circadian_sovereignty',
+      'quantum_momentum_field',
+      'presence_embodiment_arc',
+      // v157: sovereign field transmission · ecosystem coherence lock · quantum identity broadcast (P211–P213)
+      'sovereign_field_transmission',
+      'ecosystem_coherence_lock',
+      'quantum_identity_broadcast',
     ]
     const logs = await fastify.models.Log.findAll({
       where: {

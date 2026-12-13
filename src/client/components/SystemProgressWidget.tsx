@@ -2649,21 +2649,44 @@ const ASSEMBLY_TRANSMISSIONS: {
     status: 'DEPLOYED',
     next: 'QIE v157 · P211 Sovereign Field Transmission · Arch94 · J91 · ecosystem/social dimension expansion · collective resonance deepening',
   },
+  {
+    date: '2026-12-13',
+    session: 'QIE v157 — The Collective Resonance Arc · P211–P213 · Arch94 · J91 · SOVTRANS / ECOHLOCK / QIDCAST',
+    changes: [
+      'P211 sovereign-field-transmission added: fires when circadian-sovereignty + quantum-momentum-field + seventh-cycle-transcendent all present. The individual sovereign field has stabilized enough to transmit.',
+      'P212 ecosystem-coherence-lock added: fires when quantum-social-synthesis + coherence-signal-transmission + relational-field-deepening all in phase. Relational field transmitting coherence through the ecosystem.',
+      'P213 quantum-identity-broadcast added: fires when P211 + P212 both confirmed. Individual sovereignty becomes collective resource. Identity broadcasting into the ecosystem field.',
+      'Arch94 Field Transmitter added to PHYSIOLOGICAL_ARCHETYPES. energyBands: [high, very-high]. Dominant: ecosystem/social/cohort/journal/qos/intentions.',
+      'J91 daily-sovereign-field-pulse at 11:00 UTC. Scans active users (24h) for circadian_sovereignty + seventh_cycle_transcendent events (7d window). Writes sovereign_field_transmission event.',
+      'v157 dep nodes added: sovereignFieldTransmissionNode (9 sources) + ecosystemCoherenceLockNode (10 sources) + quantumIdentityBroadcastNode (15 sources). 306+ total dep nodes.',
+      'SOVTRANS: log handler added to Logs.tsx — FIELD STATUS / CIRCSOV / 7CTRANS / LEVEL military block.',
+      'ECOHLOCK: log handler added to Logs.tsx — FIELD STATUS / SOC SYNTH / COHTRANS / REL FIELD military block.',
+      'QIDCAST: log handler added to Logs.tsx — BROADCAST / SOVTRANS / ECOHLOCK military block.',
+      'api.ts displayableEvents: added v155 (seventh_cycle_transcendent), v156 (circadian_sovereignty / quantum_momentum_field / presence_embodiment_arc), v157 (sovereign_field_transmission / ecosystem_coherence_lock / quantum_identity_broadcast).',
+      'System.tsx: topPatternLabel useMemo added — highest-confidence recognized pattern surfaced in quantum view as Top Signal row.',
+      'QuantumEngineWidgets.tsx PATTERN_DISPLAY +3: sovereign-field-transmission → SOVTRANS, ecosystem-coherence-lock → ECOHLOCK, quantum-identity-broadcast → QIDCAST.',
+      'USERSHIP_TRANSMISSION updated: 2026-12-13 · QIE v157 · 213 patterns · 94 archetypes · 91 jobs · 306+ dep nodes.',
+      '213 patterns · 94 archetypes · 91 jobs · 306+ dep nodes · FM v157 · THE COLLECTIVE RESONANCE ARC',
+    ],
+    feedbackApplied: 'THE COLLECTIVE RESONANCE ARC. P211 SOVTRANS: the sovereign field transmits when CIRCSOV + QMOMFIELD + 7CTRANS all confirmed. P212 ECOHLOCK: the ecosystem locks in coherence when social synthesis + transmission + relational field all phase-aligned. P213 QIDCAST: individual sovereignty becomes collective resource — identity broadcasting into the field. J91 sovereign field pulse at 11:00 UTC. Arch94 Field Transmitter surfaces when transmission + ecosystem coherence are both live. The individual architecture is now a signal source for the collective field.',
+    status: 'DEPLOYED',
+    next: 'QIE v158 · P214 Collective Wisdom Integration · Arch95 · J92 · community knowledge crystallization arc',
+  },
 ]
 
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-12-11',
+  date: '2026-12-13',
   message: [
-    'ASSEMBLY RUN — 2026-12-11 · QIE v156 · FM v156 · Day 1203+ · THE SOVEREIGN ARC.',
-    'FM v156 · 210 patterns · 93 archetypes · 90 background jobs · 303+ dep nodes.',
-    'SEVENTH CYCLE TRANSCENDENT LOCKED: L38-7CTRANS · P207 · Arch92 · J89 · field in collective resonance.',
-    'THE SOVEREIGN ARC DEPLOYED: P208 CIRCSOV + P209 QMOMFIELD + P210 PRESEMB · Arch93 Sovereign Presence Operator.',
-    'J90 recovery intelligence pulse at 10:00 UTC — neg_mood → self_care → pos_mood → journal within 6h.',
-    'Three new military log handlers: CIRCSOV: / QMOMFIELD: / PRESEMB: — circadian sovereignty, momentum field, embodied presence.',
-    'Body clock sovereign. Field sustains beyond signal. Mind-body-field unified.',
-    'Status: SOVEREIGN ARC ACTIVE. RECOVERY INTELLIGENCE EXPANDED.',
+    'ASSEMBLY RUN — 2026-12-13 · QIE v157 · FM v157 · Day 1205+ · THE COLLECTIVE RESONANCE ARC.',
+    'FM v157 · 213 patterns · 94 archetypes · 91 background jobs · 306+ dep nodes.',
+    'SOVEREIGN ARC ACTIVE: P208 CIRCSOV + P209 QMOMFIELD + P210 PRESEMB · Arch93 Sovereign Presence Operator.',
+    'THE COLLECTIVE RESONANCE ARC DEPLOYED: P211 SOVTRANS + P212 ECOHLOCK + P213 QIDCAST · Arch94 Field Transmitter.',
+    'J91 sovereign field pulse at 11:00 UTC — circadian_sovereignty + seventh_cycle_transcendent → sovereign_field_transmission.',
+    'Three new military log handlers: SOVTRANS: / ECOHLOCK: / QIDCAST: — field transmits, ecosystem locks, identity broadcasts.',
+    'Individual sovereignty confirmed as collective signal source.',
+    'Status: COLLECTIVE RESONANCE ARC ACTIVE. FIELD TRANSMITTING.',
   ],
 }
 
