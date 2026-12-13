@@ -41,6 +41,7 @@ export type LogTrigger =
   | 'system-help'       // /system — list all available slash commands
   | 'story-mode'        // /story — generate contextual story from recent data
   | 'how-checkin'       // /how — open LOT AI check-in (navigates to System tab)
+  | 'arcade-status'     // /arcade — gamified evolution of the record (rank · XP · streak)
 
 interface TriggerRule {
   trigger: LogTrigger
@@ -67,6 +68,7 @@ const RULES: TriggerRule[] = [
   { trigger: 'system-help',    emojis: [],        keywords: ['system', 'commands'] },
   { trigger: 'story-mode',     emojis: ['📖'],    keywords: ['story'] },
   { trigger: 'how-checkin',    emojis: [],        keywords: ['how'] },
+  { trigger: 'arcade-status',  emojis: ['🕹️', '🕹'], keywords: ['arcade', 'rank', 'xp'] },
 ]
 
 /**
@@ -114,4 +116,68 @@ export function detectNewTriggers(
   const fresh: LogTrigger[] = []
   current.forEach(t => { if (!prior.has(t)) fresh.push(t) })
   return fresh
+}
+
+// ─── Command registry (single source of truth for /system) ──────────────────
+
+export type CommandGroup = 'AI' | 'STATE' | 'RITUAL' | 'ENVIRONMENT' | 'NAVIGATION'
+
+export interface LogCommand {
+  trigger: LogTrigger
+  usage: string // as shown in /system, e.g. "/story [day|week|month|year]"
+  description: string
+  group: CommandGroup
+}
+
+/**
+ * Every slash command the Log understands, grouped for the /system screen.
+ * scripts/tests/test-log-commands.ts asserts this list and RULES stay in
+ * lock-step, so /system can never drift from what the parser accepts.
+ * ('cohort-support' is emoji-only (❗) and intentionally not listed.)
+ */
+export const LOG_COMMANDS: LogCommand[] = [
+  { trigger: 'story-mode',     usage: '/story [day|week|month|year]', description: 'Compressed story of your period (default: week)', group: 'AI' },
+  { trigger: 'qi-rfi',         usage: '/qi [query]',  description: 'Ask the Quantum Intelligence engine', group: 'AI' },
+  { trigger: 'ai-scan',        usage: '/scan',        description: 'System status overview', group: 'AI' },
+  { trigger: 'prayer-mode',    usage: '/prayer',      description: 'Generate contextual scripture', group: 'AI' },
+  { trigger: 'arcade-status',  usage: '/arcade',      description: 'Rank, XP and streak of your record', group: 'STATE' },
+  { trigger: 'assembly-check', usage: '/assembly',    description: 'Self-assembly module status', group: 'STATE' },
+  { trigger: 'phys-report',    usage: '/phys',        description: 'Physiological cohort report', group: 'STATE' },
+  { trigger: 'qos-report',     usage: '/qos',         description: 'Quantum OS state analysis', group: 'STATE' },
+  { trigger: 'sil-check',      usage: '/sil',         description: 'Signal silence pattern check (alias of /silent)', group: 'STATE' },
+  { trigger: 'breathe',        usage: '/breathe',     description: '4-2-6 breathing exercise', group: 'RITUAL' },
+  { trigger: 'freeze-widgets', usage: '/freeze',      description: 'Pause and reflect protocol', group: 'RITUAL' },
+  { trigger: 'silent-mode',    usage: '/silent',      description: 'Signal silence check', group: 'RITUAL' },
+  { trigger: 'force-fast',     usage: '/fast',        description: 'Orthodox fasting calendar', group: 'RITUAL' },
+  { trigger: 'toggle-synth',   usage: '/synth',       description: 'Toggle keyboard sound', group: 'ENVIRONMENT' },
+  { trigger: 'radio-toggle',   usage: '/radio',       description: 'Toggle radio', group: 'ENVIRONMENT' },
+  { trigger: 'night-mode',     usage: '/night',       description: 'Dark mode', group: 'ENVIRONMENT' },
+  { trigger: 'how-checkin',    usage: '/how',         description: 'Open LOT AI check-in (System tab)', group: 'NAVIGATION' },
+  { trigger: 'system-help',    usage: '/system',      description: 'This command index', group: 'NAVIGATION' },
+]
+
+const GROUP_ORDER: CommandGroup[] = ['AI', 'STATE', 'RITUAL', 'ENVIRONMENT', 'NAVIGATION']
+
+/** Exposes RULES for registry integrity tests. */
+export function getTriggerRules(): ReadonlyArray<{ trigger: LogTrigger; emojis: string[]; keywords: string[] }> {
+  return RULES
+}
+
+/**
+ * Builds the /system help screen. Command lines start with "/" and use
+ * two+ spaces between usage and description (the Logs renderer splits
+ * on /\s{2,}/). Section headers are plain upper-case lines.
+ */
+export function buildSystemHelp(): string {
+  const width = Math.max(...LOG_COMMANDS.map(c => c.usage.length)) + 3
+  const lines: string[] = []
+  for (const g of GROUP_ORDER) {
+    const cmds = LOG_COMMANDS.filter(c => c.group === g)
+    if (!cmds.length) continue
+    if (lines.length) lines.push('')
+    lines.push(g)
+    for (const c of cmds) lines.push(c.usage.padEnd(width) + c.description)
+  }
+  lines.push('', 'SHORTCUTS', 'Ctrl+Enter    Save log immediately', '❗            Cohort support signal')
+  return lines.join('\n')
 }

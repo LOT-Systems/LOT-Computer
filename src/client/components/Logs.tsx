@@ -28,7 +28,8 @@ import {
   playSynthActivationChime,
   playSynthDeactivationChime,
 } from '#client/utils/sovietKeyboard'
-import { detectNewTriggers, type LogTrigger } from '#client/utils/logTriggers'
+import { detectNewTriggers, buildSystemHelp, type LogTrigger } from '#client/utils/logTriggers'
+import { parseStoryPeriod, stripStoryCommand, type StoryPeriod } from '#shared/utils/story-compression'
 import { runJournalEasterEggs } from '#client/utils/easter-eggs'
 import { recordLogSignal, recordJournalSignal, recordBadgeSignal, analyzeIntentions, getUserState, getUserIndex, intentionEngine } from '#client/stores/intentionEngine'
 import { getAssemblyState } from '#client/stores/selfAssembly'
@@ -3706,6 +3707,10 @@ const NoteEditor = ({
   const [prayerLoading, setPrayerLoading] = React.useState(false)
   const [storyResponse, setStoryResponse] = React.useState<string | null>(null)
   const [storyLoading, setStoryLoading] = React.useState(false)
+  const [storyHeader, setStoryHeader] = React.useState<string[] | null>(null)
+  const [storyPeriod, setStoryPeriod] = React.useState<StoryPeriod | null>(null)
+  const storyPendingRef = React.useRef(false)
+  const [arcadeResult, setArcadeResult] = React.useState<string | null>(null)
   const [systemHelp, setSystemHelp] = React.useState<string | null>(null)
   const [breatheEnabled, setBreatheEnabled] = React.useState(false)
   const breatheState = useBreathe(breatheEnabled)
@@ -3742,10 +3747,12 @@ const NoteEditor = ({
   const { mutate: submitStory } = useStoryGeneration({
     onSuccess: (data) => {
       setStoryResponse(data.story)
+      setStoryHeader(data.header || null)
       setStoryLoading(false)
       const current = valueRef.current
       const separator = current.trim() ? '\n\n' : ''
-      const updated = current + separator + '📖 ' + data.story
+      const tag = data.period ? `[${data.period.toUpperCase()}] ` : ''
+      const updated = current + separator + '📖 ' + tag + data.story
       setValue(updated)
       valueRef.current = updated
       onChangeRef.current(updated)
@@ -4053,7 +4060,7 @@ const NoteEditor = ({
         }
       } else if (trigger === 'breathe') {
         setBreatheEnabled(prev => !prev)
-      } else if (trigger === 'silent-mode') {
+      } else if (trigger === 'silent-mode' || trigger === 'sil-check') {
         try {
           const eng = intentionEngine.get()
           const signals = (eng as any).signals || []
@@ -4121,51 +4128,50 @@ const NoteEditor = ({
           setPhysResult('PHYS STATE UNAVAILABLE')
         }
       } else if (trigger === 'system-help') {
-        const lines = [
-          'AVAILABLE COMMANDS',
-          '',
-          '/prayer       Generate contextual scripture',
-          '/story        Generate a personal story from recent data',
-          '/scan         System status overview',
-          '/qi [query]   Ask the Quantum Intelligence engine',
-          '/assembly     Self-assembly module status',
-          '/phys         Physiological cohort report',
-          '/qos          Quantum OS state analysis',
-          '/fast         Orthodox fasting calendar',
-          '/breathe      4-2-6 breathing exercise',
-          '/freeze       Pause and reflect protocol',
-          '/silent       Signal silence check',
-          '/synth        Toggle keyboard sound',
-          '/radio        Toggle radio',
-          '/night        Dark mode',
-          '/how          Open LOT AI check-in (System tab)',
-          '/system       This help screen',
-          '',
-          'SHORTCUTS',
-          'Ctrl+Enter    Save log immediately',
-        ]
-        setSystemHelp(lines.join('\n'))
+        setSystemHelp(buildSystemHelp())
+      } else if (trigger === 'arcade-status') {
+        setArcadeResult('...')
+        fetch('/api/log-arcade', { credentials: 'same-origin' })
+          .then(r => (r.ok ? r.json() : Promise.reject(r.status)))
+          .then((d: { lines: string[] }) => setArcadeResult(d.lines.join('\n')))
+          .catch(() => setArcadeResult('ARCADE OFFLINE — RECORD INTACT'))
       } else if (trigger === 'how-checkin') {
         stores.goTo('system')
       } else if (trigger === 'story-mode') {
+        // Arm the story; the debounced effect below fires it once the
+        // user stops typing, so "/story month" is read in full.
         if (!storyLoading) {
+          storyPendingRef.current = true
           setStoryLoading(true)
           setStoryResponse(null)
-          try {
-            const logText = value.replace(/\/story/i, '').replace(/📖/g, '').trim()
-            const state = getUserState()
-            const index = getUserIndex()
-            submitStory({
-              logText,
-              quantumState: state,
-              userIndex: index,
-            })
-          } catch {
-            submitStory({ logText: value })
-          }
+          setStoryHeader(null)
         }
       }
     }
+  }, [value])
+
+  // /story [day|week|month|year] — fire 1.2s after the last keystroke.
+  // Declared after the trigger effect so it sees storyPendingRef in the
+  // same commit; each keystroke clears and re-arms the timer.
+  React.useEffect(() => {
+    if (!storyPendingRef.current) return
+    const t = setTimeout(() => {
+      storyPendingRef.current = false
+      const text = valueRef.current
+      const period = parseStoryPeriod(text)
+      setStoryPeriod(period)
+      try {
+        submitStory({
+          logText: stripStoryCommand(text),
+          period,
+          quantumState: getUserState(),
+          userIndex: getUserIndex(),
+        })
+      } catch {
+        submitStory({ logText: stripStoryCommand(text), period })
+      }
+    }, 1200)
+    return () => clearTimeout(t)
   }, [value])
 
   const contextText = React.useMemo(() => {
@@ -4380,6 +4386,13 @@ const NoteEditor = ({
             </Block>
           </div>
         )}
+        {arcadeResult && (
+          <div className="mt-8">
+            <Block label="ARCADE:" blockView>
+              <div className="opacity-60" style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '14px', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>{arcadeResult}</div>
+            </Block>
+          </div>
+        )}
         {physResult && (
           <div className="mt-8">
             <Block label="PHYS:" blockView>
@@ -4416,9 +4429,14 @@ const NoteEditor = ({
         )}
         {(storyLoading || storyResponse) && (
           <div className="mt-8">
-            <Block label="📖" blockView>
+            <Block label={storyPeriod ? `📖 ${storyPeriod.toUpperCase()}` : '📖'} blockView>
               {storyLoading && !storyResponse && (
                 <div className="opacity-40 tracking-widest">...</div>
+              )}
+              {storyHeader && storyHeader.length > 0 && (
+                <div className="opacity-40 mb-4" style={{ fontSize: '12px', lineHeight: '1.6', whiteSpace: 'pre-wrap', letterSpacing: '0.04em' }}>
+                  {storyHeader.join('\n')}
+                </div>
               )}
               {storyResponse && (
                 <div className="opacity-60">
