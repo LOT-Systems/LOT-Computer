@@ -22,6 +22,7 @@
  */
 
 import { atom } from 'nanostores'
+import type { AstroResonance } from '#shared/utils/astrology'
 
 // Intention signals collected from all widgets and background monitors
 export type IntentionSignal = {
@@ -4880,7 +4881,8 @@ export function recordAstrologySignal(
   moonPhase: string,
   moonIllumination: number,
   hourlyZodiac: string,
-  westernZodiac: string
+  westernZodiac: string,
+  resonance?: AstroResonance | null
 ) {
   recordSignal('astrology', 'ambient_reading', {
     rokuyo,
@@ -4889,6 +4891,13 @@ export function recordAstrologySignal(
     hourlyZodiac,
     westernZodiac,
     auspicious: rokuyo === 'Taian',
+    // Logs-derived personal rhythm (2026-12-13): lets downstream widgets
+    // react to "today's sky matches when this user usually shows up".
+    resonanceSample: resonance?.sampleSize ?? 0,
+    resonantToday: resonance?.alignedToday ?? false,
+    resonantOn: resonance?.alignedOn ?? [],
+    dominantMoonPhase: resonance?.dominantMoonPhase ?? null,
+    dominantRokuyo: resonance?.dominantRokuyo ?? null,
   })
 }
 

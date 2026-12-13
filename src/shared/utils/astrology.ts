@@ -80,16 +80,16 @@ export function getHourlyZodiac(date: Date): string {
  * Simplified calculation based on Gregorian calendar
  */
 export function getRokuyo(date: Date): string {
-  // Known starting point: January 1, 2000 was Sensho (index 0)
-  const knownDate = new Date('2000-01-01')
+  // Known starting point: January 1, 2000 was Sensho (index 0).
+  // Count whole *local calendar* days (via Date.UTC on the local Y/M/D
+  // fields) rather than raw millisecond deltas against a UTC-midnight anchor:
+  // the old delta flipped the rokuyo at UTC midnight, so a user at UTC-5
+  // saw tomorrow's rokuyo from 19:00 local onward, and the dashboard could
+  // disagree with the Logs snapshot for the same moment. (2026-12-13 fix)
   const knownRokuyoIndex = 0
-
-  // Calculate days since known date
-  const daysDiff = Math.floor((date.getTime() - knownDate.getTime()) / (1000 * 60 * 60 * 24))
-
-  // Calculate Rokuyo index (6-day cycle)
-  const rokuyoIndex = (knownRokuyoIndex + daysDiff) % 6
-
+  const localDayUtc = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())
+  const daysDiff = Math.round((localDayUtc - Date.UTC(2000, 0, 1)) / 86400000)
+  const rokuyoIndex = (((knownRokuyoIndex + daysDiff) % 6) + 6) % 6
   return ROKUYO[rokuyoIndex]
 }
 
@@ -176,4 +176,108 @@ export function getMoonEmoji(phaseName: string): string {
     'Waning Crescent': '🌘',
   }
   return emojiMap[phaseName] || '🌑'
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Logs-driven personalization (2026-12-13)
+//
+// Still ambient, never a natal chart: every Log row already carries the
+// astro reading it was written under (context.astro*, see
+// server/utils/logs.ts). Aggregating the user's *own* history gives a
+// personal rhythm — which moon phase / rokuyo / zodiac hour they actually
+// show up in — and whether today's sky matches it.
+// ─────────────────────────────────────────────────────────────────────────
+
+export type AstroReading = {
+  rokuyo: string
+  moonPhase: string
+  hourlyZodiac: string
+}
+
+export type AstroResonance = {
+  /** Number of logs carrying an astro snapshot */
+  sampleSize: number
+  dominantMoonPhase: string | null
+  dominantMoonPhaseShare: number // 0–100
+  dominantRokuyo: string | null
+  dominantRokuyoShare: number // 0–100
+  dominantHourlyZodiac: string | null
+  dominantHourlyZodiacShare: number // 0–100
+  /** Today's ambient reading matches the user's dominant phase or rokuyo */
+  alignedToday: boolean
+  /** Which dimensions matched today */
+  alignedOn: Array<'moonPhase' | 'rokuyo' | 'hourlyZodiac'>
+}
+
+/** Minimum astro-tagged logs before a resonance is considered meaningful */
+export const ASTRO_RESONANCE_MIN_SAMPLE = 7
+
+function dominant(counts: Map<string, number>, total: number): [string | null, number] {
+  let best: string | null = null
+  let bestCount = 0
+  for (const [key, count] of counts) {
+    if (count > bestCount) {
+      best = key
+      bestCount = count
+    }
+  }
+  return [best, total > 0 ? Math.round((bestCount / total) * 100) : 0]
+}
+
+/**
+ * Derive the user's personal astro rhythm from their own Log history.
+ * Pure + isomorphic. Returns null below ASTRO_RESONANCE_MIN_SAMPLE.
+ */
+export function getAstroResonance(
+  logs: Array<{ context?: Record<string, any> | null }>,
+  today: AstroReading
+): AstroResonance | null {
+  const phase = new Map<string, number>()
+  const rokuyo = new Map<string, number>()
+  const hour = new Map<string, number>()
+  let sampleSize = 0
+
+  for (const log of logs) {
+    const ctx = log.context
+    if (!ctx || !ctx.astroRokuyo || !ctx.astroMoonPhase) continue
+    sampleSize++
+    phase.set(ctx.astroMoonPhase, (phase.get(ctx.astroMoonPhase) || 0) + 1)
+    rokuyo.set(ctx.astroRokuyo, (rokuyo.get(ctx.astroRokuyo) || 0) + 1)
+    if (ctx.astroHourlyZodiac) {
+      hour.set(ctx.astroHourlyZodiac, (hour.get(ctx.astroHourlyZodiac) || 0) + 1)
+    }
+  }
+
+  if (sampleSize < ASTRO_RESONANCE_MIN_SAMPLE) return null
+
+  const [dominantMoonPhase, dominantMoonPhaseShare] = dominant(phase, sampleSize)
+  const [dominantRokuyo, dominantRokuyoShare] = dominant(rokuyo, sampleSize)
+  const [dominantHourlyZodiac, dominantHourlyZodiacShare] = dominant(hour, sampleSize)
+
+  const alignedOn: AstroResonance['alignedOn'] = []
+  if (dominantMoonPhase && dominantMoonPhase === today.moonPhase) alignedOn.push('moonPhase')
+  if (dominantRokuyo && dominantRokuyo === today.rokuyo) alignedOn.push('rokuyo')
+  if (dominantHourlyZodiac && dominantHourlyZodiac === today.hourlyZodiac) alignedOn.push('hourlyZodiac')
+
+  return {
+    sampleSize,
+    dominantMoonPhase,
+    dominantMoonPhaseShare,
+    dominantRokuyo,
+    dominantRokuyoShare,
+    dominantHourlyZodiac,
+    dominantHourlyZodiacShare,
+    // Hour alone flips every 2h — alignment is a day-level signal
+    alignedToday: alignedOn.includes('moonPhase') || alignedOn.includes('rokuyo'),
+    alignedOn,
+  }
+}
+
+/** One-line, terminal-style rendering for the dashboard block */
+export function formatAstroResonance(r: AstroResonance): string {
+  const parts: string[] = []
+  if (r.dominantMoonPhase) parts.push(`${r.dominantMoonPhase} ${r.dominantMoonPhaseShare}%`)
+  if (r.dominantHourlyZodiac) parts.push(`${r.dominantHourlyZodiac} hour`)
+  const head = `Your rhythm: ${parts.join(' • ')}`
+  return r.alignedToday ? `${head} — today aligns` : head
 }
