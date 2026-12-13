@@ -1,5 +1,60 @@
 # Button Lag & Rendering — Investigation
 
+## Update 2026-12-13 (scheduled run, branch `claude/brave-rubin-ern64k`)
+
+**This branch merges the two diverged lines of earlier runs and adds 3 more fixes.** It contains
+`claude/brave-rubin-h2um0r` (Dec 10 and Dec 11 runs: Dashboard crash, Logs idle re-render, MicroImage, cohort scan,
+QOS monitor), plus the `dayMs` fix from `claude/brave-rubin-dbrabl` (Dec 12 run, cherry-picked as `4d5176ac4`).
+**Merge this one branch.** All other `brave-rubin-*` branches (148 on origin) can be deleted.
+
+### What changed since the last run
+- **Master is unchanged** at `9f2b88c` (2026-11-17). There are no new issues, and no PRs about buttons or perf.
+  The open PRs are still #93 (calendar) and #97 (wiki).
+- **Two crashes are still live on master.** Both are fixed on this branch:
+  1. `analyzeIntentions()` throws `ReferenceError: dayMs is not defined` (P147, `intentionEngine.ts`, since QIE v112
+     `1846b80`). The throw happens before `lastAnalysis` is written, so the 5-minute cooldown **never engages**. Every
+     run does the full scan and then throws, and the throw in the `System.tsx` effect trips `AppErrorBoundary`.
+     **This is the most likely cause of the current lag on phones.** See
+     `BUTTON-LAG-RENDERING-DIAGNOSTIC-2026-12-12.md` for measurements.
+  2. `UserMetricsWidget` calls `classifyPhysiologicalCohort()` with no arguments, which takes down the Dashboard
+     error boundary (from the 12-10 run).
+- **Related work on another line:** `claude/charming-albattani-lif3ff` (Widget Health, 2026-12-13) caps
+  `QuantumRandomWidget`'s ambient QIE signals from about 320 per hour to 1 per hour. Each of those signals was a
+  `recordSignal` → `intentionEngine.set` fan-out. It also stops the Intentions widget from flickering on each SSE tick.
+  It touches a different hunk of `QuantumEngineWidgets.tsx` and should merge cleanly next to this branch.
+
+### Fixed in this run
+| # | Where | Cause | Fix |
+|---|---|---|---|
+| 6 | `CohortConnectWidget.tsx:45`, `InterventionsWidget.tsx:38`, `GoalJourneyWidget.tsx:48`, `ChakraErgonomicsWidget.tsx:65`, `EnergyCapacitor.tsx:51` | `recordSignal()` (a synchronous `intentionEngine.set`) ran in the render body. Each System tab open re-rendered every engine subscriber before paint. This was open item 4 | Each call is now wrapped in `queueMicrotask`, which runs after the render pass. The metadata is captured in render, and the `useRef` once-guard stays the same. No hooks were added, so the early `return null`s are still safe |
+| 7 | `src/client/utils/breathe.ts` `useBreathe` | `setState({...})` built a new object every 100 ms, so `System` and the Logs `NoteEditor` re-rendered 10 times a second while `/breathe` was on | A functional update keeps the previous object when phase, count and display are unchanged. Re-renders drop to about 1 per second |
+| 8 | `intentionEngine.ts` `recordSignal` | `length % 5 === 0` and `length % SYNC_INTERVAL === 0` are always true once the buffer is at `MAX_SIGNALS` = 1000, so every tracked click scheduled an analysis and a sync check | Module-level counters (`signalsSinceAnalysis`, `signalsSinceSync`) now trigger every 5 and every 10 signals, still behind the cooldowns |
+
+**Verification.** `tsc --noEmit`: 100 errors before this run's changes and 100 after, with no new errors. These are
+the existing errors; the Dec 10 and Dec 12 fixes had already removed 4 from master's 104.
+`yarn client:js:build` (production): green. No live browser profiling: the app needs a DB and auth.
+
+### Still open (renumbered)
+1. **`recordSignal` click-tick fan-out.** The `set` itself is still synchronous on clicks, and it re-renders every
+   full-atom `useStore(intentionEngine)` subscriber. Next step: `computed` slices per widget, or batch the `set`
+   behind a microtask buffer in the store.
+2. **`analyzeIntentions()` is one long task** (about 151 patterns: roughly 10 ms on a desktop, an estimated
+   40–150 ms on phones). Chunk it with `scheduler.yield()`, or move it to a Web Worker.
+3. **Synchronous QIE work in effects:** `System.tsx` (~L266) and `SystemProgressWidget.tsx` mount effect. Wrap these
+   in `deferHeavy` and `try` so a QIE bug can't take down the tab again.
+4. **Log rows:** about 500 rows render inline with fresh closures, and `NoteEditor` has no `React.memo`.
+5. **CSS:** `will-change: opacity` on every `.grid-fill-hover::before` gives each button its own compositor layer.
+6. **Build gate:** the client build does no type checking. Both live crashes were plain TS errors (TS2304 and TS2554)
+   that `tsc` reports. Add `tsc --noEmit`, scoped to `TS2304|TS2552|TS2554` at first, to the benchmark gate.
+
+### Recommended action
+1. **Merge `claude/brave-rubin-ern64k`.** That clears both production crashes and 8 render-path fixes.
+2. Merge `claude/charming-albattani-lif3ff` (signal flood).
+3. Delete the stale `brave-rubin-*` branches. Each unmerged run makes the next one start over.
+4. After the deploy, pull `window.__LOT_PERF__.getEntries()` from a device that lags, before doing open items 1–2.
+
+---
+
 ## Update 2026-12-11 (scheduled run, branch `claude/brave-rubin-h2um0r`)
 
 This branch **fast-forwards `claude/brave-rubin-roipc0`** (yesterday's fixes) and adds only this

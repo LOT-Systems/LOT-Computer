@@ -35,11 +35,15 @@ export function InterventionsWidget() {
 
   // Record intervention signal once per mount
   if (!hasRecordedRef.current) {
-    recordSignal('mood', `intervention_${intervention.severity}`, {
+    // Deferred: an atom write during render re-renders every intentionEngine
+    // subscriber before paint (button-lag class). queueMicrotask runs it after
+    // this render pass instead.
+    const meta = {
       type: intervention.type,
       severity: intervention.severity,
       hour: new Date().getHours()
-    })
+    }
+    queueMicrotask(() => recordSignal('mood', `intervention_${meta.severity}`, meta))
     hasRecordedRef.current = true
   }
 

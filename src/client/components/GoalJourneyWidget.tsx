@@ -45,11 +45,15 @@ export function GoalJourneyWidget() {
   // Record goal signal once per mount
   if (!hasRecordedRef.current) {
     const activeGoals = goals?.filter((g: any) => g.state === 'active' || g.state === 'progressing') || []
-    recordSignal('intentions', 'goals_viewed', {
+    // Deferred: an atom write during render re-renders every intentionEngine
+    // subscriber before paint (button-lag class). queueMicrotask runs it after
+    // this render pass instead.
+    const meta = {
       activeGoalCount: activeGoals.length,
       primaryGoal: overallJourney?.primaryGoal?.title || null,
       hour: new Date().getHours()
-    })
+    }
+    queueMicrotask(() => recordSignal('intentions', 'goals_viewed', meta))
     hasRecordedRef.current = true
   }
 

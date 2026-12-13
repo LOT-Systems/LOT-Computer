@@ -98,11 +98,14 @@ export function useBreathe(enabled: boolean) {
       const label = PHASE_LABELS[currentPhase]
       const display = `${ascii} ${label} ${countdown}s`
 
-      setState({
-        phase: currentPhase,
-        count: countdown,
-        display,
-      })
+      // Ticks every 100ms but display changes ~1x/s. Keep the previous object
+      // when nothing visible changed so consumers (System, Logs NoteEditor)
+      // don't re-render 10x per second.
+      setState(prev =>
+        prev.display === display && prev.phase === currentPhase && prev.count === countdown
+          ? prev
+          : { phase: currentPhase, count: countdown, display }
+      )
     }
 
     // Update immediately

@@ -177,6 +177,12 @@ function deferHeavy(fn: () => void): void {
 // Coalesced localStorage persist: rapid signals schedule a single deferred
 // write of the latest signals array instead of stringifying up to 1000 objects
 // synchronously on every recordSignal call.
+// Signals recorded since the last analysis / sync was scheduled. The old
+// `recentSignals.length % N === 0` checks were always true once the buffer sat
+// at MAX_SIGNALS (1000), so every tracked click scheduled both.
+let signalsSinceAnalysis = 0
+let signalsSinceSync = 0
+
 let persistScheduled = false
 function schedulePersist(): void {
   if (persistScheduled) return
@@ -236,18 +242,22 @@ export function recordSignal(
 
   // Trigger analysis if enough new signals AND cooldown has passed
   const now = Date.now()
-  const shouldAnalyze = recentSignals.length % 5 === 0 &&
+  signalsSinceAnalysis++
+  signalsSinceSync++
+  const shouldAnalyze = signalsSinceAnalysis >= 5 &&
                         (now - state.lastAnalysis >= ANALYSIS_COOLDOWN)
 
   if (shouldAnalyze) {
+    signalsSinceAnalysis = 0
     deferHeavy(() => analyzeIntentions())
   }
 
   // Trigger server sync periodically
-  const shouldSync = recentSignals.length % SYNC_INTERVAL === 0 &&
+  const shouldSync = signalsSinceSync >= SYNC_INTERVAL &&
                      (now - state.lastSyncedTimestamp >= SYNC_COOLDOWN)
 
   if (shouldSync) {
+    signalsSinceSync = 0
     syncToServer()
   }
 }
