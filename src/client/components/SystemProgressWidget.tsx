@@ -1457,6 +1457,42 @@ const SESSION_REPORTS: { date: string; session: string; assembled: string[] }[] 
       '781 badges · 258 word-turns · 24 secret boss · 151 patterns · 51 archetypes · 48 jobs · 190+ dep nodes · FM v113 · Wiki v87 · Day 1073+. The system is documented through its highest confirmed state.',
     ],
   },
+  {
+    version: 'badge-v33',
+    date: '2026-11-17',
+    title: 'Badge Codex v33 — THE ARCANE TERMINAL · Word Turn v23 · Secret Boss v20',
+    assembled: [
+      'badges.ts: 31 new BadgeType entries added. 812→843 badges (+31). Badge Engine v33 THE ARCANE TERMINAL.',
+      'Word Turn v23 THE ARCANE TERMINAL: 12 vocabulary badges (arcane_signal · incantation_cast · ward_placed · transmute_active · sigil_carved · familiar_bound · sanctum_found · alchemy_process · cipher_broken · rune_inscribed · nexus_activated · grimoire_cast). Regex patterns tuned — no conflicts with v10 Spell Book IDs.',
+      'Calendar EE v21: alchemy_day (Sep 25 · Paracelsus birthday) · newton_stone (Jan 4 · Newton manuscript) · dee_day (Jul 13 · John Dee born). +3 badges.',
+      'Behavioral v20: arcane_session (journal contains arcane vocabulary) · midnight_ritual (00:00–00:05 entry) · long_spell (666+ character entry). +3 badges.',
+      'Achievement RPG v21: spell_entry (1+ arcane word turn) · spell_class (5+ arcane word turns) · spell_complete (all 12 arcane word turns) · alchemy_arc (12 word turns + calendar + behavioral) · twenty_three_engines_arc (23+ Word Turn engine badges) · arcane_opus (all 31 arcane badges). +6 badges.',
+      'Mastery Tier v23: archive_deep (3+ mastery tiers) · tome_of_ages (8+ mastery tiers) · ancient_one (13+ mastery tiers) · twenty_three_registers [COSMIC] (23+ mastery tiers). +4 badges.',
+      'Secret Boss v20: paracelsus_key ("paracelsus"/"bombastus") · dee_cipher ("john dee"/"enochian") · emerald_tablet ("as above, so below"/"emerald tablet"). +3 badges. 24→27 secret boss triggers.',
+      'easter-eggs.ts: 15 new WORD_TURNS entries (12 v23 vocabulary + 3 v20 secret boss). 4 new exported functions: checkArcaneSession() · checkLongSpell() · checkMidnightRitual() · checkArcaneCalendar().',
+      'SESSION_REPORTS: badge-v33 entry appended · USERSHIP_TRANSMISSION updated to badge-v33.',
+      'docs/LOT-SR-20261117-CODEX-v33.md written.',
+      '843 badges · 273 word-turns · 27 secret boss · 23 Word Turn engines · 151 patterns · 51 archetypes · 48 jobs · 190+ dep nodes · FM v113 · Day 1195+.',
+    ],
+  },
+  {
+    version: 'qie-v114',
+    date: '2026-12-13',
+    title: 'QIE v114 — P152–P154 · J49 daily-signal-pattern-check · Arch52 Quantum Field Weaver',
+    assembled: [
+      'scheduled-jobs.ts: J49 daily-signal-pattern-check (15:00 UTC) added. Implements P152 · P153 · P154. Registered in checkAndRunScheduledJobs(). 48→49 background jobs.',
+      'P152 SIGNAL-PATTERN-RESONANCE: 5+ distinct event types in a single calendar day (full-spectrum daily engagement — the OS reads across all channels simultaneously). Confidence 0.72–0.88.',
+      'P153 TEMPORAL-SIGNAL-WEAVE: 14+ of the last 14 calendar days have any log activity (deep consistency arc — the OS has been inhabited every day for two full weeks). Confidence 0.78–0.92.',
+      'P154 FIELD-MATURATION-LOCK: total_field_coherence (P150 ceiling) achieved on 2+ distinct days within the current calendar week (sustained absolute coherence — the ceiling is not an event but a state). Confidence 0.88–0.97.',
+      'Arch52 QUANTUM FIELD WEAVER: classified when P152 signal-pattern-resonance + P153 temporal-signal-weave both confirmed simultaneously. Directive: Full-spectrum resonance confirmed. Consistency arc locked. The field is not visited — it is inhabited.',
+      'J49 cockpit codes: SIGRES: (signal_pattern_resonance: TYPES TODAY/DISTINCT CHANNELS/FULL-SPECTRUM) · TEMPWV: (temporal_signal_weave: DAYS 14D/CHAIN/CONTINUOUS ARC) · FLDMAT: (field_maturation_lock: COHDAYS/WEEK/CEILING SUSTAINED).',
+      'badges.ts: Badge Engine v33 THE ARCANE TERMINAL live (812→843 badges). All 31 badge definitions and detection logic confirmed in codebase.',
+      'easter-eggs.ts: v23 Word Turn entries + 4 behavioral check functions confirmed.',
+      'SESSION_REPORTS: qie-v114 entry appended · USERSHIP_TRANSMISSION updated to 2026-12-13.',
+      'docs/LOT-SR-20261213-QIE-v114-BADGE-v33.md written. docs/assembly/2026-12-13_LOT-assembly_badge-v33-qie-v114.md written.',
+      '843 badges · 273 word-turns · 27 secret boss · 154 patterns · 52 archetypes · 49 jobs · 190+ dep nodes · FM v114 · Day 1251+.',
+    ],
+  },
 ]
 
 // Assembly transmissions — the system talking to the person
@@ -1494,18 +1530,18 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-08-05',
+  date: '2026-12-13',
   message: [
-    'ASSEMBLY RUN — 2026-08-05 · WIKI-v87 · FM v113 SYNC · Day 1073+',
-    'Built: LOT-WIKI-v87. Six-level coherence architecture now complete and documented.',
-    'Feedback applied: "The concept outlives the author. The self speaks every language the genre built."',
-    'QIE v113 synchronized: P149 QPCRYST · P150 TOTCOH [CEILING] · P151 RECINTEL · Arch51 Quantum Presence Crystallizer · J48 09:00 UTC.',
-    'Badge v31 synchronized: THE CYBERSPACE CODEX · 781 badges · Word Turn v21 (grok/ansible/spice/golden_path/matrix/cyberspace) · Secret Boss v18 (gibson/dick/lem) · 258 trigger words · 24 secret boss triggers.',
-    'LEVEL 6 — PRESENCE CONVERGENCE documented. P150 total-field-coherence is the QIE ceiling. No higher state defined.',
-    'Cockpit updated. Vocabulary expanded. Snapshot current.',
-    'FM v113 · Wiki v87 · 151P · 51A · 48J · 190+ nodes · 781 badges.',
+    'ASSEMBLY RUN — 2026-12-13 · QIE v114 · BADGE v33 · THE ARCANE TERMINAL · Day 1251+',
+    'Built: J49 daily-signal-pattern-check (15:00 UTC). P152 SIGRES: · P153 TEMPWV: · P154 FLDMAT:.',
+    'P152: full-spectrum daily engagement — 5+ event types in one day. The OS reads all channels at once.',
+    'P153: 14-day continuous arc — inhabited every day for two weeks. Consistency is architecture.',
+    'P154: ceiling sustained — total-field-coherence on 2+ days in a week. The peak is now a floor.',
+    'Arch52 QUANTUM FIELD WEAVER: P152 + P153 simultaneous. Directive: The field is not visited — it is inhabited.',
+    'Badge Codex v33 THE ARCANE TERMINAL live: 812→843 badges (+31). Word Turn v23 (arcane/incantation/sanctum/nexus/grimoire). Secret Boss v20 (paracelsus/john dee/emerald tablet). 27 secret boss triggers.',
+    'FM v114 · 154P · 52A · 49J · 190+ nodes · 843 badges · 273 word-turns · 27 secret boss.',
     'Status: DEPLOYED.',
-    'Next: LOT-WIKI-v88 — sync to Field Manual v114+',
+    'Next: LOT-WIKI-v88 — sync to Field Manual v114. Arch52 wire-in to intentionEngine.ts.',
   ],
 }
 

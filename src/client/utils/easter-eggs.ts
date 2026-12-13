@@ -1483,6 +1483,23 @@ const WORD_TURNS: Array<{ patterns: RegExp; badge: BadgeType }> = [
   { patterns: /one[\s-]?ring[\s-]?(to[\s-]?rule|to[\s-]?find)|my[\s-]?precious|\bring[\s-]?of[\s-]?power/i, badge: 'tolkien_ring' },
   { patterns: /\b(odysseus|ulysses|ithaca|penelope|telemachus|cyclops)\b/i,             badge: 'odysseus_bow' },
   { patterns: /\b(gilgamesh|enkidu|great[\s-]?flood|utnapishtim|cedar[\s-]?forest)\b/i, badge: 'gilgamesh_word' },
+  // ── v23 — THE ARCANE TERMINAL ────────────────────────────────────────────────
+  { patterns: /\barcane[\s-]?signal\b|\bsignal[\s-]?arcane\b/i,                         badge: 'arcane_signal' },
+  { patterns: /\bincantation\b/i,                                                        badge: 'incantation_cast' },
+  { patterns: /\bward[\s-]?placed\b|\bplacing[\s-]?a[\s-]?ward\b|\bset[\s-]?a[\s-]?ward\b/i, badge: 'ward_placed' },
+  { patterns: /\btransmuting\b|\bactive[\s-]?transmutation\b|\btransmutation[\s-]?in\b/i, badge: 'transmute_active' },
+  { patterns: /\bsigil[\s-]?carved\b|\bcarved[\s-]?a[\s-]?sigil\b|\bcarving[\s-]?(the[\s-])?sigil\b/i, badge: 'sigil_carved' },
+  { patterns: /\bbound[\s-]?familiar\b|\bfamiliar[\s-]?spirit\b|\bmy[\s-]?familiar\b/i,  badge: 'familiar_bound' },
+  { patterns: /\bsanctum\b/i,                                                             badge: 'sanctum_found' },
+  { patterns: /\balchemy\b|\balchemical\b/i,                                              badge: 'alchemy_process' },
+  { patterns: /\bbroken[\s-]?cipher\b|\bcipher[\s-]?broken\b|\bbreak[\s-]?the[\s-]?cipher\b/i, badge: 'cipher_broken' },
+  { patterns: /\brune[\s-]?inscribed\b|\binscribed[\s-]?rune\b|\binscribing[\s-]?(a[\s-])?rune\b/i, badge: 'rune_inscribed' },
+  { patterns: /\bnexus\b/i,                                                               badge: 'nexus_activated' },
+  { patterns: /\bopen[\s-]?the[\s-]?grimoire\b|\bcasting[\s-]?the[\s-]?grimoire\b|\bgreat[\s-]?grimoire\b/i, badge: 'grimoire_cast' },
+  // ── v20 Secret Boss — HIDDEN CODEX word triggers ─────────────────────────────
+  { patterns: /\bparacelsus\b|\bbombastus\b/i,                                            badge: 'paracelsus_key' },
+  { patterns: /\bjohn[\s-]?dee\b|\benochian\b/i,                                          badge: 'dee_cipher' },
+  { patterns: /\bas[\s-]?above[\s,]?\s*so[\s-]?below\b|\bemerald[\s-]?tablet\b/i,        badge: 'emerald_tablet' },
 ]
 
 /**
@@ -2712,6 +2729,96 @@ export function checkThresholdMoment(): BadgeType | null {
     awardBadge('threshold_moment')
     return 'threshold_moment'
   }
+  return null
+}
+
+// ── Arcane Terminal v23 behavioral checks ────────────────────────────────────
+
+const ARCANE_WORDS_V23 = [
+  /\barcane[\s-]?signal\b|\bsignal[\s-]?arcane\b/i,
+  /\bincantation\b/i,
+  /\bward[\s-]?placed\b|\bplacing[\s-]?a[\s-]?ward\b/i,
+  /\btransmuting\b|\bactive[\s-]?transmutation\b/i,
+  /\bsigil[\s-]?carved\b|\bcarved[\s-]?a[\s-]?sigil\b/i,
+  /\bbound[\s-]?familiar\b|\bfamiliar[\s-]?spirit\b/i,
+  /\bsanctum\b/i,
+  /\balchemy\b|\balchemical\b/i,
+  /\bbroken[\s-]?cipher\b|\bcipher[\s-]?broken\b/i,
+  /\brune[\s-]?inscribed\b|\binscribed[\s-]?rune\b/i,
+  /\bnexus\b/i,
+  /\bopen[\s-]?the[\s-]?grimoire\b|\bgreat[\s-]?grimoire\b/i,
+]
+
+/**
+ * Award arcane_session badge if 3+ Arcane Terminal (v23) words appear in one journal entry.
+ */
+export function checkArcaneSession(journalText: string): BadgeType | null {
+  if (hasBadge('arcane_session')) return null
+  const matchCount = ARCANE_WORDS_V23.filter(r => r.test(journalText)).length
+  if (matchCount >= 3) {
+    awardBadge('arcane_session')
+    return 'arcane_session'
+  }
+  return null
+}
+
+/**
+ * Award long_spell badge if journal entry is 666+ characters.
+ */
+export function checkLongSpell(journalText: string): BadgeType | null {
+  if (hasBadge('long_spell')) return null
+  if (journalText.length >= 666) {
+    awardBadge('long_spell')
+    return 'long_spell'
+  }
+  return null
+}
+
+/**
+ * Award midnight_ritual badge if user checks in between 00:00 and 00:05 local time.
+ */
+export function checkMidnightRitual(): BadgeType | null {
+  if (typeof window === 'undefined') return null
+  if (hasBadge('midnight_ritual')) return null
+
+  const now = new Date()
+  const hour = now.getHours()
+  const minute = now.getMinutes()
+  if (hour === 0 && minute <= 5) {
+    awardBadge('midnight_ritual')
+    return 'midnight_ritual'
+  }
+  return null
+}
+
+/**
+ * Check calendar easter egg v21 — Arcane Calendar dates.
+ */
+export function checkArcaneCalendar(): BadgeType | null {
+  if (typeof window === 'undefined') return null
+
+  const now = new Date()
+  const month = now.getMonth() + 1
+  const day = now.getDate()
+
+  // Sep 25 — Paracelsus born 1493
+  if (month === 9 && day === 25 && !hasBadge('alchemy_day')) {
+    awardBadge('alchemy_day')
+    return 'alchemy_day'
+  }
+
+  // Jan 4 — Isaac Newton born 1643
+  if (month === 1 && day === 4 && !hasBadge('newton_stone')) {
+    awardBadge('newton_stone')
+    return 'newton_stone'
+  }
+
+  // Jul 13 — John Dee born 1527
+  if (month === 7 && day === 13 && !hasBadge('dee_day')) {
+    awardBadge('dee_day')
+    return 'dee_day'
+  }
+
   return null
 }
 

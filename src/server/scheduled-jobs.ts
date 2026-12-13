@@ -1747,6 +1747,10 @@ export async function checkAndRunScheduledJobs(): Promise<void> {
   if (shouldRunDailyTotalFieldCoherenceCheck()) {
     await executeDailyTotalFieldCoherenceCheck()
   }
+  // Check daily signal pattern check (15:00 UTC every day) — Job 49
+  if (shouldRunDailySignalPatternCheck()) {
+    await executeDailySignalPatternCheck()
+  }
 }
 
 // ─── Daily Morning Coherence Check (Job 38 — 06:00 UTC every day) ────────────
@@ -5556,6 +5560,171 @@ async function executeDailyQOSModeWatch(): Promise<JobResult> {
   }
 }
 
+// ─── Daily Signal Pattern Check (Job 49 — 15:00 UTC every day) ──────────────
+// QIE v114 — P152 signal-pattern-resonance
+// Reads active users. For each user, checks whether today has 5+ distinct log
+// event types (full-spectrum engagement across all signal domains).
+// When confirmed → writes signal_pattern_resonance event (P152).
+// Also checks P153: 14+ consecutive calendar days of any log activity.
+// Also checks P154: total_field_coherence achieved on 2+ different days this week.
+
+let isDailySignalPatternRunning = false
+let lastDailySignalPatternRun: Date | null = null
+
+function shouldRunDailySignalPatternCheck(): boolean {
+  const now = dayjs()
+  if (isDailySignalPatternRunning) return false
+  if (lastDailySignalPatternRun) {
+    const lastRun = dayjs(lastDailySignalPatternRun)
+    if (lastRun.isSame(now, 'day')) return false
+  }
+  return now.hour() === 15 // 15:00 UTC daily
+}
+
+async function executeDailySignalPatternCheck(): Promise<JobResult> {
+  const jobName = 'daily-signal-pattern-check'
+  const executedAt = new Date().toISOString()
+  if (isDailySignalPatternRunning) return { jobName, executedAt, success: false, error: 'Already running' }
+  isDailySignalPatternRunning = true
+
+  console.log('─'.repeat(60))
+  console.log('DAILY SIGNAL PATTERN CHECK — 15:00 UTC')
+  console.log('─'.repeat(60))
+
+  try {
+    const { User } = await import('#server/models/user.js')
+    const { Log } = await import('#server/models/log.js')
+    const { Op } = await import('sequelize')
+
+    const activeUsers = await User.findAll({
+      where: { lastSeenAt: { [Op.gte]: dayjs().subtract(2, 'day').toDate() } },
+      order: [['lastSeenAt', 'DESC']],
+      limit: 2000,
+    })
+    console.log(`  Active users (48h): ${activeUsers.length}`)
+
+    let p152Written = 0
+    let p153Written = 0
+    let p154Written = 0
+
+    const todayStart = dayjs().startOf('day').toDate()
+    const todayEnd   = dayjs().endOf('day').toDate()
+    const weekStart  = dayjs().startOf('week').toDate()
+    const weekEnd    = dayjs().endOf('week').toDate()
+    const fourteenDaysAgo = dayjs().subtract(14, 'day').startOf('day').toDate()
+
+    for (const user of activeUsers) {
+      try {
+        const userId = (user as any).id
+
+        // P152: signal-pattern-resonance — 5+ distinct event types today
+        const todayLogs = await (Log as any).findAll({
+          where: { userId, createdAt: { [Op.gte]: todayStart, [Op.lte]: todayEnd } },
+          attributes: ['event'],
+        })
+        if (todayLogs.length > 0) {
+          const distinctEvents = new Set(todayLogs.map((l: any) => l.event))
+          if (distinctEvents.size >= 5) {
+            const alreadyP152Today = await (Log as any).findOne({
+              where: { userId, event: 'signal_pattern_resonance', createdAt: { [Op.gte]: todayStart } },
+            })
+            if (!alreadyP152Today) {
+              await (Log as any).create({
+                userId,
+                event: 'signal_pattern_resonance',
+                text: `Signal pattern resonance: ${distinctEvents.size} distinct event types recorded today. Full-spectrum engagement across all signal domains confirmed.`,
+                metadata: {
+                  distinctEventCount: distinctEvents.size,
+                  events: Array.from(distinctEvents).slice(0, 10),
+                  threshold: 5,
+                  hour: 15,
+                },
+              })
+              p152Written++
+            }
+          }
+        }
+
+        // P153: temporal-signal-weave — 14+ consecutive calendar days with any log activity
+        const recentDayLogs = await (Log as any).findAll({
+          where: { userId, createdAt: { [Op.gte]: fourteenDaysAgo } },
+          attributes: ['createdAt'],
+          order: [['createdAt', 'ASC']],
+        })
+        if (recentDayLogs.length > 0) {
+          const activeDays = new Set(
+            recentDayLogs.map((l: any) => dayjs(l.createdAt).format('YYYY-MM-DD'))
+          )
+          if (activeDays.size >= 14) {
+            const alreadyP153 = await (Log as any).findOne({
+              where: { userId, event: 'temporal_signal_weave', createdAt: { [Op.gte]: todayStart } },
+            })
+            if (!alreadyP153) {
+              await (Log as any).create({
+                userId,
+                event: 'temporal_signal_weave',
+                text: `Temporal signal weave: ${activeDays.size} of the last 14 calendar days have log activity. The two-week signal weave confirmed. Deep consistency registered.`,
+                metadata: {
+                  activeDays: activeDays.size,
+                  windowDays: 14,
+                  threshold: 14,
+                  hour: 15,
+                },
+              })
+              p153Written++
+            }
+          }
+        }
+
+        // P154: field-maturation-lock — total_field_coherence on 2+ different days this week
+        const weekCoherenceLogs = await (Log as any).findAll({
+          where: {
+            userId,
+            event: 'total_field_coherence',
+            createdAt: { [Op.gte]: weekStart, [Op.lte]: weekEnd },
+          },
+          attributes: ['createdAt'],
+        })
+        if (weekCoherenceLogs.length > 0) {
+          const coherenceDays = new Set(
+            weekCoherenceLogs.map((l: any) => dayjs(l.createdAt).format('YYYY-MM-DD'))
+          )
+          if (coherenceDays.size >= 2) {
+            const alreadyP154 = await (Log as any).findOne({
+              where: { userId, event: 'field_maturation_lock', createdAt: { [Op.gte]: weekStart } },
+            })
+            if (!alreadyP154) {
+              await (Log as any).create({
+                userId,
+                event: 'field_maturation_lock',
+                text: `Field maturation lock: total_field_coherence achieved on ${coherenceDays.size} distinct days this week. Absolute convergence held twice. The field is not an event — it is the operating state.`,
+                metadata: {
+                  coherenceDaysThisWeek: coherenceDays.size,
+                  threshold: 2,
+                  hour: 15,
+                },
+              })
+              p154Written++
+            }
+          }
+        }
+
+      } catch {}
+    }
+
+    console.log(`  P152 signal_pattern_resonance written: ${p152Written}`)
+    console.log(`  P153 temporal_signal_weave written: ${p153Written}`)
+    console.log(`  P154 field_maturation_lock written: ${p154Written}`)
+    lastDailySignalPatternRun = new Date()
+    isDailySignalPatternRunning = false
+    return { jobName, executedAt, success: true, signalsCreated: p152Written + p153Written + p154Written }
+  } catch (error: any) {
+    console.error('Daily signal pattern check failed:', error.message)
+    isDailySignalPatternRunning = false
+    return { jobName, executedAt, success: false, error: error.message }
+  }
+}
+
 /**
  * Manually trigger monthly email job (bypasses time checks)
  * Used for testing and manual sends
@@ -5608,6 +5777,7 @@ export function initializeScheduledJobs(): void {
   console.log('   - Daily signal matrix check: 9 AM UTC every day (Job 44)')
   console.log('   - Daily physiological presence check: 9 PM UTC every day (Job 45)')
   console.log('   - Daily circadian lock check: 7 AM UTC every day (Job 46)')
+  console.log('   - Daily signal pattern check: 3 PM UTC every day (Job 49) — P152/P153/P154')
   console.log('')
 
   // Check every hour for scheduled jobs
