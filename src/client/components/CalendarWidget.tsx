@@ -9,43 +9,58 @@
 import * as React from 'react'
 import { useQueryClient } from 'react-query'
 import { Block, Button } from '#client/components/ui'
+import { CalendarAlertToast } from '#client/components/CalendarAlertToast'
 import { useCreateLog, useLogs } from '#client/queries'
 import { cn } from '#client/utils'
 import dayjs from '#client/utils/dayjs'
 import type { Dayjs } from '#client/utils/dayjs'
 import { recordCalendarSignal } from '#client/stores/intentionEngine'
-
-type EntryType = 'note' | 'task' | 'call'
-
-type CalendarEntry = {
-  date: string
-  text: string
-  type: EntryType
-}
+import {
+  CAL_EVENTS,
+  ENTRY_TYPES,
+  PRECEDENCE,
+  buildEntries,
+  computeDueAlerts,
+  entryDueAt,
+  firedAlertKeys,
+  formatCountdown,
+  getMonthWeeks,
+  isOverdue,
+  isValidTime,
+  type CalendarAlert,
+  type CalendarEntry,
+  type EntryType,
+} from '#client/utils/calendar'
 
 const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+const TICK_MS = 20_000
+const UPCOMING_LIMIT = 10
+const FIRED_STORAGE_KEY = 'lot_cal_alerts_fired'
 
-function getMonthWeeks(year: number, month: number): Dayjs[][] {
-  const first = dayjs().year(year).month(month).startOf('month')
-  const last = dayjs().year(year).month(month).endOf('month')
-
-  let isoDay = first.day() === 0 ? 6 : first.day() - 1
-  const start = first.subtract(isoDay, 'day')
-
-  const weeks: Dayjs[][] = []
-  let current = start
-
-  while (current.isBefore(last) || current.isSame(last, 'day') || weeks.length < 5) {
-    const week: Dayjs[] = []
-    for (let i = 0; i < 7; i++) {
-      week.push(current)
-      current = current.add(1, 'day')
-    }
-    weeks.push(week)
-    if (weeks.length >= 6) break
+/** Locally fired alert keys — guards against double fire before the log round-trips. */
+function loadLocalFired(): Set<string> {
+  try {
+    const raw = localStorage.getItem(FIRED_STORAGE_KEY)
+    return new Set(raw ? (JSON.parse(raw) as string[]) : [])
+  } catch {
+    return new Set()
   }
+}
 
-  return weeks
+function saveLocalFired(set: Set<string>) {
+  try {
+    localStorage.setItem(FIRED_STORAGE_KEY, JSON.stringify(Array.from(set).slice(-200)))
+  } catch {}
+}
+
+function notifySystem(alert: CalendarAlert) {
+  try {
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return
+    new Notification(`▲ ${PRECEDENCE[alert.stage]} // CAL-ALERT ${alert.stage}`, {
+      body: `${alert.entry.type.toUpperCase()} — ${alert.entry.text}`,
+      tag: alert.key,
+    })
+  } catch {}
 }
 
 export function CalendarWidget() {
@@ -54,95 +69,215 @@ export function CalendarWidget() {
   const { mutate: createLog } = useCreateLog()
 
   const [isCalendarOpen, setIsCalendarOpen] = React.useState(false)
-  const [viewMonth, setViewMonth] = React.useState(() => dayjs())
+  const [viewMonth, setViewMonth] = React.useState(() => dayjs().startOf('month'))
   const [selectedDate, setSelectedDate] = React.useState<string | null>(null)
   const [isAddingEntry, setIsAddingEntry] = React.useState(false)
   const [entryText, setEntryText] = React.useState('')
+  const [entryTime, setEntryTime] = React.useState('')
   const [entryType, setEntryType] = React.useState<EntryType>('note')
+  const [activeEntryId, setActiveEntryId] = React.useState<string | null>(null)
+  const [now, setNow] = React.useState(() => Date.now())
+  const [alerts, setAlerts] = React.useState<CalendarAlert[]>([])
+  const [notifyPerm, setNotifyPerm] = React.useState<string>(() =>
+    typeof Notification === 'undefined' ? 'unsupported' : Notification.permission
+  )
+  const localFired = React.useRef<Set<string>>(loadLocalFired())
 
-  const entries = React.useMemo<CalendarEntry[]>(() => {
-    return logs
-      .filter(log => log.event === 'calendar_entry' && log.metadata)
-      .map(log => ({
-        date: log.metadata?.date as string,
-        text: log.metadata?.text as string || log.text || '',
-        type: (log.metadata?.entryType as EntryType) || 'note',
-      }))
-      .filter(e => e.date && e.text)
-      .sort((a, b) => a.date.localeCompare(b.date))
-  }, [logs])
+  // Clock — drives countdowns + the alert scheduler.
+  React.useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), TICK_MS)
+    const onVisible = () => { if (!document.hidden) setNow(Date.now()) }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [])
 
-  const upcomingEntries = React.useMemo(() => {
-    const today = dayjs().format('YYYY-MM-DD')
-    return entries
-      .filter(e => e.date >= today)
-      .slice(0, 10)
-  }, [entries])
+  const refresh = React.useCallback(() => queryClient.refetchQueries(['/api/logs']), [queryClient])
 
-  const entriesOnDate = React.useMemo(() => {
-    if (!selectedDate) return []
-    return entries.filter(e => e.date === selectedDate)
-  }, [entries, selectedDate])
+  const entries = React.useMemo(() => buildEntries(logs), [logs])
+  const openEntries = React.useMemo(() => entries.filter(e => e.status === 'open'), [entries])
+
+  const today = dayjs(now).format('YYYY-MM-DD')
+
+  const upcomingEntries = React.useMemo(
+    () => openEntries.filter(e => e.date >= today).slice(0, UPCOMING_LIMIT),
+    [openEntries, today]
+  )
+
+  const nextEntry = React.useMemo(
+    () => upcomingEntries.find(e => !isOverdue(e, now)) ?? null,
+    [upcomingEntries, now]
+  )
+
+  const entriesOnDate = React.useMemo(
+    () => (selectedDate ? entries.filter(e => e.date === selectedDate && e.status !== 'void') : []),
+    [entries, selectedDate]
+  )
 
   const datesWithEntries = React.useMemo(() => {
     const set = new Set<string>()
-    entries.forEach(e => set.add(e.date))
+    openEntries.forEach(e => set.add(e.date))
     return set
-  }, [entries])
+  }, [openEntries])
 
-  const today = dayjs().format('YYYY-MM-DD')
   const weeks = React.useMemo(
     () => getMonthWeeks(viewMonth.year(), viewMonth.month()),
     [viewMonth]
   )
 
+  // Alert scheduler — fires once per entry+stage, recorded to the Log.
+  React.useEffect(() => {
+    if (document.hidden) return
+    const fired = firedAlertKeys(logs)
+    localFired.current.forEach(k => fired.add(k))
+    const due = computeDueAlerts(entries, now, fired)
+    if (due.length === 0) return
+
+    due.forEach(a => {
+      localFired.current.add(a.key)
+      notifySystem(a)
+      createLog({
+        text: `[CAL-ALERT] ${PRECEDENCE[a.stage]} ${a.stage}: ${a.entry.type} — ${a.entry.text}`,
+        event: CAL_EVENTS.alert,
+        metadata: {
+          entryId: a.entry.id,
+          alertKey: a.key,
+          stage: a.stage,
+          precedence: PRECEDENCE[a.stage],
+          entryType: a.entry.type,
+          text: a.entry.text,
+          date: a.entry.date,
+          time: a.entry.time,
+        },
+      })
+    })
+    saveLocalFired(localFired.current)
+    setAlerts(prev => {
+      // A newer stage for the same entry supersedes the older one.
+      const ids = new Set(due.map(a => a.entry.id))
+      return [...due, ...prev.filter(p => !ids.has(p.entry.id))]
+    })
+  }, [entries, logs, now, createLog])
+
+  // Drop toasts whose entry was completed/voided elsewhere.
+  React.useEffect(() => {
+    const open = new Set(openEntries.map(e => e.id))
+    setAlerts(prev => {
+      const next = prev.filter(a => open.has(a.entry.id))
+      return next.length === prev.length ? prev : next
+    })
+  }, [openEntries])
+
+  const handleAck = (key: string) => setAlerts(prev => prev.filter(a => a.key !== key))
+
   const handleDateClick = (d: Dayjs) => {
     const key = d.format('YYYY-MM-DD')
-    if (selectedDate === key) {
-      setSelectedDate(null)
-    } else {
-      setSelectedDate(key)
-    }
+    setSelectedDate(selectedDate === key ? null : key)
+    if (selectedDate === key) setIsAddingEntry(false)
   }
 
   const handleAddEntry = () => {
-    if (!selectedDate || !entryText.trim()) return
-
+    const text = entryText.trim()
+    if (!selectedDate || !text) return
+    const time = isValidTime(entryTime) ? entryTime : null
     const dateLabel = dayjs(selectedDate).format('dddd, MMMM D, YYYY')
 
     createLog({
-      text: `[SCHEDULE] ${entryType}: ${entryText.trim()} (${dateLabel})`,
-      event: 'calendar_entry',
-      metadata: {
-        date: selectedDate,
-        text: entryText.trim(),
-        entryType,
-      },
+      text: `[SCHEDULE] ${entryType}: ${text} (${dateLabel}${time ? ` ${time}` : ''})`,
+      event: CAL_EVENTS.entry,
+      metadata: { date: selectedDate, time, text, entryType },
     }, {
       onSuccess: () => {
-        queryClient.refetchQueries(['/api/logs'])
-        try { recordCalendarSignal(entryType, selectedDate!) } catch (_) {}
+        refresh()
+        try { recordCalendarSignal(entryType, selectedDate) } catch (_) {}
       },
     })
 
     setEntryText('')
+    setEntryTime('')
     setIsAddingEntry(false)
   }
 
+  const handleResolve = (entry: CalendarEntry, action: 'complete' | 'cancel') => {
+    const verb = action === 'complete' ? 'DONE' : 'VOID'
+    createLog({
+      text: `[SCHEDULE] ${verb}: ${entry.type} — ${entry.text}`,
+      event: action === 'complete' ? CAL_EVENTS.complete : CAL_EVENTS.cancel,
+      metadata: {
+        entryId: entry.id,
+        entryType: entry.type,
+        text: entry.text,
+        date: entry.date,
+        time: entry.time,
+      },
+    }, { onSuccess: refresh })
+    setActiveEntryId(null)
+  }
+
   const handleToggleCalendar = () => {
-    if (!isCalendarOpen) {
-      setViewMonth(dayjs())
-    }
+    if (!isCalendarOpen) setViewMonth(dayjs().startOf('month'))
     setIsCalendarOpen(!isCalendarOpen)
+  }
+
+  const handleArmAlerts = () => {
+    try {
+      Notification.requestPermission().then(p => setNotifyPerm(p))
+    } catch {}
+  }
+
+  const renderEntryRow = (entry: CalendarEntry, showDate: boolean) => {
+    const overdue = isOverdue(entry, now)
+    const isActive = activeEntryId === entry.id
+    const done = entry.status === 'done'
+    return (
+      <div key={entry.id}>
+        <button
+          className="w-full flex justify-between gap-16 text-left"
+          onClick={() => setActiveEntryId(isActive ? null : entry.id)}
+        >
+          <span className={cn('whitespace-nowrap', done ? 'text-acc/40' : 'text-acc')}>
+            {showDate && dayjs(entry.date).format('dddd, MMMM D, YYYY')}
+            {entry.time && <span className="tabular-nums">{showDate ? ' · ' : ''}{entry.time}</span>}
+            {!showDate && !entry.time && <span className="text-acc/40">All day</span>}
+          </span>
+          <span className={cn('text-right', done ? 'text-acc/40 line-through' : 'text-acc')}>
+            {entry.text}
+          </span>
+        </button>
+        {(isActive || overdue) && entry.status === 'open' && (
+          <div className="flex justify-between gap-16 text-acc/40 mb-4">
+            <span className="uppercase tracking-widest">
+              {entry.type}
+              {overdue ? ' · Overdue' : ` · ${formatCountdown(entryDueAt(entry).valueOf() - now)}`}
+            </span>
+            <span className="flex gap-8">
+              <button className="hover:text-acc transition-opacity" onClick={() => handleResolve(entry, 'complete')}>
+                Done
+              </button>
+              <button className="hover:text-acc transition-opacity" onClick={() => handleResolve(entry, 'cancel')}>
+                Void
+              </button>
+            </span>
+          </div>
+        )}
+      </div>
+    )
   }
 
   return (
     <Block label="Calendar:" blockView onLabelClick={handleToggleCalendar}>
       <div className="w-full">
-        <div className="mb-16">
+        <div className="mb-16 flex items-center justify-between gap-16">
           <Button onClick={handleToggleCalendar}>
             Add date
           </Button>
+          {nextEntry && (
+            <span className="text-acc/40 uppercase tracking-widest tabular-nums whitespace-nowrap">
+              Next {formatCountdown(entryDueAt(nextEntry).valueOf() - now)}
+            </span>
+          )}
         </div>
 
         {isCalendarOpen && (
@@ -187,10 +322,11 @@ export function CalendarWidget() {
                           !isCurrentMonth && 'text-acc/20',
                           isCurrentMonth && !isToday && 'text-acc/40',
                           isToday && 'text-acc',
-                          hasEntry && isCurrentMonth && !isToday && 'text-acc/60',
+                          hasEntry && isCurrentMonth && !isToday && 'text-acc/80',
                         )}
                       >
                         {DAY_LETTERS[di]}{d.date()}
+                        {hasEntry && <span className="text-acc/60">·</span>}
                       </button>
                     )
                   })}
@@ -214,7 +350,7 @@ export function CalendarWidget() {
             {isAddingEntry && selectedDate && (
               <div className="mt-8">
                 <div className="flex gap-8 mb-8">
-                  {(['note', 'task', 'call'] as EntryType[]).map(t => (
+                  {ENTRY_TYPES.map(t => (
                     <button
                       key={t}
                       onClick={() => setEntryType(t)}
@@ -232,10 +368,21 @@ export function CalendarWidget() {
                     type="text"
                     value={entryText}
                     onChange={e => setEntryText(e.target.value)}
-                    onKeyDown={e => { if (e.key === 'Enter') handleAddEntry() }}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter') handleAddEntry()
+                      if (e.key === 'Escape') setIsAddingEntry(false)
+                    }}
                     placeholder={`Add ${entryType}...`}
-                    className="bg-transparent border border-acc/20 text-acc px-4 py-2 flex-1 outline-none focus:border-acc/40"
+                    className="bg-transparent border border-acc/20 text-acc px-4 py-2 flex-1 min-w-0 outline-none focus:border-acc/40"
                     autoFocus
+                  />
+                  <input
+                    type="time"
+                    value={entryTime}
+                    onChange={e => setEntryTime(e.target.value)}
+                    aria-label="Time (optional)"
+                    title="Time (optional) — enables T-15 / T-0 alerts"
+                    className="bg-transparent border border-acc/20 text-acc px-4 py-2 w-[6.5em] outline-none focus:border-acc/40 tabular-nums"
                   />
                   <Button onClick={handleAddEntry}>Add</Button>
                 </div>
@@ -247,11 +394,9 @@ export function CalendarWidget() {
                 <div className="text-acc/40 mb-4">
                   {dayjs(selectedDate).format('dddd, MMMM D')}
                 </div>
-                {entriesOnDate.map((e, i) => (
-                  <div key={i} className="text-acc/80 mb-1">
-                    {e.text}
-                  </div>
-                ))}
+                <div className="space-y-1">
+                  {entriesOnDate.map(e => renderEntryRow(e, false))}
+                </div>
               </div>
             )}
           </div>
@@ -259,23 +404,25 @@ export function CalendarWidget() {
 
         {upcomingEntries.length > 0 && (
           <div className="space-y-1">
-            {upcomingEntries.map((entry, i) => (
-              <div key={i} className="flex justify-between gap-16">
-                <span className="text-acc whitespace-nowrap">
-                  {dayjs(entry.date).format('dddd, MMMM D, YYYY')}
-                </span>
-                <span className="text-acc text-right">
-                  {entry.text}
-                </span>
-              </div>
-            ))}
+            {upcomingEntries.map(e => renderEntryRow(e, true))}
           </div>
         )}
 
         {upcomingEntries.length === 0 && !isCalendarOpen && (
           <div className="text-acc/40">No upcoming dates.</div>
         )}
+
+        {notifyPerm === 'default' && upcomingEntries.some(e => e.time) && (
+          <button
+            className="mt-8 text-acc/30 hover:text-acc/60 transition-opacity"
+            onClick={handleArmAlerts}
+          >
+            Arm system alerts
+          </button>
+        )}
       </div>
+
+      <CalendarAlertToast alerts={alerts} onAck={handleAck} />
     </Block>
   )
 }

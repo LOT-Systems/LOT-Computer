@@ -2079,11 +2079,42 @@ export const Logs: React.FC = React.memo(function LogsInner() {
         } else if (log.event === 'calendar_entry') {
           const entryType = log.metadata?.entryType as string | undefined
           const date = log.metadata?.date as string | undefined
+          const time = log.metadata?.time as string | undefined
+          const text = log.metadata?.text as string | undefined
           return (
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
               <Block label="CAL:" blockView>
                 <div className="uppercase tracking-widest">{entryType || 'ENTRY'}</div>
-                {date && <div className="opacity-40 mt-8">{date}</div>}
+                {text && <div className="mt-4">{text}</div>}
+                {date && <div className="opacity-40 mt-8 tabular-nums">{date}{time ? ` · ${time}` : ''}</div>}
+              </Block>
+            </LogContainer>
+          )
+        } else if (
+          log.event === 'calendar_complete' ||
+          log.event === 'calendar_cancel' ||
+          log.event === 'calendar_alert'
+        ) {
+          const m = log.metadata || {}
+          const label =
+            log.event === 'calendar_alert' ? 'CAL-ALERT:' :
+            log.event === 'calendar_complete' ? 'CAL-DONE:' : 'CAL-VOID:'
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label={label} blockView>
+                {log.event === 'calendar_alert' && (
+                  <div className="uppercase tracking-widest mb-4">
+                    ▲ {(m.precedence as string) || 'ALERT'} · {(m.stage as string) || '—'}
+                  </div>
+                )}
+                <div className={log.event === 'calendar_cancel' ? 'line-through opacity-60' : ''}>
+                  <span className="uppercase tracking-widest opacity-60">{(m.entryType as string) || 'entry'}</span>
+                  {' — '}
+                  {(m.text as string) || log.text || '—'}
+                </div>
+                {m.date && (
+                  <div className="opacity-40 mt-8 tabular-nums">{m.date as string}{m.time ? ` · ${m.time as string}` : ''}</div>
+                )}
               </Block>
             </LogContainer>
           )

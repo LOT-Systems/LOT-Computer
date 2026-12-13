@@ -76,6 +76,7 @@ import { CosmicUpdateWidget } from './CosmicUpdateWidget'
 import { QuantumEngineWidgets } from './QuantumEngineWidgets'
 import { ChakraErgonomicsWidget } from './ChakraErgonomicsWidget'
 import { CalendarWidget } from './CalendarWidget'
+import { buildEntries as buildCalendarEntries, isOverdue as isCalendarOverdue } from '#client/utils/calendar'
 import { BenchmarkWidget } from './BenchmarkWidget'
 import { ArchitectWidget } from './ArchitectWidget'
 import { IntegrityWidget } from './IntegrityWidget'
@@ -382,14 +383,10 @@ export const System = React.memo(function SystemInner() {
 
   // Temporal Planner — next scheduled calendar entry, from QIE signal pipeline
   const upcomingCalendar = React.useMemo(() => {
-    const today = dayjs().format('YYYY-MM-DD')
-    const entries = logs
-      .filter(log => log.event === 'calendar_entry' && log.metadata?.date && (log.metadata.date as string) >= today)
-      .map(log => ({
-        date: log.metadata!.date as string,
-        text: (log.metadata!.text as string) || log.text || '',
-      }))
-      .sort((a, b) => a.date.localeCompare(b.date))
+    const now = Date.now()
+    const today = dayjs(now).format('YYYY-MM-DD')
+    const entries = buildCalendarEntries(logs)
+      .filter(e => e.status === 'open' && e.date >= today && !isCalendarOverdue(e, now))
     return { next: entries[0] ?? null, count: entries.length }
   }, [logs])
 
@@ -725,6 +722,7 @@ export const System = React.memo(function SystemInner() {
         <div>
           <Block label="Next:">
             {dayjs(upcomingCalendar.next.date).format('ddd, MMMM D')}
+            {upcomingCalendar.next.time ? ` · ${upcomingCalendar.next.time}` : ''}
             {' — '}
             {upcomingCalendar.next.text}
             {upcomingCalendar.count > 1 && ` (+${upcomingCalendar.count - 1} more)`}
