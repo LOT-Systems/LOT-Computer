@@ -169,6 +169,15 @@ their attention.
     not a nice-to-have — no v.0 unit ships without it passing 100/100
     edge-approach trials.
 
+  ERRATA — CYCLE 02 (2026-12-13)
+    The "mass driven downward against the base face" mechanism above
+    does not produce clean liftoff — the momentum goes into the table.
+    Re-specified as UP-LAUNCH, TOP-CAPTURE: the reaction mass is
+    launched upward and captured at a top stop; the table supplies the
+    impulse. Full derivation, force/energy numbers, and the safety
+    consequence (no mid-air re-launch) in
+    docs/corporate/LOT-CUBIQ-DEV-REPORT-20261213.md, Section 02.
+
 --------------------------------------------------------------------------------
 04 // THE HAPTIC NOTIFICATION LANGUAGE
 --------------------------------------------------------------------------------
@@ -320,6 +329,26 @@ entry — never editing or removing a prior one.
   This is the use case v.0's single-hop primitive was built to serve:
   presence without spectacle, felt before it is seen, physical before it
   is digital.
+
+  USE CASE 02 — THE QUIET HOUSE                             2026-12-13
+  ─────────────────────────────────────────────────────────────────
+  Operator profile: Usership priority tier with Quantum Cube sync,
+  parent of a four-month-old, working at the kitchen table during the
+  baby's nap. Phone silent and face-down — any sound or vibration on
+  wood risks waking the baby, so no notification reaches them at all.
+
+  QI·46 sees a long Self-Care gap and an afternoon energy dip. Inside
+  the household's quiet window, the cube may not hop — it performs THE
+  BREATH (new gesture candidate, Cycle 02): a silent swell and release
+  felt through the table, six cycles at six per minute. The operator
+  rests a palm on it and breathes along without looking away from the
+  laptop. The Breathe practice is logged as complete. No screen, no
+  sound, no woken baby. Over a month the telemetry loop learns when in
+  a nap the offer is accepted, and shifts it there.
+
+  The cube leads a practice instead of announcing a signal, and quiet
+  hours stop being a limitation and become the product. Full write-up:
+  docs/corporate/LOT-CUBIQ-DEV-REPORT-20261213.md, Section 11.
 
 --------------------------------------------------------------------------------
 08 // BRAND
