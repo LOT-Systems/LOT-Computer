@@ -46,8 +46,26 @@ export function parseEmailCommand(text: string): EmailCommand | null {
   return { to, body }
 }
 
+/** Recipient name as a command writes it: "Hitomi T" */
+export function emailRecipientName(firstName: string, lastName?: string | null): string {
+  return [firstName, lastName ? lastName.charAt(0) : ''].filter(Boolean).join(' ')
+}
+
 /** Command line a cohort / community surface can drop into Log. */
 export function buildEmailCommand(firstName: string, lastName?: string | null): string {
-  const name = [firstName, lastName ? lastName.charAt(0) : ''].filter(Boolean).join(' ')
-  return `/email to ${name}.`
+  return `/email to ${emailRecipientName(firstName, lastName)}.`
+}
+
+/** Same recipient? Case- and space-insensitive. */
+export function sameRecipient(a: string, b: string): boolean {
+  const norm = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase()
+  return norm(a) === norm(b)
+}
+
+/** Context line for a letter: "cohort:82" → "via Cohort · 82% match". */
+export function formatEmailSource(source?: string | null): string | null {
+  if (!source) return null
+  const m = source.match(/^cohort(?::(\d{1,3}))?$/)
+  if (!m) return null
+  return m[1] !== undefined ? `via Cohort · ${m[1]}% match` : 'via Cohort'
 }

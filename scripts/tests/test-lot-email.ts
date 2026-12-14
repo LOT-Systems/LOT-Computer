@@ -6,7 +6,7 @@
 import Fastify from 'fastify'
 import { models } from '#server/models'
 import apiRoutes from '#server/routes/api'
-import { parseEmailCommand } from '#client/utils/lotEmail'
+import { parseEmailCommand, formatEmailSource, sameRecipient } from '#client/utils/lotEmail'
 
 let pass = 0
 let fail = 0
@@ -78,6 +78,21 @@ async function main() {
   as(vadik)
   r = await app.inject({ method: 'GET', url: '/api/email?box=sent' })
   check('sender sees Read mark in sent box', !!r.json().emails[0].readAt, r.json())
+
+  // Cohort context (new 2026-12-14)
+  check('formatEmailSource cohort:82', formatEmailSource('cohort:82') === 'via Cohort · 82% match')
+  check('sameRecipient "hitomi  t" ~ "Hitomi T"', sameRecipient('hitomi  t', 'Hitomi T'))
+  r = await app.inject({ method: 'POST', url: '/api/email', payload: { receiverId: hitomi.id, body: 'Met you in Cohort.', source: 'cohort:82' } })
+  check('send with source cohort:82 → payload source', r.statusCode === 200 && r.json().source === 'cohort:82', r.body)
+  r = await app.inject({ method: 'POST', url: '/api/email', payload: { receiverId: hitomi.id, body: 'Forged.', source: '<script>' } })
+  check('bogus source → null', r.statusCode === 200 && r.json().source === null, r.body)
+  r = await app.inject({ method: 'POST', url: '/api/email', payload: { receiverId: hitomi.id, body: 'Over.', source: 'cohort:999' } })
+  check('out-of-range pct → "cohort"', r.json().source === 'cohort', r.body)
+  as(hitomi)
+  r = await app.inject({ method: 'GET', url: '/api/email' })
+  const cohortLetter = r.json().emails.find((e: any) => e.body === 'Met you in Cohort.')
+  check('receiver inbox shows cohort:82', cohortLetter?.source === 'cohort:82', r.json())
+  as(vadik)
 
   await app.close()
   console.log(`\n${pass}/${pass + fail} PASS`)

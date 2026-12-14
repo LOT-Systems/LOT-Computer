@@ -460,6 +460,7 @@ export type LotEmailEvent = {
   to: LotEmailParty | null;
   body: string;
   readAt: string | Date | null;
+  source: string | null;
   createdAt: string | Date;
 };
 

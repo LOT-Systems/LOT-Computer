@@ -4098,6 +4098,14 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
   // ============================================================================
 
   const EMAIL_MAX_BODY = 4000
+  // Letter context — only "cohort" or "cohort:<0-100>" is accepted, anything else → null
+  const emailSource = (raw: unknown): string | null => {
+    const m = String(raw || '').match(/^cohort(?::(\d{1,3}))?$/)
+    if (!m) return null
+    if (m[1] === undefined) return 'cohort'
+    const pct = Number(m[1])
+    return pct >= 0 && pct <= 100 ? `cohort:${pct}` : 'cohort'
+  }
   const emailUserView = (u: any) => u
     ? { id: u.id, firstName: u.firstName || '', lastName: u.lastName || '' }
     : null
@@ -4178,6 +4186,7 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
           to: sent ? party(e.receiverId) : emailUserView(req.user),
           body: e.body,
           readAt: e.readAt,
+          source: e.source || null,
           createdAt: e.createdAt,
         })),
       })
@@ -4189,10 +4198,11 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
 
   // Send a letter
   fastify.post('/email', async (req: FastifyRequest<{
-    Body: { receiverId?: string; body?: string }
+    Body: { receiverId?: string; body?: string; source?: string }
   }>, reply) => {
     try {
       const receiverId = String(req.body?.receiverId || '')
+      const source = emailSource(req.body?.source)
       const body = String(req.body?.body || '').trim().slice(0, EMAIL_MAX_BODY)
       if (!receiverId || !body) {
         return reply.status(400).send({ error: 'Recipient and message are required' })
@@ -4220,6 +4230,7 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
         senderId: req.user.id,
         receiverId,
         body,
+        source,
       })
 
       const payload = {
@@ -4230,6 +4241,7 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
         to: emailUserView(receiver),
         body: email.body,
         readAt: null,
+        source,
         createdAt: email.createdAt,
       }
       sync.emit('lot_email', payload)

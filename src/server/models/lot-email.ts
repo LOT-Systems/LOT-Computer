@@ -20,11 +20,13 @@ export type LotEmailAttributes = {
   receiverId: string
   body: string
   readAt: Date | null
+  source: string | null
   createdAt: Date
   updatedAt: Date
 }
 
-type LotEmailCreateFields = Pick<LotEmailAttributes, 'senderId' | 'receiverId' | 'body'>
+type LotEmailCreateFields = Pick<LotEmailAttributes, 'senderId' | 'receiverId' | 'body'> &
+  Partial<Pick<LotEmailAttributes, 'source'>>
 
 export class LotEmail
   extends Model<LotEmailAttributes, LotEmailCreateFields>
@@ -35,6 +37,7 @@ export class LotEmail
   declare receiverId: string
   declare body: string
   declare readAt: Date | null
+  declare source: string | null
   declare createdAt: CreationOptional<Date>
   declare updatedAt: CreationOptional<Date>
 }
@@ -65,6 +68,11 @@ LotEmail.init(
     },
     readAt: {
       type: DataTypes.DATE,
+      allowNull: true,
+    },
+    // Where the letter was started, e.g. "cohort:82" — null when written from scratch
+    source: {
+      type: DataTypes.STRING(32),
       allowNull: true,
     },
     createdAt: DataTypes.DATE,

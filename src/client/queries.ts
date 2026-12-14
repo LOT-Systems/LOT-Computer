@@ -923,6 +923,7 @@ export interface LotEmailRecord {
   to?: { id: string; firstName: string; lastName: string } | null
   body: string
   readAt: string | null
+  source?: string | null
   createdAt: string
 }
 
@@ -951,7 +952,7 @@ export async function resolveEmailRecipient(to: string): Promise<
 }
 
 export const useSendLotEmail = createMutation<
-  { receiverId: string; body: string },
+  { receiverId: string; body: string; source?: string },
   { id: string }
 >('post', '/api/email')
 

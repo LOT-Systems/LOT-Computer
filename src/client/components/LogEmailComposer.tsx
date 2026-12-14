@@ -18,7 +18,13 @@ import * as React from 'react'
 import { Block, Button } from '#client/components/ui'
 import { useDebounce } from '#client/utils/hooks'
 import dayjs from '#client/utils/dayjs'
-import { parseEmailCommand } from '#client/utils/lotEmail'
+import { useStore } from '@nanostores/react'
+import * as stores from '#client/stores'
+import {
+  parseEmailCommand,
+  sameRecipient,
+  formatEmailSource,
+} from '#client/utils/lotEmail'
 import { resolveEmailRecipient, useSendLotEmail } from '#client/queries'
 
 type Recipient = { id: string; firstName: string; lastName: string }
@@ -41,6 +47,10 @@ export const LogEmailComposer: React.FC<{
   const command = React.useMemo(() => parseEmailCommand(text), [text])
   const alreadySent = text.includes(RECEIPT_PREFIX)
   const debouncedTo = useDebounce(command?.to || '', 500)
+  // Cohort Connect context — applies only while the command names that member
+  const context = useStore(stores.emailContext)
+  const source =
+    command && context && sameRecipient(command.to, context.to) ? context.source : null
 
   const [matches, setMatches] = React.useState<Recipient[] | null>(null)
   const [picked, setPicked] = React.useState<Recipient | null>(null)
@@ -74,6 +84,7 @@ export const LogEmailComposer: React.FC<{
     onSuccess: () => {
       if (!picked) return
       setStatus('idle')
+      if (source) stores.emailContext.set(null)
       onSent(`${RECEIPT_PREFIX} ${displayName(picked)} · ${dayjs().format('HH:mm')}`)
     },
     onError: (err) => {
@@ -92,7 +103,7 @@ export const LogEmailComposer: React.FC<{
     if (!canSend || !picked) return
     setStatus('sending')
     setError(null)
-    sendEmail({ receiverId: picked.id, body })
+    sendEmail(source ? { receiverId: picked.id, body, source } : { receiverId: picked.id, body })
   }
 
   return (
@@ -111,6 +122,7 @@ export const LogEmailComposer: React.FC<{
           </div>
           <div>{'BODY            '}{body ? `${body.length} CHARS` : 'WRITE BELOW THE COMMAND'}</div>
           <div>{'CHANNEL         LOT® SYNC'}</div>
+          {source && <div>{'CONTEXT         '}{(formatEmailSource(source) || '').toUpperCase()}</div>}
           {error && <div>{'STATUS          '}{error}</div>}
         </div>
 

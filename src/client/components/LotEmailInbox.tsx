@@ -26,7 +26,7 @@ import {
   useSentLotEmails,
   useMarkLotEmailRead,
 } from '#client/queries'
-import { buildEmailCommand } from '#client/utils/lotEmail'
+import { buildEmailCommand, formatEmailSource } from '#client/utils/lotEmail'
 import { sync } from '../sync'
 
 const INBOX_KEY = ['/api/email']
@@ -141,6 +141,9 @@ export const LotEmailInbox: React.FC = () => {
               </div>
               {isOpen && (
                 <div className="mt-8 mb-16">
+                  {formatEmailSource(e.source) && (
+                    <div className="text-acc/40 mb-8">{formatEmailSource(e.source)}</div>
+                  )}
                   <div
                     className="whitespace-breakspaces mb-8"
                     style={{ wordWrap: 'break-word', wordBreak: 'break-word' }}

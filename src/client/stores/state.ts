@@ -89,3 +89,8 @@ export const isLoggedIn = computed(me, (m) => !!m)
 // LOT® Email — text queued for the primary Log editor (e.g. "/email to Hitomi.")
 // Set by Cohort / Community surfaces; consumed once by the Log editor.
 export const logPrefill = atom<string | null>(null)
+
+// LOT® Email — context of a letter started elsewhere (Cohort Connect).
+// `to` is the recipient name as written in the command; `source` e.g. "cohort:82".
+// Read by the Log composer when the command's recipient matches; cleared on send.
+export const emailContext = atom<{ to: string; source: string } | null>(null)

@@ -14,7 +14,7 @@ import { useCohorts, useEnergy, useProfile } from '#client/queries'
 import { useLogContext } from '#client/hooks/useLogContext'
 import { usePunctuationContext } from '#client/hooks/usePunctuationContext'
 import { recordSignal, getUserState } from '#client/stores/intentionEngine'
-import { buildEmailCommand } from '#client/utils/lotEmail'
+import { buildEmailCommand, emailRecipientName } from '#client/utils/lotEmail'
 
 /**
  * Cohort Connect Widget - Find and connect with cohort members
@@ -137,6 +137,12 @@ export const CohortConnectWidget: React.FC = () => {
       userId: user.id,
       similarity,
       hour: new Date().getHours(),
+    })
+    // Letter carries its context: "via Cohort · 82% match" in both Syncs
+    const pct = Math.max(0, Math.min(100, Math.round(similarity * 100)))
+    stores.emailContext.set({
+      to: emailRecipientName(user.firstName, user.lastName),
+      source: `cohort:${pct}`,
     })
     stores.logPrefill.set(buildEmailCommand(user.firstName, user.lastName))
     stores.goTo('logs')
