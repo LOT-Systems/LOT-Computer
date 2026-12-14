@@ -28,12 +28,13 @@ import {
   playSynthActivationChime,
   playSynthDeactivationChime,
 } from '#client/utils/sovietKeyboard'
-import { detectNewTriggers, type LogTrigger } from '#client/utils/logTriggers'
+import { detectNewTriggers, type LogTrigger, SYSTEM_COMMANDS, parsePeaksScope } from '#client/utils/logTriggers'
+import { parseStoryScope, arcadeBar } from '#shared/utils/log-compression'
 import { runJournalEasterEggs } from '#client/utils/easter-eggs'
 import { recordLogSignal, recordJournalSignal, recordBadgeSignal, analyzeIntentions, getUserState, getUserIndex, intentionEngine } from '#client/stores/intentionEngine'
 import { getAssemblyState } from '#client/stores/selfAssembly'
 import { getEarnedBadges, BADGES } from '#client/utils/badges'
-import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration } from '#client/queries'
+import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration, fetchStoryDigest } from '#client/queries'
 import { useBreathe } from '#client/utils/breathe'
 import { getFastingState } from '#client/utils/fasting'
 
@@ -3653,6 +3654,9 @@ export const Logs: React.FC = React.memo(function LogsInner() {
   )
 })
 
+/** Grace window for scoped commands (/story month, /peaks year) so the argument can be typed. */
+const SCOPE_ARG_GRACE_MS = 1500
+
 const NoteEditor = ({
   log,
   primary,
@@ -3707,6 +3711,9 @@ const NoteEditor = ({
   const [storyResponse, setStoryResponse] = React.useState<string | null>(null)
   const [storyLoading, setStoryLoading] = React.useState(false)
   const [systemHelp, setSystemHelp] = React.useState<string | null>(null)
+  const [storyScope, setStoryScope] = React.useState<string>('week')
+  const [peaksResult, setPeaksResult] = React.useState<string | null>(null)
+  const [rankResult, setRankResult] = React.useState<string | null>(null)
   const [breatheEnabled, setBreatheEnabled] = React.useState(false)
   const breatheState = useBreathe(breatheEnabled)
   const [silentResult, setSilentResult] = React.useState<string | null>(null)
@@ -4121,48 +4128,81 @@ const NoteEditor = ({
           setPhysResult('PHYS STATE UNAVAILABLE')
         }
       } else if (trigger === 'system-help') {
+        const pad = (c: string) => c.padEnd(16, ' ')
         const lines = [
-          'AVAILABLE COMMANDS',
+          'LOT® AI — LOG COMMANDS',
           '',
-          '/prayer       Generate contextual scripture',
-          '/story        Generate a personal story from recent data',
-          '/scan         System status overview',
-          '/qi [query]   Ask the Quantum Intelligence engine',
-          '/assembly     Self-assembly module status',
-          '/phys         Physiological cohort report',
-          '/qos          Quantum OS state analysis',
-          '/fast         Orthodox fasting calendar',
-          '/breathe      4-2-6 breathing exercise',
-          '/freeze       Pause and reflect protocol',
-          '/silent       Signal silence check',
-          '/synth        Toggle keyboard sound',
-          '/radio        Toggle radio',
-          '/night        Dark mode',
-          '/how          Open LOT AI check-in (System tab)',
-          '/system       This help screen',
+          ...SYSTEM_COMMANDS.map(([cmd, desc]) => `${pad(cmd)}  ${desc}`),
           '',
           'SHORTCUTS',
           'Ctrl+Enter    Save log immediately',
         ]
         setSystemHelp(lines.join('\n'))
+      } else if (trigger === 'peaks-report') {
+        // Scope argument may still be typing — read it after a grace window.
+        setPeaksResult('SCANNING...')
+        window.setTimeout(() => {
+        const scope = parsePeaksScope(valueRef.current)
+        setPeaksResult('SCANNING ' + scope.toUpperCase() + '...')
+        fetchStoryDigest(scope)
+          .then(({ digest }) => {
+            const lines = [
+              `SCOPE           ${scope.toUpperCase()} · ${digest.activeDays}/${digest.windowDays} DAYS ACTIVE`,
+              `RECORDS         ${digest.journalEntries} ENTRIES · ${digest.checkins} CHECK-INS`,
+              `MOOD           ${digest.meanValence === null ? ' NO MOOD DATA' : ' VALENCE ' + (digest.meanValence > 0 ? '+' : '') + digest.meanValence}`,
+            ]
+            if (digest.peaks.length === 0 && digest.shifts.length === 0) {
+              lines.push('PEAKS           NONE — STEADY SIGNAL')
+            }
+            for (const p of digest.peaks) {
+              lines.push(`${(p.kind === 'high' ? '▲ HIGH' : '▼ LOW').padEnd(16, ' ')}${p.day} · ${p.note.toUpperCase()}`)
+            }
+            for (const sh of digest.shifts) {
+              lines.push(`${(sh.direction === 'up' ? '↗ SHIFT' : '↘ SHIFT').padEnd(16, ' ')}${sh.note.toUpperCase()} (${sh.before} → ${sh.after})`)
+            }
+            setPeaksResult(lines.join('\n'))
+          })
+          .catch(() => setPeaksResult('PEAKS OFFLINE — Engine unavailable.'))
+        }, SCOPE_ARG_GRACE_MS)
+      } else if (trigger === 'arcade-rank') {
+        setRankResult('CALCULATING...')
+        fetchStoryDigest('week')
+          .then(({ rank }) => {
+            const lines = [
+              `LEVEL           ${rank.level} · ${rank.title.toUpperCase()}`,
+              `XP              ${rank.xp}`,
+              `NEXT            ${arcadeBar(rank.progress)} ${rank.xpIntoLevel}/${rank.xpForNext}`,
+              `STREAK          ${rank.streakDays} DAY${rank.streakDays === 1 ? '' : 'S'}`,
+              rank.nextTitle ? `UNLOCKS         ${rank.nextTitle.toUpperCase()}` : 'UNLOCKS         MAX TITLE HELD',
+            ]
+            setRankResult(lines.join('\n'))
+          })
+          .catch(() => setRankResult('ARCADE OFFLINE — Engine unavailable.'))
       } else if (trigger === 'how-checkin') {
         stores.goTo('system')
       } else if (trigger === 'story-mode') {
         if (!storyLoading) {
           setStoryLoading(true)
           setStoryResponse(null)
-          try {
-            const logText = value.replace(/\/story/i, '').replace(/📖/g, '').trim()
-            const state = getUserState()
-            const index = getUserIndex()
-            submitStory({
-              logText,
-              quantumState: state,
-              userIndex: index,
-            })
-          } catch {
-            submitStory({ logText: value })
-          }
+          // Scope argument (/story month) may still be typing — read it after a grace window.
+          window.setTimeout(() => {
+            const current = valueRef.current
+            const scope = parseStoryScope(current)
+            setStoryScope(scope)
+            try {
+              const logText = current.replace(/📖/g, '').trim()
+              const state = getUserState()
+              const index = getUserIndex()
+              submitStory({
+                logText,
+                scope,
+                quantumState: state,
+                userIndex: index,
+              })
+            } catch {
+              submitStory({ logText: current, scope })
+            }
+          }, SCOPE_ARG_GRACE_MS)
         }
       }
     }
@@ -4399,7 +4439,7 @@ const NoteEditor = ({
                     const desc = spaceIdx > -1 ? line.slice(spaceIdx).trim() : ''
                     return (
                       <div key={idx} style={{ display: 'flex', gap: '1.5rem', padding: '3px 0', fontSize: '14px', lineHeight: '1.5' }}>
-                        <span style={{ minWidth: '100px', opacity: 1 }}>{cmd}</span>
+                        <span style={{ minWidth: '130px', opacity: 1 }}>{cmd}</span>
                         <span style={{ opacity: 0.6 }}>{desc}</span>
                       </div>
                     )
@@ -4414,9 +4454,23 @@ const NoteEditor = ({
             </Block>
           </div>
         )}
+        {peaksResult && (
+          <div className="mt-8">
+            <Block label="PEAKS:" blockView>
+              <div className="opacity-60" style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '14px', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>{peaksResult}</div>
+            </Block>
+          </div>
+        )}
+        {rankResult && (
+          <div className="mt-8">
+            <Block label="ARCADE:" blockView>
+              <div className="opacity-60" style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '14px', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>{rankResult}</div>
+            </Block>
+          </div>
+        )}
         {(storyLoading || storyResponse) && (
           <div className="mt-8">
-            <Block label="📖" blockView>
+            <Block label={`📖 ${storyScope.toUpperCase()}`} blockView>
               {storyLoading && !storyResponse && (
                 <div className="opacity-40 tracking-widest">...</div>
               )}

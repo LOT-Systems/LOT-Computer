@@ -41,6 +41,8 @@ export type LogTrigger =
   | 'system-help'       // /system — list all available slash commands
   | 'story-mode'        // /story — generate contextual story from recent data
   | 'how-checkin'       // /how — open LOT AI check-in (navigates to System tab)
+  | 'peaks-report'      // /peaks [day|week|month|year] — high/low peaks + pattern shifts
+  | 'arcade-rank'       // /rank or /level — Arcade self-care evolution rank
 
 interface TriggerRule {
   trigger: LogTrigger
@@ -67,6 +69,8 @@ const RULES: TriggerRule[] = [
   { trigger: 'system-help',    emojis: [],        keywords: ['system', 'commands'] },
   { trigger: 'story-mode',     emojis: ['📖'],    keywords: ['story'] },
   { trigger: 'how-checkin',    emojis: [],        keywords: ['how'] },
+  { trigger: 'peaks-report',   emojis: [],        keywords: ['peaks', 'peak'] },
+  { trigger: 'arcade-rank',    emojis: [],        keywords: ['rank', 'level', 'xp'] },
 ]
 
 /**
@@ -114,4 +118,40 @@ export function detectNewTriggers(
   const fresh: LogTrigger[] = []
   current.forEach(t => { if (!prior.has(t)) fresh.push(t) })
   return fresh
+}
+
+/**
+ * Single source of truth for the /system help screen. Every command
+ * listed here MUST have a rule in RULES above (enforced by
+ * scripts/check-log-commands.ts). Format: [command, description].
+ */
+export const SYSTEM_COMMANDS: Array<[string, string]> = [
+  ['/story [scope]', 'Compressed story · day | week | month | year'],
+  ['/peaks [scope]', 'High / low peaks + pattern shifts'],
+  ['/rank', 'Arcade rank · level · XP · streak'],
+  ['/prayer', 'Generate contextual scripture'],
+  ['/scan', 'System status overview'],
+  ['/qi [query]', 'Ask the Quantum Intelligence engine'],
+  ['/assembly', 'Self-assembly module status'],
+  ['/phys', 'Physiological cohort report'],
+  ['/qos', 'Quantum OS state analysis'],
+  ['/fast', 'Orthodox fasting calendar'],
+  ['/breathe', '4-2-6 breathing exercise'],
+  ['/freeze', 'Pause and reflect protocol'],
+  ['/silent', 'Signal silence check'],
+  ['/synth', 'Toggle keyboard sound'],
+  ['/radio', 'Toggle radio'],
+  ['/night', 'Dark mode'],
+  ['/how', 'Open LOT AI check-in (System tab)'],
+  ['/system', 'This help screen'],
+]
+
+/** Parse the optional scope argument after /peaks. Defaults to week. */
+export function parsePeaksScope(text: string): 'day' | 'week' | 'month' | 'year' {
+  const m = (text || '').toLowerCase().match(/\/peaks?\s+([a-z0-9]+)/)
+  const a = m?.[1]
+  if (a === 'day' || a === 'd' || a === 'today') return 'day'
+  if (a === 'month' || a === 'm' || a === '30d') return 'month'
+  if (a === 'year' || a === 'y' || a === '365d') return 'year'
+  return 'week'
 }

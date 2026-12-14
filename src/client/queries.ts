@@ -895,6 +895,7 @@ export const usePrayerScripture = createMutation<
 export const useStoryGeneration = createMutation<
   {
     logText: string
+    scope?: 'day' | 'week' | 'month' | 'year'
     quantumState?: {
       energy?: string
       clarity?: string
@@ -910,5 +911,21 @@ export const useStoryGeneration = createMutation<
   {
     story: string
     logId: string | null
+    scope?: 'day' | 'week' | 'month' | 'year' | null
   }
 >('post', '/api/story')
+
+/**
+ * Non-AI Log Compression digest + Arcade rank. Used by /peaks and /rank.
+ * Fetched imperatively from the Log editor (not a hook) so the command
+ * fires once per trigger, never on re-render.
+ */
+export async function fetchStoryDigest(
+  scope: 'day' | 'week' | 'month' | 'year' = 'week'
+): Promise<{
+  digest: import('#shared/utils/log-compression').LogDigest
+  rank: import('#shared/utils/log-compression').ArcadeRank
+}> {
+  const res = await api.get(`/api/story/digest?scope=${scope}`)
+  return res.data
+}
