@@ -871,6 +871,40 @@ export function checkCalendarEasterEggs(): BadgeType[] {
     awarded.push('odyssey_day')
   }
 
+  // ── Calendar v21 — THE ARCANE CALENDAR ───────────────────────────────────────
+  // Alchemy Day: September 25 — Paracelsus born 1493
+  if (!hasBadge('alchemy_day') && month === 9 && day === 25) {
+    awardBadge('alchemy_day')
+    awarded.push('alchemy_day')
+  }
+  // Newton Stone: January 4 — Isaac Newton born 1643
+  if (!hasBadge('newton_stone') && month === 1 && day === 4) {
+    awardBadge('newton_stone')
+    awarded.push('newton_stone')
+  }
+  // Dee Day: July 13 — John Dee born 1527
+  if (!hasBadge('dee_day') && month === 7 && day === 13) {
+    awardBadge('dee_day')
+    awarded.push('dee_day')
+  }
+
+  // ── Calendar v22 — THE DREAM CALENDAR ────────────────────────────────────────
+  // Jung Day: July 26 — Carl Jung born 1875
+  if (!hasBadge('jung_day') && month === 7 && day === 26) {
+    awardBadge('jung_day')
+    awarded.push('jung_day')
+  }
+  // Freud Signal: May 6 — Sigmund Freud born 1856
+  if (!hasBadge('freud_signal') && month === 5 && day === 6) {
+    awardBadge('freud_signal')
+    awarded.push('freud_signal')
+  }
+  // Sandman Day: November 1 — All Saints Day / dream world crossover
+  if (!hasBadge('sandman_day') && month === 11 && day === 1) {
+    awardBadge('sandman_day')
+    awarded.push('sandman_day')
+  }
+
   return awarded
 }
 
@@ -1483,6 +1517,40 @@ const WORD_TURNS: Array<{ patterns: RegExp; badge: BadgeType }> = [
   { patterns: /one[\s-]?ring[\s-]?(to[\s-]?rule|to[\s-]?find)|my[\s-]?precious|\bring[\s-]?of[\s-]?power/i, badge: 'tolkien_ring' },
   { patterns: /\b(odysseus|ulysses|ithaca|penelope|telemachus|cyclops)\b/i,             badge: 'odysseus_bow' },
   { patterns: /\b(gilgamesh|enkidu|great[\s-]?flood|utnapishtim|cedar[\s-]?forest)\b/i, badge: 'gilgamesh_word' },
+  // ── v23 — THE ARCANE TERMINAL word triggers ───────────────────────────────────
+  { patterns: /\barcane[\s-]?(arts?|knowledge|practice|terminal)?\b/i,                  badge: 'arcane_signal' },
+  { patterns: /\bgrimoire\b|\bspell[\s-]?book\b|\bbook[\s-]?of[\s-]?shadows\b/i,        badge: 'grimoire_deep' },
+  { patterns: /\bincantation\b|\bsacred[\s-]?words?\b|\bspoken[\s-]?into[\s-]?being\b/i, badge: 'incantation_cast' },
+  { patterns: /\bward(ing|s)?\b|\bprotective[\s-]?ward\b/i,                              badge: 'ward_placed' },
+  { patterns: /\btransmut(e|ed|ing|ation)\b|\bbase[\s-]?into[\s-]?gold\b/i,             badge: 'transmute_active' },
+  { patterns: /\bsigils?\b|\bsacred[\s-]?symbol\b/i,                                    badge: 'sigil_carved' },
+  { patterns: /\bfamiliar\b|\bspirit[\s-]?animal\b|\bcompanion[\s-]?spirit\b/i,          badge: 'familiar_bound' },
+  { patterns: /\bsanctum\b|\binner[\s-]?sanctum\b|\bsacred[\s-]?space\b/i,              badge: 'sanctum_found' },
+  { patterns: /\balchemic(al)?\b|\bgreat[\s-]?work\b/i,                                  badge: 'alchemy_process' },
+  { patterns: /\bcipher\b|\bdecipher\b|\bencoded\b|\bcode[\s-]?beneath\b/i,             badge: 'cipher_broken' },
+  { patterns: /\brunic?\b|\bancient[\s-]?marks?\b|\bcarved[\s-]?in[\s-]?stone\b/i,      badge: 'rune_inscribed' },
+  { patterns: /\bnexus\b|\bpower[\s-]?nexus\b|\bconvergence[\s-]?point\b/i,             badge: 'nexus_activated' },
+  // ── v20 Secret Boss — THE HIDDEN CODEX word triggers ──────────────────────────
+  { patterns: /\bparacelsus\b/i,                                                          badge: 'paracelsus_key' },
+  { patterns: /\bjohn[\s-]?dee\b/i,                                                       badge: 'dee_cipher' },
+  { patterns: /\bemerald[\s-]?tablet\b|\bas[\s-]?above[\s-]?(so[\s-]?below|as[\s-]?below)\b/i, badge: 'emerald_tablet' },
+  // ── v24 — THE DREAM LABORATORY word triggers ──────────────────────────────────
+  { patterns: /\blucid(ly)?\b|\blucid[\s-]?dream(ing|s)?\b/i,                           badge: 'lucid_dreamer' },
+  { patterns: /\bhypnagog(ic|ia)\b|\bbetween[\s-]?wake[\s-]?and[\s-]?sleep\b/i,         badge: 'hypnagogic_state' },
+  { patterns: /\brem[\s-]?sleep\b|\brapid[\s-]?eye[\s-]?movement\b|\brem[\s-]?cycle\b/i, badge: 'rem_signal' },
+  { patterns: /\btheta[\s-]?(wave|state|rhythm|frequency)?\b/i,                          badge: 'theta_wave' },
+  { patterns: /\bdelta[\s-]?wave\b|\bdeep[\s-]?sleep\b|\bdelta[\s-]?state\b/i,           badge: 'delta_deep' },
+  { patterns: /\bsomatic\b|\bbody[\s-]?scan\b|\bbody[\s-]?awareness\b|\bfelt[\s-]?sense\b/i, badge: 'somatic_anchor' },
+  { patterns: /\bdreamscape\b|\bdream[\s-]?(world|realm|space)\b/i,                      badge: 'dreamscape_map' },
+  { patterns: /\bwaking[\s-]?vision\b|\binner[\s-]?vision\b|\bvision[\s-]?quest\b/i,    badge: 'vision_logged' },
+  { patterns: /\bsubconscious\b|\bbeneath[\s-]?the[\s-]?surface\b|\binner[\s-]?layers?\b/i, badge: 'subconscious_pulse' },
+  { patterns: /\bsleep[\s-]?(study|science|lab|hygiene)\b/i,                             badge: 'sleep_lab' },
+  { patterns: /\boneiric\b|\bdream[\s-]?logic\b|\bdream-?like\b|\bdreaming[\s-]?state\b/i, badge: 'oneiric_mode' },
+  { patterns: /\bhypnos\b|\bthe[\s-]?god[\s-]?of[\s-]?sleep\b|\bsleep[\s-]?deity\b|\bmorphean\b/i, badge: 'hypnos_key' },
+  // ── v21 Secret Boss — THE HIDDEN DREAM word triggers ──────────────────────────
+  { patterns: /\bmorpheus\b/i,                                                            badge: 'morpheus_key' },
+  { patterns: /\bsandman\b|\bneil[\s-]?gaiman\b/i,                                      badge: 'sandman_signal' },
+  { patterns: /\bdream[\s-]?potion\b|\bsleep[\s-]?of[\s-]?the[\s-]?gods?\b/i,           badge: 'hypnos_tablet' },
 ]
 
 /**
@@ -2711,6 +2779,127 @@ export function checkThresholdMoment(): BadgeType | null {
   if (hour === 0 && minute <= 30) {
     awardBadge('threshold_moment')
     return 'threshold_moment'
+  }
+  return null
+}
+
+// ── v23 Arcane Terminal behavioral triggers ───────────────────────────────────
+
+const ARCANE_V23_WORDS = [
+  /\barcane[\s-]?(arts?|knowledge|practice|terminal)?\b/i,
+  /\bgrimoire\b|\bspell[\s-]?book\b|\bbook[\s-]?of[\s-]?shadows\b/i,
+  /\bincantation\b|\bsacred[\s-]?words?\b|\bspoken[\s-]?into[\s-]?being\b/i,
+  /\bward(ing|s)?\b|\bprotective[\s-]?ward\b/i,
+  /\btransmut(e|ed|ing|ation)\b|\bbase[\s-]?into[\s-]?gold\b/i,
+  /\bsigils?\b|\bsacred[\s-]?symbol\b/i,
+  /\bfamiliar\b|\bspirit[\s-]?animal\b|\bcompanion[\s-]?spirit\b/i,
+  /\bsanctum\b|\binner[\s-]?sanctum\b|\bsacred[\s-]?space\b/i,
+  /\balchemic(al)?\b|\bgreat[\s-]?work\b/i,
+  /\bcipher\b|\bdecipher\b|\bencoded\b|\bcode[\s-]?beneath\b/i,
+  /\brunic?\b|\bancient[\s-]?marks?\b|\bcarved[\s-]?in[\s-]?stone\b/i,
+  /\bnexus\b|\bpower[\s-]?nexus\b|\bconvergence[\s-]?point\b/i,
+]
+
+/**
+ * Award arcane_session badge if 3+ Arcane Terminal (v23) words appear in one journal entry.
+ */
+export function checkArcaneSession(journalText: string): BadgeType | null {
+  if (hasBadge('arcane_session')) return null
+  const matchCount = ARCANE_V23_WORDS.filter(r => r.test(journalText)).length
+  if (matchCount >= 3) {
+    awardBadge('arcane_session')
+    return 'arcane_session'
+  }
+  return null
+}
+
+/**
+ * Award midnight_ritual badge if user checks in between 00:01 and 00:59 local time.
+ */
+export function checkMidnightRitual(): BadgeType | null {
+  if (typeof window === 'undefined') return null
+  if (hasBadge('midnight_ritual')) return null
+  const now = new Date()
+  const hour = now.getHours()
+  const minute = now.getMinutes()
+  if (hour === 0 && minute >= 1) {
+    awardBadge('midnight_ritual')
+    return 'midnight_ritual'
+  }
+  return null
+}
+
+/**
+ * Award long_spell badge if journal entry is 666+ characters.
+ * 666 is the magic square of the sun — sum of all integers 1–36.
+ */
+export function checkLongSpell(journalText: string): BadgeType | null {
+  if (hasBadge('long_spell')) return null
+  if (journalText.length >= 666) {
+    awardBadge('long_spell')
+    return 'long_spell'
+  }
+  return null
+}
+
+// ── v24 Dream Laboratory behavioral triggers ──────────────────────────────────
+
+const DREAM_V24_WORDS = [
+  /\blucid(ly)?\b|\blucid[\s-]?dream(ing|s)?\b/i,
+  /\bhypnagog(ic|ia)\b|\bbetween[\s-]?wake[\s-]?and[\s-]?sleep\b/i,
+  /\brem[\s-]?sleep\b|\brapid[\s-]?eye[\s-]?movement\b|\brem[\s-]?cycle\b/i,
+  /\btheta[\s-]?(wave|state|rhythm|frequency)?\b/i,
+  /\bdelta[\s-]?wave\b|\bdeep[\s-]?sleep\b|\bdelta[\s-]?state\b/i,
+  /\bsomatic\b|\bbody[\s-]?scan\b|\bbody[\s-]?awareness\b|\bfelt[\s-]?sense\b/i,
+  /\bdreamscape\b|\bdream[\s-]?(world|realm|space)\b/i,
+  /\bwaking[\s-]?vision\b|\binner[\s-]?vision\b|\bvision[\s-]?quest\b/i,
+  /\bsubconscious\b|\bbeneath[\s-]?the[\s-]?surface\b|\binner[\s-]?layers?\b/i,
+  /\bsleep[\s-]?(study|science|lab|hygiene)\b/i,
+  /\boneiric\b|\bdream[\s-]?logic\b|\bdream-?like\b|\bdreaming[\s-]?state\b/i,
+  /\bhypnos\b|\bthe[\s-]?god[\s-]?of[\s-]?sleep\b|\bsleep[\s-]?deity\b|\bmorphean\b/i,
+]
+
+/**
+ * Award dream_journal badge if 3+ Dream Laboratory (v24) words appear in one journal entry.
+ */
+export function checkDreamJournal(journalText: string): BadgeType | null {
+  if (hasBadge('dream_journal')) return null
+  const matchCount = DREAM_V24_WORDS.filter(r => r.test(journalText)).length
+  if (matchCount >= 3) {
+    awardBadge('dream_journal')
+    return 'dream_journal'
+  }
+  return null
+}
+
+/**
+ * Award sleep_anchor badge if journal entry is submitted before 08:00 local time.
+ */
+export function checkSleepAnchor(): BadgeType | null {
+  if (typeof window === 'undefined') return null
+  if (hasBadge('sleep_anchor')) return null
+  const now = new Date()
+  if (now.getHours() < 8) {
+    awardBadge('sleep_anchor')
+    return 'sleep_anchor'
+  }
+  return null
+}
+
+/**
+ * Award night_lab badge if journal entry contains a Dream Laboratory word and is written between 22:00–23:59.
+ */
+export function checkNightLab(journalText: string): BadgeType | null {
+  if (typeof window === 'undefined') return null
+  if (hasBadge('night_lab')) return null
+  const now = new Date()
+  const hour = now.getHours()
+  if (hour >= 22 && hour <= 23) {
+    const hasDreamWord = DREAM_V24_WORDS.some(r => r.test(journalText))
+    if (hasDreamWord) {
+      awardBadge('night_lab')
+      return 'night_lab'
+    }
   }
   return null
 }
