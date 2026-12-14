@@ -71,6 +71,8 @@ export type UserProfile = {
   tags: string[];
   hideActivityLogs: boolean;
   timeChime?: boolean;
+  // Saved IANA timeZone — lets client widgets (Astrology) match the Logs snapshot
+  timeZone?: string | null;
   memoryEngine?: 'ai' | 'standard';
   isAdmin?: boolean;
 };
@@ -170,6 +172,7 @@ export type LogContext = {
   astroMoonIllumination?: number | null;
   astroHourlyZodiac?: string | null;
   astroWesternZodiac?: string | null;
+  astroAuspicious?: boolean | null;
   [key: string]: any;
 };
 

@@ -80,15 +80,15 @@ export function getHourlyZodiac(date: Date): string {
  * Simplified calculation based on Gregorian calendar
  */
 export function getRokuyo(date: Date): string {
-  // Known starting point: January 1, 2000 was Sensho (index 0)
-  const knownDate = new Date('2000-01-01')
-  const knownRokuyoIndex = 0
-
-  // Calculate days since known date
-  const daysDiff = Math.floor((date.getTime() - knownDate.getTime()) / (1000 * 60 * 60 * 24))
-
-  // Calculate Rokuyo index (6-day cycle)
-  const rokuyoIndex = (knownRokuyoIndex + daysDiff) % 6
+  // Known starting point: January 1, 2000 was Sensho (index 0).
+  // Count whole *calendar* days from the date's own wall-clock Y/M/D, so the
+  // cycle flips at the reader's local midnight regardless of the runtime's
+  // process timeZone (previously it diffed absolute instants against UTC
+  // midnight, which flipped at a timeZone-dependent hour).
+  const knownDay = Date.UTC(2000, 0, 1)
+  const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())
+  const daysDiff = Math.round((day - knownDay) / 86400000)
+  const rokuyoIndex = ((daysDiff % 6) + 6) % 6
 
   return ROKUYO[rokuyoIndex]
 }
@@ -176,4 +176,147 @@ export function getMoonEmoji(phaseName: string): string {
     'Waning Crescent': '🌘',
   }
   return emojiMap[phaseName] || '🌑'
+}
+
+// ---------------------------------------------------------------------------
+// Ambient reading helpers (2026-12-14 session, v2)
+// Ambient/environmental conditions only — never a personal natal chart.
+// ---------------------------------------------------------------------------
+
+const LUNAR_CYCLE_DAYS = 29.53058770576
+const KNOWN_NEW_MOON_MS = new Date('2000-01-06T18:14:00Z').getTime()
+
+/** Short, plain-language reading of each rokuyo day. */
+const ROKUYO_GUIDANCE: Record<string, string> = {
+  Sensho: 'Act early',
+  Tomobiki: 'Shared plans',
+  Senpu: 'Act later',
+  Butsumetsu: 'Rest, reflect',
+  Taian: 'Auspicious',
+  Shakku: 'Midday only',
+}
+
+export function getRokuyoGuidance(rokuyo: string): string {
+  return ROKUYO_GUIDANCE[rokuyo] ?? ''
+}
+
+/**
+ * Convert an absolute instant into a Date whose local getters
+ * (getHours/getDate/...) read as the wall clock in `timeZone`.
+ * Falls back to the input date if the timeZone is missing/invalid.
+ */
+export function toZonedWallClock(date: Date, timeZone?: string | null): Date {
+  if (!timeZone) return date
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric', month: 'numeric', day: 'numeric',
+      hour: 'numeric', minute: 'numeric', second: 'numeric',
+    }).formatToParts(date)
+    const get = (t: string) => Number(parts.find(p => p.type === t)?.value ?? 0)
+    return new Date(get('year'), get('month') - 1, get('day'), get('hour') % 24, get('minute'), get('second'))
+  } catch {
+    return date
+  }
+}
+
+/** Whole days until the next Full Moon and next New Moon (0 = today/within 24h). */
+export function getNextLunarEvents(date: Date): { daysToFull: number; daysToNew: number } {
+  const age = (((date.getTime() - KNOWN_NEW_MOON_MS) / 86400000) % LUNAR_CYCLE_DAYS + LUNAR_CYCLE_DAYS) % LUNAR_CYCLE_DAYS
+  const half = LUNAR_CYCLE_DAYS / 2
+  const toFull = age <= half ? half - age : LUNAR_CYCLE_DAYS - age + half
+  const toNew = LUNAR_CYCLE_DAYS - age
+  return { daysToFull: Math.floor(toFull), daysToNew: Math.floor(toNew) }
+}
+
+export interface AstrologyReading {
+  hourlyZodiac: string
+  westernZodiac: string
+  rokuyo: string
+  rokuyoGuidance: string
+  moonPhase: string
+  moonIllumination: number
+  daysToFull: number
+  daysToNew: number
+  auspicious: boolean
+  timeZone: string | null
+}
+
+/**
+ * Single source of truth for the ambient reading, shared by the dashboard
+ * (client) and Logs context snapshot (server). Calendar-bound values
+ * (zodiac hour, sign, rokuyo) use the wall clock in the user's saved
+ * timeZone; the moon uses the true instant (it is the same sky everywhere).
+ */
+export function getAstrologyReading(now: Date = new Date(), timeZone?: string | null): AstrologyReading {
+  const wall = toZonedWallClock(now, timeZone)
+  const moon = getMoonPhase(now)
+  const rokuyo = getRokuyo(wall)
+  const { daysToFull, daysToNew } = getNextLunarEvents(now)
+  return {
+    hourlyZodiac: getHourlyZodiac(wall),
+    westernZodiac: getWesternZodiac(wall),
+    rokuyo,
+    rokuyoGuidance: getRokuyoGuidance(rokuyo),
+    moonPhase: moon.phase,
+    moonIllumination: moon.illumination,
+    daysToFull,
+    daysToNew,
+    auspicious: rokuyo === 'Taian',
+    timeZone: timeZone ?? null,
+  }
+}
+
+/** Minimal shape of a log entry needed for resonance (avoids a types import cycle). */
+interface AstroLogLike {
+  context?: {
+    astroRokuyo?: string | null
+    astroMoonPhase?: string | null
+  } | null
+}
+
+export interface AstrologyResonance {
+  /** Past log entries written under the same moon phase. */
+  phaseCount: number
+  /** Past log entries written on the same rokuyo day-type. */
+  rokuyoCount: number
+  /** Log entries carrying any astrology snapshot at all. */
+  total: number
+}
+
+/**
+ * Personalization from the user's own Logs: how often they have written
+ * under today's moon phase and rokuyo. Purely descriptive — no prediction.
+ */
+export function getAstrologyResonance(
+  logs: ReadonlyArray<AstroLogLike>,
+  reading: Pick<AstrologyReading, 'moonPhase' | 'rokuyo'>
+): AstrologyResonance {
+  let phaseCount = 0
+  let rokuyoCount = 0
+  let total = 0
+  for (const log of logs) {
+    const ctx = log?.context
+    if (!ctx?.astroRokuyo && !ctx?.astroMoonPhase) continue
+    total++
+    if (ctx.astroMoonPhase === reading.moonPhase) phaseCount++
+    if (ctx.astroRokuyo === reading.rokuyo) rokuyoCount++
+  }
+  return { phaseCount, rokuyoCount, total }
+}
+
+/** Compact secondary line for the dashboard block. */
+export function formatAstrologyDetail(reading: AstrologyReading, resonance?: AstrologyResonance): string {
+  const parts: string[] = []
+  if (reading.rokuyoGuidance) parts.push(reading.rokuyoGuidance)
+  if (reading.moonPhase !== 'Full Moon' && reading.daysToFull <= reading.daysToNew) {
+    parts.push(reading.daysToFull === 0 ? 'Full Moon <1d' : `Full Moon in ${reading.daysToFull}d`)
+  } else if (reading.moonPhase !== 'New Moon') {
+    parts.push(reading.daysToNew === 0 ? 'New Moon <1d' : `New Moon in ${reading.daysToNew}d`)
+  }
+  if (resonance && resonance.phaseCount > 0) {
+    parts.push(`${resonance.phaseCount} ${resonance.phaseCount === 1 ? 'log' : 'logs'} under ${reading.moonPhase}`)
+  }
+  return parts.join(' • ')
 }

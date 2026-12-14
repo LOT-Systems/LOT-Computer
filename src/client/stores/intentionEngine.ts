@@ -4880,7 +4880,17 @@ export function recordAstrologySignal(
   moonPhase: string,
   moonIllumination: number,
   hourlyZodiac: string,
-  westernZodiac: string
+  westernZodiac: string,
+  // (2026-12-14) optional lunar countdown + Logs resonance + timeZone, so
+  // downstream widgets can key off "near full moon" or "user writes a lot
+  // under this phase" without recomputing.
+  extra?: {
+    daysToFull?: number
+    daysToNew?: number
+    timeZone?: string | null
+    resonancePhase?: number
+    resonanceRokuyo?: number
+  }
 ) {
   recordSignal('astrology', 'ambient_reading', {
     rokuyo,
@@ -4889,6 +4899,7 @@ export function recordAstrologySignal(
     hourlyZodiac,
     westernZodiac,
     auspicious: rokuyo === 'Taian',
+    ...(extra ?? {}),
   })
 }
 
