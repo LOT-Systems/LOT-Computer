@@ -419,3 +419,12 @@ td:last-child {
   content: 'built different since day one';
   display: none;
 }
+
+/* Logs: fade the primary note's meta after 2s of mouse inactivity.
+   Driven by a data attribute (set in Logs.tsx) instead of React state so the
+   idle/active toggle does not re-render the whole log list. */
+@media (min-width: 640px) {
+  [data-mouse-idle] .lot-idle-hide {
+    opacity: 0;
+  }
+}

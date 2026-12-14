@@ -177,6 +177,12 @@ function deferHeavy(fn: () => void): void {
 // Coalesced localStorage persist: rapid signals schedule a single deferred
 // write of the latest signals array instead of stringifying up to 1000 objects
 // synchronously on every recordSignal call.
+// Signals recorded since the last analysis / sync was scheduled. The old
+// `recentSignals.length % N === 0` checks were always true once the buffer sat
+// at MAX_SIGNALS (1000), so every tracked click scheduled both.
+let signalsSinceAnalysis = 0
+let signalsSinceSync = 0
+
 let persistScheduled = false
 function schedulePersist(): void {
   if (persistScheduled) return
@@ -236,18 +242,22 @@ export function recordSignal(
 
   // Trigger analysis if enough new signals AND cooldown has passed
   const now = Date.now()
-  const shouldAnalyze = recentSignals.length % 5 === 0 &&
+  signalsSinceAnalysis++
+  signalsSinceSync++
+  const shouldAnalyze = signalsSinceAnalysis >= 5 &&
                         (now - state.lastAnalysis >= ANALYSIS_COOLDOWN)
 
   if (shouldAnalyze) {
+    signalsSinceAnalysis = 0
     deferHeavy(() => analyzeIntentions())
   }
 
   // Trigger server sync periodically
-  const shouldSync = recentSignals.length % SYNC_INTERVAL === 0 &&
+  const shouldSync = signalsSinceSync >= SYNC_INTERVAL &&
                      (now - state.lastSyncedTimestamp >= SYNC_COOLDOWN)
 
   if (shouldSync) {
+    signalsSinceSync = 0
     syncToServer()
   }
 }
@@ -3329,7 +3339,7 @@ export function analyzeIntentions(): IntentionPattern[] {
   // active OS dimension contributing signal at the same time. The field is not building — it is saturated.
   const hasPresenceP142 = patterns.some(p => p.pattern === 'adaptive-signal-web')
   const hasPresenceP137 = patterns.some(p => p.pattern === 'quantum-coherence-peak')
-  const daySignals147 = signals.filter(s => now - s.timestamp < dayMs)
+  const daySignals147 = signals.filter(s => now - s.timestamp < 24 * 60 * 60 * 1000)
   const uniqueSources147 = new Set(daySignals147.map(s => s.source)).size
   if (hasPresenceP142 && hasPresenceP137 && uniqueSources147 >= 7) {
     const presenceBonus = Math.min((uniqueSources147 - 7) * 0.02, 0.14)
@@ -7383,10 +7393,18 @@ export function startBackgroundQOSMonitor(): () => void {
   if (typeof window === 'undefined') return () => {}
   if (_qosMonitorHandle !== null) return () => {}
 
-  analyzeIntentions()
-  captureQOSSnapshot()
+  // System unmounts when inactive, so this runs on every System tab open.
+  // Defer the full pattern scan to idle time so it doesn't land on the first
+  // click after the tab appears, and skip interval ticks while the browser tab
+  // is hidden (matches every other background interval).
+  deferHeavy(() => {
+    if (_qosMonitorHandle === null) return
+    analyzeIntentions()
+    captureQOSSnapshot()
+  })
 
   _qosMonitorHandle = setInterval(() => {
+    if (document.hidden) return
     analyzeIntentions()
     captureQOSSnapshot()
   }, QOS_INTERVAL_MS)
