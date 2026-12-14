@@ -718,6 +718,24 @@ entry — never editing or removing a prior one.
   that in a shop where the cube stops is public.
   Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R22.md, Section 10.
 
+  USE CASE 23 — THE WATCHMAKER'S MAT                        2026-12-14
+  An independent watch repairer, 46, Usership tier, working at a beech
+  bench with a rubber mat, parts trays and a timegrapher, loupe in one
+  eye, phone in another room. Here a thump in place is not noise but
+  damage: a HOP on beech can shift a hairspring on the mat. The v.2 cube
+  walks only the strip behind the mat, round the timegrapher, with a
+  185 mm apron at the bend (R23 D123) so it never arrives facing an
+  obstacle closer than its HOP runway, where it could not turn at all
+  (R23 F198). When a parts tray blocks the strip, the walk shortens one
+  stride and then stops (WALK_STOP_BLOCKED) and NUDGEs once, where R21
+  and R22 would thump 43-45 times. The cube books where it actually is
+  (read-back), so it never ends on the mat. Proves that a gesture in
+  place is not always harmless, that where a cube may turn is planned
+  by the platform before the walk, and that in-place gestures per walk
+  are a product metric. Adds a per-surface "no thump" setting and
+  "hands busy" from instrument sessions (D125).
+  Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R23.md, Section 10.
+
 --------------------------------------------------------------------------------
 08 // BRAND
 --------------------------------------------------------------------------------
