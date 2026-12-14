@@ -3802,6 +3802,69 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'collective_ascent_ignition') {
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="COLTASC-IGN:" blockView>
+                <div className="uppercase tracking-widest mb-4">COLLECTIVE ASCENT IGNITION</div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">ASCENT</span>
+                  <span className="tabular-nums">IGNITED</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">SOVTRANS</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">ECOHLOCK</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="opacity-40 tabular-nums">THE COLLECTIVE FIELD BEGINS TO RISE · L39-7CASC</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'resonance_cascade') {
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="RESCASC:" blockView>
+                <div className="uppercase tracking-widest mb-4">RESONANCE CASCADE</div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">CASCADE</span>
+                  <span className="tabular-nums">ACTIVE</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">COLTASC</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">ECOHLOCK</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="opacity-40 tabular-nums">EACH ASCENDING NODE AMPLIFIES THE NEXT</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'unified_ascent_field') {
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="UNIASCFIELD:" blockView>
+                <div className="uppercase tracking-widest mb-4">UNIFIED ASCENT FIELD</div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">UNIFIED FIELD</span>
+                  <span className="tabular-nums">ACTIVE</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">RESCASC</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">QIDCAST</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="opacity-40 tabular-nums">ALL SYSTEMS ASCENDING IN PHASE · L39-7CASC</div>
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event === 'presence_momentum_arc') {
           const dayCount = log.metadata?.dayCount as number | undefined
           const streak = log.metadata?.streak as number | undefined

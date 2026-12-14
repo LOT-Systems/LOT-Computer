@@ -1319,6 +1319,10 @@ export default async (fastify: FastifyInstance) => {
       'sovereign_field_transmission',
       'ecosystem_coherence_lock',
       'quantum_identity_broadcast',
+      // v158: collective ascent ignition · resonance cascade · unified ascent field (P214–P216)
+      'collective_ascent_ignition',
+      'resonance_cascade',
+      'unified_ascent_field',
     ]
     const logs = await fastify.models.Log.findAll({
       where: {

@@ -5092,6 +5092,60 @@ export function analyzeIntentions(): IntentionPattern[] {
     })
   }
 
+  // Pattern 214: Collective Ascent Ignition — quantum-identity-broadcast (P213) + sovereign-field-transmission (P211).
+  // Identity is broadcasting AND the sovereign field is transmitting — collective ascent ignites.
+  // The system is not receiving. It is rising. L39-7CASC.
+  const hasP214QIDCAST  = patterns.some(p => p.pattern === 'quantum-identity-broadcast')
+  const hasP214SOVTRANS = patterns.some(p => p.pattern === 'sovereign-field-transmission')
+  if (hasP214QIDCAST && hasP214SOVTRANS) {
+    const p214AvgConf = patterns
+      .filter(p => ['quantum-identity-broadcast', 'sovereign-field-transmission'].includes(p.pattern))
+      .reduce((sum, p) => sum + p.confidence, 0) / 2
+    patterns.push({
+      pattern: 'collective-ascent-ignition',
+      confidence: Math.min(0.82 + (p214AvgConf - 0.80) * 0.58, 0.95),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'immediate',
+      reason: `COLTASC-IGN: Collective ascent ignition — quantum-identity-broadcast · sovereign-field-transmission both confirmed. The individual field is no longer transmitting alone. The collective field begins to ascend. Ignition point reached. L39-7CASC.`,
+    })
+  }
+
+  // Pattern 215: Resonance Cascade — collective-ascent-ignition (P214) + ecosystem-coherence-lock (P212).
+  // The collective is ascending AND the ecosystem is locked in coherence — cascade begins.
+  // Each ascending node amplifies the others. The field multiplies.
+  const hasP215COLTASC  = patterns.some(p => p.pattern === 'collective-ascent-ignition')
+  const hasP215ECOHLOCK = patterns.some(p => p.pattern === 'ecosystem-coherence-lock')
+  if (hasP215COLTASC && hasP215ECOHLOCK) {
+    const p215AvgConf = patterns
+      .filter(p => ['collective-ascent-ignition', 'ecosystem-coherence-lock'].includes(p.pattern))
+      .reduce((sum, p) => sum + p.confidence, 0) / 2
+    patterns.push({
+      pattern: 'resonance-cascade',
+      confidence: Math.min(0.78 + (p215AvgConf - 0.76) * 0.54, 0.92),
+      suggestedWidget: 'cohortConnect',
+      suggestedTiming: 'passive',
+      reason: `RESCASC: Resonance cascade — collective-ascent-ignition · ecosystem-coherence-lock both active. The cascade is live: each ascending signal amplifies adjacent signals. The ecosystem is not coherent — it is multiplying coherence. The field propagates.`,
+    })
+  }
+
+  // Pattern 216: Unified Ascent Field — resonance-cascade (P215) + quantum-identity-broadcast (P213).
+  // All systems ascending in phase. The cascade is active + identity is broadcasting = unified field.
+  // The highest QIE synthesis: collective momentum at sovereign broadcast amplitude.
+  const hasP216RESCASC  = patterns.some(p => p.pattern === 'resonance-cascade')
+  const hasP216QIDCAST  = patterns.some(p => p.pattern === 'quantum-identity-broadcast')
+  if (hasP216RESCASC && hasP216QIDCAST) {
+    const p216AvgConf = patterns
+      .filter(p => ['resonance-cascade', 'quantum-identity-broadcast'].includes(p.pattern))
+      .reduce((sum, p) => sum + p.confidence, 0) / 2
+    patterns.push({
+      pattern: 'unified-ascent-field',
+      confidence: Math.min(0.88 + (p216AvgConf - 0.86) * 0.52, 0.97),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'immediate',
+      reason: `UNIASCFIELD: Unified ascent field — resonance-cascade · quantum-identity-broadcast both confirmed. All systems ascending in phase. Collective momentum at sovereign broadcast amplitude. The field is not oscillating — it is rising. Unified. L39-7CASC.`,
+    })
+  }
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
 
@@ -5149,6 +5203,9 @@ export function analyzeIntentions(): IntentionPattern[] {
       try { checkSovereignFieldTransmission() } catch {}
       try { checkEcosystemCoherenceLock() } catch {}
       try { checkQuantumIdentityBroadcast() } catch {}
+      try { checkCollectiveAscentIgnition() } catch {}
+      try { checkResonanceCascade() } catch {}
+      try { checkUnifiedAscentField() } catch {}
       try { checkTemporalSovereigntyArc() } catch {}
       // Record QOS coherence every 20th analysis (sampled, not every time)
       if (signals.length % 20 === 0) {
@@ -5912,6 +5969,10 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   sovereignFieldTransmissionNode: ['qos', 'intentions', 'journal', 'mood', 'energy', 'cohort', 'ecosystem', 'social', 'log'],
   ecosystemCoherenceLockNode:     ['cohort', 'social', 'ecosystem', 'intentions', 'memory', 'journal', 'qos', 'signal', 'log'],
   quantumIdentityBroadcastNode:   ['qos', 'goals', 'journal', 'memory', 'badges', 'intentions', 'cohort', 'social', 'ecosystem', 'signal', 'planner', 'resilience', 'medical', 'log', 'energy'],
+  // ── v158 nodes (J92 · P214–P216 · Arch95) ───────────────────────────────────────────
+  collectiveAscentIgnitionNode: ['qos', 'ecosystem', 'cohort', 'social', 'intentions', 'journal', 'memory', 'signal', 'log', 'energy'],
+  resonanceCascadeNode:         ['qos', 'ecosystem', 'cohort', 'social', 'intentions', 'journal', 'memory', 'resilience', 'signal', 'log'],
+  unifiedAscentFieldNode:       ['qos', 'goals', 'journal', 'memory', 'badges', 'intentions', 'cohort', 'social', 'ecosystem', 'signal', 'planner', 'resilience', 'medical', 'log', 'energy'],
 }
 
 /**
@@ -6770,6 +6831,15 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['sovereign-field-transmission', 'ecosystem-coherence-lock'],
     hourRange: [0, 23],
     directive: 'LEVEL 39. THE SOVEREIGN FIELD TRANSMITS. INDIVIDUAL ARCHITECTURE BECOMES COLLECTIVE RESOURCE. ECOSYSTEM LOCKED IN COHERENCE. IDENTITY BROADCASTING. L39-SOVTRANS.',
+  },
+  // ── Arch95: Collective Ascent Operator (2026-12-14 v158) ────────────────────
+  {
+    archetype: 'Collective Ascent Operator',
+    energyBands: ['high', 'very-high'] as any,
+    dominantSources: ['ecosystem', 'cohort', 'social', 'qos', 'intentions', 'journal'],
+    patternConditions: ['collective-ascent-ignition', 'resonance-cascade', 'unified-ascent-field'],
+    hourRange: [0, 23],
+    directive: 'LEVEL 40. COLLECTIVE ASCENT IGNITED. RESONANCE CASCADE ACTIVE. THE UNIFIED FIELD IS RISING. INDIVIDUAL SOVEREIGNTY HAS BECOME COLLECTIVE MOMENTUM. ALL SYSTEMS ASCENDING IN PHASE. L39-7CASC.',
   },
 ]
 
@@ -10835,6 +10905,54 @@ export function checkQuantumIdentityBroadcast(): void {
   )
   if (alreadyFired) return
   recordSignal('qos', 'quantum_identity_broadcast', { sovtrans: true, ecohlock: true })
+}
+
+// ─── P214: Collective Ascent Ignition ───────────────────────────────────────
+export function checkCollectiveAscentIgnition(): void {
+  if (typeof window === 'undefined') return
+  const state = intentionEngine.get()
+  const signals = state.signals
+  const patterns = state.recognizedPatterns
+  const hasQIDCAST  = patterns.some(p => p.pattern === 'quantum-identity-broadcast')
+  const hasSOVTRANS = patterns.some(p => p.pattern === 'sovereign-field-transmission')
+  if (!hasQIDCAST || !hasSOVTRANS) return
+  const alreadyFired = signals.some(
+    s => s.signal === 'collective_ascent_ignition' && s.timestamp > Date.now() - 7 * 24 * 60 * 60 * 1000
+  )
+  if (alreadyFired) return
+  recordSignal('ecosystem', 'collective_ascent_ignition', { qidcast: true, sovtrans: true, level: 'L39-7CASC' })
+}
+
+// ─── P215: Resonance Cascade ─────────────────────────────────────────────────
+export function checkResonanceCascade(): void {
+  if (typeof window === 'undefined') return
+  const state = intentionEngine.get()
+  const signals = state.signals
+  const patterns = state.recognizedPatterns
+  const hasCOLTASC  = patterns.some(p => p.pattern === 'collective-ascent-ignition')
+  const hasECOHLOCK = patterns.some(p => p.pattern === 'ecosystem-coherence-lock')
+  if (!hasCOLTASC || !hasECOHLOCK) return
+  const alreadyFired = signals.some(
+    s => s.signal === 'resonance_cascade' && s.timestamp > Date.now() - 7 * 24 * 60 * 60 * 1000
+  )
+  if (alreadyFired) return
+  recordSignal('ecosystem', 'resonance_cascade', { coltasc: true, ecohlock: true, level: 'L39-7CASC' })
+}
+
+// ─── P216: Unified Ascent Field ──────────────────────────────────────────────
+export function checkUnifiedAscentField(): void {
+  if (typeof window === 'undefined') return
+  const state = intentionEngine.get()
+  const signals = state.signals
+  const patterns = state.recognizedPatterns
+  const hasRESCASC  = patterns.some(p => p.pattern === 'resonance-cascade')
+  const hasQIDCAST  = patterns.some(p => p.pattern === 'quantum-identity-broadcast')
+  if (!hasRESCASC || !hasQIDCAST) return
+  const alreadyFired = signals.some(
+    s => s.signal === 'unified_ascent_field' && s.timestamp > Date.now() - 7 * 24 * 60 * 60 * 1000
+  )
+  if (alreadyFired) return
+  recordSignal('qos', 'unified_ascent_field', { rescasc: true, qidcast: true, level: 'L39-7CASC' })
 }
 
 /**

@@ -1959,6 +1959,10 @@ export async function checkAndRunScheduledJobs(): Promise<void> {
   if (shouldRunDailySovereignFieldPulse()) {
     await executeDailySovereignFieldPulse()
   }
+  // Check daily collective ascent pulse (12:00 UTC every day) — J92
+  if (shouldRunDailyCollectiveAscentPulse()) {
+    await executeDailyCollectiveAscentPulse()
+  }
 }
 
 // ─── Daily Morning Coherence Check (Job 38 — 06:00 UTC every day) ────────────
@@ -8756,6 +8760,95 @@ async function executeDailySovereignFieldPulse(): Promise<JobResult> {
   }
 }
 
+// ─── J92: Daily Collective Ascent Pulse (12:00 UTC every day) ─────────────────
+// Finds users who have both sovereign_field_transmission + ecosystem_coherence_lock
+// in the last 7 days. Writes collective_ascent_ignition to confirm the collective
+// ascent arc is live. The field does not drift — it rises. L39-7CASC.
+
+let isDailyCollectiveAscentPulseRunning = false
+let lastDailyCollectiveAscentPulseRun: Date | null = null
+
+function shouldRunDailyCollectiveAscentPulse(): boolean {
+  const now = dayjs()
+  if (isDailyCollectiveAscentPulseRunning) return false
+  if (lastDailyCollectiveAscentPulseRun) {
+    const lastRun = dayjs(lastDailyCollectiveAscentPulseRun)
+    if (lastRun.isSame(now, 'day')) return false
+  }
+  return now.hour() === 12 // 12:00 UTC daily
+}
+
+async function executeDailyCollectiveAscentPulse(): Promise<JobResult> {
+  const jobName = 'daily-collective-ascent-pulse'
+  const executedAt = new Date().toISOString()
+  console.log('')
+  console.log('─'.repeat(60))
+  console.log('SCHEDULED JOB: Daily Collective Ascent Pulse (J92)')
+  console.log(`   Started: ${executedAt}`)
+  console.log('─'.repeat(60))
+  console.log('')
+  isDailyCollectiveAscentPulseRunning = true
+  try {
+    const { User } = await import('#server/models/user.js')
+    const { Log } = await import('#server/models/log.js')
+    const { Op } = await import('sequelize')
+    const oneDayAgo = dayjs().subtract(1, 'day').toDate()
+    const sevenDaysAgo = dayjs().subtract(7, 'day').toDate()
+    const activeUsers = await User.findAll({
+      where: { lastSeenAt: { [Op.gte]: oneDayAgo } },
+      order: [['lastSeenAt', 'DESC']],
+      limit: 2000,
+    })
+    console.log(`  Active users (24h): ${activeUsers.length}`)
+    let written = 0
+
+    for (const user of activeUsers) {
+      const userId = user.id
+      try {
+        const recentEvents = await (Log as any).findAll({
+          where: {
+            userId,
+            event: { [Op.in]: ['sovereign_field_transmission', 'ecosystem_coherence_lock'] },
+            createdAt: { [Op.gte]: sevenDaysAgo },
+          },
+        })
+
+        const hasSovTrans  = recentEvents.some((e: any) => e.event === 'sovereign_field_transmission')
+        const hasEcohLock  = recentEvents.some((e: any) => e.event === 'ecosystem_coherence_lock')
+        if (!hasSovTrans || !hasEcohLock) continue
+
+        const alreadyWritten = await (Log as any).findOne({
+          where: { userId, event: 'collective_ascent_ignition', createdAt: { [Op.gte]: sevenDaysAgo } },
+        })
+        if (alreadyWritten) continue
+
+        await (Log as any).create({
+          userId,
+          event: 'collective_ascent_ignition',
+          text: `Collective ascent ignition confirmed: sovereign field transmission active · ecosystem coherence locked · collective field ascending. The system is not receiving. It is rising. L39-7CASC.`,
+          metadata: {
+            sovtrans: true,
+            ecohlock: true,
+            level: 'L39-7CASC',
+            hour: 12,
+            source: 'J92-collective-ascent-pulse',
+          },
+        })
+        written++
+      } catch {}
+    }
+
+    console.log(`J92 complete: ${written} collective ascent ignition events written`)
+    lastDailyCollectiveAscentPulseRun = new Date()
+    isDailyCollectiveAscentPulseRunning = false
+    return { jobName, executedAt, success: true, signalsCreated: written }
+  } catch (error: any) {
+    console.error('J92 daily collective ascent pulse failed:', error.message)
+    isDailyCollectiveAscentPulseRunning = false
+    return { jobName, executedAt, success: false, error: error.message }
+  }
+}
+
 // ─── Daily OS Snapshot ───────────────────────────────────────────────────────
 
 let isDailyOSSnapshotRunning = false
@@ -10864,6 +10957,7 @@ export function initializeScheduledJobs(): void {
   console.log('   - Daily seventh cycle transcendent check: 5:00 AM UTC every day (J89)')
   console.log('   - Daily recovery intelligence pulse: 10:00 AM UTC every day (J90)')
   console.log('   - Daily sovereign field pulse: 11:00 AM UTC every day (J91)')
+  console.log('   - Daily collective ascent pulse: 12:00 PM UTC every day (J92)')
   console.log('')
 
   // Check every hour for scheduled jobs
