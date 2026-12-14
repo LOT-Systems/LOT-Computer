@@ -82,6 +82,13 @@ input:-webkit-autofill {
   *:focus {
     @apply outline-none;
   }
+
+  /* Keyboard navigation: restore a subtle focus ring for :focus-visible
+     (mouse/touch clicks remain ring-free via the *:focus rule above). */
+  *:focus-visible {
+    outline: 2px solid rgb(var(--acc-color-default) / 0.6);
+    outline-offset: 2px;
+  }
 }
 
 @layer components {
