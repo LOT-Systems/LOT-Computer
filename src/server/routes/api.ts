@@ -1323,6 +1323,10 @@ export default async (fastify: FastifyInstance) => {
       'collective_ascent_ignition',
       'resonance_cascade',
       'unified_ascent_field',
+      // v159: sovereign mind ignition · meta-cognitive lock · unified sovereign field (P217–P219)
+      'sovereign_mind_ignition',
+      'meta_cognitive_lock',
+      'unified_sovereign_field',
     ]
     const logs = await fastify.models.Log.findAll({
       where: {

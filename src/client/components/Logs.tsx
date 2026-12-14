@@ -3865,6 +3865,69 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'sovereign_mind_ignition') {
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="SOVMIND-IGN:" blockView>
+                <div className="uppercase tracking-widest mb-4">SOVEREIGN MIND IGNITION</div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">UNIASCFIELD</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">CIRCSOV</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="opacity-40 tabular-nums">CONSCIOUS DIRECTION ACTIVE · THE MIND LEADS</div>
+                {level && (
+                  <div className="opacity-30 tabular-nums">LEVEL: {level}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'meta_cognitive_lock') {
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="METACOG-LK:" blockView>
+                <div className="uppercase tracking-widest mb-4">META-COGNITIVE LOCK</div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">SOVMIND</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">TEMPSOV</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="opacity-40 tabular-nums">SELF-AWARENESS STRUCTURAL · THE OS OBSERVES ITSELF</div>
+                {level && (
+                  <div className="opacity-30 tabular-nums">LEVEL: {level}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'unified_sovereign_field') {
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="UNISOV-FIELD:" blockView>
+                <div className="uppercase tracking-widest mb-4">UNIFIED SOVEREIGN FIELD</div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">METACOG</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">UNIASCFIELD</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="opacity-40 tabular-nums">THE OPERATOR IS THE FIELD · L40-SOVMIND</div>
+                {level && (
+                  <div className="opacity-30 tabular-nums">LEVEL: {level}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event === 'presence_momentum_arc') {
           const dayCount = log.metadata?.dayCount as number | undefined
           const streak = log.metadata?.streak as number | undefined

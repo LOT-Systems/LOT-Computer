@@ -1963,6 +1963,10 @@ export async function checkAndRunScheduledJobs(): Promise<void> {
   if (shouldRunDailyCollectiveAscentPulse()) {
     await executeDailyCollectiveAscentPulse()
   }
+  // Check daily sovereign mind pulse (13:00 UTC every day) — J93
+  if (shouldRunDailySovereignMindPulse()) {
+    await executeDailySovereignMindPulse()
+  }
 }
 
 // ─── Daily Morning Coherence Check (Job 38 — 06:00 UTC every day) ────────────
@@ -8849,6 +8853,95 @@ async function executeDailyCollectiveAscentPulse(): Promise<JobResult> {
   }
 }
 
+// ─── J93: Daily Sovereign Mind Pulse (13:00 UTC every day) ─────────────────
+// Finds users who have both unified_ascent_field + circadian_sovereignty
+// in the last 7 days. Writes sovereign_mind_ignition to confirm the sovereign
+// mind arc is live. The mind does not follow the ascent — it guides it. L40-SOVMIND.
+
+let isDailySovereignMindPulseRunning = false
+let lastDailySovereignMindPulseRun: Date | null = null
+
+function shouldRunDailySovereignMindPulse(): boolean {
+  const now = dayjs()
+  if (isDailySovereignMindPulseRunning) return false
+  if (lastDailySovereignMindPulseRun) {
+    const lastRun = dayjs(lastDailySovereignMindPulseRun)
+    if (lastRun.isSame(now, 'day')) return false
+  }
+  return now.hour() === 13 // 13:00 UTC daily
+}
+
+async function executeDailySovereignMindPulse(): Promise<JobResult> {
+  const jobName = 'daily-sovereign-mind-pulse'
+  const executedAt = new Date().toISOString()
+  console.log('')
+  console.log('─'.repeat(60))
+  console.log('SCHEDULED JOB: Daily Sovereign Mind Pulse (J93)')
+  console.log(`   Started: ${executedAt}`)
+  console.log('─'.repeat(60))
+  console.log('')
+  isDailySovereignMindPulseRunning = true
+  try {
+    const { User } = await import('#server/models/user.js')
+    const { Log } = await import('#server/models/log.js')
+    const { Op } = await import('sequelize')
+    const oneDayAgo = dayjs().subtract(1, 'day').toDate()
+    const sevenDaysAgo = dayjs().subtract(7, 'day').toDate()
+    const activeUsers = await User.findAll({
+      where: { lastSeenAt: { [Op.gte]: oneDayAgo } },
+      order: [['lastSeenAt', 'DESC']],
+      limit: 2000,
+    })
+    console.log(`  Active users (24h): ${activeUsers.length}`)
+    let written = 0
+
+    for (const user of activeUsers) {
+      const userId = user.id
+      try {
+        const recentEvents = await (Log as any).findAll({
+          where: {
+            userId,
+            event: { [Op.in]: ['unified_ascent_field', 'circadian_sovereignty'] },
+            createdAt: { [Op.gte]: sevenDaysAgo },
+          },
+        })
+
+        const hasUniAscField  = recentEvents.some((e: any) => e.event === 'unified_ascent_field')
+        const hasCircSov      = recentEvents.some((e: any) => e.event === 'circadian_sovereignty')
+        if (!hasUniAscField || !hasCircSov) continue
+
+        const alreadyWritten = await (Log as any).findOne({
+          where: { userId, event: 'sovereign_mind_ignition', createdAt: { [Op.gte]: sevenDaysAgo } },
+        })
+        if (alreadyWritten) continue
+
+        await (Log as any).create({
+          userId,
+          event: 'sovereign_mind_ignition',
+          text: `Sovereign mind ignition confirmed: unified ascent field active · circadian sovereignty confirmed · collective ascent achieves conscious direction. The mind does not follow the ascent — it guides it. L40-SOVMIND.`,
+          metadata: {
+            uniascfield: true,
+            circsov: true,
+            level: 'L40-SOVMIND',
+            hour: 13,
+            source: 'J93-sovereign-mind-pulse',
+          },
+        })
+        written++
+      } catch {}
+    }
+
+    console.log(`J93 complete: ${written} sovereign mind ignition events written`)
+    lastDailySovereignMindPulseRun = new Date()
+    isDailySovereignMindPulseRunning = false
+    return { jobName, executedAt, success: true, signalsCreated: written }
+  } catch (error: any) {
+    console.error('J93 daily sovereign mind pulse failed:', error.message)
+    isDailySovereignMindPulseRunning = false
+    return { jobName, executedAt, success: false, error: error.message }
+  }
+}
+
 // ─── Daily OS Snapshot ───────────────────────────────────────────────────────
 
 let isDailyOSSnapshotRunning = false
@@ -10958,6 +11051,7 @@ export function initializeScheduledJobs(): void {
   console.log('   - Daily recovery intelligence pulse: 10:00 AM UTC every day (J90)')
   console.log('   - Daily sovereign field pulse: 11:00 AM UTC every day (J91)')
   console.log('   - Daily collective ascent pulse: 12:00 PM UTC every day (J92)')
+  console.log('   - Daily sovereign mind pulse: 1:00 PM UTC every day (J93)')
   console.log('')
 
   // Check every hour for scheduled jobs
