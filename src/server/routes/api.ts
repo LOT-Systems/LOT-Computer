@@ -34,6 +34,7 @@ import {
 import { sync } from '../sync.js'
 import * as weather from '#server/utils/weather'
 import { getLogContext } from '#server/utils/logs'
+import { validateCalendarLog } from '#server/utils/calendar'
 import { defaultQuestions, defaultReplies } from '#server/utils/questions'
 import { buildPrompt, completeAndExtractQuestion, generateMemoryStory, generateRecipeSuggestion, extractUserTraits, determineUserCohort, calculateIntelligentPacing } from '#server/utils/memory'
 import { analyzeUserPatterns, findCohortMatches, type PatternInsight } from '#server/utils/patterns'
@@ -1084,7 +1085,7 @@ export default async (fastify: FastifyInstance) => {
     const displayableEvents = [
       'note', 'answer', 'chat_message', 'chat_message_like',
       'emotional_checkin', 'settings_change', 'system_snapshot',
-      'weekly_summary_response', 'calendar_entry', 'qi_rfi',
+      'weekly_summary_response', 'calendar_entry', 'calendar_status', 'calendar_alert', 'qi_rfi',
       'assembly_directive', 'prayer_scripture',
       // Physiological + archetype events (background job outputs)
       'physiological_cohort', 'archetype_shift', 'scheduled_job',
@@ -1247,6 +1248,28 @@ export default async (fastify: FastifyInstance) => {
 
     // Already have an empty log at top, just return existing logs
     return logs
+  })
+
+  // Calendar — full append-only ledger for the Calendar widget.
+  // Not bounded by the 500-row /logs window, so entries scheduled far ahead
+  // (and their status / fired-alert records) never fall out of view.
+  fastify.get('/calendar', async (req: FastifyRequest) => {
+    const logs = await fastify.models.Log.findAll({
+      where: {
+        userId: req.user.id,
+        event: { [Op.in]: ['calendar_entry', 'calendar_status', 'calendar_alert'] },
+      },
+      attributes: ['id', 'event', 'text', 'metadata', 'createdAt'],
+      order: [['createdAt', 'DESC']],
+      limit: 5000,
+    })
+    return logs.map((l: any) => ({
+      id: l.id,
+      event: l.event,
+      text: l.text,
+      metadata: l.metadata,
+      createdAt: l.createdAt,
+    }))
   })
 
   // Diagnostic endpoint to manually cleanup empty logs
@@ -1570,6 +1593,10 @@ export default async (fastify: FastifyInstance) => {
     ) => {
       const text = (req.body.text || '').trim().slice(0, MAX_LOG_TEXT_LENGTH)
       if (!text) return reply.throw.badParams('Log text is required')
+
+      // Calendar ledger integrity — reject malformed records at the boundary
+      const calendarError = validateCalendarLog(req.body.event, req.body.metadata)
+      if (calendarError) return reply.throw.badParams(calendarError)
 
       // Get context before creating log to ensure consistency
       const context = await getLogContext(req.user)

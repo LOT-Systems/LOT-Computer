@@ -76,6 +76,7 @@ import { CosmicUpdateWidget } from './CosmicUpdateWidget'
 import { QuantumEngineWidgets } from './QuantumEngineWidgets'
 import { ChakraErgonomicsWidget } from './ChakraErgonomicsWidget'
 import { CalendarWidget } from './CalendarWidget'
+import { buildEntries, upcomingEntries } from '#client/utils/calendar'
 import { BenchmarkWidget } from './BenchmarkWidget'
 import { ArchitectWidget } from './ArchitectWidget'
 import { IntegrityWidget } from './IntegrityWidget'
@@ -382,15 +383,13 @@ export const System = React.memo(function SystemInner() {
 
   // Temporal Planner — next scheduled calendar entry, from QIE signal pipeline
   const upcomingCalendar = React.useMemo(() => {
-    const today = dayjs().format('YYYY-MM-DD')
-    const entries = logs
-      .filter(log => log.event === 'calendar_entry' && log.metadata?.date && (log.metadata.date as string) >= today)
-      .map(log => ({
-        date: log.metadata!.date as string,
-        text: (log.metadata!.text as string) || log.text || '',
-      }))
-      .sort((a, b) => a.date.localeCompare(b.date))
-    return { next: entries[0] ?? null, count: entries.length }
+    const calLogs = logs.filter(log => log.event?.startsWith('calendar_')) as any
+    const entries = upcomingEntries(buildEntries(calLogs), Date.now(), 1000)
+    const first = entries[0]
+    return {
+      next: first ? { date: first.date, text: first.time ? `${first.time} ${first.text}` : first.text } : null,
+      count: entries.length,
+    }
   }, [logs])
 
   // Check for recipe and planner suggestions when component mounts
