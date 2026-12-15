@@ -1,0 +1,76 @@
+# 04 · Firmware: LOT-01
+
+Source: `hardware/lot-01/firmware/` (PlatformIO, Arduino-ESP32 on ESP-IDF). Version **0.1.0** (Session 01 skeleton).
+
+## 1. Build and flash
+
+```bash
+pip install platformio
+cd hardware/lot-01/firmware
+pio run                 # build
+pio run -t upload       # flash over USB-C (dev kit) or the test pads (production)
+pio device monitor      # 115200 baud serial console
+```
+
+> Session 01: the build is **not verified**. The cloud sandbox cannot reach the PlatformIO registry. The first compile happens on the dev kit in P1.
+
+## 2. Wake cycle (one session = one wake)
+
+```
+ deep sleep ──(timer n s | COPY press | tap via LIS2DUX12 INT)──► boot
+   │
+   ├─ cold boot? → 3 s serial console (provisioning)
+   ├─ no token?  → screen "Pair me." + 120 s console
+   ├─ sense()    → BME688 T/RH/P (+ gas), battery %
+   ├─ Wi-Fi up (8 s timeout)
+   │    ├─ COPY wake → POST /copy {id, t} → buzz once (ok) or three times (fail) → "COPIED > LOG"
+   │    ├─ POST /telemetry {t,h,p,iaq,b,fw}
+   │    └─ GET  /pull → new id? → draw note, buzz (2× if priority 2), store id+text in NVS
+   ├─ Wi-Fi off
+   └─ deep sleep for n s (60…3600, server-suggested; default 900)
+```
+
+Each wake sends **one** compact telemetry packet and receives **at most one** note. This is the device-side meaning of "compress the information in each session": the radio is on for about 2.5 s per wake.
+
+## 3. Modules
+
+| File | Role |
+|------|------|
+| `config.h` | Pin map, timing, NVS keys, server host |
+| `lot_api.h/.cpp` | LOT API connector client: `pull()`, `copy()`, `telemetry()` |
+| `main.cpp` | Wake cycle, display, haptic, sensing, provisioning console, sleep |
+
+## 4. Provisioning console (USB serial)
+
+| Command | Effect |
+|---------|--------|
+| `wifi <ssid> <password>` | Store Wi-Fi in NVS |
+| `token lot1_<48 hex>` | Store the device token (from `POST /api/devices/pair`) |
+| `status` | Print firmware version, boot count, SSID, token present |
+| `wipe` | Clear NVS (factory reset) |
+| `reboot` | Restart |
+
+The host tool does this for you: `lotctl provision --port /dev/ttyACM0 --ssid … --password … --token …`.
+
+## 5. Memory LCD care
+
+The Sharp panel needs its VCOM polarity inverted about once a second, or the image fades and the panel slowly degrades.
+
+- **Awake:** the MCU drives EXTCOMIN with LEDC at 1 Hz.
+- **Asleep:** the RV-3028-C7 CLKOUT (1 Hz, 45 nA) drives EXTCOMIN (EXTMODE = H).
+- Firmware 0.1 does not configure the RTC yet. Tracked as **FW-03**.
+
+## 6. Backlog
+
+| ID | Item | Version |
+|----|------|---------|
+| FW-SEC-01 | Pin the ISRG Root X1 CA (replace `setInsecure()`); flash encryption + secure boot v2 | 0.2 (before any unit leaves the lab) |
+| FW-02 | BSEC2 IAQ (BME688 AI gas classes), trained with BME AI-Studio | 0.2 |
+| FW-03 | RV-3028 CLKOUT 1 Hz → EXTCOMIN; RTC alarm as a backup wake | 0.2 |
+| FW-04 | BQ25120A I²C: charge state, VBMON battery %, ship mode | 0.2 |
+| FW-05 | PTX30W NFC WLC listener: charging indicator ("Charging 63 %") | 0.3 |
+| FW-06 | OTA: `GET /api/device/v1/fw` → signed image, A/B partitions, rollback | 0.3 |
+| FW-07 | Camera: QR pairing (Wi-Fi + token from a QR code shown on lot-systems.com), using quirc | 0.3 |
+| FW-08 | Long-press COPY → 320×320 mono snapshot → Log | 0.4 |
+| FW-09 | LIS2DUX12 ML core: pick-up and tap wake, face-down to "Do not disturb" | 0.4 |
+| FW-10 | Fonts: LOT typeface bitmap at 16 px and 24 px (brand.lot-systems.com) | 0.3 |

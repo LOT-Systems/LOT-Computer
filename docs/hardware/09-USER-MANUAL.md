@@ -1,0 +1,64 @@
+# LOT-01 user manual
+
+## What it is
+
+A quiet companion to lot-systems.com. It shows one short note at a time and buzzes once when a new one arrives.
+Press **Copy** to save the note to your Log.
+
+## In the box
+
+- LOT-01 (40 × 40 × 5 mm, stainless steel)
+- LOT Dock (wireless charger) and a USB-C cable
+- Pairing card
+
+## First start
+
+1. Place LOT-01 **face-down** on the dock for 30 minutes.
+2. On lot-systems.com, open **Settings → Devices → Pair** to get a pairing code. (Until that screen ships in site update C-0.2, run `lotctl pair`.)
+3. Connect LOT-01 to a computer with the cable, and run:
+   `lotctl provision --port <port> --ssid <wifi> --password <pass> --token <code>`
+   (A QR pairing option that uses the camera arrives with firmware 0.3.)
+4. The screen changes from "Pair me." to your first note.
+
+## Everyday use
+
+| You see or feel | Meaning |
+|-----------------|---------|
+| One buzz + a new note | A new note from LOT |
+| Two buzzes | A priority note |
+| Press **Copy** → one buzz, "COPIED > LOG" | The note is now in your Log tab |
+| Three buzzes, "COPY FAILED" | No connection. Try again near Wi-Fi |
+| "OFFLINE" | Wi-Fi not found |
+| "Battery low. Place on charger." | Place it face-down on the dock |
+
+The note stays on screen while LOT-01 sleeps. The screen uses almost no power to do this.
+
+## Charging
+
+Place LOT-01 face-down in the dock. The dock light breathes while charging and stays solid when full (about 75 minutes).
+A full charge lasts about 6 days at the default settings.
+
+## Care
+
+- The polished side is a mirror finish. Wipe it with a microfibre cloth. Avoid keys and coins.
+- Do not cover the small hole on the side: it lets the weather sensor breathe.
+- Splash resistant (IP54 target). Do not submerge.
+
+## Privacy
+
+The camera is **off** unless you use QR pairing or a photo feature, and it never streams.
+Notes and weather readings go only to your lot-systems.com account.
+To revoke the device, use **Settings → Devices**.
+
+## Specifications
+
+| Item | Value |
+|------|-------|
+| Size and weight | 40 × 40 × 5 mm, about 25 g |
+| Body | 316L stainless steel, two parts; mirror back, satin face |
+| Screen | 1.28″ 128 × 128 memory LCD, reflective silver |
+| Camera | 320 × 320 monochrome, always-on capable, < 2 mW |
+| Sensors | Temperature, humidity, pressure, air quality (BME688); motion (LIS2DUX12) |
+| Radio | Wi-Fi 2.4 GHz, Bluetooth LE, NFC (charging) |
+| Battery | Li-Po about 50 mAh, about 6 days |
+| Charging | NFC wireless (LOT Dock, USB-C 5 V) |

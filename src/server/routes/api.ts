@@ -1213,6 +1213,8 @@ export default async (fastify: FastifyInstance) => {
       'quantum_presence_crystallization',
       'total_field_coherence',
       'recovery_intelligence_arc',
+      // LOT-01 hardware: physical Copy button → Log tab
+      'device_copy',
     ]
     const logs = await fastify.models.Log.findAll({
       where: {

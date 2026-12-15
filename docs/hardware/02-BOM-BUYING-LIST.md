@@ -1,0 +1,82 @@
+# 02 · Bill of materials and buying list: LOT-01
+
+Prices are **estimates in USD as of December 2026** at the quantities shown. Confirm stock and price at checkout.
+Links marked ✓ were checked this session. Links marked 🔎 are distributor searches, so you choose the reel or tape.
+Quantity for the run = 110 (100 units + 10 % spare/yield).
+
+## A. Phase 1 dev kit: buy now (one set, about $120)
+
+| Item | Why | Link | Est. |
+|------|-----|------|------|
+| Seeed XIAO ESP32-S3 Sense (ESP32-S3 + camera + PSRAM) | Same MCU family; camera already wired | [seeedstudio.com](https://www.seeedstudio.com/XIAO-ESP32S3-Sense-p-5639.html) | $14 |
+| Adafruit SHARP Memory Display breakout 1.3″ (#3502) | Same driver as LS013B7DH03 | [adafruit.com/product/3502](https://www.adafruit.com/product/3502) | $25 |
+| Bosch BME688 breakout (Adafruit #5046 or Pimoroni) | Weather + AI gas | [adafruit.com/product/5046](https://www.adafruit.com/product/5046) | $20 |
+| Small 3.7 V LiPo, 100 mAh, JST-PH | Power profiling | [adafruit.com/product/1570](https://www.adafruit.com/product/1570) ✓ | $6 |
+| Coin vibration motor 10 mm | Pager buzz | 🔎 [DigiKey "coin vibration motor"](https://www.digikey.com/en/products/result?keywords=coin%20vibration%20motor%203V) | $3 |
+| Renesas PTX130W/PTX30W NFC WLC eval kit (10009230) | Prove charging through glass | [renesas.com/PTX30W](https://www.renesas.com/en/products/ptx30w?tab=boards-kits) ✓ | quote |
+| Nordic PPK2 or Joulescope (if not owned) | µA-level power measurement | 🔎 [DigiKey "PPK2"](https://www.digikey.com/en/products/result?keywords=nRF-PPK2) | $100 |
+
+## B. Production BOM per unit (LOT-01 rev B, ×110)
+
+| Ref | Part | Function | Package / size | Link | Unit est. | ×110 |
+|-----|------|----------|----------------|------|-----------|------|
+| U1 | **ESP32-S3-PICO-1-N8R8** | MCU + Wi-Fi/BLE, 8 MB flash + 8 MB PSRAM | LGA56 7×7 mm | [datasheet](https://documentation.espressif.com/esp32-s3-pico-1_datasheet_en.html) ✓ · 🔎 [LCSC](https://www.lcsc.com/search?q=ESP32-S3-PICO-1-N8R8) | $4.20 | $462 |
+| DS1 | **Sharp LS013B7DH03** | 1.28″ 128×128 memory LCD, silver reflective | about 26.6 × 30.3 × 0.745 mm | [DigiKey 425-2903-ND](https://www.digikey.com/en/products/detail/sharp-microelectronics/LS013B7DH03/425-2903-ND/5300387) ✓ | $13.50 | $1,485 |
+| CAM1 | **Himax HM01B0-MNA** module | 320×320 always-on vision camera, < 2 mW | about 3.39 mm high | [DigiKey HM01B0-MNA-00FT870](https://www.digikey.com/en/products/detail/himax/HM01B0-MNA-00FT870/14109821) ✓ | $9.00 | $990 |
+| U2 | **Bosch BME688** | Weather: T / RH / pressure + AI gas (BSEC2) | LGA 3×3×0.93 mm | [LCSC C3664478](https://www.lcsc.com/product-detail/Temperature-and-Humidity-Sensor_Bosch-Sensortec-BME688_C3664478.html) ✓ | $7.50 | $825 |
+| U3 | **ST LIS2DUX12** | Accelerometer with on-chip ML core (tap / pick-up wake) | LGA 2×2×0.74 mm | 🔎 [DigiKey](https://www.digikey.com/en/products/result?keywords=LIS2DUX12TR) | $1.90 | $209 |
+| U4 | **TI BQ25120A** | LiPo charger + buck 1.8/3.3 V + LDO + button reset | DSBGA-25 2.5×2.5 mm | [ti.com/product/BQ25120A](https://ti.com/product/BQ25120A) ✓ | $2.10 | $231 |
+| U5 | **Renesas PTX30W** | NFC wireless-charging listener (up to 1 W) | WLCSP | [renesas.com/PTX30W](https://www.renesas.com/en/products/ptx30w) ✓ | $2.50 | $275 |
+| U6 | **Micro Crystal RV-3028-C7** | RTC 45 nA; 1 Hz CLKOUT drives LCD VCOM in sleep | 3.2×1.5 mm | 🔎 [DigiKey](https://www.digikey.com/en/products/result?keywords=RV-3028-C7) | $2.40 | $264 |
+| U7 | TI DRV2603 (or N-MOSFET + diode) | LRA/ERM haptic driver | QFN 2×2 mm | 🔎 [DigiKey](https://www.digikey.com/en/products/result?keywords=DRV2603RUNR) | $1.10 | $121 |
+| M1 | LRA 0832 (8 mm × 3.2 mm) **or** ERM 8 × 2.0 mm coin | Pager buzz | Ø8 mm | 🔎 [DigiKey "LRA 8mm"](https://www.digikey.com/en/products/result?keywords=linear%20resonant%20actuator%208mm) | $1.60 | $176 |
+| SW1 | C&K KMR2 series (or Alps SKSN) | Copy button under the steel cap | 4.2×2.8×1.9 mm | 🔎 [DigiKey](https://www.digikey.com/en/products/result?keywords=KMR221GLFS) | $0.45 | $50 |
+| ANT1 | 2.4 GHz chip antenna (e.g. Johanson 2450AT18A100) | Wi-Fi/BLE, under the glass | 1.6×0.8 mm | 🔎 [DigiKey](https://www.digikey.com/en/products/result?keywords=2450AT18A100E) | $0.60 | $66 |
+| ANT2 | NFC WLC loop: PCB-trace/FPC ring around the display | 13.56 MHz charging and data | FPC 0.12 mm | Custom (PCBWay FPC) | $1.20 | $132 |
+| BT1 | Li-Po **2.0 mm × 18 × 30 mm, 45–60 mAh, ≥ 3C pulse**, PCM + NTC | Battery | custom pouch | Quote: Grepow / UFine / CM Batteries ([example 2 mm cells](https://www.ufinebattery.com/products/3-7-v-30mah-ultra-thin-battery-012323) ✓) | $4.50 | $495 + about $600 tooling |
+| J1 | 10-pin 0.5 mm pogo test pads (no connector) | Factory flash/test | pads | — | $0 | $0 |
+| — | Passives, ESD (TPD1E10B06), crystal-less (PICO has its own), 2 × 100 µF 0805 X5R | Support | 0201/0402/0805 | 🔎 LCSC basic parts | $2.80 | $308 |
+| PCB | 4-layer, **0.6 mm**, 1 oz, ENIG, 40 × 40 mm, camera cut-out, via-in-pad | Main board | — | [PCBWay PCB quote](https://www.pcbway.com/orderonline.aspx) | $6.00 | $660 |
+| PCBA | PCBWay turnkey assembly, double-sided | Assembly | — | [PCBWay PCBA](https://www.pcbway.com/pcb-assembly.html) | $14.00 | $1,540 |
+| GL1 | 0.55 mm chemically strengthened glass (or 0.5 mm sapphire), printed black mask, camera aperture | Face window | 34 × 34 mm | Custom cover-glass vendor | $3.50 | $385 |
+| H1 | **Back shell**: 316L CNC, mirror-polished outside (Ra ≤ 0.05 µm) | Polished side | 40×40×≈3.4 mm tub | [PCBWay CNC 316/316L](https://www.pcbway.com/rapid-prototyping/cnc-machining/metal/stainless-steel/Stainless-steel-316-316L/) ✓ + polish via 3dcnc@pcbway.com | $32.00 | $3,520 |
+| H2 | **Front plate**: 316L CNC, bead-blasted, window pocket + button bore | Face side | 40×40×≈1.6 mm | same | $18.00 | $1,980 |
+| H3 | 316L button cap, Ø5 × 1.0 mm, polished | Copy key | — | same | $2.00 | $220 |
+| H4 | M1.0 × 2.5 Torx screws, 316 SS (×4) or laser-weld | Joins the 2 parts | — | 🔎 [McMaster "M1 screw"](https://www.mcmaster.com/products/screws/thread-size~m1/) | $0.40 | $44 |
+| H5 | ePTFE vent membrane, Ø3 mm (e.g. Gore PolyVent) | BME688 breathes, keeps dust out | — | 🔎 [DigiKey "PolyVent"](https://www.digikey.com/en/products/result?keywords=gore%20vent) | $0.60 | $66 |
+| H6 | Die-cut PSA, foam, Kapton, NFC ferrite sheet 0.1 mm | Internal stack | — | Custom die-cut | $1.20 | $132 |
+| **Device subtotal** | | | | | **≈ $133** | **≈ $14.6k** |
+
+## C. LOT Dock: wireless charger (×110)
+
+| Ref | Part | Link | Unit est. |
+|-----|------|------|-----------|
+| U1 | Renesas PTX130W NFC WLC poller | [renesas.com/PTX130W](https://www.renesas.com/en/products/ptx130w) ✓ | $3.50 |
+| U2 | USB-C 5 V sink (CC resistors) + ESD + LDO | 🔎 LCSC basic | $1.20 |
+| ANT | 35 mm PCB loop antenna + ferrite | PCB | $0.80 |
+| PCB+PCBA | 2-layer, 45 × 45 mm, PCBWay | [PCBWay](https://www.pcbway.com/pcb-assembly.html) | $6.00 |
+| Body | 6061 aluminium puck, bead-blast + clear anodize, felt top (or 316L to match) | PCBWay CNC | $14.00 |
+| Cable | USB-C to USB-C 1 m, braided | Vendor | $2.50 |
+| **Dock subtotal** | | | **≈ $28** |
+
+## D. Packaging and documents (×110)
+
+| Item | Unit est. |
+|------|-----------|
+| Rigid box, foam insert, silver foil LOT mark | $4.50 |
+| Printed quick-start card (from `pdf/09-USER-MANUAL.pdf`) | $0.40 |
+| Serial / QR pairing card | $0.20 |
+
+## E. Total for the 100-unit run (estimate)
+
+| Bucket | Est. |
+|--------|------|
+| 110 devices | $14.6k |
+| 110 docks | $3.1k |
+| Packaging | $0.6k |
+| NRE: battery tooling, glass tooling, test jig, fixtures | $2.5k |
+| EVT + DVT prototypes | $11.5k |
+| Certification (FCC 15C + CE RED; see risk R2) | $10–20k |
+| **Run total** | **≈ $42–52k → $420–520 per delivered unit**, including certification |
+
+Without certification (closed beta under FCC §2.803 limits; check with counsel), the total is about $32k, about $320 per unit.

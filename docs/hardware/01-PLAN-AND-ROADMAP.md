@@ -1,0 +1,76 @@
+# 01 · Plan and roadmap: LOT-01
+
+## 1. Goal
+
+Ship **100 working LOT-01 units** that:
+
+- receive autonomous notes from lot-systems.com and show them as a pager would;
+- write the note on screen to the user's Log tab when **Copy** is pressed;
+- report room weather (temperature, humidity, pressure, air quality) to the site;
+- charge wirelessly;
+- live inside a 40 × 40 × 5 mm two-part stainless steel body.
+
+## 2. System architecture
+
+```
+ lot-systems.com (Fastify + Postgres)                 LOT-01 (ESP32-S3)
+ ┌───────────────────────────────────┐   HTTPS/Wi-Fi  ┌──────────────────────────┐
+ │ /api/devices/*   owner: pair,     │◄──────────────►│ wake: timer 15 min | Copy │
+ │                  notify, revoke   │                │ sense: BME688, battery   │
+ │ /api/device/v1/* device: pull,    │                │ pull → screen + buzz     │
+ │                  copy, telemetry  │                │ copy → Log tab           │
+ │ Log tab ← device_copy events      │                │ deep sleep (≈15 µA)      │
+ │ AI notes (aiEngineManager, ≤1/h)  │                └──────────────────────────┘
+ └───────────────────────────────────┘                    ▲ NFC wireless charge 13.56 MHz
+                                                  ┌───────┴──────────┐
+                                                  │ LOT Dock (PTX130W)│ USB-C
+                                                  └──────────────────┘
+```
+
+## 3. Key decisions
+
+| ID | Decision | Why | Alternative that was rejected |
+|----|----------|-----|-------------------------------|
+| D-01 | **ESP32-S3-PICO-1-N8R8** SiP (7 × 7 mm) | Wi-Fi straight to the site; camera (DVP) interface; vector instructions for on-device AI; PSRAM for frames | nRF52 with a phone bridge: needs an app, so it is not a standalone pager |
+| D-02 | **Sharp memory LCD 1.28″ 128×128** (LS013B7DH03, 0.745 mm thick) | Silver-white reflective look that matches the steel; holds the image at µW; thinnest option | OLED: too much power for an always-on screen. E-ink: too thick, and its refresh flash is not calm |
+| D-03 | **NFC wireless charging** (Renesas PTX30W in the device, PTX130W in the dock), charging through the glass face | Stainless steel blocks Qi (eddy currents and heat). A 13.56 MHz loop can run around the display under the glass | Qi through the back would put a glass window in the polished side, which breaks item 17 |
+| D-04 | Glass face window: the front is a steel bezel plate with one 0.55 mm glass window over screen, camera and antennas | Wi-Fi and NFC need a radio window; a fully steel body is a Faraday cage | — |
+| D-05 | **Poll, not push**: wake every 15 min; the server can ask for 60 s while notes are queued | Keeps the battery at about 6 days. True push (Wi-Fi light sleep) costs 1–2 mA, which gives about 1 day | MQTT always-on: battery life too short at this size |
+| D-06 | Tokens stored only as sha256 in `user.metadata.lotDevices` | No database migration needed for a 100-unit run; tokens can be revoked | New `devices` table: move to this if the fleet grows past about 1,000 |
+| D-07 | Rule-based notes first, AI notes second, at most 1 AI call per user per hour | Deterministic, offline-safe and cheap; AI is used only when no rule fires | AI on every poll: 9,600 calls a day for 100 units |
+| D-08 | 1 Hz VCOM for the memory LCD comes from the RTC CLKOUT (RV-3028-C7) during deep sleep | The LCD needs AC VCOM or the panel slowly degrades; the MCU is asleep | Waking the MCU every second: about 10× the sleep current |
+
+## 4. Roadmap
+
+| Phase | Window | Exit criteria | Spend (est.) |
+|-------|--------|---------------|--------------|
+| **P0 Definition** | 15–31 Dec 2026 | This doc set; server connector merged to staging; dev-kit parts ordered | $0 + dev kit about $120 |
+| **P1 Proto-0 (dev kit)** | Jan 2027, 3 weeks | XIAO ESP32-S3 Sense + Sharp breakout + BME688 breakout run this firmware against **staging**: pull, Copy to Log, telemetry. Power profile measured | about $150 |
+| **P2 EVT** | Feb–Mar 2027, 6 weeks | Rev A 4-layer 0.6 mm PCB from PCBWay (10 assembled). Aluminium CNC mock body. NFC charging working on the eval kit. Firmware 0.2 (BSEC2 IAQ, RTC VCOM, OTA) | about $2.5k |
+| **P3 DVT** | Apr–May 2027, 8 weeks | Rev B PCB. **316L stainless** two-part body from PCBWay CNC, 10 sets, mirror-polished back. Antenna tuned inside the metal. Custom 2.0 mm cell qualified. FCC/CE pre-scan. Dock rev A | about $9k |
+| **P4 PVT / pilot** | Jun 2027, 4 weeks | 110 units built (10 spare). Test jig. 100 % functional test. Certification filed | about $14k + certification |
+| **P5 Ship 100** | Jul–Aug 2027 | Units paired, boxed with the PDF manual and dock, delivered | Logistics |
+
+## 5. Roadmap analysis (critical path and risks)
+
+**Critical path:** custom battery cell (6–8 weeks of tooling) → DVT stack-up freeze → stainless CNC (2–3 weeks plus polish) → certification (4–8 weeks). Order the battery samples in P1, not in P3.
+
+| Risk | Severity | What happens | Mitigation |
+|------|----------|--------------|------------|
+| R1: Wi-Fi peak current (≈300 mA) from a 40–60 mAh 2 mm cell | **High** | Brown-out during the TLS handshake | Specify a cell rated ≥ 3C pulse. Add 2 × 100 µF ceramic bulk capacitors and cap TX power at 13 dBm. Measure in P1. Fallback: 6 mm body with a 3 mm, about 110 mAh cell |
+| R2: Certification. The PICO-1 SiP has **no modular FCC grant** | **High** | Full Part 15C intentional-radiator testing (≈$10–20k) | Budget it in P4, or swap to ESP32-S3-MINI-1 (pre-certified, 2.4 mm: fits only under the display zone; see 06 §3) |
+| R3: RF detuning inside the stainless body | Medium | Short Wi-Fi range | Chip antenna under the glass window, ≥ 3 mm from steel. Tune the matching network in DVT |
+| R4: 5.0 mm Z-height | Medium | Stack overflow | 06 §3 shows 4.80 mm with 0.20 mm margin. Any part change triggers a re-check |
+| R5: Mirror polish yield on 316L | Medium | Scratches, cost +300 % | Polish after assembly fit. Protective film. 10 % spare housings |
+| R6: NFC WLC dock availability | Low–medium | No off-the-shelf dock exists | Build the dock ourselves (07), using the same PCBWay order |
+| R7: lot-systems.com brand pages not reachable from the build sandbox | Low | Brand alignment is not yet verified against brand.lot-systems.com | Allow those domains in the session's network settings; revisit the docs in Session 02 |
+
+## 6. Software roadmap (site side)
+
+| Version | Scope | Status |
+|---------|-------|--------|
+| C-0.1 | `/api/device/v1/pull`, `/copy`, `/telemetry`; owner `/api/devices/pair`, `/notify`, `DELETE /:id`; `device_copy` shown in the Log tab | **Done this session** |
+| C-0.2 | Settings UI: "Devices" panel with a pairing QR code (token + Wi-Fi in a QR that the device camera reads) | Next |
+| C-0.3 | Notes from existing site signals (Memory engine, circadian, Self-care) instead of fixed rules | Planned |
+| C-0.4 | OTA firmware channel: `/api/device/v1/fw` (signed images) | Planned |
+| C-0.5 | Long-press Copy sends a camera snapshot (320×320 mono) to the Log tab | Planned |

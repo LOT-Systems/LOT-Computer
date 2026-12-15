@@ -3629,6 +3629,18 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'device_copy') {
+          if (!log.text) return null
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="COPY:" blockView>
+                <div>{log.text}</div>
+                <div className="opacity-30 tabular-nums">
+                  {(log.metadata?.deviceName as string) || 'LOT-01'}
+                </div>
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event !== 'note') {
           if (!log.text) return null
           return (
