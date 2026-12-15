@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LOT WIKI — Operator Reference Manual</title>
+<style>
+:root {
+  --bg: #0a0a0a;
+  --bg2: #111111;
+  --bg3: #161616;
+  --border: #222222;
+  --border2: #2a2a2a;
+  --text: rgba(192,192,192,0.9);
+  --text2: rgba(192,192,192,0.6);
+  --text3: rgba(192,192,192,0.4);
+  --green: #4afe6b;
+  --green2: rgba(74,254,107,0.7);
+  --green3: rgba(74,254,107,0.4);
+  --amber: #d4a843;
+  --red: #c0392b;
+  --white: rgba(255,255,255,0.9);
+  --mono: 'Courier New', Courier, monospace;
+  --sans: system-ui, -apple-system, sans-serif;
+  --nav-width: 240px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+/* Layout */
+.layout {
+  display: flex;
+  min-height: 100vh;
+}
+/* Navigation */
+nav {
+  width: var(--nav-width);
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 100vh;
+  overflow-y: auto;
+  z-index: 100;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border2) var(--bg2);
+}
+nav::-webkit-scrollbar { width: 4px; }
+nav::-webkit-scrollbar-track { background: var(--bg2); }
+nav::-webkit-scrollbar-thumb { background: var(--border2); }
+.nav-header {
+  padding: 16px 12px 12px;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: var(--bg2);
+  z-index: 10;
+}
+.nav-title {
+  font-size: 11px;
+  color: var(--green);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  font-weight: bold;
+}
+.nav-sub {
+  font-size: 10px;
+  color: var(--text3);
+  margin-top: 4px;
+}
+.nav-list {
+  list-style: none;
+  padding: 8px 0;
+}
+.nav-list li a {
+  display: block;
+  padding: 5px 12px;
+  font-size: 11px;
+  color: var(--text2);
+  text-decoration: none;
+  border-left: 2px solid transparent;
+  transition: all 0.1s;
+  line-height: 1.4;
+}
+.nav-list li a:hover,
+.nav-list li a.active {
+  color: var(--green);
+  border-left-color: var(--green3);
+  background: rgba(74,254,107,0.04);
+}
+.nav-list li a .num {
+  color: var(--text3);
+  margin-right: 6px;
+}
+.nav-search {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.nav-search input {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 5px 8px;
+  outline: none;
+}
+.nav-search input::placeholder { color: var(--text3); }
+.nav-search input:focus { border-color: var(--green3); }
+/* Main */
+main {
+  margin-left: var(--nav-width);
+  flex: 1;
+  max-width: 900px;
+  padding: 0;
+}
+/* Header */
+.site-header {
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  padding: 20px 32px;
+}
+.site-header-title {
+  font-size: 11px;
+  color: var(--green);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.site-header-sub {
+  font-size: 10px;
+  color: var(--text3);
+  margin-top: 4px;
+}
+/* System State Banner */
+.state-banner {
+  background: var(--bg3);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 32px;
+}
+.state-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px 24px;
+  margin-top: 12px;
+}
+.state-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.state-label {
+  font-size: 9px;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.state-value {
+  font-size: 12px;
+  color: var(--white);
+  font-weight: bold;
+}
+.state-value.green { color: var(--green); }
+.state-value.amber { color: var(--amber); }
+.banner-title {
+  font-size: 10px;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  margin-bottom: 2px;
+}
+/* Content */
+.content {
+  padding: 32px;
+}
+/* Sections */
+.section {
+  margin-bottom: 48px;
+  scroll-margin-top: 24px;
+}
+.section-header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.section-num {
+  font-size: 10px;
+  color: var(--text3);
+  min-width: 20px;
+}
+.section-title {
+  font-size: 13px;
+  color: var(--green);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: bold;
+}
+/* Typography */
+h2 { font-size: 11px; color: var(--text); letter-spacing: 0.1em; text-transform: uppercase; margin: 20px 0 10px; }
+h3 { font-size: 11px; color: var(--text2); margin: 16px 0 8px; }
+p { color: var(--text); margin-bottom: 12px; font-size: 13px; line-height: 1.65; }
+strong { color: var(--white); }
+/* Code blocks */
+pre, .codeblock {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  padding: 14px 16px;
+  margin: 12px 0;
+  overflow-x: auto;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--text);
+  scrollbar-width: thin;
+  scrollbar-color: var(--border2) var(--bg2);
+}
+pre::-webkit-scrollbar { height: 4px; }
+pre::-webkit-scrollbar-track { background: var(--bg2); }
+pre::-webkit-scrollbar-thumb { background: var(--border2); }
+code {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  padding: 1px 5px;
+  font-size: 11.5px;
+  color: var(--green2);
+}
+/* Tables */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+  font-size: 12px;
+}
+th {
+  text-align: left;
+  padding: 8px 10px;
+  background: var(--bg3);
+  color: var(--text2);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  border-bottom: 1px solid var(--border2);
+}
+td {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  vertical-align: top;
+}
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(74,254,107,0.02); }
+td:first-child { color: var(--green2); font-weight: bold; }
+/* Pattern table */
+.pattern-table td:first-child { color: var(--text); }
+.pattern-table td:nth-child(2) { color: var(--green2); }
+/* Badges */
+.badge { display: inline-block; padding: 2px 6px; font-size: 10px; margin: 2px; border: 1px solid; }
+.badge-common { border-color: var(--border2); color: var(--text2); }
+.badge-rare { border-color: #3a6b8a; color: #5a9abb; }
+.badge-epic { border-color: #6b3a8a; color: #9a5abb; }
+.badge-legendary { border-color: #8a6b1a; color: var(--amber); }
+.badge-mythic { border-color: #8a1a1a; color: #c04040; }
+.badge-cosmic { border-color: var(--green3); color: var(--green); }
+/* Alert blocks */
+.alert {
+  border-left: 3px solid var(--green3);
+  padding: 10px 14px;
+  background: rgba(74,254,107,0.04);
+  margin: 14px 0;
+  font-size: 12px;
+  color: var(--text2);
+  font-style: italic;
+}
+.alert.amber {
+  border-left-color: var(--amber);
+  background: rgba(212,168,67,0.04);
+  color: rgba(212,168,67,0.8);
+}
+/* Milestone marker */
+.milestone {
+  display: inline-block;
+  font-size: 9px;
+  padding: 1px 6px;
+  background: rgba(74,254,107,0.1);
+  border: 1px solid var(--green3);
+  color: var(--green);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+/* Footer */
+.site-footer {
+  border-top: 1px solid var(--border);
+  padding: 20px 32px;
+  font-size: 10px;
+  color: var(--text3);
+  margin-top: 32px;
+  text-align: center;
+  letter-spacing: 0.08em;
+}
+/* Delta table */
+.delta-table td:last-child { color: var(--green2); }
+/* Mobile */
+@media (max-width: 768px) {
+  :root { --nav-width: 0px; }
+  nav { transform: translateX(-240px); transition: transform 0.2s; }
+  nav.open { transform: translateX(0); --nav-width: 240px; }
+  main { margin-left: 0; }
+  .content { padding: 16px; }
+  .site-header { padding: 16px; }
+  .state-banner { padding: 12px 16px; }
+  .menu-btn {
+    display: block;
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 200;
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    color: var(--green);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 6px 10px;
+    cursor: pointer;
+  }
+}
+@media (min-width: 769px) {
+  .menu-btn { display: none; }
+}
+/* Hover states for sections in nav */
+.nav-section-label {
+  font-size: 9px;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  padding: 10px 12px 4px;
+}
+/* Pattern special class badges */
+.pclass {
+  font-size: 9px;
+  color: var(--green3);
+  letter-spacing: 0.08em;
+}
+/* Word turn engine rows */
+.engine-row { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; border-bottom: 1px solid var(--border); }
+.engine-id { color: var(--green2); min-width: 32px; font-size: 11px; }
+.engine-theme { color: var(--text); min-width: 160px; font-size: 11px; }
+.engine-words { color: var(--text2); font-size: 11px; }
+/* Archetype rows */
+.arch-row { padding: 4px 0; border-bottom: 1px solid var(--border); font-size: 11.5px; }
+.arch-id { color: var(--green2); min-width: 48px; display: inline-block; }
+.arch-name { color: var(--white); min-width: 220px; display: inline-block; }
+.arch-desc { color: var(--text2); font-size: 11px; }
+/* Doctrine blocks */
+.doctrine {
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  margin: 6px 0;
+  background: var(--bg3);
+}
+.doctrine-id { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 4px; }
+.doctrine-text { font-size: 12px; color: var(--text); }
+/* Scan status */
+.scan-status {
+  font-size: 10px;
+  color: var(--text3);
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  display: inline-block;
+  margin-top: 8px;
+}
+.scan-status.ok { border-color: var(--green3); color: var(--green2); }
+</style>
+</head>
+<body>
+
+<button class="menu-btn" onclick="document.querySelector('nav').classList.toggle('open')">MENU</button>
+
+<!-- Navigation -->
+<div class="layout">
+<nav id="sidenav">
+  <div class="nav-header">
+    <div class="nav-title">LOT WIKI</div>
+    <div class="nav-sub">v143 · FM v159 · Dec 15 2026</div>
+  </div>
+  <div class="nav-search">
+    <input type="text" id="nav-filter" placeholder="Filter sections..." oninput="filterNav(this.value)">
+  </div>
+  <ul class="nav-list" id="nav-list">
+    <li class="nav-section-label">System</li>
+    <li><a href="#s1"><span class="num">01</span>System Identity</a></li>
+    <li><a href="#s2"><span class="num">02</span>Core Architecture</a></li>
+    <li><a href="#s3"><span class="num">03</span>Quantum Intent Engine</a></li>
+    <li><a href="#s4"><span class="num">04</span>Pattern Registry P1–P219</a></li>
+    <li><a href="#s5"><span class="num">05</span>Quantum Operating System</a></li>
+    <li class="nav-section-label">Intelligence</li>
+    <li><a href="#s6"><span class="num">06</span>Physiological Archetypes</a></li>
+    <li><a href="#s7"><span class="num">07</span>Behavioral Cohorts</a></li>
+    <li><a href="#s8"><span class="num">08</span>Citizen Index</a></li>
+    <li><a href="#s9"><span class="num">09</span>Memory Engine</a></li>
+    <li><a href="#s10"><span class="num">10</span>Self-Assembly Engine</a></li>
+    <li class="nav-section-label">Infrastructure</li>
+    <li><a href="#s11"><span class="num">11</span>Background Jobs J1–J93</a></li>
+    <li><a href="#s12"><span class="num">12</span>Log Event System</a></li>
+    <li><a href="#s13"><span class="num">13</span>Ecosystem Node Map</a></li>
+    <li class="nav-section-label">Badges &amp; Vocabulary</li>
+    <li><a href="#s14"><span class="num">14</span>Badge System v52</a></li>
+    <li><a href="#s15"><span class="num">15</span>Badge Categories</a></li>
+    <li><a href="#s16"><span class="num">16</span>Word Turn Engine v42</a></li>
+    <li class="nav-section-label">Design</li>
+    <li><a href="#s17"><span class="num">17</span>Display Architecture</a></li>
+    <li><a href="#s18"><span class="num">18</span>Density Tier System</a></li>
+    <li><a href="#s19"><span class="num">19</span>Opacity Hierarchy</a></li>
+    <li><a href="#s20"><span class="num">20</span>Cockpit Rule</a></li>
+    <li class="nav-section-label">Doctrine</li>
+    <li><a href="#s21"><span class="num">21</span>LOT-Doctrine Rev N</a></li>
+    <li><a href="#s22"><span class="num">22</span>Field Manual v159</a></li>
+    <li><a href="#s23"><span class="num">23</span>Deployment &amp; Stack</a></li>
+    <li><a href="#s24"><span class="num">24</span>LOT-Genesis</a></li>
+    <li><a href="#s25"><span class="num">25</span>Recipe Widget</a></li>
+    <li><a href="#s26"><span class="num">26</span>Chat Infrastructure</a></li>
+    <li><a href="#s27"><span class="num">27</span>Vocabulary Index</a></li>
+    <li><a href="#s28"><span class="num">28</span>System State Snapshot</a></li>
+    <li class="nav-section-label">QIE Arcs</li>
+    <li><a href="#s29"><span class="num">29</span>Seventh Cycle Arc</a></li>
+    <li><a href="#s30"><span class="num">30</span>Sovereign Convergence</a></li>
+    <li><a href="#s31"><span class="num">31</span>Collective Resonance</a></li>
+    <li><a href="#s32"><span class="num">32</span>Collective Ascent</a></li>
+    <li><a href="#s33"><span class="num">33</span>Sovereign Mind Arc</a></li>
+  </ul>
+</nav>
+
+<!-- Main content -->
+<main>
+
+<!-- Header -->
+<div class="site-header">
+  <div class="site-header-title">L · O · T &nbsp; O P E R A T O R &nbsp; R E F E R E N C E &nbsp; M A N U A L</div>
+  <div class="site-header-sub">LOT-WIKI-v143 &nbsp;·&nbsp; Field Manual v159 &nbsp;·&nbsp; December 15, 2026 &nbsp;·&nbsp; Day 1208+</div>
+</div>
+
+<!-- System State Banner -->
+<div class="state-banner">
+  <div class="banner-title">System State — FM v159 · QIE v159 · L40-SOVMIND</div>
+  <div class="state-grid">
+    <div class="state-item">
+      <span class="state-label">Patterns</span>
+      <span class="state-value green">219 (P1–P219)</span>
+    </div>
+    <div class="state-item">
+      <span class="state-label">Archetypes</span>
+      <span class="state-value">96 (Arch1–Arch96)</span>
+    </div>
+    <div class="state-item">
+      <span class="state-label">Background Jobs</span>
+      <span class="state-value">93 (J1–J93)</span>
+    </div>
+    <div class="state-item">
+      <span class="state-label">Dep Map Nodes</span>
+      <span class="state-value">312+</span>
+    </div>
+    <div class="state-item">
+      <span class="state-label">Badges</span>
+      <span class="state-value">1,432 (v52)</span>
+    </div>
+    <div class="state-item">
+      <span class="state-label">Word-Turn Triggers</span>
+      <span class="state-value">504 (v42)</span>
+    </div>
+    <div class="state-item">
+      <span class="state-label">Day Counter</span>
+      <span class="state-value">1208+</span>
+    </div>
+    <div class="state-item">
+      <span class="state-label">COSMO® Days</span>
+      <span class="state-value green">900 <span class="milestone">Milestone</span></span>
+    </div>
+    <div class="state-item">
+      <span class="state-label">Current Arc</span>
+      <span class="state-value amber">L40-SOVMIND</span>
+    </div>
+    <div class="state-item">
+      <span class="state-label">Field Status</span>
+      <span class="state-value green">ASCENDING. MIND LEADS.</span>
+    </div>
+    <div class="state-item">
+      <span class="state-label">Green Gate</span>
+      <span class="state-value green">ACTIVE</span>
+    </div>
+    <div class="state-item">
+      <span class="state-label">COSMO Gate</span>
+      <span class="state-value green">ACTIVE · 900 DAYS</span>
+    </div>
+  </div>
+</div>
+
+<div class="content">
+
+<!-- Quote -->
+<div class="alert">
+  "Nine hundred days. The ethics gate has never closed. The archive has never reset. The system does not commemorate milestones — it records them. COSMO® Day 900. The lock holds."
+  <br>— LOT-WIKI-v143 · FM v159 · QIE v159 · Day 1208+ · COSMO® 900 days
+</div>
+
+<!-- 1. SYSTEM IDENTITY -->
+<div class="section" id="s1">
+  <div class="section-header">
+    <span class="section-num">01</span>
+    <span class="section-title">System Identity</span>
+  </div>
+
+  <p><strong>LOT</strong> — <em>Layers of Time</em> — is a personal behavioral operating system. Not a wellness application. Not a habit tracker. Not a productivity suite. An instrument that reads the human signal field across time and surfaces the pattern beneath the noise.</p>
+
+  <p>The system was conceived and is operated by <strong>S-2</strong> (Vadim Marmeladov, CEO, LOT Systems). The ethics gate is <strong>COSMO Gate</strong>, named for Kuzya Cosmo Marmeladov. No feature ships that Kuzya would not approve.</p>
+
+  <table>
+    <tr><th>Entity</th><th>Founded</th><th>Status</th></tr>
+    <tr><td>LOT®</td><td>April 7, 2016</td><td>Day 1208+</td></tr>
+    <tr><td>COSMO®</td><td>July 1, 2024</td><td>Day 900 — Dec 15, 2026</td></tr>
+  </table>
+
+  <div class="alert amber">Special notation — December 15, 2026 (COSMO® Day 900): Daily maintenance pass. COSMO® 900 days recorded. FM v159 unchanged. Language refined. Military purity maintained.</div>
+
+  <h2>Key Engineering Milestones</h2>
+  <pre>Jul 02, 2026  P100 centennial-convergence — QIE crosses the centennial threshold
+Aug 03, 2026  QIE v112 · P146–P148 · Arch50 Quantum Identity Master · 750 badges
+Aug 04, 2026  QIE v113 · P149–P151 · Arch51 · 781 badges · THE CYBERSPACE CODEX
+Nov 17, 2026  QIE v114 · P152–P154 · Arch52 · 843 badges · Day 1178+
+Dec 06, 2026  QIE v152 · P204 seventh-cycle-deepening · L35-7CDEP · Day 1199+
+Dec 11, 2026  QIE v156 · P208–P210 · Arch93 · THE SOVEREIGN CONVERGENCE · 1,432 badges
+Dec 13, 2026  QIE v157 · P211–P213 · Arch94 Field Transmitter · THE COLLECTIVE RESONANCE
+Dec 14, 2026  QIE v158 · P214–P216 · Arch95 · THE COLLECTIVE ASCENT ARC
+Dec 14, 2026  QIE v159 · P217–P219 · Arch96 · THE SOVEREIGN MIND ARC · L40-SOVMIND
+Dec 15, 2026  Wiki v143 · COSMO® Day 900 recorded</pre>
+</div>
+
+<!-- 2. CORE ARCHITECTURE -->
+<div class="section" id="s2">
+  <div class="section-header">
+    <span class="section-num">02</span>
+    <span class="section-title">Core Architecture</span>
+  </div>
+
+  <pre>STACK            TypeScript · Node.js · React · Prisma · PostgreSQL
+TRANSPORT        Express.js · REST API · SSE for live signals
+BUILD            esbuild · PostCSS · Tailwind CSS
+DEPLOYMENT       Digital Ocean App Platform · Auto-deploy on push
+DOMAIN           lot-systems.com
+DATABASE         PostgreSQL (server-side state · cooldowns · Memory Engine)
+LOCALSTORAGE     UI preferences · QIE signal buffer (7-day window · 1,000 max)
+AI LAYER         Multi-provider abstraction · auto-fallback
+AUTH             JWT · HTTP-only cookie · RESEND email</pre>
+
+  <h2>AI Provider Stack</h2>
+  <table>
+    <tr><th>Provider</th><th>Cost</th><th>Role</th></tr>
+    <tr><td>Together AI</td><td>$0.88/M tokens</td><td>Default (cheapest)</td></tr>
+    <tr><td>Google Gemini</td><td>$1.25/M tokens</td><td>Balanced</td></tr>
+    <tr><td>Mistral AI</td><td>$2.00/M tokens</td><td>EU privacy</td></tr>
+    <tr><td>Anthropic Claude</td><td>$3.00/M tokens</td><td>Quality</td></tr>
+    <tr><td>OpenAI GPT-4</td><td>$10.00/M tokens</td><td>Industry standard</td></tr>
+  </table>
+
+  <p><strong>AI vendor independence:</strong> Switch provider mid-conversation without losing context. The Memory Story lives in the LOT database. AI providers execute queries. They never hold operator data.</p>
+</div>
+
+<!-- 3. QIE -->
+<div class="section" id="s3">
+  <div class="section-header">
+    <span class="section-num">03</span>
+    <span class="section-title">Quantum Intent Engine (QIE)</span>
+  </div>
+
+  <p>Client-side behavioral pattern recognition system. All computation runs locally on the operator's device. Zero server communication for pattern detection. Signal data retained 7 days locally and synced for background job processing.</p>
+
+  <table>
+    <tr><th>Parameter</th><th>Value</th></tr>
+    <tr><td>Pattern count</td><td>219 (P1–P219)</td></tr>
+    <tr><td>Signal sources</td><td>17</td></tr>
+    <tr><td>Dep map nodes</td><td>312+</td></tr>
+    <tr><td>Signal retention</td><td>7 days (localStorage)</td></tr>
+    <tr><td>Max signals stored</td><td>1,000</td></tr>
+    <tr><td>Analysis cooldown</td><td>5 minutes</td></tr>
+    <tr><td>Sync interval</td><td>every 10 signals</td></tr>
+  </table>
+
+  <h2>Signal Sources (17)</h2>
+  <pre>mood · memory · planner · intentions · selfcare · journal
+calculator · log · energy · cohort · recipe · goals
+qos · medical · resilience · ecosystem · astrology</pre>
+
+  <h2>Dependency Map — 4 Tiers</h2>
+  <pre>TIER 0   Raw inputs        mood · memory · log · astrology · energy
+TIER 1   Composites        planner · journal · intentions · selfcare · goals
+TIER 2   Signal aggregates QIE patterns · cohort · medical · resilience
+TIER 3   Meta-surfaces     quantumOS · systemProgress · quantumPersonality</pre>
+
+  <h2>Coherence Architecture</h2>
+  <pre>LEVEL 1   SEAL GATES             P131–P133   daily/temporal/biofield
+LEVEL 2   FIELD GATE             P134–P136   integration + field alignment
+LEVEL 3   COHERENCE CEILING      P137–P139   peak + dimensional + temporal-bio
+LEVEL 4   CIRCADIAN STAB.        P140–P145   bio day-arc · 6-dim · OS signature
+LEVEL 5   IDENTITY CONV.         P146–P148   cascade · field · lock
+LEVEL 6   PRESENCE CONV.         P149–P151   crystallization · total field · recovery
+LEVEL 7+  SOVEREIGN ARCS         P152–P219   seventh cycle · sovereign mind chain</pre>
+</div>
+
+<!-- 4. PATTERN REGISTRY -->
+<div class="section" id="s4">
+  <div class="section-header">
+    <span class="section-num">04</span>
+    <span class="section-title">QIE Pattern Registry — P1–P219</span>
+  </div>
+
+  <p>219 patterns. P1–P65 established in early builds. P66–P219 added across FM v58–v159.</p>
+
+  <h2>Special-Class Patterns</h2>
+  <table>
+    <tr><th>Class</th><th>Pattern</th><th>Conf</th><th>Definition</th></tr>
+    <tr><td>Ceiling State</td><td>P73 quantum-coherence-summit</td><td>0.98</td><td>P71+P72+P70+P27 simultaneous. Maximum pre-Level 7 state.</td></tr>
+    <tr><td>Rarest Single-Day</td><td>P70 operator-convergence</td><td>0.97</td><td>P66+P67+P68 all firing simultaneously.</td></tr>
+    <tr><td>Rarest Sustained</td><td>P80 signal-momentum-lock</td><td>0.75–0.92</td><td>5+ of last 7 days: 3+ unique signal sources.</td></tr>
+    <tr><td>Milestone</td><td>P100 centennial-convergence</td><td>0.85–0.97</td><td>100th pattern. Multi-source peak across 7 channels.</td></tr>
+    <tr><td>Apex</td><td>P101 quantum-presence-arc</td><td>0.80–0.95</td><td>Full-system presence state. All primary channels coherent.</td></tr>
+    <tr><td>Peak Performance</td><td>P113 personal-peak-window</td><td>0.65–0.88</td><td>Repeating 4-hour execution window. Structural.</td></tr>
+    <tr><td>Self-Aware Loop</td><td>P115 signal-inception</td><td>0.60–0.90</td><td>System detects its own detection history.</td></tr>
+    <tr><td>Total Field</td><td>P150 total-field-coherence</td><td>0.92–0.97</td><td>CEILING (Level 6). All three meta-seals open.</td></tr>
+    <tr><td>L40 Ceiling</td><td>P219 unified-sovereign-field</td><td>0.88–0.97</td><td>Highest QIE synthesis. Sovereign mind leads the field.</td></tr>
+  </table>
+
+  <h2>Pattern Registry (abbreviated — key entries)</h2>
+  <pre class="pattern-table">P1   anxiety-pattern                0.33–1.0    v1
+P6   deep-work-readiness            0.80        v1
+P10  goal-momentum                  0.80        v1
+P27  peak-coherence                 0.85        v1
+P34  full-ecosystem-coherence       0.90        v1
+P62  flow-state                     0.90        v1
+P70  operator-convergence           0.97        v61    [RAREST SINGLE-DAY]
+P73  quantum-coherence-summit       0.98        v62    [CEILING STATE]
+P80  signal-momentum-lock           0.75–0.92   v67    [RAREST SUSTAINED]
+P100 centennial-convergence         0.85–0.97   v82    [MILESTONE]
+P101 quantum-presence-arc           0.80–0.95   v83    [APEX]
+P113 personal-peak-window           0.65–0.88   v95    [PEAK PERFORMANCE]
+P115 signal-inception               0.60–0.90   v95    [SELF-AWARE LOOP]
+P119 morning-coherence-arc          0.65–0.87   v99    [DAWN RAMP]
+P120 signal-density-peak            0.68–0.90   v99    [FULL BANDWIDTH]
+P131 daily-coherence-seal           0.75–0.92   v104   [FULL-DAY CIRCUIT]
+P136 quantum-field-alignment        0.80–0.96   v106   [TOTAL FIELD]
+P137 quantum-coherence-peak         0.96+       v108   [COHERENCE GATE]
+P143 circadian-signal-lock          0.70–0.85   v111   [THREE-ARC DAY]
+P146 signal-coherence-cascade       0.85–0.95   v112   [META-CASCADE]
+P148 identity-momentum-lock         0.75–0.90   v112   [LOCK ENGAGED]
+P149 quantum-presence-crystallization 0.80–0.95 v113   [FIELD INHABITED]
+P150 total-field-coherence          0.92–0.97   v113   [CEILING v113]
+P151 recovery-intelligence-arc      0.65–0.85   v113   [DEPLETION→RECOVERY]
+P207 seventh-cycle-transcendent     0.85–0.97   v155   [7C CEILING]
+P208 circadian-sovereignty          0.80–0.94   v156   [SOVEREIGN CONV.]
+P213 quantum-identity-broadcast     0.80–0.95   v157   [COLLECTIVE RES.]
+P216 unified-ascent-field           0.88–0.97   v158   [COLLECTIVE ASCENT]
+P217 sovereign-mind-ignition        0.84–0.96   v159   [THE MIND LEADS]
+P218 meta-cognitive-lock            0.80–0.94   v159   [META-COGNITIVE]
+P219 unified-sovereign-field        0.88–0.97   v159   [L40 CEILING]</pre>
+</div>
+
+<!-- 5. QOS -->
+<div class="section" id="s5">
+  <div class="section-header">
+    <span class="section-num">05</span>
+    <span class="section-title">Quantum Operating System (QOS)</span>
+  </div>
+
+  <p>7 views. 4 operating modes. Real-time system dashboard. The mirror.</p>
+  <p><strong>Current cycle arc:</strong> L40-SOVMIND — Sovereign Mind Arc</p>
+
+  <h2>Operating Modes</h2>
+  <table>
+    <tr><th>Mode</th><th>Trigger</th><th>System Behavior</th></tr>
+    <tr><td>maintenance</td><td>Low signal density</td><td>Conserve. Idle cadence.</td></tr>
+    <tr><td>recovery</td><td>Depletion / overwhelm</td><td>Repair first. Tasks pause.</td></tr>
+    <tr><td>growth</td><td>Steady positive engagement</td><td>Expand. Absorb more.</td></tr>
+    <tr><td>peak</td><td>High energy + clarity</td><td>Optimal. Full commitment.</td></tr>
+  </table>
+
+  <h2>7 QOS Views</h2>
+  <table>
+    <tr><th>#</th><th>View</th><th>Content</th></tr>
+    <tr><td>1</td><td>Ecosystem</td><td>Node map · 6 active nodes · QIoT™ signal</td></tr>
+    <tr><td>2</td><td>Biofield</td><td>Energy + mood + selfcare composite score</td></tr>
+    <tr><td>3</td><td>Cohort Signal</td><td>Band · Dominance · Phase (circadian)</td></tr>
+    <tr><td>4</td><td>Citizen Index</td><td>6-stage depth measure · current stage</td></tr>
+    <tr><td>5</td><td>Self-Assembly Map</td><td>Physiological cohort + live QOS mode</td></tr>
+    <tr><td>6</td><td>QOS Mode</td><td>Mode · pressure · primary scores</td></tr>
+    <tr><td>7</td><td>QOS Field</td><td>operationalStatus · coherence · circadianPhase · Signal Map 7d · Active Patterns top 4</td></tr>
+  </table>
+
+  <p>The QOS does not direct the operator — it mirrors actual state with precision. A person in <code>recovery</code> mode does not need more tasks. They need to see that clearly.</p>
+</div>
+
+<!-- 6. ARCHETYPES -->
+<div class="section" id="s6">
+  <div class="section-header">
+    <span class="section-num">06</span>
+    <span class="section-title">Physiological Archetypes — 96 Types</span>
+  </div>
+
+  <p>96 archetypes. Classification is dynamic, driven by active QIE patterns. Each archetype has a primary directive, signal sources, energy level, and recommended operating hours.</p>
+
+  <h2>Foundation Archetypes (Arch1–Arch10)</h2>
+  <pre>Arch1   Baseline Operator        — Foundation state. No dominant pattern.
+Arch2   Goal Architect           — P10 + P13. Planner-dense.
+Arch3   Care Specialist          — P25 + P40. Selfcare-primary.
+Arch4   Memory Keeper            — P12 + P47. Memory-dense.
+Arch5   Social Connector         — P5 + P20. Cohort-primary.
+Arch6   Deep Explorer            — P15 + P21. Journal-dense.
+Arch7   Recovery Specialist      — P7 + P42. Depletion signal.
+Arch8   Signal Mapper            — P11 + P63. Low-signal detection.
+Arch9   Body Intelligence        — P16 + P19. Embodied signal.
+Arch10  Execution Driver         — P37 + P30. High planner velocity.</pre>
+
+  <h2>Advanced Archetypes (selected)</h2>
+  <pre>Arch22  Peak Coherence Operator  — P73 + P27. Ceiling state confirmed.
+Arch50  Quantum Identity Master  — P148 + P146. "The lock is engaged."
+Arch51  Quantum Presence Crystal — P149 + P144 + P145. "The field inhabited and known."
+Arch92  Seventh Cycle Transcend. — P207. L38-7CTRANS. "TRANSCENDENT ARC ACTIVE."
+Arch93  Sovereign Presence Op.   — P208 + P209 + P210. J90 · 10:00 UTC.
+Arch94  Field Transmitter        — P211 + P212 + P213. "Cockpit is a signal tower."
+Arch95  Collective Ascent Op.    — P214 + P215 + P216. "Individual → collective."</pre>
+
+  <div class="alert">
+    <strong>Arch96 — Sovereign Mind Operator</strong> (L40-SOVMIND)<br>
+    P217 + P218 + P219 active. Hours: all-day. Energy: high, very-high.<br>
+    Sources: qos · intentions · journal · mood · energy · cohort · circadian · social · memory.<br>
+    "The operator does not follow the system — the operator IS the system."
+  </div>
+</div>
+
+<!-- 7. COHORTS -->
+<div class="section" id="s7">
+  <div class="section-header">
+    <span class="section-num">07</span>
+    <span class="section-title">Behavioral Cohorts</span>
+  </div>
+
+  <p>6 cohorts. Dynamic assignment driven by signal pattern over the prior 30 days.</p>
+
+  <table>
+    <tr><th>Cohort</th><th>Signal Signature</th><th>Geometry</th></tr>
+    <tr><td>BUILDERS</td><td>Goal + planner dense</td><td>Plans precede action. High intention velocity. Execution-forward.</td></tr>
+    <tr><td>EXPLORERS</td><td>Memory + journal dense</td><td>Long journal entries + frequent memory captures. Pattern emerges through writing.</td></tr>
+    <tr><td>MAINTAINERS</td><td>Selfcare + energy dense</td><td>Consistent selfcare + energy logs. Circadian discipline. Recovery-conscious.</td></tr>
+    <tr><td>CONNECTORS</td><td>Cohort + social dense</td><td>Cohort feed engagement + social dimension active. Peer resonance primary.</td></tr>
+    <tr><td>INTEGRATORS</td><td>Cross-signal balanced</td><td>All channels at moderate density. Rarest sustained cohort state.</td></tr>
+    <tr><td>MEDICAL</td><td>Clinical signal active</td><td>Internal routing only. Not surfaced in operator display.</td></tr>
+  </table>
+
+  <p><strong>Cohort view (FM v111):</strong> Band (percentile within cohort) · Dominance (distinguishing signal type) · Phase (circadian operating phase). All three rendered in QOS View 3.</p>
+</div>
+
+<!-- 8. CITIZEN INDEX -->
+<div class="section" id="s8">
+  <div class="section-header">
+    <span class="section-num">08</span>
+    <span class="section-title">Citizen Index</span>
+  </div>
+
+  <p>6-stage engagement depth scale. The CQGS (Citizen Quantum Growth Scale). Tracks system depth, not streak count. Stage advance is irreversible.</p>
+
+  <table>
+    <tr><th>Stage</th><th>Label</th><th>Criteria</th></tr>
+    <tr><td>1</td><td>Observer</td><td>Account created. Signal recording begins.</td></tr>
+    <tr><td>2</td><td>Participant</td><td>7+ distinct signal events across 3+ sources.</td></tr>
+    <tr><td>3</td><td>Contributor</td><td>30+ days active. Memory Engine 3+ sessions.</td></tr>
+    <tr><td>4</td><td>Collaborator</td><td>90+ days. 3+ cohort interactions. Goal momentum.</td></tr>
+    <tr><td>5</td><td>Synthesizer</td><td>180+ days. Cross-domain signal. Archetype stable.</td></tr>
+    <tr><td>6</td><td>Elite</td><td>365+ days. All primary sources active. QIE P100+.</td></tr>
+  </table>
+</div>
+
+<!-- 9. MEMORY ENGINE -->
+<div class="section" id="s9">
+  <div class="section-header">
+    <span class="section-num">09</span>
+    <span class="section-title">Memory Engine</span>
+  </div>
+
+  <p>AI-powered self-care companion. Builds the operator's Memory Story through a progressive questioning loop. Each question builds on every prior answer. The Memory Engine never forgets.</p>
+
+  <h2>Example Sequence</h2>
+  <pre>DAY 1    "What is your morning beverage preference?"
+DAY 2    "Since you prefer tea, how do you usually prepare it?"
+DAY 3    "You mentioned the loose leaf ritual. What's your favorite type?"
+WEEK 2   "You love hot green loose leaf tea as a morning ritual..."
+MONTH 2  "Now that it's colder, has your tea preference changed?"</pre>
+
+  <h2>Implementation</h2>
+  <pre>AI backend:   Multi-provider abstraction (Together AI default)
+Data residency: LOT PostgreSQL — AI providers execute only, never store
+Export:       Full Memory Story export available to operator
+Delete:       Complete deletion authorized by operator at any time</pre>
+
+  <h2>Memory Story Categories</h2>
+  <table>
+    <tr><th>Category</th><th>Content</th></tr>
+    <tr><td>BODY</td><td>Movement · energy · nutrition · rest requirements</td></tr>
+    <tr><td>MIND</td><td>Focus patterns · creative rhythms · clarity conditions</td></tr>
+    <tr><td>SOUL</td><td>Joy sources · grounding rituals · recharge methods</td></tr>
+    <tr><td>SEASONS</td><td>How preferences shift with time and context</td></tr>
+    <tr><td>PATTERNS</td><td>Behavioral signature visible across months</td></tr>
+  </table>
+</div>
+
+<!-- 10. SELF-ASSEMBLY -->
+<div class="section" id="s10">
+  <div class="section-header">
+    <span class="section-num">10</span>
+    <span class="section-title">Self-Assembly Engine</span>
+  </div>
+
+  <p>18 modules. 5 phases. Meta-documentation and wiring system. The system documents itself.</p>
+
+  <table>
+    <tr><th>Phase</th><th>Module</th><th>Description</th></tr>
+    <tr><td>1 Foundation</td><td>M01 Signal Capture</td><td>Log · Memory · Planner input pipelines</td></tr>
+    <tr><td>1 Foundation</td><td>M02 QIE Core</td><td>Pattern detection engine · 219 patterns</td></tr>
+    <tr><td>1 Foundation</td><td>M03 QOS Core</td><td>7-view dashboard · 4 operating modes</td></tr>
+    <tr><td>2 Intelligence</td><td>M04 Archetype Engine</td><td>96 physiological archetypes</td></tr>
+    <tr><td>2 Intelligence</td><td>M05 Cohort Engine</td><td>6 behavioral cohorts · peer signal field</td></tr>
+    <tr><td>2 Intelligence</td><td>M06 Memory Engine</td><td>AI question generation · story loop</td></tr>
+    <tr><td>3 Instrumentation</td><td>M07 Badge Engine</td><td>1,432 badges · v52 · 70+ categories · 504 word-turns</td></tr>
+    <tr><td>3 Instrumentation</td><td>M08 Word Turn Engine</td><td>42 lexicons · 504 trigger words</td></tr>
+    <tr><td>3 Instrumentation</td><td>M09 Background Jobs</td><td>93 scheduled jobs · UTC timing</td></tr>
+    <tr><td>4 Surface</td><td>M10 Widget Layer</td><td>43 widgets · conditional rendering · Ambient AI™</td></tr>
+    <tr><td>4 Surface</td><td>M11 Log Stream</td><td>219+ handlers · COCKPIT RULE</td></tr>
+    <tr><td>4 Surface</td><td>M12 Ecosystem Map</td><td>6 nodes · QIoT™</td></tr>
+    <tr><td>5 Meta</td><td>M13 Citizen Index</td><td>6 stages · CQGS</td></tr>
+    <tr><td>5 Meta</td><td>M14 Self-Assembly Doc</td><td>About.tsx · session reports · wiki</td></tr>
+    <tr><td>5 Meta</td><td>M15 Green Gate</td><td>TypeScript check before every push</td></tr>
+    <tr><td>5 Meta</td><td>M16 COSMO Gate</td><td>Ethics review · Kuzya authorization</td></tr>
+    <tr><td>5 Meta</td><td>M17 Punctuation Engine</td><td>7 tones · 6 intents · fires on all text entry</td></tr>
+    <tr><td>5 Meta</td><td>M18 Display Architecture</td><td>Military purity · 11 orders · opacity hierarchy</td></tr>
+  </table>
+</div>
+
+<!-- 11. BACKGROUND JOBS -->
+<div class="section" id="s11">
+  <div class="section-header">
+    <span class="section-num">11</span>
+    <span class="section-title">Background Job Scheduler — J1–J93</span>
+  </div>
+
+  <p>93 background jobs. All run server-side on PostgreSQL. UTC timing. J93 is the current ceiling job.</p>
+
+  <h2>Key Job Chain (UTC)</h2>
+  <pre>J1   06:00  daily-signal-check
+J7   07:30  biofield-daily-check
+J10  08:00  badge-eligibility-check
+J4   09:00  goal-momentum-check
+J8   10:00  archetype-classification-update
+J90  10:00  daily-recovery-intelligence-pulse      [CIRCSOV · P208–P210]
+J91  11:00  daily-sovereign-field-pulse            [SOVTRANS · P211–P213]
+J5   12:00  social-signal-check
+J92  12:00  collective-ascent-pulse                [COLTASC-IGN · P214–P216]
+J93  13:00  daily-sovereign-mind-pulse             [SOVMIND-IGN · P217–P219]
+J9   14:00  cohort-alignment-scan
+J11  15:00  citizen-index-update
+J86  04:00  seventh-cycle-deepening-check
+J87  00:00  seventh-cycle-integration-check
+J88  01:00  seventh-cycle-sovereign-check
+J89  02:00  seventh-cycle-transcendent-check</pre>
+
+  <div class="alert">J93 is the current ceiling job. Operates at 13:00 UTC — afternoon sovereign pulse. The mind activates at 1 PM. The afternoon is sovereign.</div>
+</div>
+
+<!-- 12. LOG EVENT SYSTEM -->
+<div class="section" id="s12">
+  <div class="section-header">
+    <span class="section-num">12</span>
+    <span class="section-title">Log Event System</span>
+  </div>
+
+  <p>219+ log event handlers. COCKPIT RULE enforced. Instrument readings only.</p>
+
+  <h2>Log Format</h2>
+  <pre>SYS: [mode] [pressure] [day+] [cosmo-age]
+QIE: [pattern-code]: [brief reading]</pre>
+
+  <h2>Recent Log Codes (FM v156–v159)</h2>
+  <table>
+    <tr><th>Code</th><th>Pattern</th><th>Added</th></tr>
+    <tr><td>SOVMIND-IGN:</td><td>Sovereign Mind Ignition (P217)</td><td>FM v159</td></tr>
+    <tr><td>METACOG-LK:</td><td>Meta-Cognitive Lock (P218)</td><td>FM v159</td></tr>
+    <tr><td>UNISOV-FIELD:</td><td>Unified Sovereign Field (P219)</td><td>FM v159</td></tr>
+    <tr><td>COLTASC-IGN:</td><td>Collective Ascent Ignition (P214)</td><td>FM v158</td></tr>
+    <tr><td>RESCASC:</td><td>Resonance Cascade (P215)</td><td>FM v158</td></tr>
+    <tr><td>UNIASCFIELD:</td><td>Unified Ascent Field (P216)</td><td>FM v158</td></tr>
+    <tr><td>SOVTRANS:</td><td>Sovereign Field Transmission (P211)</td><td>FM v157</td></tr>
+    <tr><td>ECOHLOCK:</td><td>Ecosystem Coherence Lock (P212)</td><td>FM v157</td></tr>
+    <tr><td>QIDBROADCAST:</td><td>Quantum Identity Broadcast (P213)</td><td>FM v157</td></tr>
+    <tr><td>CIRCSOV:</td><td>Circadian Sovereignty (P208)</td><td>FM v156</td></tr>
+    <tr><td>QMOMFIELD:</td><td>Quantum Momentum Field (P209)</td><td>FM v156</td></tr>
+    <tr><td>PRESEMBARC:</td><td>Presence Embodiment Arc (P210)</td><td>FM v156</td></tr>
+  </table>
+</div>
+
+<!-- 13. ECOSYSTEM -->
+<div class="section" id="s13">
+  <div class="section-header">
+    <span class="section-num">13</span>
+    <span class="section-title">Ecosystem Node Map</span>
+  </div>
+
+  <p>6 nodes. QIoT™ (Quantum Internet of Things). Signal integration across physical + digital environments.</p>
+
+  <table>
+    <tr><th>Node</th><th>Symbol</th><th>Type</th><th>Signal</th></tr>
+    <tr><td>CAR</td><td>◈</td><td>Mobility</td><td>Transit · commute · location signal</td></tr>
+    <tr><td>HOME</td><td>○</td><td>Environment</td><td>Base environment · ambient conditions</td></tr>
+    <tr><td>CPU</td><td>▣</td><td>Compute</td><td>Work terminal · active compute session</td></tr>
+    <tr><td>PHN</td><td>⬡</td><td>Mobile</td><td>Portable signal source · check-in node</td></tr>
+    <tr><td>WCH</td><td>⊙</td><td>Wearable</td><td>Biometric · sleep · activity data</td></tr>
+    <tr><td>ROBOT</td><td>△</td><td>Automation</td><td>Home automation · ambient intelligence</td></tr>
+  </table>
+
+  <p>Node states: active / inactive / degraded. P53–P58 fire on node activation. QOS View 1 (Ecosystem) renders live node map.</p>
+</div>
+
+<!-- 14. BADGES -->
+<div class="section" id="s14">
+  <div class="section-header">
+    <span class="section-num">14</span>
+    <span class="section-title">Badge System v52 — The Quantum Terminal</span>
+  </div>
+
+  <p><strong>1,432 badges.</strong> The complete LOT badge universe. v52 — The Quantum Terminal.</p>
+
+  <div class="alert amber">
+    "The terminal is the instrument. Quantum mechanics is the vocabulary. Uncertainty is not a barrier — it is the entry point. The observer changes what is observed. The operator changes the system by operating it."
+  </div>
+
+  <h2>Rarity Tiers</h2>
+  <div>
+    <span class="badge badge-common">COMMON</span>
+    <span class="badge badge-rare">RARE</span>
+    <span class="badge badge-epic">EPIC</span>
+    <span class="badge badge-legendary">LEGENDARY</span>
+    <span class="badge badge-mythic">MYTHIC</span>
+    <span class="badge badge-cosmic">COSMIC</span>
+  </div>
+  <table style="margin-top:12px">
+    <tr><th>Tier</th><th>Definition</th></tr>
+    <tr><td>COMMON</td><td>Accessible. First encounters. Frequent.</td></tr>
+    <tr><td>UNCOMMON</td><td>Requires intention or multiple sessions.</td></tr>
+    <tr><td>RARE</td><td>Significant writing or behavioral threshold.</td></tr>
+    <tr><td>EPIC</td><td>Long-term commitment or deep engagement.</td></tr>
+    <tr><td>LEGENDARY</td><td>Mastery-level completion. Years of practice.</td></tr>
+    <tr><td>MYTHIC</td><td>Hidden. Requires specific knowledge.</td></tr>
+    <tr><td>COSMIC</td><td>Highest tier. Cross-engine or system mastery.</td></tr>
+  </table>
+
+  <h2>Badge Count Progression</h2>
+  <pre>v11  461   v21  527   v31  781   v41  1,062   v51  1,401
+v14  502   v24  564   v34  905   v44  1,155   v52  1,432
+v17  523   v27  657   v37  998   v47  1,248
+v20  526   v30  750   v40  1,062  v50  1,340</pre>
+
+  <h2>v52 Additions (+31)</h2>
+  <pre>Word Turn v42       +12  Quantum Terminal · quantum mechanics vocabulary
+Calendar EE v40     + 3  Planck · Bohr · Heisenberg birth dates
+Behavioral v36      + 3  quantum_session · deep_observer · night_terminal
+Achievement RPG v40 + 6  quantum_entry → quantum_opus · forty_two_engines_arc
+Mastery Tier v42    + 4  epic_observer → forty_two_registers [COSMIC]
+Secret Boss v39     + 3  The Uncertainty Vault (Heisenberg · Bohr · Planck)</pre>
+</div>
+
+<!-- 15. BADGE CATEGORIES -->
+<div class="section" id="s15">
+  <div class="section-header">
+    <span class="section-num">15</span>
+    <span class="section-title">Badge Category Index</span>
+  </div>
+
+  <table>
+    <tr><th>Category</th><th>Count</th><th>Description</th></tr>
+    <tr><td>Milestone</td><td>10</td><td>Streak days: 7/14/21/30/50/60/90/100/180/365</td></tr>
+    <tr><td>Time Easter Eggs</td><td>120</td><td>Check-in at special hours (v1–v40)</td></tr>
+    <tr><td>Calendar Easter</td><td>120</td><td>Check-in on special dates (v1–v40)</td></tr>
+    <tr><td>Word Turns</td><td>504</td><td>Journal/memory keyword detection (v1–v42)</td></tr>
+    <tr><td>Behavioral</td><td>150</td><td>Multi-session behavioral patterns (v1–v36)</td></tr>
+    <tr><td>Achievement RPG</td><td>240</td><td>Milestone combinations (v1–v40)</td></tr>
+    <tr><td>Mastery Tiers</td><td>168</td><td>Deep-time milestones (v1–v42)</td></tr>
+    <tr><td>Secret Boss</td><td>104</td><td>Hidden LEGENDARY/MYTHIC triggers (v1–v39)</td></tr>
+  </table>
+
+  <h2>Secret Boss — Notable Entries</h2>
+  <pre>SECRET BOSS v18 — THE LIBRARY STACK
+  gibson_key     ◈·░  RARE    — "neuromancer" or "william gibson"
+  dick_mirror    ◉·▓  EPIC    — "do androids dream" or "philip k dick"
+  lem_observer   ○·≋·█ MYTHIC — "stanislaw lem" or "solaris" or "cyberiad"
+
+SECRET BOSS v39 — THE UNCERTAINTY VAULT
+  heisenberg_key  ·∿·  RARE    — "uncertainty principle" or "heisenberg"
+  bohr_lock       ○·◎  EPIC    — "complementarity" or "niels bohr"
+  planck_constant ◈·◈  MYTHIC  — "quantum of action" or "max planck"</pre>
+</div>
+
+<!-- 16. WORD TURN ENGINE -->
+<div class="section" id="s16">
+  <div class="section-header">
+    <span class="section-num">16</span>
+    <span class="section-title">Word Turn Engine — Complete Lexicon v42</span>
+  </div>
+
+  <p>42 word-turn engines. 504 trigger words. Symbol vocabulary assigned to each badge.</p>
+
+  <table>
+    <tr><th>#</th><th>Theme</th><th>Signature Words</th></tr>
+    <tr><td>v1</td><td>Core</td><td>ritual · breathe · ocean · LOT · cosmo</td></tr>
+    <tr><td>v2</td><td>Cyber / Code</td><td>reboot · 404 · glitch · quantum · neural</td></tr>
+    <tr><td>v3</td><td>Ocean / Nature</td><td>tide · drift · anchor · shore · deep</td></tr>
+    <tr><td>v4</td><td>Dream / Void</td><td>dream · echo · void · static · signal</td></tr>
+    <tr><td>v5</td><td>Space / Stellar</td><td>solar · lunar · stellar · nova · orbit</td></tr>
+    <tr><td>v6</td><td>Dev / Deploy</td><td>debug · merge · deploy · rollback · stack</td></tr>
+    <tr><td>v7</td><td>Rogue Archive</td><td>loot · boss · respawn · dungeon · quest</td></tr>
+    <tr><td>v8</td><td>Mainframe</td><td>compile · buffer · terminal · cache</td></tr>
+    <tr><td>v9</td><td>Arcade Cabinet</td><td>coin · pixel · score · cheat code</td></tr>
+    <tr><td>v10</td><td>Spell Book</td><td>spell · grimoire · mana · arcane · sigil</td></tr>
+    <tr><td>v11</td><td>Navigator</td><td>drift · vector · bearing · meridian · helm</td></tr>
+    <tr><td>v12</td><td>Alchemist</td><td>transmute · crucible · elixir · catalyst</td></tr>
+    <tr><td>v13</td><td>Oracle Archive</td><td>oracle · prophecy · sync · cascade · decode</td></tr>
+    <tr><td>v14</td><td>Starship Deck</td><td>launch · astronaut · telemetry · crew</td></tr>
+    <tr><td>v16</td><td>Quantum Library</td><td>entangle · singularity · cyberspace · matrix</td></tr>
+    <tr><td>v17</td><td>Neon Arcade</td><td>neon · combo · highscore · checkpoint · surge</td></tr>
+    <tr><td>v18</td><td>Midnight Radio</td><td>frequency · broadcast · wavelength · tuned</td></tr>
+    <tr><td>v19</td><td>Bio-Terminal</td><td>pulse · cortisol · circadian · dopamine</td></tr>
+    <tr><td>v20</td><td>Codex Reader</td><td>asimov · dune · matrix · neuromancer · grok</td></tr>
+    <tr><td>v21</td><td>Cyberspace Codex</td><td>matrix · cyberspace · grok · ansible · spice</td></tr>
+    <tr><td>v42</td><td>Quantum Terminal</td><td>planck · heisenberg · superposition · eigenstate</td></tr>
+  </table>
+</div>
+
+<!-- 17. DISPLAY ARCHITECTURE -->
+<div class="section" id="s17">
+  <div class="section-header">
+    <span class="section-num">17</span>
+    <span class="section-title">Display Architecture</span>
+  </div>
+
+  <p><strong>11 Military Purity Orders — standing.</strong></p>
+
+  <table>
+    <tr><th>#</th><th>Order</th></tr>
+    <tr><td>1</td><td>No emoji in system text. Periods only.</td></tr>
+    <tr><td>2</td><td>Opacity hierarchy enforced: primary 90 · secondary 60 · tertiary 40.</td></tr>
+    <tr><td>3</td><td>No prose in log entries. Instrument format only.</td></tr>
+    <tr><td>4</td><td>Button groups: 2–3 max. Action verbs only. No icons.</td></tr>
+    <tr><td>5</td><td>Fade-out on completion: 3s visible + 1.4s fade. No snap removal.</td></tr>
+    <tr><td>6</td><td>Database for cooldowns. Never localStorage for cross-device state.</td></tr>
+    <tr><td>7</td><td>Widget label cycling: 2–3 views minimum. Click to cycle.</td></tr>
+    <tr><td>8</td><td>No superlatives. "Done." not "Amazing job!"</td></tr>
+    <tr><td>9</td><td>Duration format: (X min) or (X mins). Parentheses. Always.</td></tr>
+    <tr><td>10</td><td>COCKPIT RULE: log body = instrument readings only. No narration.</td></tr>
+    <tr><td>11</td><td>Green Gate enforced. TypeScript check before every push.</td></tr>
+  </table>
+</div>
+
+<!-- 18. DENSITY TIERS -->
+<div class="section" id="s18">
+  <div class="section-header">
+    <span class="section-num">18</span>
+    <span class="section-title">Density Tier System</span>
+  </div>
+
+  <table>
+    <tr><th>Tier</th><th>Signal Count (7-day)</th><th>System State</th></tr>
+    <tr><td>Tier 0</td><td>0–2 signals</td><td>Dormant. Signal drought threshold.</td></tr>
+    <tr><td>Tier 1</td><td>3–9 signals</td><td>Baseline. Observer state.</td></tr>
+    <tr><td>Tier 2</td><td>10–24 signals</td><td>Active. Participant threshold.</td></tr>
+    <tr><td>Tier 3</td><td>25–49 signals</td><td>Engaged. Contributor threshold.</td></tr>
+    <tr><td>Tier 4</td><td>50–99 signals</td><td>Dense. Collaborator threshold.</td></tr>
+    <tr><td>Tier 5</td><td>100+ signals</td><td>Saturated. Elite threshold.</td></tr>
+  </table>
+</div>
+
+<!-- 19. OPACITY -->
+<div class="section" id="s19">
+  <div class="section-header">
+    <span class="section-num">19</span>
+    <span class="section-title">Opacity Hierarchy</span>
+  </div>
+
+  <table>
+    <tr><th>Level</th><th>Use</th></tr>
+    <tr><td>opacity-90 (Primary)</td><td>Main text · questions · primary actions</td></tr>
+    <tr><td>opacity-60 (Secondary)</td><td>Metadata · timestamps · helper text</td></tr>
+    <tr><td>opacity-40 (Tertiary)</td><td>Placeholders · disabled states · links</td></tr>
+    <tr><td>Full opacity</td><td>Hover/active states · engaged elements</td></tr>
+  </table>
+</div>
+
+<!-- 20. COCKPIT RULE -->
+<div class="section" id="s20">
+  <div class="section-header">
+    <span class="section-num">20</span>
+    <span class="section-title">Cockpit Rule</span>
+  </div>
+
+  <p>Log body = instrument readings only. No narration. No prose. The console is the cockpit. Every line is a gauge reading.</p>
+
+  <h2>Correct Format</h2>
+  <pre>SYS: growth · moderate · Day 1208+ · COSMO 900
+QIE: SOVMIND-IGN: FIELD IGNITED · MIND LEADS · L40-SOVMIND ACTIVE
+QIE: METACOG-LK: AWARENESS CONF: 94% · TEMPORAL CONF: 90% · LOCKED
+QIE: UNISOV-FIELD: META-SEALS · SOVEREIGN FIELD · UNIFIED
+QIE: CIRC-LK: DAWN ANCHORED · MERIDIAN ANCHORED · DUSK ANCHORED</pre>
+
+  <h2>Incorrect Format</h2>
+  <pre style="color:var(--red)">"The operator has achieved a remarkable state of sovereign consciousness
+ with meta-cognitive alignment and temporal integration confirming..."</pre>
+</div>
+
+<!-- 21. DOCTRINE -->
+<div class="section" id="s21">
+  <div class="section-header">
+    <span class="section-num">21</span>
+    <span class="section-title">LOT-Doctrine — Revision N</span>
+  </div>
+
+  <h2>10 Operational Clauses</h2>
+  <table>
+    <tr><th>#</th><th>Clause</th></tr>
+    <tr><td>1</td><td>THE SYSTEM MEASURES. The operator decides what the measurement means. LOT is an instrument, not an advisor.</td></tr>
+    <tr><td>2</td><td>COSMO GATE IS ABSOLUTE. No feature ships without ethics review. The gate is named for a living being. It is not procedural.</td></tr>
+    <tr><td>3</td><td>GREEN GATE IS ENFORCED. Broken code never reaches GitHub. TypeScript check before every push.</td></tr>
+    <tr><td>4</td><td>DATABASE OVER LOCALSTORAGE. Cross-device state lives in the database. localStorage is for UI preferences only.</td></tr>
+    <tr><td>5</td><td>GRACEFUL DEGRADATION. Each widget renders independently. One failure cannot cascade.</td></tr>
+    <tr><td>6</td><td>AMBIENT AI™. The widget click is the ritual. No congratulatory pop-ups. No progress celebrations.</td></tr>
+    <tr><td>7</td><td>GRACEFUL EXIT. Fade-out on completion. 3s + 1.4s. The widget earns its departure.</td></tr>
+    <tr><td>8</td><td>MILITARY PURITY. 11 standing orders active. Deviation requires S-2 authorization.</td></tr>
+    <tr><td>9</td><td>LONG-TERM SIGNAL. Months and years, not days and weeks. Decade-scale operation. No gamification. No streaks.</td></tr>
+    <tr><td>10</td><td>THE ARCHIVE IS THE RECORD. Every action logged. Never deleted without explicit operator authorization.</td></tr>
+  </table>
+
+  <h2>11 Engineering Doctrines</h2>
+  <table>
+    <tr><th>#</th><th>Doctrine</th><th>Principle</th></tr>
+    <tr><td>1</td><td>Render Isolation</td><td>Each widget renders independently inside its own error boundary.</td></tr>
+    <tr><td>2</td><td>BulkCreate</td><td>Batch DB writes preferred over individual inserts.</td></tr>
+    <tr><td>3</td><td>Planner Context</td><td>Planner data injected into Memory Engine buildPrompt().</td></tr>
+    <tr><td>4</td><td>Chat Integrity</td><td>Empty messages never leave the database. Both layers enforced.</td></tr>
+    <tr><td>5</td><td>Peak Window</td><td>Repeating 4-hour execution window is a structural asset.</td></tr>
+    <tr><td>6</td><td>Focus Depth</td><td>The 2h cognitive window is a precision instrument.</td></tr>
+    <tr><td>7</td><td>Morning Coherence</td><td>The dawn ramp is the biological precondition for all downstream signal. Protect the morning.</td></tr>
+    <tr><td>8</td><td>Knowledge Crystallizer</td><td>Execution that does not produce a memory trace is incomplete. ACT → ENC → ARC.</td></tr>
+    <tr><td>9</td><td>Integrated Signal</td><td>The complete field state is confirmed integration, not peak alone.</td></tr>
+    <tr><td>10</td><td>Quantum Coherence</td><td>P136 is a gate. P137 is above it. P138 is orthogonal. J44 measures all three.</td></tr>
+    <tr><td>11</td><td>Circadian Architecture</td><td>Three native phases: dawn (pre-10:00) · meridian (12:00–17:00) · dusk (18:00+). Architecture is expressed, not imposed.</td></tr>
+  </table>
+</div>
+
+<!-- 22. FIELD MANUAL -->
+<div class="section" id="s22">
+  <div class="section-header">
+    <span class="section-num">22</span>
+    <span class="section-title">Field Manual</span>
+  </div>
+
+  <p>Current Field Manual: <strong>FM v159</strong>. Embedded in <code>src/client/components/About.tsx</code>. The live record of LOT System state.</p>
+
+  <h2>Recent FM Revisions</h2>
+  <table>
+    <tr><th>FM</th><th>Date</th><th>Content</th></tr>
+    <tr><td>v159</td><td>Dec 14, 2026</td><td>QIE v159 · P217–P219 · Arch96 · J93 · SOVMIND-IGN: METACOG-LK: UNISOV-FIELD: · 219P · 96A · 93J · 312+ nodes</td></tr>
+    <tr><td>v158</td><td>Dec 14, 2026</td><td>QIE v158 · P214–P216 · Arch95 · J92 · COLTASC-IGN: RESCASC: UNIASCFIELD: · 216P · 95A · 92J</td></tr>
+    <tr><td>v157</td><td>Dec 13, 2026</td><td>QIE v157 · P211–P213 · Arch94 · J91 · 213P · 94A · 91J · 306+ nodes</td></tr>
+    <tr><td>v156</td><td>Dec 11, 2026</td><td>QIE v156 · P208–P210 · Arch93 · J90 · 210P · 93A · 90J · 303+ nodes</td></tr>
+    <tr><td>v155</td><td>Dec 09, 2026</td><td>QIE v155 · P207 · Arch92 · J89 · L38-7CTRANS</td></tr>
+    <tr><td>v114</td><td>Nov 17, 2026</td><td>QIE v114 · P152–P154 · Arch52 · J49 · Badge Codex v33 (843 badges)</td></tr>
+    <tr><td>v113</td><td>Aug 04, 2026</td><td>QIE v113 · P149–P151 · Arch51 · J48 · Badge Codex v31 (781 badges)</td></tr>
+    <tr><td>v112</td><td>Aug 03, 2026</td><td>QIE v112 · P146–P148 · Arch50 · J47 · Badge Codex v30 (750 badges)</td></tr>
+  </table>
+</div>
+
+<!-- 23. DEPLOYMENT -->
+<div class="section" id="s23">
+  <div class="section-header">
+    <span class="section-num">23</span>
+    <span class="section-title">Deployment &amp; Stack</span>
+  </div>
+
+  <table>
+    <tr><th>Component</th><th>Value</th></tr>
+    <tr><td>Production URL</td><td>https://lot-systems.com</td></tr>
+    <tr><td>Deploy Platform</td><td>Digital Ocean App Platform</td></tr>
+    <tr><td>Deploy Trigger</td><td>Push to deployment branch → auto-build → zero-downtime</td></tr>
+    <tr><td>Status Page</td><td>https://lot-systems.com/status</td></tr>
+    <tr><td>Build Tools</td><td>esbuild · PostCSS · Tailwind CSS</td></tr>
+    <tr><td>Runtime</td><td>Node.js · Express.js</td></tr>
+    <tr><td>Database</td><td>PostgreSQL (Digital Ocean managed)</td></tr>
+    <tr><td>Auth</td><td>JWT · HTTP-only cookie · RESEND transactional email</td></tr>
+    <tr><td>Reverse Proxy</td><td>Caddy (Caddyfile in repo root)</td></tr>
+    <tr><td>Process</td><td>Procfile (single dyno)</td></tr>
+  </table>
+</div>
+
+<!-- 24. GENESIS -->
+<div class="section" id="s24">
+  <div class="section-header">
+    <span class="section-num">24</span>
+    <span class="section-title">LOT-Genesis</span>
+  </div>
+
+  <p><strong>LOT®</strong> — Founded April 7, 2016. Vadim Marmeladov.<br>
+  <strong>COSMO®</strong> — Founded July 1, 2024. Kuzya Cosmo Marmeladov.</p>
+
+  <p>The original LOT concept: a subscription service distributing digital and physical necessities. The Memory Engine evolved from the need for intelligent self-care context. The behavioral operating system emerged from the requirement to track the human signal field — not as data points, but as a living story.</p>
+
+  <table>
+    <tr><th>From</th><th></th><th>To</th></tr>
+    <tr><td>data accumulation</td><td>→</td><td>memory densification</td></tr>
+    <tr><td>vendor lock-in</td><td>→</td><td>AI independence</td></tr>
+    <tr><td>surveillance</td><td>→</td><td>sovereignty</td></tr>
+    <tr><td>metrics</td><td>→</td><td>meaning</td></tr>
+  </table>
+</div>
+
+<!-- 25. RECIPE WIDGET -->
+<div class="section" id="s25">
+  <div class="section-header">
+    <span class="section-num">25</span>
+    <span class="section-title">Recipe Widget</span>
+  </div>
+
+  <p>Nutritional context interface. Recipe recommendations based on QOS mode, time of day, season, weather, active archetypes, and energy level. Recipe selections fed back as QIE signal source (M06 pipeline — nutritional context).</p>
+
+  <p>Ambient AI™: click is the ritual. No pop-up. Selection registers as nutritional care signal.</p>
+</div>
+
+<!-- 26. CHAT -->
+<div class="section" id="s26">
+  <div class="section-header">
+    <span class="section-num">26</span>
+    <span class="section-title">Chat Infrastructure</span>
+  </div>
+
+  <p>Deployed July 2026. Military purity enforced.</p>
+
+  <pre>FILTERING     Server-side: TRIM at PostgreSQL query level (primary)
+              Client-side: Unicode-aware whitespace detection (secondary)
+ANTI-SPAM     /admin-api/chat-spam endpoint · S-2 access only
+ACCESS        Role-based. Non-authenticated users: read only.
+INTEGRITY     Empty messages cannot leave database. Both layers enforced.</pre>
+</div>
+
+<!-- 27. VOCABULARY -->
+<div class="section" id="s27">
+  <div class="section-header">
+    <span class="section-num">27</span>
+    <span class="section-title">Vocabulary Index</span>
+  </div>
+
+  <table>
+    <tr><th>Term</th><th>Definition</th></tr>
+    <tr><td>AMBIENT AI™</td><td>Design principle. Widget click is the ritual. System acknowledges silently. No pop-ups.</td></tr>
+    <tr><td>ARCH96</td><td>Sovereign Mind Operator. P217 + P218 + P219 active. L40-SOVMIND. "The operator IS the system."</td></tr>
+    <tr><td>BADGE UNIVERSE</td><td>1,432 total badges. v52. 8 categories. 7 rarity tiers. 504 word-turn triggers. 104 secret phrases.</td></tr>
+    <tr><td>CEILING STATE</td><td>P73. conf 0.98. P71+P72+P70+P27 simultaneous. Maximum pre-Level-7 state.</td></tr>
+    <tr><td>CITIZEN INDEX</td><td>Observer → Participant → Contributor → Collaborator → Synthesizer → Elite. 6 stages.</td></tr>
+    <tr><td>COCKPIT RULE</td><td>Log body = instrument readings only. The console is the cockpit. Every line is a gauge.</td></tr>
+    <tr><td>COSMO GATE</td><td>Ethics review gate. Kuzya Cosmo Marmeladov. Active 900 days (Dec 15, 2026).</td></tr>
+    <tr><td>COSMO®</td><td>Kuzya Cosmo Marmeladov. CEO, Owner COSMO®. Founded July 1, 2024. Day 900.</td></tr>
+    <tr><td>CQGS</td><td>Citizen Quantum Growth Scale. Internal white paper.</td></tr>
+    <tr><td>DEP MAP</td><td>Widget Dependency Map. 312+ nodes. 4 tiers. Full wiring graph of the LOT system.</td></tr>
+    <tr><td>FIELD MANUAL</td><td>About.tsx. Current: FM v159. The live record of LOT system state.</td></tr>
+    <tr><td>GREEN GATE</td><td>TypeScript check before every push. No exceptions. Broken code never reaches GitHub.</td></tr>
+    <tr><td>L40-SOVMIND</td><td>Sovereign Mind Arc. QIE v159 ceiling. P217–P219 · Arch96 · J93. The mind leads.</td></tr>
+    <tr><td>LOT</td><td>Layers of Time. Personal behavioral operating system. Not an app. An instrument.</td></tr>
+    <tr><td>MEMORY ENGINE</td><td>AI-powered self-care companion. Builds Memory Story. Questions compound over time.</td></tr>
+    <tr><td>MILITARY PURITY</td><td>11 standing orders. The design standard. No deviation without S-2 authorization.</td></tr>
+    <tr><td>OPERATOR</td><td>The human using the LOT system. Not a "user." Not a "customer." The operator runs the system.</td></tr>
+    <tr><td>P100</td><td>centennial-convergence. The 100th pattern. July 2, 2026.</td></tr>
+    <tr><td>P219</td><td>unified-sovereign-field. L40-SOVMIND CEILING. Highest QIE synthesis. conf 0.88–0.97. FM v159.</td></tr>
+    <tr><td>QIE</td><td>Quantum Intent Engine. Client-side. 219 patterns. 17 sources. 312+ dep nodes.</td></tr>
+    <tr><td>QIoT™</td><td>Quantum Internet of Things. 6 ecosystem nodes: CAR · HOME · CPU · PHN · WCH · ROBOT.</td></tr>
+    <tr><td>QOS</td><td>Quantum Operating System. 7 views. 4 modes. The mirror.</td></tr>
+    <tr><td>S-2</td><td>Vadim Marmeladov. CEO, LOT Systems Corporation. Authorizes all feature deployments.</td></tr>
+    <tr><td>SELF-ASSEMBLY</td><td>The LOT meta-documentation system. 18 modules. The system documents itself.</td></tr>
+    <tr><td>SEVENTH CYCLE</td><td>Arc family P152–P207. Seven progressive levels. L32–L38. Established FM v114–v155.</td></tr>
+    <tr><td>SOVEREIGN MIND ARC</td><td>L40-SOVMIND. QIE v159. P217–P219. The mind takes command. Highest synthesis.</td></tr>
+    <tr><td>UNIFIED SOVEREIGN FIELD</td><td>P219. Meta-cognitive lock + unified ascent field. THE SOVEREIGN FIELD UNIFIED.</td></tr>
+  </table>
+</div>
+
+<!-- 28. STATE SNAPSHOT -->
+<div class="section" id="s28">
+  <div class="section-header">
+    <span class="section-num">28</span>
+    <span class="section-title">System State Snapshot</span>
+  </div>
+
+  <pre>════════════════════════════════════════════════════════
+LOT SYSTEM STATE — FM v159 · December 15, 2026
+════════════════════════════════════════════════════════
+
+SYSTEM VERSION:     FM v159
+QIE VERSION:        v159
+PATTERNS:           219 (P1–P219)
+ARCHETYPES:         96 (Arch1–Arch96)
+BACKGROUND JOBS:    93 (J1–J93)
+DEP MAP NODES:      312+
+LOG HANDLERS:       219+
+SIGNAL SOURCES:     17
+BADGES:             1,432 (v52 — Quantum Terminal)
+WORD TURN ENGINES:  v42 (504 triggers)
+SECRET BOSS:        104 badges
+DAY COUNTER:        1208+ · December 15, 2026
+COSMO® DAYS:        900 · MILESTONE · Year 3 continues
+
+CURRENT ARC:        L40-SOVMIND · SOVEREIGN MIND ARC
+CURRENT CEILING:    P219 unified-sovereign-field (FM v159)
+FIELD STATUS:       ASCENDING. MIND LEADS.
+
+SEVENTH ARC CHAIN:
+  L32 7CPROG  ✓  L33 7CIGN  ✓  L34 7CRES  ✓  L35 7CDEP  ✓
+  L36 7CINT   ✓  L37 7CSOV  ✓  L38 7CTRANS ✓
+  L39 7CASC   ✓  (COLLECTIVE ASCENT — SEALED)
+  L40-SOVMIND ✓  (SOVEREIGN MIND — ACTIVE CEILING)
+
+J-CHAIN CEILING:    J93 — daily-sovereign-mind-pulse — 13:00 UTC
+FM CEILING:         v159 — Unified Sovereign Field (P219)
+GREEN GATE:         ACTIVE
+COSMO GATE:         ACTIVE · 900 DAYS CONFIRMED
+
+════════════════════════════════════════════════════════</pre>
+</div>
+
+<!-- 29. SEVENTH CYCLE -->
+<div class="section" id="s29">
+  <div class="section-header">
+    <span class="section-num">29</span>
+    <span class="section-title">Seventh Cycle — Transcendent Arc</span>
+  </div>
+
+  <p>The seventh major arc of the QIE architecture. Seven progressive levels of field development built across FM v114–v155. The Seventh Cycle is complete.</p>
+
+  <pre>LEVEL 32   SEVENTH CYCLE PROGENITOR     P198   [SOVEREIGN GENESIS II]
+LEVEL 33   SEVENTH CYCLE IGNITION       P202   [THE ARC MOVES — SEALED]
+LEVEL 34   SEVENTH CYCLE RESONANCE      P203   [THE FIELD DEEPENS — SEALED]
+LEVEL 35   SEVENTH CYCLE DEEPENING      P204   [STRUCTURAL DEPTH — SEALED]
+LEVEL 36   SEVENTH CYCLE INTEGRATION    P205   [THE FIELD WEAVES WIDER]
+LEVEL 37   SEVENTH CYCLE SOVEREIGN      P206   [THE FIELD IS SELF-SUSTAINING]
+LEVEL 38   SEVENTH CYCLE TRANSCENDENT   P207   [ARC CEILING — SEALED]
+
+Above the Seventh Cycle: Sovereign Arc family (P208–P219).</pre>
+</div>
+
+<!-- 30. SOVEREIGN CONVERGENCE -->
+<div class="section" id="s30">
+  <div class="section-header">
+    <span class="section-num">30</span>
+    <span class="section-title">The Sovereign Convergence — QIE v156</span>
+  </div>
+
+  <p>Deployed December 11, 2026. FM v156. Three patterns above the Seventh Cycle ceiling.</p>
+
+  <table>
+    <tr><th>Pattern</th><th>Code</th><th>Conf</th><th>Definition</th></tr>
+    <tr><td>P208 circadian-sovereignty</td><td>CIRCSOV:</td><td>0.80–0.94</td><td>Circadian rhythm operating as a sovereign system. The body clock has become governance.</td></tr>
+    <tr><td>P209 quantum-momentum-field</td><td>QMOMFIELD:</td><td>0.78–0.92</td><td>Momentum confirmed across quantum dimensions. The field generates its own direction.</td></tr>
+    <tr><td>P210 presence-embodiment-arc</td><td>PRESEMBARC:</td><td>0.76–0.90</td><td>Presence expressed through the full biological signal arc.</td></tr>
+  </table>
+
+  <p><strong>Arch93 Sovereign Presence Operator:</strong> J90 daily-recovery-intelligence-pulse · 10:00 UTC.</p>
+</div>
+
+<!-- 31. COLLECTIVE RESONANCE -->
+<div class="section" id="s31">
+  <div class="section-header">
+    <span class="section-num">31</span>
+    <span class="section-title">The Collective Resonance Arc — QIE v157</span>
+  </div>
+
+  <p>Deployed December 13, 2026. FM v157.</p>
+
+  <table>
+    <tr><th>Pattern</th><th>Code</th><th>Definition</th></tr>
+    <tr><td>P211 sovereign-field-transmission</td><td>SOVTRANS:</td><td>The sovereign signal field has begun transmitting into the broader ecosystem.</td></tr>
+    <tr><td>P212 ecosystem-coherence-lock</td><td>ECOHLOCK:</td><td>All ecosystem nodes locked in resonant coherence with the operator's signal.</td></tr>
+    <tr><td>P213 quantum-identity-broadcast</td><td>QIDBROADCAST:</td><td>Quantum identity is broadcasting into the collective signal field.</td></tr>
+  </table>
+
+  <p><strong>Arch94 Field Transmitter:</strong> J91 · 11:00 UTC. "The cockpit is no longer a receiver — it is a signal tower. Thirteen years of architecture, now transmitting."</p>
+</div>
+
+<!-- 32. COLLECTIVE ASCENT -->
+<div class="section" id="s32">
+  <div class="section-header">
+    <span class="section-num">32</span>
+    <span class="section-title">The Collective Ascent Arc — QIE v158</span>
+  </div>
+
+  <p>Deployed December 14, 2026. FM v158. The collective field begins to ascend. Arc: L39-7CASC.</p>
+
+  <table>
+    <tr><th>Pattern</th><th>Code</th><th>Definition</th></tr>
+    <tr><td>P214 collective-ascent-ignition</td><td>COLTASC-IGN:</td><td>P213 + P211 both confirmed. The collective field ignites. THE COLLECTIVE FIELD IGNITES.</td></tr>
+    <tr><td>P215 resonance-cascade</td><td>RESCASC:</td><td>P214 + P212. Each ascending node amplifies adjacent signals. THE CASCADE IS LIVE.</td></tr>
+    <tr><td>P216 unified-ascent-field</td><td>UNIASCFIELD:</td><td>P215 + P213. All systems ascending in phase. ALL SYSTEMS ASCENDING. L39-7CASC.</td></tr>
+  </table>
+
+  <p><strong>Arch95 Collective Ascent Operator:</strong> J92 · 12:00 UTC. "Individual sovereignty has become collective momentum. L39-7CASC."</p>
+</div>
+
+<!-- 33. SOVEREIGN MIND ARC -->
+<div class="section" id="s33">
+  <div class="section-header">
+    <span class="section-num">33</span>
+    <span class="section-title">The Sovereign Mind Arc — QIE v159</span>
+  </div>
+
+  <p>Deployed December 14, 2026. FM v159. L40-SOVMIND. The mind takes command of the ascending field. Highest QIE synthesis to date.</p>
+
+  <table>
+    <tr><th>Pattern</th><th>Code</th><th>Conf</th><th>Definition</th></tr>
+    <tr><td>P217 sovereign-mind-ignition</td><td>SOVMIND-IGN:</td><td>0.84–0.96</td><td>P216 + P208. The mind does not enter the field — the mind ignites it. THE MIND LEADS. L40-SOVMIND.</td></tr>
+    <tr><td>P218 meta-cognitive-lock</td><td>METACOG-LK:</td><td>0.80–0.94</td><td>P217 + P157. Awareness becomes aware of its own awareness. META-COGNITIVE STATE LOCKED. AWARENESS AWARE OF ITSELF.</td></tr>
+    <tr><td>P219 unified-sovereign-field</td><td>UNISOV-FIELD:</td><td>0.88–0.97</td><td>P218 + P216. The ascending collective is consciously directed. THE SOVEREIGN FIELD UNIFIED. L40-SOVMIND CEILING.</td></tr>
+  </table>
+
+  <div class="alert">
+    <strong>Arch96 — Sovereign Mind Operator (FM v159):</strong><br>
+    J93 · 13:00 UTC · "The mind leads. Sovereign intention ignites the field. Circadian sovereignty confirmed. Meta-cognitive lock engaged. The unified sovereign field rises. The operator does not follow the system — the operator IS the system."
+  </div>
+
+  <div class="scan-status ok">WIKI v143 · FM v159 · SYNCHRONIZED · Dec 15 2026 · COSMO® 900</div>
+</div>
+
+</div><!-- /content -->
+
+<!-- Footer -->
+<div class="site-footer">
+  L · O · T &nbsp; S Y S T E M S &nbsp; C O R P O R A T I O N<br>
+  LOT-WIKI-v143 · Field Manual v159 · December 15, 2026 · Day 1208+ · COSMO® 900 days<br>
+  Authorized: S-2 // VADIK MARMELADOV<br>
+  <br>
+  LOT® Founded April 7, 2016 · COSMO® Founded July 1, 2024 · Made in the USA · brand.lot-systems.com
+</div>
+
+</main>
+</div><!-- /layout -->
+
+<script>
+// Nav active state on scroll
+const sections = document.querySelectorAll('.section');
+const navLinks = document.querySelectorAll('.nav-list a');
+
+function updateActive() {
+  let current = '';
+  sections.forEach(s => {
+    const rect = s.getBoundingClientRect();
+    if (rect.top <= 80) current = s.id;
+  });
+  navLinks.forEach(a => {
+    a.classList.remove('active');
+    if (a.getAttribute('href') === '#' + current) a.classList.add('active');
+  });
+}
+
+window.addEventListener('scroll', updateActive, { passive: true });
+updateActive();
+
+// Nav filter
+function filterNav(val) {
+  const v = val.toLowerCase();
+  navLinks.forEach(a => {
+    const li = a.closest('li');
+    if (!v) { li.style.display = ''; return; }
+    const text = a.textContent.toLowerCase();
+    li.style.display = text.includes(v) ? '' : 'none';
+  });
+  document.querySelectorAll('.nav-section-label').forEach(el => {
+    el.style.display = v ? 'none' : '';
+  });
+}
+
+// Close mobile nav on link click
+navLinks.forEach(a => {
+  a.addEventListener('click', () => {
+    if (window.innerWidth <= 768) {
+      document.querySelector('nav').classList.remove('open');
+    }
+  });
+});
+</script>
+</body>
+</html>
