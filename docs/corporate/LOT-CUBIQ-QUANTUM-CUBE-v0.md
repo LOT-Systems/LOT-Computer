@@ -321,6 +321,23 @@ entry — never editing or removing a prior one.
   presence without spectacle, felt before it is seen, physical before it
   is digital.
 
+  USE CASE 02 — THE QUIET HOUSE                             2026-12-15
+  ─────────────────────────────────────────────────────────────────
+  Operator profile: Usership tier, 8 months in, hard of hearing, parent
+  of a 5-month-old, works at the kitchen table during naps in a house
+  that must stay silent.
+
+  Sound-based notifications are useless to this operator and dangerous
+  to the nap; a phone buzz only works if the phone is on their body.
+  CUBIQ v.0 reaches them through the table: THE NUDGE (piezo tremor,
+  silent to the room) for a memory question; a capped, degraded HOP
+  for a rare badge during the nap window, seen in peripheral vision,
+  heard by no one; NUDGE x2 for an at-risk self-care streak, and then
+  silence if ignored. Motion is not a nicer channel here, it is the
+  only channel that works: CUBIQ is an accessibility device before it
+  is a luxury object. Full write-up and engineering context:
+  docs/corporate/LOT-CUBIQ-DEV-CYCLE-02.md, Section 13.
+
 --------------------------------------------------------------------------------
 08 // BRAND
 --------------------------------------------------------------------------------
