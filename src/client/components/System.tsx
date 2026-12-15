@@ -45,7 +45,6 @@ import { EnergyCapacitor } from './EnergyCapacitor'
 import { NarrativeWidget } from './NarrativeWidget'
 import { InterventionsWidget } from './InterventionsWidget'
 import { ChatCatalystWidget } from './ChatCatalystWidget'
-import { SystemProgressWidget } from './SystemProgressWidget'
 import { SystemPulseWidget } from './SystemPulseWidget'
 import { EvolutionWidget } from './EvolutionWidget'
 import { CohortConnectWidget } from './CohortConnectWidget'
@@ -82,6 +81,12 @@ import { IntegrityWidget } from './IntegrityWidget'
 import { recomputeAssembly } from '#client/stores/selfAssembly'
 import { $layoutDensity } from '#client/stores/evolution'
 import { useInViewport } from '#client/hooks/useInViewport'
+
+// Lazy chunk: SystemProgressWidget carries ~170 KB of static assembly logs.
+// Splitting it out keeps it off the critical path for first paint.
+const SystemProgressWidget = React.lazy(() =>
+  import('./SystemProgressWidget').then((m) => ({ default: m.SystemProgressWidget }))
+)
 
 // Defers mount of children until element first enters the viewport.
 // Once mounted, stays mounted — no unmount on scroll away.
@@ -1028,10 +1033,17 @@ export const System = React.memo(function SystemInner() {
           <CorrelatedIndexesWidget />
 
           {/* System Progress - Deployment info with feedback */}
-          <SystemProgressWidget />
+          <LazyMount>
+            <React.Suspense fallback={null}>
+              <SystemProgressWidget />
+            </React.Suspense>
+          </LazyMount>
 
           {/* System Pulse - Real-time system metrics */}
-          <SystemPulseWidget />
+          {/* Deferred until near viewport — it polls /api/system/pulse every 10s */}
+          <LazyMount>
+            <SystemPulseWidget />
+          </LazyMount>
         </div>
       </WidgetErrorBoundary>
 
