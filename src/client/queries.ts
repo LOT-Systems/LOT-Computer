@@ -120,6 +120,27 @@ export const useSendDirectMessage = createMutation<
   void
 >('post', '/api/direct-messages')
 
+// LOT® Mail — composed in Log ("/email to Hitomi"), delivered into Sync.
+export interface MailUser {
+  id: string
+  firstName: string | null
+  lastName: string | null
+}
+export interface MailThread {
+  id: string
+  with: MailUser
+  message: string
+  isMine: boolean
+  createdAt: string
+}
+export const useMail = createQuery<{ threads: MailThread[] }>('/api/mail', {
+  refetchOnWindowFocus: false,
+})
+export const useSendMail = createMutation<
+  { to: string; message: string; source?: 'log' | 'sync' | 'cohort' },
+  { id: string; to: MailUser; message: string; createdAt: string }
+>('post', '/api/mail')
+
 export const useWeather = createQuery<WeatherRecord | null>('/api/weather', {
   refetchOnWindowFocus: false,
 })

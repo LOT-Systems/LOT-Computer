@@ -121,9 +121,12 @@ export const CohortConnectWidget: React.FC = () => {
       userId,
       similarity,
       connectionReadiness,
-      hour: new Date().getHours()
+      hour: new Date().getHours(),
+      channel: 'lot_mail',
     })
-    stores.goTo('sync')
+    // LOT® Mail: cohort outreach opens the private thread (same record
+    // as "/email to Name" from Log; replies surface in Sync → Mail).
+    stores.goTo('dm', { userId })
   }
 
   const handleToggleExpand = (userId: string) => {
@@ -267,7 +270,7 @@ export const CohortConnectWidget: React.FC = () => {
                           handleSendMessage(match.user.id, match.similarity)
                         }}
                       >
-                        Send message
+                        Mail
                       </Button>
                     </div>
                   </div>

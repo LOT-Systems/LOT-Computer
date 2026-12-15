@@ -36,6 +36,7 @@ import { getEarnedBadges, BADGES } from '#client/utils/badges'
 import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration } from '#client/queries'
 import { useBreathe } from '#client/utils/breathe'
 import { getFastingState } from '#client/utils/fasting'
+import { LogMailComposer } from '#client/components/LogMailComposer'
 
 const localStore = {
   logById: map<Record<string, Log>>({}),
@@ -4123,6 +4124,7 @@ const NoteEditor = ({
       } else if (trigger === 'system-help') {
         const lines = [
           'AVAILABLE COMMANDS',
+          '/email to [name]  LOT® Mail — body on next lines, lands in Sync',
           '',
           '/prayer       Generate contextual scripture',
           '/story        Generate a personal story from recent data',
@@ -4414,6 +4416,15 @@ const NoteEditor = ({
             </Block>
           </div>
         )}
+        <LogMailComposer
+          value={value}
+          onStamp={(next) => {
+            setValue(next)
+            valueRef.current = next
+            onChangeRef.current(next)
+            setIsSaved(true)
+          }}
+        />
         {(storyLoading || storyResponse) && (
           <div className="mt-8">
             <Block label="📖" blockView>
