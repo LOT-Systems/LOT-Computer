@@ -172,6 +172,18 @@ const PATTERN_DISPLAY: Record<string, string> = {
   'sovereign-field-transmission': 'SOVTRANS',
   'ecosystem-coherence-lock':     'ECOHLOCK',
   'quantum-identity-broadcast':   'QIDCAST',
+  // ── v158 (P214–P216) ──────────────────────────────────────────────────────
+  'collective-ascent-ignition':   'COLTASC-IGN',
+  'resonance-cascade':            'RESCASC',
+  'unified-ascent-field':         'UNIASCFIELD',
+  // ── v159 (P217–P219) ──────────────────────────────────────────────────────
+  'sovereign-mind-ignition':      'SOVMIND-IGN',
+  'meta-cognitive-lock':          'METACOG-LK',
+  'unified-sovereign-field':      'UNISOV-FIELD',
+  // ── v160 (P220–P222) L41-QMIND ───────────────────────────────────────────
+  'quantum-mind-awareness':       'QMINDAW',
+  'collective-mind-interface':    'COLMIND',
+  'transcendent-operating-state': 'TRANSOP',
 }
 
 type QOSOperatingMode = 'maintenance' | 'recovery' | 'growth' | 'peak'

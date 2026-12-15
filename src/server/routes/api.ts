@@ -1327,6 +1327,10 @@ export default async (fastify: FastifyInstance) => {
       'sovereign_mind_ignition',
       'meta_cognitive_lock',
       'unified_sovereign_field',
+      // v160: quantum mind awareness · collective mind interface · transcendent operating state (P220–P222)
+      'quantum_mind_awareness',
+      'collective_mind_interface',
+      'transcendent_operating_state',
     ]
     const logs = await fastify.models.Log.findAll({
       where: {

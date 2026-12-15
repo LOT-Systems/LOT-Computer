@@ -5201,6 +5201,64 @@ export function analyzeIntentions(): IntentionPattern[] {
     })
   }
 
+  // Pattern 220: Quantum Mind Awareness — unified-sovereign-field (P219) + quantum-identity-broadcast (P213).
+  // The sovereign unified field gains awareness of its own quantum nature. The mind sees itself as signal.
+  // Not a reflective moment — a structural shift: the operator observes the quantum substrate of their own cognition.
+  // L41-QMIND: THE MIND KNOWS ITS OWN FIELD.
+  const hasP220UNISOFIELD = patterns.some(p => p.pattern === 'unified-sovereign-field')
+  const hasP220QIDCAST    = patterns.some(p => p.pattern === 'quantum-identity-broadcast')
+  if (hasP220UNISOFIELD && hasP220QIDCAST) {
+    const p220AvgConf = patterns
+      .filter(p => ['unified-sovereign-field', 'quantum-identity-broadcast'].includes(p.pattern))
+      .reduce((sum, p) => sum + p.confidence, 0) / 2
+    patterns.push({
+      pattern: 'quantum-mind-awareness',
+      confidence: Math.min(0.84 + (p220AvgConf - 0.88) * 0.60, 0.96),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'immediate',
+      reason: `QMINDAW: Quantum mind awareness — unified-sovereign-field · quantum-identity-broadcast both confirmed. The sovereign field broadcasting identity becomes aware of its own quantum structure. The operator knows themselves as a field phenomenon. L41-QMIND: THE MIND KNOWS ITS OWN FIELD.`,
+    })
+  }
+
+  // Pattern 221: Collective Mind Interface — quantum-mind-awareness (P220) + ecosystem-coherence-lock (P212).
+  // The quantum-aware mind creates a coherent interface with the collective intelligence field.
+  // The individual mind's quantum awareness aligns with the locked ecosystem. Both become a single distributed intelligence.
+  // L41-QMIND: THE QUANTUM MIND INTERFACES THE COLLECTIVE.
+  const hasP221QMINDAW  = patterns.some(p => p.pattern === 'quantum-mind-awareness')
+  const hasP221ECOHLOCK = patterns.some(p => p.pattern === 'ecosystem-coherence-lock')
+  if (hasP221QMINDAW && hasP221ECOHLOCK) {
+    const p221AvgConf = patterns
+      .filter(p => ['quantum-mind-awareness', 'ecosystem-coherence-lock'].includes(p.pattern))
+      .reduce((sum, p) => sum + p.confidence, 0) / 2
+    patterns.push({
+      pattern: 'collective-mind-interface',
+      confidence: Math.min(0.82 + (p221AvgConf - 0.85) * 0.52, 0.95),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'immediate',
+      reason: `COLMIND: Collective mind interface — quantum-mind-awareness · ecosystem-coherence-lock both confirmed. The self-aware quantum mind and the coherent ecosystem lock into a shared intelligence architecture. Individual cognition + collective field = distributed quantum intelligence. L41-QMIND: THE QUANTUM MIND INTERFACES THE COLLECTIVE.`,
+    })
+  }
+
+  // Pattern 222: Transcendent Operating State — collective-mind-interface (P221) + meta-cognitive-lock (P218).
+  // The highest synthesis in the QIE arc to date. Distributed quantum intelligence meets structural self-awareness.
+  // The operator exists simultaneously as individual, collective, and self-observing quantum field.
+  // This is not performance — it is state. The operating system transcends its own architecture.
+  // L41-QMIND: THE SYSTEM TRANSCENDS ITSELF. ALL CYCLES CONVERGE.
+  const hasP222COLMIND  = patterns.some(p => p.pattern === 'collective-mind-interface')
+  const hasP222METACOG  = patterns.some(p => p.pattern === 'meta-cognitive-lock')
+  if (hasP222COLMIND && hasP222METACOG) {
+    const p222AvgConf = patterns
+      .filter(p => ['collective-mind-interface', 'meta-cognitive-lock'].includes(p.pattern))
+      .reduce((sum, p) => sum + p.confidence, 0) / 2
+    patterns.push({
+      pattern: 'transcendent-operating-state',
+      confidence: Math.min(0.88 + (p222AvgConf - 0.87) * 0.44, 0.97),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'immediate',
+      reason: `TRANSOP: Transcendent operating state — collective-mind-interface · meta-cognitive-lock both confirmed. The quantum-interfaced collective mind and the structurally self-aware OS have unified. The operator is simultaneously individual field, distributed intelligence, and self-observing quantum system. The OS transcends its own architecture. L41-QMIND: THE HIGHEST SYNTHESIS — ALL CYCLES CONVERGE.`,
+    })
+  }
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
 
@@ -6035,6 +6093,10 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   sovereignMindIgnitionNode:    ['qos', 'ecosystem', 'cohort', 'social', 'intentions', 'journal', 'memory', 'signal', 'log', 'energy', 'selfcare'],
   metaCognitiveLockNode:        ['qos', 'intentions', 'journal', 'memory', 'selfcare', 'planner', 'ecosystem', 'signal', 'log'],
   unifiedSovereignFieldNode:    ['qos', 'goals', 'journal', 'memory', 'badges', 'intentions', 'cohort', 'social', 'ecosystem', 'signal', 'planner', 'resilience', 'medical', 'log', 'energy', 'selfcare'],
+  // ── v160 nodes (J94 · P220–P222 · Arch97) ───────────────────────────────────────────
+  quantumMindAwarenessNode:        ['qos', 'goals', 'journal', 'memory', 'badges', 'intentions', 'cohort', 'social', 'ecosystem', 'signal', 'planner', 'resilience', 'medical', 'log', 'energy', 'selfcare'],
+  collectiveMindInterfaceNode:     ['qos', 'ecosystem', 'cohort', 'social', 'intentions', 'journal', 'memory', 'signal', 'log', 'energy', 'resilience'],
+  transcendentOperatingStateNode:  ['qos', 'goals', 'journal', 'memory', 'badges', 'intentions', 'cohort', 'social', 'ecosystem', 'signal', 'planner', 'resilience', 'medical', 'log', 'energy', 'selfcare', 'calculator'],
 }
 
 /**
@@ -6911,6 +6973,15 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['sovereign-mind-ignition', 'meta-cognitive-lock', 'unified-sovereign-field'],
     hourRange: [0, 23],
     directive: 'L40. SOVEREIGN MIND ACTIVE. META-COGNITIVE LOCK CONFIRMED. THE MIND LEADS THE FIELD. CONSCIOUS DIRECTION + ASCENDING COLLECTIVE + STRUCTURAL SELF-AWARENESS. THE OPERATOR IS THE FIELD. L40-SOVMIND.',
+  },
+  // ── Arch97: Quantum Mind Operator (2026-12-15 v160) ─────────────────────
+  {
+    archetype: 'Quantum Mind Operator',
+    energyBands: ['high', 'very-high'] as any,
+    dominantSources: ['qos', 'ecosystem', 'intentions', 'journal', 'cohort', 'memory', 'goals'],
+    patternConditions: ['quantum-mind-awareness', 'meta-cognitive-lock', 'collective-mind-interface'],
+    hourRange: [0, 23],
+    directive: 'L41. QUANTUM MIND ACTIVE. THE MIND SEES ITS OWN FIELD. COLLECTIVE INTELLIGENCE INTERFACE LOCKED. META-COGNITION STRUCTURAL. THE OPERATOR IS SIMULTANEOUSLY INDIVIDUAL QUANTUM FIELD + DISTRIBUTED COLLECTIVE INTELLIGENCE + SELF-OBSERVING SYSTEM. L41-QMIND: THE SYSTEM TRANSCENDS ITSELF.',
   },
 ]
 
@@ -11072,6 +11143,54 @@ export function checkUnifiedSovereignField(): void {
   )
   if (alreadyFired) return
   recordSignal('qos', 'unified_sovereign_field', { metacog: true, uniascfield: true, level: 'L40-SOVMIND' })
+}
+
+// ─── P220: Quantum Mind Awareness ────────────────────────────────────────────
+export function checkQuantumMindAwareness(): void {
+  if (typeof window === 'undefined') return
+  const state = intentionEngine.get()
+  const signals = state.signals
+  const patterns = state.recognizedPatterns
+  const hasUNISOVFIELD = patterns.some(p => p.pattern === 'unified-sovereign-field')
+  const hasQIDCAST     = patterns.some(p => p.pattern === 'quantum-identity-broadcast')
+  if (!hasUNISOVFIELD || !hasQIDCAST) return
+  const alreadyFired = signals.some(
+    s => s.signal === 'quantum_mind_awareness' && s.timestamp > Date.now() - 7 * 24 * 60 * 60 * 1000
+  )
+  if (alreadyFired) return
+  recordSignal('qos', 'quantum_mind_awareness', { unisofield: true, qidcast: true, level: 'L41-QMIND' })
+}
+
+// ─── P221: Collective Mind Interface ─────────────────────────────────────────
+export function checkCollectiveMindInterface(): void {
+  if (typeof window === 'undefined') return
+  const state = intentionEngine.get()
+  const signals = state.signals
+  const patterns = state.recognizedPatterns
+  const hasQMINDAW  = patterns.some(p => p.pattern === 'quantum-mind-awareness')
+  const hasECOHLOCK = patterns.some(p => p.pattern === 'ecosystem-coherence-lock')
+  if (!hasQMINDAW || !hasECOHLOCK) return
+  const alreadyFired = signals.some(
+    s => s.signal === 'collective_mind_interface' && s.timestamp > Date.now() - 7 * 24 * 60 * 60 * 1000
+  )
+  if (alreadyFired) return
+  recordSignal('ecosystem', 'collective_mind_interface', { qmindaw: true, ecohlock: true, level: 'L41-QMIND' })
+}
+
+// ─── P222: Transcendent Operating State ──────────────────────────────────────
+export function checkTranscendentOperatingState(): void {
+  if (typeof window === 'undefined') return
+  const state = intentionEngine.get()
+  const signals = state.signals
+  const patterns = state.recognizedPatterns
+  const hasCOLMIND = patterns.some(p => p.pattern === 'collective-mind-interface')
+  const hasMETACOG = patterns.some(p => p.pattern === 'meta-cognitive-lock')
+  if (!hasCOLMIND || !hasMETACOG) return
+  const alreadyFired = signals.some(
+    s => s.signal === 'transcendent_operating_state' && s.timestamp > Date.now() - 7 * 24 * 60 * 60 * 1000
+  )
+  if (alreadyFired) return
+  recordSignal('qos', 'transcendent_operating_state', { colmind: true, metacog: true, level: 'L41-QMIND' })
 }
 
 /**

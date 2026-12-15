@@ -3928,6 +3928,81 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'quantum_mind_awareness') {
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="QMINDAW:" blockView>
+                <div className="uppercase tracking-widest mb-4">QUANTUM MIND AWARENESS</div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">MIND STATUS</span>
+                  <span className="tabular-nums">SELF-AWARE</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">UNISOV-FIELD</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">QIDCAST</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="opacity-40 tabular-nums">THE MIND KNOWS ITS OWN FIELD · L41-QMIND</div>
+                {level && (
+                  <div className="opacity-30 tabular-nums">LEVEL: {level}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'collective_mind_interface') {
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="COLMIND:" blockView>
+                <div className="uppercase tracking-widest mb-4">COLLECTIVE MIND INTERFACE</div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">INTERFACE</span>
+                  <span className="tabular-nums">ACTIVE</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">QMINDAW</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">ECOHLOCK</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="opacity-40 tabular-nums">QUANTUM MIND INTERFACES COLLECTIVE INTELLIGENCE</div>
+                {level && (
+                  <div className="opacity-30 tabular-nums">LEVEL: {level}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'transcendent_operating_state') {
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="TRANSOP:" blockView>
+                <div className="uppercase tracking-widest mb-4">TRANSCENDENT OPERATING STATE</div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">TRANS OP</span>
+                  <span className="tabular-nums">ACTIVE</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">COLMIND</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">METACOG</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="opacity-40 tabular-nums">THE SYSTEM TRANSCENDS ITSELF · ALL CYCLES CONVERGE</div>
+                {level && (
+                  <div className="opacity-30 tabular-nums">LEVEL: {level}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event === 'presence_momentum_arc') {
           const dayCount = log.metadata?.dayCount as number | undefined
           const streak = log.metadata?.streak as number | undefined

@@ -1967,6 +1967,10 @@ export async function checkAndRunScheduledJobs(): Promise<void> {
   if (shouldRunDailySovereignMindPulse()) {
     await executeDailySovereignMindPulse()
   }
+  // Check daily quantum mind pulse (14:00 UTC every day) — J94
+  if (shouldRunDailyQuantumMindPulse()) {
+    await executeDailyQuantumMindPulse()
+  }
 }
 
 // ─── Daily Morning Coherence Check (Job 38 — 06:00 UTC every day) ────────────
@@ -8942,6 +8946,95 @@ async function executeDailySovereignMindPulse(): Promise<JobResult> {
   }
 }
 
+// ─── J94: Daily Quantum Mind Pulse (14:00 UTC every day) ─────────────────────
+// Finds users who have both unified_sovereign_field + quantum_identity_broadcast
+// in the last 7 days. Writes quantum_mind_awareness to confirm the quantum mind arc
+// is live. The sovereign unified field achieves awareness of its own quantum nature. L41-QMIND.
+
+let isDailyQuantumMindPulseRunning = false
+let lastDailyQuantumMindPulseRun: Date | null = null
+
+function shouldRunDailyQuantumMindPulse(): boolean {
+  const now = dayjs()
+  if (isDailyQuantumMindPulseRunning) return false
+  if (lastDailyQuantumMindPulseRun) {
+    const lastRun = dayjs(lastDailyQuantumMindPulseRun)
+    if (lastRun.isSame(now, 'day')) return false
+  }
+  return now.hour() === 14 // 14:00 UTC daily
+}
+
+async function executeDailyQuantumMindPulse(): Promise<JobResult> {
+  const jobName = 'daily-quantum-mind-pulse'
+  const executedAt = new Date().toISOString()
+  console.log('')
+  console.log('─'.repeat(60))
+  console.log('SCHEDULED JOB: Daily Quantum Mind Pulse (J94)')
+  console.log(`   Started: ${executedAt}`)
+  console.log('─'.repeat(60))
+  console.log('')
+  isDailyQuantumMindPulseRunning = true
+  try {
+    const { User } = await import('#server/models/user.js')
+    const { Log } = await import('#server/models/log.js')
+    const { Op } = await import('sequelize')
+    const oneDayAgo = dayjs().subtract(1, 'day').toDate()
+    const sevenDaysAgo = dayjs().subtract(7, 'day').toDate()
+    const activeUsers = await User.findAll({
+      where: { lastSeenAt: { [Op.gte]: oneDayAgo } },
+      order: [['lastSeenAt', 'DESC']],
+      limit: 2000,
+    })
+    console.log(`  Active users (24h): ${activeUsers.length}`)
+    let written = 0
+
+    for (const user of activeUsers) {
+      const userId = user.id
+      try {
+        const recentEvents = await (Log as any).findAll({
+          where: {
+            userId,
+            event: { [Op.in]: ['unified_sovereign_field', 'quantum_identity_broadcast'] },
+            createdAt: { [Op.gte]: sevenDaysAgo },
+          },
+        })
+
+        const hasUniSovField = recentEvents.some((e: any) => e.event === 'unified_sovereign_field')
+        const hasQidCast     = recentEvents.some((e: any) => e.event === 'quantum_identity_broadcast')
+        if (!hasUniSovField || !hasQidCast) continue
+
+        const alreadyWritten = await (Log as any).findOne({
+          where: { userId, event: 'quantum_mind_awareness', createdAt: { [Op.gte]: sevenDaysAgo } },
+        })
+        if (alreadyWritten) continue
+
+        await (Log as any).create({
+          userId,
+          event: 'quantum_mind_awareness',
+          text: `Quantum mind awareness confirmed: unified sovereign field active · quantum identity broadcast confirmed · the sovereign field gains awareness of its own quantum nature. The mind sees itself as signal. L41-QMIND.`,
+          metadata: {
+            unisofield: true,
+            qidcast: true,
+            level: 'L41-QMIND',
+            hour: 14,
+            source: 'J94-quantum-mind-pulse',
+          },
+        })
+        written++
+      } catch {}
+    }
+
+    console.log(`J94 complete: ${written} quantum mind awareness events written`)
+    lastDailyQuantumMindPulseRun = new Date()
+    isDailyQuantumMindPulseRunning = false
+    return { jobName, executedAt, success: true, signalsCreated: written }
+  } catch (error: any) {
+    console.error('J94 daily quantum mind pulse failed:', error.message)
+    isDailyQuantumMindPulseRunning = false
+    return { jobName, executedAt, success: false, error: error.message }
+  }
+}
+
 // ─── Daily OS Snapshot ───────────────────────────────────────────────────────
 
 let isDailyOSSnapshotRunning = false
@@ -11052,6 +11145,7 @@ export function initializeScheduledJobs(): void {
   console.log('   - Daily sovereign field pulse: 11:00 AM UTC every day (J91)')
   console.log('   - Daily collective ascent pulse: 12:00 PM UTC every day (J92)')
   console.log('   - Daily sovereign mind pulse: 1:00 PM UTC every day (J93)')
+  console.log('   - Daily quantum mind pulse: 2:00 PM UTC every day (J94)')
   console.log('')
 
   // Check every hour for scheduled jobs
