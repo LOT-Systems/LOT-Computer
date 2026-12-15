@@ -36,6 +36,8 @@ import { getEarnedBadges, BADGES } from '#client/utils/badges'
 import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration } from '#client/queries'
 import { useBreathe } from '#client/utils/breathe'
 import { getFastingState } from '#client/utils/fasting'
+import { parseStoryScope } from '#shared/utils/storyCompression'
+import { computeArcadeRank, computeStreak, renderArcade } from '#shared/utils/arcade'
 
 const localStore = {
   logById: map<Record<string, Log>>({}),
@@ -3707,6 +3709,13 @@ const NoteEditor = ({
   const [storyResponse, setStoryResponse] = React.useState<string | null>(null)
   const [storyLoading, setStoryLoading] = React.useState(false)
   const [systemHelp, setSystemHelp] = React.useState<string | null>(null)
+  const [storyHeader, setStoryHeader] = React.useState<string | null>(null)
+  const [arcadeResult, setArcadeResult] = React.useState<string | null>(null)
+  const storyTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+  const { data: allLogsForArcade = [] } = useLogs()
+  React.useEffect(() => () => {
+    if (storyTimerRef.current) clearTimeout(storyTimerRef.current)
+  }, [])
   const [breatheEnabled, setBreatheEnabled] = React.useState(false)
   const breatheState = useBreathe(breatheEnabled)
   const [silentResult, setSilentResult] = React.useState<string | null>(null)
@@ -3741,6 +3750,7 @@ const NoteEditor = ({
   })
   const { mutate: submitStory } = useStoryGeneration({
     onSuccess: (data) => {
+      setStoryHeader(data.header || null)
       setStoryResponse(data.story)
       setStoryLoading(false)
       const current = valueRef.current
@@ -3935,6 +3945,29 @@ const NoteEditor = ({
   React.useEffect(() => {
     const fresh = detectNewTriggers(value, lastTriggerScanRef.current)
     lastTriggerScanRef.current = value
+
+    // /story is debounced: the operator may still be typing the scope
+    // ("/story" → "/story week"). Every keystroke while a story is
+    // pending restarts the 1.2s window; the scope is parsed at fire time.
+    const scheduleStory = () => {
+      if (storyTimerRef.current) clearTimeout(storyTimerRef.current)
+      storyTimerRef.current = setTimeout(() => {
+        storyTimerRef.current = null
+        const text = valueRef.current || ''
+        const scope = parseStoryScope(text)
+        setStoryLoading(true)
+        setStoryResponse(null)
+        setStoryHeader(null)
+        try {
+          const logText = text.replace(/\/story(\s+(day|today|week|month|year|d|w|m|y))?/i, '').replace(/📖/g, '').trim()
+          submitStory({ logText, scope, quantumState: getUserState(), userIndex: getUserIndex() })
+        } catch {
+          submitStory({ logText: text, scope })
+        }
+      }, 1200)
+    }
+    if (storyTimerRef.current && /\/story/i.test(value)) scheduleStory()
+
     if (fresh.length === 0) return
 
     for (const trigger of fresh as LogTrigger[]) {
@@ -4125,7 +4158,8 @@ const NoteEditor = ({
           'AVAILABLE COMMANDS',
           '',
           '/prayer       Generate contextual scripture',
-          '/story        Generate a personal story from recent data',
+          '/story [day|week|month|year]  Compressed story of your context',
+          '/arcade       Rank, XP and streak (gamified evolution)',
           '/scan         System status overview',
           '/qi [query]   Ask the Quantum Intelligence engine',
           '/assembly     Self-assembly module status',
@@ -4147,22 +4181,24 @@ const NoteEditor = ({
         setSystemHelp(lines.join('\n'))
       } else if (trigger === 'how-checkin') {
         stores.goTo('system')
-      } else if (trigger === 'story-mode') {
-        if (!storyLoading) {
-          setStoryLoading(true)
-          setStoryResponse(null)
-          try {
-            const logText = value.replace(/\/story/i, '').replace(/📖/g, '').trim()
-            const state = getUserState()
-            const index = getUserIndex()
-            submitStory({
-              logText,
-              quantumState: state,
-              userIndex: index,
-            })
-          } catch {
-            submitStory({ logText: value })
+      } else if (trigger === 'story-mode' || trigger === 'story-scope') {
+        scheduleStory()
+      } else if (trigger === 'arcade-rank') {
+        try {
+          const stamps = allLogsForArcade.map(l => l.createdAt as any)
+          const activeDays = new Set(
+            allLogsForArcade.map(l => dayjs(l.createdAt).format('YYYY-MM-DD'))
+          ).size
+          const input = {
+            records: allLogsForArcade.length,
+            activeDays,
+            streakDays: computeStreak(stamps),
+            badges: getEarnedBadges().length,
+            stories: allLogsForArcade.filter(l => l.event === 'generated_story').length,
           }
+          setArcadeResult(renderArcade(computeArcadeRank(input), input))
+        } catch {
+          setArcadeResult('ARCADE OFFLINE')
         }
       }
     }
@@ -4414,11 +4450,21 @@ const NoteEditor = ({
             </Block>
           </div>
         )}
+        {arcadeResult && (
+          <div className="mt-8">
+            <Block label="ARCADE:" blockView>
+              <div className="opacity-60" style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '14px', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>{arcadeResult}</div>
+            </Block>
+          </div>
+        )}
         {(storyLoading || storyResponse) && (
           <div className="mt-8">
             <Block label="📖" blockView>
               {storyLoading && !storyResponse && (
                 <div className="opacity-40 tracking-widest">...</div>
+              )}
+              {storyHeader && storyResponse && (
+                <div className="opacity-40 mb-4" style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '12px', lineHeight: '1.6', whiteSpace: 'pre-wrap', letterSpacing: '0.04em' }}>{storyHeader}</div>
               )}
               {storyResponse && (
                 <div className="opacity-60">
