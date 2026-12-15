@@ -56,6 +56,8 @@ export class User
       'tags',
       'hideActivityLogs',
       'timeChime',
+      // joinedAt drives month-to-month UI reveal (MonthlyPulseWidget)
+      'joinedAt',
     ])(this.toJSON())
 
     // Add memory engine status based on tags
