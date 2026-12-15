@@ -170,6 +170,8 @@ export type LogContext = {
   astroMoonIllumination?: number | null;
   astroHourlyZodiac?: string | null;
   astroWesternZodiac?: string | null;
+  astroRokuyoWindow?: 'favored' | 'neutral' | 'caution' | null; // v2 2026-12-15
+  astroDayKey?: string | null; // YYYY-MM-DD in user's timeZone
   [key: string]: any;
 };
 

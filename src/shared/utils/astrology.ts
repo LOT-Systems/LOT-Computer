@@ -80,17 +80,10 @@ export function getHourlyZodiac(date: Date): string {
  * Simplified calculation based on Gregorian calendar
  */
 export function getRokuyo(date: Date): string {
-  // Known starting point: January 1, 2000 was Sensho (index 0)
-  const knownDate = new Date('2000-01-01')
-  const knownRokuyoIndex = 0
-
-  // Calculate days since known date
-  const daysDiff = Math.floor((date.getTime() - knownDate.getTime()) / (1000 * 60 * 60 * 24))
-
-  // Calculate Rokuyo index (6-day cycle)
-  const rokuyoIndex = (knownRokuyoIndex + daysDiff) % 6
-
-  return ROKUYO[rokuyoIndex]
+  // Known starting point: January 1, 2000 was Sensho (index 0).
+  // Keyed on the local calendar date (2026-12-15 fix) — the old instant-vs-
+  // UTC-midnight diff rolled to the next rokuyo early west of UTC.
+  return getRokuyoForCalendarDate(date.getFullYear(), date.getMonth() + 1, date.getDate())
 }
 
 /**
@@ -176,4 +169,163 @@ export function getMoonEmoji(phaseName: string): string {
     'Waning Crescent': '🌘',
   }
   return emojiMap[phaseName] || '🌑'
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Ambient reading v2 (2026-12-15) — one canonical, timeZone-aware reading
+// shared by the dashboard (client) and getLogContext (server), so the
+// Astrology block and every Logs entry agree on the same day/hour.
+// ─────────────────────────────────────────────────────────────────────────
+
+export type RokuyoName = typeof ROKUYO[number]
+
+/** Wall-clock fields of an instant as seen in a given IANA timeZone. */
+export type WallClock = { year: number; month: number; day: number; hour: number; minute: number }
+
+export function getWallClock(instant: Date, timeZone?: string | null): WallClock {
+  if (timeZone) {
+    try {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone,
+        year: 'numeric', month: 'numeric', day: 'numeric',
+        hour: 'numeric', minute: 'numeric', hourCycle: 'h23',
+      }).formatToParts(instant)
+      const get = (t: string) => Number(parts.find(p => p.type === t)?.value)
+      const wc = { year: get('year'), month: get('month'), day: get('day'), hour: get('hour') % 24, minute: get('minute') }
+      if (Object.values(wc).every(Number.isFinite)) return wc
+    } catch {
+      // invalid timeZone string — fall through to device-local time
+    }
+  }
+  return {
+    year: instant.getFullYear(), month: instant.getMonth() + 1, day: instant.getDate(),
+    hour: instant.getHours(), minute: instant.getMinutes(),
+  }
+}
+
+/**
+ * Rokuyo keyed on the *calendar date* (not the absolute instant). The legacy
+ * getRokuyo() diffs against a UTC-midnight anchor, so for anyone west of UTC
+ * the evening reading flipped to tomorrow's rokuyo hours early, and client
+ * vs. server could disagree. Same anchor (2000-01-01 = Sensho), same cycle.
+ */
+export function getRokuyoForCalendarDate(year: number, month: number, day: number): RokuyoName {
+  const days = Math.floor((Date.UTC(year, month - 1, day) - Date.UTC(2000, 0, 1)) / 86400000)
+  return ROKUYO[((days % 6) + 6) % 6]
+}
+
+export type RokuyoWindow = 'favored' | 'neutral' | 'caution'
+
+/**
+ * Traditional time-of-day guidance per rokuyo, applied to the current hour.
+ *  Sensho  — morning favored (before noon)
+ *  Senpu   — afternoon favored (from noon)
+ *  Shakku  — only the hour around noon (11–13) is favored, rest caution
+ *  Taian   — favored all day
+ *  Tomobiki — favored except the noon hour (11–13)
+ *  Butsumetsu — caution all day
+ */
+export function getRokuyoWindow(rokuyo: string, hour: number): { window: RokuyoWindow; hint: string } {
+  const noon = hour >= 11 && hour < 13
+  switch (rokuyo) {
+    case 'Taian': return { window: 'favored', hint: 'Auspicious all day' }
+    case 'Sensho': return hour < 12
+      ? { window: 'favored', hint: 'Morning favored — act early' }
+      : { window: 'neutral', hint: 'Morning was favored' }
+    case 'Senpu': return hour >= 12
+      ? { window: 'favored', hint: 'Afternoon favored — now' }
+      : { window: 'neutral', hint: 'Afternoon favored — wait' }
+    case 'Tomobiki': return noon
+      ? { window: 'caution', hint: 'Noon hour unsettled' }
+      : { window: 'favored', hint: 'Good for shared plans' }
+    case 'Shakku': return noon
+      ? { window: 'favored', hint: 'Noon hour clear' }
+      : { window: 'caution', hint: 'Move with care' }
+    case 'Butsumetsu': return { window: 'caution', hint: 'Rest, reflect, close loops' }
+    default: return { window: 'neutral', hint: '' }
+  }
+}
+
+export type AmbientReading = {
+  westernZodiac: string
+  hourlyZodiac: string
+  rokuyo: RokuyoName
+  rokuyoWindow: RokuyoWindow
+  rokuyoHint: string
+  moonPhase: string
+  moonIllumination: number
+  /** YYYY-MM-DD in the reading's timeZone — the day key widgets sync on */
+  dayKey: string
+  timeZone: string | null
+}
+
+/**
+ * The canonical ambient reading. Moon phase uses the true instant (it is a
+ * global astronomical quantity); everything calendar/hour-based uses the
+ * wall clock in `timeZone` (user's saved profile timeZone when known).
+ */
+export function getAmbientReading(instant: Date = new Date(), timeZone?: string | null): AmbientReading {
+  const wc = getWallClock(instant, timeZone)
+  const wall = new Date(wc.year, wc.month - 1, wc.day, wc.hour, wc.minute)
+  const moon = getMoonPhase(instant)
+  const rokuyo = getRokuyoForCalendarDate(wc.year, wc.month, wc.day)
+  const { window, hint } = getRokuyoWindow(rokuyo, wc.hour)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return {
+    westernZodiac: getWesternZodiac(wall),
+    hourlyZodiac: getHourlyZodiac(wall),
+    rokuyo,
+    rokuyoWindow: window,
+    rokuyoHint: hint,
+    moonPhase: moon.phase,
+    moonIllumination: moon.illumination,
+    dayKey: `${wc.year}-${pad(wc.month)}-${pad(wc.day)}`,
+    timeZone: timeZone || null,
+  }
+}
+
+export type AstroLogAffinity = {
+  /** rokuyo with the most of the user's log entries (null if too few) */
+  topRokuyo: string | null
+  topRokuyoShare: number // 0-100
+  /** moon phase with the most entries */
+  topMoonPhase: string | null
+  /** entries in the sample that carry an astrology snapshot */
+  sampled: number
+  /** entries logged under the *current* rokuyo */
+  todayRokuyoCount: number
+}
+
+/**
+ * Personal rhythm from Logs — reads the astro* fields that getLogContext()
+ * snapshots onto every entry and finds which ambient conditions this user
+ * actually writes/acts under. Pure; needs >= minSample tagged entries.
+ */
+export function getAstroLogAffinity(
+  logs: Array<{ context?: Record<string, any> | null }>,
+  currentRokuyo?: string,
+  minSample = 6
+): AstroLogAffinity {
+  const rok: Record<string, number> = {}
+  const moon: Record<string, number> = {}
+  let sampled = 0
+  for (const l of logs) {
+    const c = l?.context
+    if (!c?.astroRokuyo) continue
+    sampled++
+    rok[c.astroRokuyo] = (rok[c.astroRokuyo] || 0) + 1
+    if (c.astroMoonPhase) moon[c.astroMoonPhase] = (moon[c.astroMoonPhase] || 0) + 1
+  }
+  const top = (m: Record<string, number>) =>
+    Object.entries(m).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]
+  const tr = top(rok)
+  const tm = top(moon)
+  const enough = sampled >= minSample
+  return {
+    topRokuyo: enough && tr ? tr[0] : null,
+    topRokuyoShare: enough && tr ? Math.round((tr[1] / sampled) * 100) : 0,
+    topMoonPhase: enough && tm ? tm[0] : null,
+    sampled,
+    todayRokuyoCount: currentRokuyo ? rok[currentRokuyo] || 0 : 0,
+  }
 }

@@ -4880,7 +4880,17 @@ export function recordAstrologySignal(
   moonPhase: string,
   moonIllumination: number,
   hourlyZodiac: string,
-  westernZodiac: string
+  westernZodiac: string,
+  // v2 (2026-12-15): rokuyo time-window + Logs-derived personal affinity,
+  // so downstream widgets can key off "favored window now" and "this is the
+  // user's own most-logged rokuyo" without recomputing.
+  extra?: {
+    rokuyoWindow?: 'favored' | 'neutral' | 'caution'
+    dayKey?: string
+    timeZone?: string | null
+    personalRokuyo?: string | null
+    personalMatch?: boolean
+  }
 ) {
   recordSignal('astrology', 'ambient_reading', {
     rokuyo,
@@ -4889,6 +4899,7 @@ export function recordAstrologySignal(
     hourlyZodiac,
     westernZodiac,
     auspicious: rokuyo === 'Taian',
+    ...(extra || {}),
   })
 }
 
