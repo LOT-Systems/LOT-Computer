@@ -20,6 +20,17 @@ import { toCelsius } from '#shared/utils'
 import fs from 'fs'
 import path from 'path'
 import dayjs from 'dayjs'
+import {
+  BASICS_DOC_ID,
+  BASICS_DOC_REV,
+  BASICS_TIER,
+  BASICS_PRICE_USD,
+  BASICS_PRICE_LINE,
+  BASICS_MANIFEST,
+  BASICS_DOCTRINE,
+  BASICS_TERMS,
+  basicsLoadMatrix,
+} from '#shared/constants/basics'
 
 // Read package.json to get version
 const packageJson = JSON.parse(
@@ -504,6 +515,29 @@ export default async (fastify: FastifyInstance) => {
 
   // Public status endpoint - no authentication required
   // Cached for 2 minutes to be cost-effective with Digital Ocean
+  // BASICS — OPEN TAB (LOT-FM-001 §5). Public, read-only ledger.
+  // COGS, margin and supplier data are WITHHELD (§5.3).
+  fastify.get('/basics', async (req, reply) => {
+    reply.header('Cache-Control', 'public, max-age=300')
+    return {
+      doc: BASICS_DOC_ID,
+      rev: BASICS_DOC_REV,
+      tab: 'OPEN',
+      tier: BASICS_TIER,
+      priceUsd: BASICS_PRICE_USD,
+      priceLine: BASICS_PRICE_LINE,
+      doctrine: BASICS_DOCTRINE,
+      terms: BASICS_TERMS,
+      manifest: BASICS_MANIFEST.map(({ code, nomenclature, class: cls, cadence }) => ({
+        code,
+        nomenclature,
+        class: cls,
+        cadence,
+      })),
+      loadMatrix: basicsLoadMatrix(),
+    }
+  })
+
   fastify.get('/status', async (req, reply) => {
     const now = Date.now()
 

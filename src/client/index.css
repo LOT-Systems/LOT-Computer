@@ -419,3 +419,62 @@ td:last-child {
   content: 'built different since day one';
   display: none;
 }
+
+/* ==========================================================================
+ * BASICS — LOT TERMINAL (LOT-FM-001 §4)
+ * White ground / black ink. Inversion-only hierarchy. 2px rules.
+ * Square corners. One font, one weight, one size. No shadow, no gradient.
+ * ========================================================================== */
+.lot-terminal {
+  --lot-bg: #ffffff;
+  --lot-ink: #000000;
+  --lot-invert-bg: #000000;
+  --lot-invert-fg: #ffffff;
+  --lot-rule: 2px solid #000000;
+  --lot-font: 'LiberationMono-Bold', 'Liberation Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --lot-pad: 6px;
+  --lot-radius: 0;
+  background: var(--lot-bg);
+  color: var(--lot-ink);
+  font-family: var(--lot-font);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1.5rem;
+  text-transform: uppercase;
+  letter-spacing: 0;
+  border-radius: 0;
+  font-variant-ligatures: none;
+  -webkit-font-smoothing: antialiased;
+}
+.lot-terminal * { border-radius: 0 !important; box-shadow: none !important; }
+.lot-terminal .lot-rule { border-top: var(--lot-rule); }
+.lot-terminal .lot-rule-b { border-bottom: var(--lot-rule); }
+.lot-terminal .lot-invert { background: var(--lot-invert-bg); color: var(--lot-invert-fg); }
+.lot-terminal .lot-field { padding: 0 var(--lot-pad); }
+.lot-terminal .lot-row { display: grid; grid-template-columns: 4ch 1fr; column-gap: 2ch; }
+.lot-terminal .lot-ledger-row { display: grid; grid-template-columns: 4ch minmax(0, 1fr) 11ch 18ch; column-gap: 2ch; }
+@media (max-width: 640px) {
+  .lot-terminal .lot-ledger-row { grid-template-columns: 4ch minmax(0, 1fr); }
+  .lot-terminal .lot-ledger-row .lot-col-class { display: none; }
+  .lot-terminal .lot-ledger-row .lot-col-cadence { grid-column: 2; }
+}
+.lot-terminal .lot-key {
+  display: inline-block;
+  border: var(--lot-rule);
+  padding: var(--lot-pad);
+  background: var(--lot-bg);
+  color: var(--lot-ink);
+  font: inherit;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.lot-terminal .lot-key:hover,
+.lot-terminal .lot-key:focus-visible { text-decoration: underline; outline: none; }
+.lot-terminal .lot-key[aria-pressed='true'],
+.lot-terminal .lot-key:active { background: var(--lot-invert-bg); color: var(--lot-invert-fg); }
+.lot-terminal .lot-key[disabled] { cursor: default; text-decoration: none; }
+.lot-terminal .lot-cursor::after { content: '_'; animation: lot-blink 1s steps(1) infinite; }
+@keyframes lot-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .lot-terminal .lot-cursor::after { animation: none; } }
+.lot-terminal .lot-matrix { display: grid; grid-template-columns: 4ch repeat(12, 3ch); column-gap: 1ch; }
+.lot-terminal .lot-scroll-x { overflow-x: auto; }
