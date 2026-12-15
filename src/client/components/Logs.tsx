@@ -3629,6 +3629,33 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'calendar_entry' || log.event === 'calendar_status' || log.event === 'calendar_alert') {
+          const m = log.metadata || {}
+          const entryType = (m.entryType as string | undefined) || 'note'
+          const text = (m.text as string | undefined) || log.text || '—'
+          const date = m.date as string | undefined
+          const time = m.time as string | undefined | null
+          const stamp = date
+            ? `${dayjs(date).format('DDMMMYY').toUpperCase()} · ${time ? `${time.replace(':', '')} HRS` : 'ALL DAY'}`
+            : null
+          const label = log.event === 'calendar_alert' ? 'ALRT:' : 'CAL:'
+          const head =
+            log.event === 'calendar_alert'
+              ? `${(m.priority as string) || 'ROUTINE'} · ${m.phase === 'T-15' ? 'T-15 MIN' : m.phase === 'T-0' ? 'MARK' : 'DAY OF'}`
+              : log.event === 'calendar_status'
+                ? `${String(m.status || 'done').toUpperCase()} · ${entryType.toUpperCase()}`
+                : `SCHEDULED · ${entryType.toUpperCase()}`
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label={label} blockView>
+                <div className="uppercase tracking-widest mb-4">{head}</div>
+                <div className={cn('mb-4', log.event === 'calendar_status' && m.status === 'cancelled' && 'line-through opacity-60')}>
+                  {text}
+                </div>
+                {stamp && <div className="opacity-40 tabular-nums">{stamp}</div>}
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event !== 'note') {
           if (!log.text) return null
           return (
