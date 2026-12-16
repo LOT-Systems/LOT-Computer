@@ -20,6 +20,8 @@ import { toCelsius } from '#shared/utils'
 import fs from 'fs'
 import path from 'path'
 import dayjs from 'dayjs'
+import { BASICS_FM, BASICS_PRICE_USD, DOCTRINE, RATION_LOAD, BasicsOpenTab } from '#shared/basics'
+import { envelopeCheck } from '#server/utils/basics-cogs'
 
 // Read package.json to get version
 const packageJson = JSON.parse(
@@ -500,6 +502,21 @@ export default async (fastify: FastifyInstance) => {
       console.error('[PUBLIC-ANALYTICS] Error:', error.message)
       return reply.code(500).send({ error: 'Analytics unavailable' })
     }
+  })
+
+  // LOT-FM-001 OPEN TAB — public ration ledger. Nomenclature + cadence only.
+  // COGS is withheld: only the pass/fail envelope verdict leaves the server.
+  fastify.get('/basics', async (_req, reply) => {
+    const payload: BasicsOpenTab = {
+      fm: BASICS_FM,
+      priceUsd: BASICS_PRICE_USD,
+      doctrine: DOCTRINE,
+      load: RATION_LOAD,
+      envelope: envelopeCheck().pass ? 'WITHIN' : 'BREACH',
+      issuedAt: new Date().toISOString(),
+    }
+    reply.header('Cache-Control', 'public, max-age=300')
+    return payload
   })
 
   // Public status endpoint - no authentication required
