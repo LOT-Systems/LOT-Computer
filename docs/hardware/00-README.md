@@ -23,6 +23,7 @@ When you press **Copy**, the note is written to the **Log** tab on lot-systems.c
 
 | # | Document | What it decides |
 |---|----------|-----------------|
+| 00 | [State capsule](00-STATE-CAPSULE.md) | **Read first.** Compressed state, cross-session consolidation, open decisions |
 | 01 | [Plan and roadmap](01-PLAN-AND-ROADMAP.md) | Phases, dates, decisions, risks, roadmap analysis |
 | 02 | [Bill of materials and buying list](02-BOM-BUYING-LIST.md) | Parts, links, 100-unit quantities, cost |
 | 03 | [Electronics and PCB (PCBWay)](03-ELECTRONICS-PCB.md) | Block diagram, pin map, PCBWay order spec |
@@ -44,6 +45,8 @@ When you press **Copy**, the note is written to the **Log** tab on lot-systems.c
 | `hardware/lot-01/firmware/` | ESP32-S3 firmware (PlatformIO) |
 | `hardware/lot-01/tools/lotctl.py` | Host software: pair, provision over USB, simulate a device, push notes |
 | `hardware/lot-01/tools/build-pdfs.sh` | Builds `docs/hardware/pdf/*.pdf` from these documents |
+| `hardware/lot-01/tests/connector.test.mjs` | Unit checks for the connector (no database) |
+| `hardware/lot-01/tools/gen-ca.sh` | Regenerates the firmware's pinned root CAs (`firmware/src/ca.h`) |
 
 ## How the 19 brief items map to the documents
 
@@ -56,7 +59,7 @@ When you press **Copy**, the note is written to the **Log** tab on lot-systems.c
 | 5 | Camera | 03 (HM01B0); 04 §6 (QR pairing, photo to Log) |
 | 6 | LOT API connector | 05, plus `device-api.ts` |
 | 7 | PDF manuals | `pdf/`, `build-pdfs.sh` |
-| 8 | Compress the information in each session | 05 §4 (compact payloads); `sessions/` digests |
+| 8 | Compress the information in each session | `00-STATE-CAPSULE.md`; 05 §4 (compact payloads); `sessions/` digests |
 | 9 | Firmware documents | 04 |
 | 10 | Software to connect with firmware | `lotctl.py`, 05 |
 | 11 | Separate documents | This index |

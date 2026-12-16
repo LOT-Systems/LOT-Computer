@@ -1,6 +1,7 @@
 # 05 · LOT API connector: device ↔ lot-systems.com
 
-Implementation: `src/server/routes/device-api.ts` (live in this repo since Session 01).
+Implementation: `src/server/routes/device-api.ts`. Written in Session 01 but **not committed** (`.gitignore` rule `server/` hid it); rebuilt and committed in Session 02, with the ignore rule fixed (`!src/server/`).
+Tests: `node hardware/lot-01/tests/connector.test.mjs` (7 checks, no database needed).
 Protocol version **v = 1**. Clients: firmware `lot_api.cpp` and host tool `lotctl.py`.
 
 ## 1. Auth model
@@ -47,6 +48,7 @@ Protocol version **v = 1**. Clients: firmware `lot_api.cpp` and host tool `lotct
    - 15:00 "Stretch. Breathe."
    - 17:30 "Walk outside?"
    - 21:30 "Wind down. Screens off."
+   - A circadian note fires in the 30 minutes after its slot. Sensor notes fire at most once per local day per kind.
 4. **AI note** (`?ai=1`): one sentence of at most 32 characters from `aiEngineManager`, cached for 1 hour per user.
 
 A rule note's id is stable within one local hour, so the device never buzzes twice for the same note.
@@ -79,5 +81,8 @@ python3 hardware/lot-01/tools/lotctl.py sim copy --text "Coffee time!"   # → a
 | `src/server/server.ts` | Registers `/api/device/v1` and `/api/devices` |
 | `src/server/routes/api.ts` | Adds `device_copy` to the Log tab's displayable events |
 | `src/client/components/Logs.tsx` | Renders `device_copy` as a `COPY:` block with the device name |
+| `.gitignore` | Session 02: `!src/server/` so new server files are tracked |
+
+**Known limit:** device state is a read-modify-write of `users.metadata`. Two requests from the same account at the same moment (owner `/notify` while a device `/pull`s) can drop one write. Acceptable for 100 units; a `devices` table (D-06) removes it.
 
 No database migration: device state lives in the `users.metadata` JSONB column.

@@ -1,15 +1,21 @@
 #include "lot_api.h"
 #include "config.h"
+#include "ca.h"
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
 
-// NOTE (Rev A): uses setInsecure() for bring-up only. Production firmware pins the
-// ISRG Root X1 CA (Let's Encrypt) — tracked as FW-SEC-01 in docs/hardware/04-FIRMWARE.md.
+// FW-SEC-01 (Session 02): TLS verifies against pinned root CAs in ca.h
+// (ISRG Root X1/X2 for Let's Encrypt, USERTrust RSA for the ZeroSSL fallback).
+// Build with -DLOT_TLS_INSECURE=1 only for bench bring-up against a self-signed staging host.
 
 int LotApi::request(const char* method, const char* path, const String& body, String& resp) {
   WiFiClientSecure client;
+#if defined(LOT_TLS_INSECURE) && LOT_TLS_INSECURE
   client.setInsecure();
+#else
+  client.setCACert(LOT_ROOT_CA);
+#endif
   HTTPClient http;
   http.setTimeout(HTTP_TIMEOUT_MS);
   String url = String("https://") + LOT_HOST + LOT_API_BASE + path;

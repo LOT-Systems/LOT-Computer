@@ -48,6 +48,8 @@ postcss.config.*.backup
 
 # Compiled output (should not be in repo)
 server/
+# src/server is source, not compiled output (LOT-01 device-api.ts was lost to this rule on 2026-12-15)
+!src/server/
 *.js.map
 
 # Archive files

@@ -64,7 +64,7 @@ The Sharp panel needs its VCOM polarity inverted about once a second, or the ima
 
 | ID | Item | Version |
 |----|------|---------|
-| FW-SEC-01 | Pin the ISRG Root X1 CA (replace `setInsecure()`); flash encryption + secure boot v2 | 0.2 (before any unit leaves the lab) |
+| FW-SEC-01 | ✅ **CA pinning done (Session 02)**: `src/ca.h` pins ISRG Root X1/X2 + USERTrust RSA; `setInsecure()` only with `-DLOT_TLS_INSECURE=1`. Still open: flash encryption + secure boot v2 | 0.2 (before any unit leaves the lab) |
 | FW-02 | BSEC2 IAQ (BME688 AI gas classes), trained with BME AI-Studio | 0.2 |
 | FW-03 | RV-3028 CLKOUT 1 Hz → EXTCOMIN; RTC alarm as a backup wake | 0.2 |
 | FW-04 | BQ25120A I²C: charge state, VBMON battery %, ship mode | 0.2 |
