@@ -380,6 +380,14 @@ export default async (fastify: FastifyInstance) => {
           write({ event, data: { ...payload, isLiked: !!myLike } })
           break
         }
+        case 'direct_message':
+        case 'lot_mail': {
+          // Private: only the two correspondents receive the event
+          if (data.receiverId === req.user.id || data.senderId === req.user.id) {
+            write({ event, data })
+          }
+          break
+        }
         case 'settings_updated': {
           if (data.userId === req.user.id) {
             write({ event, data: {} })
@@ -4082,6 +4090,174 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
     } catch (error) {
       console.error('Error sending direct message:', error)
       return reply.status(500).send({ error: 'Failed to send message' })
+    }
+  })
+
+  // ============================================================================
+  // LOT® MAIL — the simplest private mail between community members.
+  // Composed in Log ("/email to Hitomi"), stored as a DirectMessage
+  // (so it threads with Cohort / DM conversations), delivered to Sync.
+  // ============================================================================
+  const MAIL_DAILY_LIMIT = 30
+  const MAIL_MAX_LENGTH = 2000
+  const isSuspendedUser = (u: any) =>
+    (u?.tags || []).some((t: string) => String(t).toLowerCase() === 'suspended')
+
+  // Inbox: most recent mail received by the current user
+  fastify.get('/mail', async (req, reply) => {
+    try {
+      const received = await fastify.models.DirectMessage.findAll({
+        where: { receiverId: req.user.id },
+        order: [['createdAt', 'DESC']],
+        limit: 20,
+      })
+      const senderIds = Array.from(new Set(received.map((m) => m.senderId)))
+      const senders = senderIds.length
+        ? await fastify.models.User.findAll({
+            where: { id: senderIds },
+            attributes: ['id', 'firstName', 'lastName', 'tags'],
+          })
+        : []
+      const byId = new Map(senders.map((u: any) => [u.id, u]))
+      const messages = received
+        .filter((m) => byId.has(m.senderId) && !isSuspendedUser(byId.get(m.senderId)))
+        .map((m) => {
+          const u: any = byId.get(m.senderId)
+          return {
+            id: m.id,
+            senderId: m.senderId,
+            senderName: `${u.firstName || ''} ${u.lastName || ''}`.trim() || 'Member',
+            message: m.message,
+            createdAt: m.createdAt,
+          }
+        })
+      return reply.send({ messages })
+    } catch (error) {
+      console.error('Error fetching mail:', error)
+      return reply.status(500).send({ error: 'Failed to fetch mail' })
+    }
+  })
+
+  // Send: resolve recipient by name within the LOT community, then deliver
+  fastify.post('/mail', async (req: FastifyRequest<{
+    Body: { to: string; message: string }
+  }>, reply) => {
+    try {
+      if (isSuspendedUser(req.user)) {
+        return reply.status(403).send({ error: 'Account suspended' })
+      }
+      const to = String(req.body?.to || '').trim().replace(/[.,:;!?]+$/, '')
+      const message = String(req.body?.message || '').trim().slice(0, MAIL_MAX_LENGTH)
+      if (!to || to.length > 80) {
+        return reply.status(400).send({ error: 'Recipient required' })
+      }
+      if (!message) {
+        return reply.status(400).send({ error: 'Message is empty' })
+      }
+
+      const sentToday = await fastify.models.DirectMessage.count({
+        where: {
+          senderId: req.user.id,
+          createdAt: { [Op.gte]: dayjs().subtract(24, 'hour').toDate() },
+        },
+      })
+      if (sentToday >= MAIL_DAILY_LIMIT) {
+        return reply.status(429).send({ error: 'Daily mail limit reached' })
+      }
+
+      // Name resolution: "Hitomi" (first name) or "Hitomi S" / "Hitomi Sato"
+      const escLike = (v: string) => v.replace(/[\\%_]/g, '\\$&')
+      const [first, ...rest] = to.split(/\s+/).map(escLike)
+      const last = rest.join(' ').replace(/\.$/, '')
+      const where: any = {
+        id: { [Op.not]: req.user.id },
+        joinedAt: { [Op.not]: null },
+        firstName: { [Op.iLike]: first },
+      }
+      if (last) where.lastName = { [Op.iLike]: `${last}%` }
+      const candidates = (await fastify.models.User.findAll({
+        where,
+        attributes: ['id', 'firstName', 'lastName', 'tags', 'lastSeenAt'],
+        order: [['lastSeenAt', 'DESC NULLS LAST']],
+        limit: 10,
+      })).filter((u: any) => !isSuspendedUser(u))
+
+      if (candidates.length === 0) {
+        return reply.status(404).send({ error: `No member named ${to}` })
+      }
+
+      let receiver: any = candidates[0]
+      if (candidates.length > 1) {
+        // Prefer the member you already correspond with
+        const prior = await fastify.models.DirectMessage.findOne({
+          where: {
+            [Op.or]: [
+              { senderId: req.user.id, receiverId: candidates.map((c: any) => c.id) },
+              { receiverId: req.user.id, senderId: candidates.map((c: any) => c.id) },
+            ],
+          },
+          order: [['createdAt', 'DESC']],
+        })
+        const known = prior
+          ? candidates.find((c: any) => c.id === prior.senderId || c.id === prior.receiverId)
+          : null
+        if (!known) {
+          return reply.status(409).send({
+            error: 'Several members share this name',
+            candidates: candidates.map((c: any) =>
+              `${c.firstName} ${(c.lastName || '').charAt(0)}`.trim()
+            ),
+          })
+        }
+        receiver = known
+      }
+
+      const mail = await fastify.models.DirectMessage.create({
+        senderId: req.user.id,
+        receiverId: receiver.id,
+        message,
+      })
+      const senderName = `${req.user.firstName || ''} ${req.user.lastName || ''}`.trim() || 'Member'
+      const receiverName = `${receiver.firstName || ''} ${receiver.lastName || ''}`.trim()
+
+      sync.emit('lot_mail', {
+        id: mail.id,
+        senderId: req.user.id,
+        senderName,
+        receiverId: receiver.id,
+        message: mail.message,
+        createdAt: mail.createdAt,
+      })
+
+      process.nextTick(async () => {
+        try {
+          const context = await getLogContext(req.user)
+          await fastify.models.Log.create({
+            userId: req.user.id,
+            event: 'direct_message_sent',
+            text: '',
+            metadata: {
+              directMessageId: mail.id,
+              receiverId: receiver.id,
+              receiverName,
+              channel: 'lot_mail',
+            },
+            context,
+          })
+        } catch (logError) {
+          console.error('Error logging mail:', logError)
+        }
+      })
+
+      return reply.send({
+        id: mail.id,
+        receiverId: receiver.id,
+        receiverName,
+        createdAt: mail.createdAt,
+      })
+    } catch (error) {
+      console.error('Error sending mail:', error)
+      return reply.status(500).send({ error: 'Failed to send mail' })
     }
   })
 

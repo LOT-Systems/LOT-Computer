@@ -30,10 +30,11 @@ import {
 } from '#client/utils/sovietKeyboard'
 import { detectNewTriggers, type LogTrigger } from '#client/utils/logTriggers'
 import { runJournalEasterEggs } from '#client/utils/easter-eggs'
-import { recordLogSignal, recordJournalSignal, recordBadgeSignal, analyzeIntentions, getUserState, getUserIndex, intentionEngine } from '#client/stores/intentionEngine'
+import { recordSignal, recordLogSignal, recordJournalSignal, recordBadgeSignal, analyzeIntentions, getUserState, getUserIndex, intentionEngine } from '#client/stores/intentionEngine'
 import { getAssemblyState } from '#client/stores/selfAssembly'
 import { getEarnedBadges, BADGES } from '#client/utils/badges'
-import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration } from '#client/queries'
+import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration, useSendMail } from '#client/queries'
+import { parseMailCommand, mailReceipt } from '#client/utils/lotMail'
 import { useBreathe } from '#client/utils/breathe'
 import { getFastingState } from '#client/utils/fasting'
 
@@ -3739,6 +3740,44 @@ const NoteEditor = ({
       setIsSaved(true)
     },
   })
+  // LOT® Mail — "/email to Hitomi" composes; the MAIL block sends
+  const mailCommand = React.useMemo(() => parseMailCommand(value), [value])
+  const [mailStatus, setMailStatus] = React.useState<string | null>(null)
+  const { mutate: sendMail, isLoading: mailSending } = useSendMail({
+    onSuccess: (data, vars) => {
+      const name = (data?.receiverName || vars.to).split(' ')[0]
+      const current = valueRef.current
+      const cmd = parseMailCommand(current)
+      if (cmd) {
+        const updated = current.replace(cmd.line, mailReceipt(name))
+        setValue(updated)
+        valueRef.current = updated
+        onChangeRef.current(updated)
+        setIsSaved(true)
+      }
+      setMailStatus(`DELIVERED       ${name.toUpperCase()} · SYNC`)
+      try { recordSignal('cohort', 'direct_message_sent', { channel: 'lot_mail', hour: new Date().getHours() }) } catch {}
+    },
+    onError: (err: any, vars) => {
+      const status = err?.response?.status
+      const data = err?.response?.data || {}
+      if (status === 409 && Array.isArray(data.candidates)) {
+        setMailStatus(`SEVERAL MEMBERS NAMED ${vars.to.toUpperCase()} — USE: ${data.candidates.join(' / ')}`)
+      } else if (status === 404) {
+        setMailStatus(`NO MEMBER NAMED ${vars.to.toUpperCase()} IN LOT COMMUNITY`)
+      } else if (status === 429) {
+        setMailStatus('DAILY MAIL LIMIT REACHED — TRY TOMORROW')
+      } else {
+        setMailStatus('MAIL OFFLINE — NOT SENT')
+      }
+    },
+  })
+  const onSendMail = React.useCallback(() => {
+    if (!mailCommand || !mailCommand.body || mailSending) return
+    setMailStatus(null)
+    sendMail({ to: mailCommand.to, message: mailCommand.body })
+  }, [mailCommand, mailSending, sendMail])
+
   const { mutate: submitStory } = useStoryGeneration({
     onSuccess: (data) => {
       setStoryResponse(data.story)
@@ -4139,6 +4178,7 @@ const NoteEditor = ({
           '/radio        Toggle radio',
           '/night        Dark mode',
           '/how          Open LOT AI check-in (System tab)',
+          '/email to Name  LOT Mail — body below, arrives in Sync',
           '/system       This help screen',
           '',
           'SHORTCUTS',
@@ -4384,6 +4424,37 @@ const NoteEditor = ({
           <div className="mt-8">
             <Block label="PHYS:" blockView>
               <div className="opacity-60" style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '14px', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>{physResult}</div>
+            </Block>
+          </div>
+        )}
+        {(mailCommand || mailStatus) && (
+          <div className="mt-8">
+            <Block label="MAIL:" blockView>
+              <div style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '14px', lineHeight: '1.6' }}>
+                {mailCommand && (
+                  <>
+                    <div className="opacity-60" style={{ whiteSpace: 'pre-wrap' }}>
+                      {`TO              ${mailCommand.to.toUpperCase()}\n`}
+                      {mailCommand.body
+                        ? `BODY            ${mailCommand.body.length} CHARS`
+                        : 'BODY            WRITE YOUR MESSAGE BELOW THE COMMAND'}
+                    </div>
+                    <div className="mt-8">
+                      <Button
+                        kind="secondary"
+                        size="small"
+                        disabled={!mailCommand.body || mailSending}
+                        onClick={onSendMail}
+                      >
+                        {mailSending ? 'Sending…' : 'Send'}
+                      </Button>
+                    </div>
+                  </>
+                )}
+                {mailStatus && (
+                  <div className="opacity-60 mt-8" style={{ whiteSpace: 'pre-wrap' }}>{mailStatus}</div>
+                )}
+              </div>
             </Block>
           </div>
         )}

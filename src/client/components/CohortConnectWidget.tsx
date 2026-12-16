@@ -123,7 +123,8 @@ export const CohortConnectWidget: React.FC = () => {
       connectionReadiness,
       hour: new Date().getHours()
     })
-    stores.goTo('sync')
+    // LOT® Mail thread — private, shared with "/email to Name" from Log
+    stores.goTo('dm', { userId })
   }
 
   const handleToggleExpand = (userId: string) => {
@@ -248,6 +249,11 @@ export const CohortConnectWidget: React.FC = () => {
                         </div>
                       </div>
                     )}
+
+                    {/* LOT® Mail hint — compose from Log */}
+                    <div className="opacity-30">
+                      Log: /email to {match.user.firstName}
+                    </div>
 
                     {/* Actions */}
                     <div className="flex gap-4">

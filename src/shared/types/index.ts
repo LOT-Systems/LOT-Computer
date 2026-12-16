@@ -450,4 +450,15 @@ export type SyncEvents = {
   chatMessage: PublicChatMessage;
   chatMessageLike: ChatMessageLikeEventPayload;
   settings_updated: Record<string, never>;
+  lot_mail: LotMailEvent;
+};
+
+// LOT® Mail — private message composed in Log, delivered to Sync
+export type LotMailEvent = {
+  id: string;
+  senderId: string;
+  senderName: string;
+  receiverId: string;
+  message: string;
+  createdAt: string | Date;
 };

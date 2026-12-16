@@ -24,6 +24,7 @@ import {
   useCreateChatMessage,
   useChatMessages,
   useLikeChatMessage,
+  useMail,
 } from '#client/queries'
 import { sync } from '../sync'
 import { PublicChatMessage, UserTag } from '#shared/types'
@@ -172,14 +173,18 @@ export const Sync = React.memo(function SyncInner() {
 
   if (!canAccessChat) {
     return (
-      <div className="max-w-[700px] text-acc/40 py-8">
-        Sync is available for Usership, Onyx, Legacy, R&D, and Admin members.
+      <div className="max-w-[700px]">
+        <MailInbox />
+        <div className="text-acc/40 py-8">
+          Sync is available for Usership, Onyx, Legacy, R&D, and Admin members.
+        </div>
       </div>
     )
   }
 
   return (
     <div className="max-w-[700px]">
+      <MailInbox />
       <div className="flex items-center mb-80">
         <span className="mr-8 whitespace-nowrap leading-normal">
           {me!.firstName}
@@ -292,5 +297,82 @@ const MessageTimeLabel: React.FC<{ dateString: string | Date; isTimeFormat12h: b
       {date.format(timeFormat)}
       {isPast && `, ${fromNow}`}
     </span>
+  )
+}
+
+/**
+ * LOT® Mail inbox — private mail composed in Log ("/email to Name").
+ * Hidden when empty. New mail since the last visit is full-strength;
+ * read mail fades. Clicking a sender opens the shared DM thread.
+ */
+const MAIL_SEEN_KEY = 'lot-mail-seen-at'
+const MAIL_TO_SHOW = 5
+
+const readSeenAt = (): number => {
+  try { return Number(localStorage.getItem(MAIL_SEEN_KEY)) || 0 } catch { return 0 }
+}
+
+const MailInbox: React.FC = () => {
+  const me = useStore(stores.me)
+  const isTimeFormat12h = useStore(stores.isTimeFormat12h)
+  const queryClient = useQueryClient()
+  const { data } = useMail()
+  const [seenAt] = React.useState<number>(readSeenAt)
+
+  React.useEffect(() => {
+    const onMail = (mail: any) => {
+      if (mail?.receiverId === me?.id) {
+        queryClient.invalidateQueries(['/api/mail'])
+      }
+    }
+    const a = sync.listen('lot_mail', onMail)
+    const b = sync.listen('direct_message' as any, onMail)
+    return () => { a.dispose(); b.dispose() }
+  }, [me?.id])
+
+  const messages = (data?.messages || []).slice(0, MAIL_TO_SHOW)
+
+  // Mark as read on leave, so this visit still shows what was new
+  React.useEffect(() => {
+    if (!messages.length) return
+    const newest = new Date(messages[0].createdAt).getTime()
+    return () => {
+      try { localStorage.setItem(MAIL_SEEN_KEY, String(Math.max(newest, readSeenAt()))) } catch {}
+    }
+  }, [messages[0]?.id])
+
+  if (!messages.length) return null
+  const unread = messages.filter((m) => new Date(m.createdAt).getTime() > seenAt).length
+
+  return (
+    <div className="mb-40">
+      <div className="text-acc/40 mb-8 select-none">
+        Mail{unread > 0 ? ` · ${unread} new` : ''}
+      </div>
+      {messages.map((m) => {
+        const isNew = new Date(m.createdAt).getTime() > seenAt
+        return (
+          <div
+            key={m.id}
+            className={cn(
+              'group flex items-start gap-x-8 cursor-pointer grid-fill-hover -mx-4 px-4 py-2 rounded',
+              !isNew && 'text-acc/40'
+            )}
+            onClick={() => stores.goTo('dm', { userId: m.senderId })}
+          >
+            <span className="whitespace-nowrap">✉ {m.senderName}</span>
+            <div
+              className="whitespace-breakspaces flex-1"
+              style={{ wordWrap: 'break-word', wordBreak: 'break-word' }}
+            >
+              {m.message.length > 280 ? `${m.message.slice(0, 280)}…` : m.message}
+            </div>
+            <span className="text-acc/40 whitespace-nowrap select-none">
+              <MessageTimeLabel dateString={m.createdAt} isTimeFormat12h={isTimeFormat12h} />
+            </span>
+          </div>
+        )
+      })}
+    </div>
   )
 }

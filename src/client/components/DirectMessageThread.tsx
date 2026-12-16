@@ -70,7 +70,7 @@ export const DirectMessageThread: React.FC<DirectMessageThreadProps> = ({ userId
 
   // Listen for new direct messages via SSE
   React.useEffect(() => {
-    const { dispose } = sync.listen('direct_message', (data: any) => {
+    const onIncoming = (data: any) => {
       // Only add messages that are part of this thread
       if (
         (data.senderId === userId && data.receiverId === me?.id) ||
@@ -92,8 +92,11 @@ export const DirectMessageThread: React.FC<DirectMessageThreadProps> = ({ userId
           ]
         })
       }
-    })
-    return dispose
+    }
+    // Direct replies and LOT® Mail from Log share one thread
+    const a = sync.listen('direct_message', onIncoming)
+    const b = sync.listen('lot_mail' as any, onIncoming)
+    return () => { a.dispose(); b.dispose() }
   }, [userId, me?.id])
 
   const onSubmitMessage = React.useCallback(
