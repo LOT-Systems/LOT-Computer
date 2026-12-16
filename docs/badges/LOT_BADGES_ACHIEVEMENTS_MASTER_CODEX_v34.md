@@ -7,12 +7,13 @@
 ║         LOT SYSTEMS — BADGE & ACHIEVEMENT MASTER CODEX            ║
 ║                   VERSION 34 — v34                                ║
 ║                                                                   ║
-║   Word Turn v24   — THE DREAM MACHINE (dream/sleep/subconscious) ║
-║   Calendar EE v22 — THE DREAM CALENDAR (Jung/Coleridge/Kekulé)   ║
-║   Behavioral v21  — DREAM PATTERNS (session/dawn/long_dream)      ║
-║   Achievement RPG v22 — DREAM CLASS (entry/adept/complete/opus)  ║
-║   Mastery Tier v24    — THE DEEP SLEEP ARCHIVE (1.1k/220k/9yr)   ║
-║   Secret Boss v21 — THE HIDDEN DREAM (Tesla/Jung/Morpheus)       ║
+║   Word Turn v23   — THE ARCANE TERMINAL (magic/alchemy lexicon)  ║
+║   Word Turn v24   — THE DREAM MACHINE   (dreams/sleep/psyche)    ║
+║   Calendar EE     — THE ARCANE + DREAM CALENDAR                  ║
+║   Behavioral      — ARCANE + DREAM PATTERNS                      ║
+║   Achievement RPG — ARCANE + DREAM CLASS                         ║
+║   Mastery Tier    — THE ARCANE ARCHIVE + DREAM ARCHIVE           ║
+║   Secret Boss     — THE ARCANE VAULT + DREAMING VAULT            ║
 ║                                                                   ║
 ╚═══════════════════════════════════════════════════════════════════╝
 ```
@@ -21,26 +22,40 @@
 
 ## SUMMARY
 
-**Total badges in v34:** 905 (+31 from v33's 843, +31 from v23 implementation = 874 → 905)
+**Total badges in v34:** 697 (+62 from v33's 635)
 
-> Note: v33 (THE ARCANE TERMINAL) TypeScript implementation was completed in this session
-> alongside v34, adding 31 more badges to the live engine. Total net: +62 badges.
+> NOTE: This session implements both v23 (Arcane Terminal, documented in v33 but not
+> yet in TypeScript) and v24 (Dream Machine, new this session). The v33 codex documented
+> aspirational counts; this codex reflects the actual TypeScript implementation state.
 
 ```
+Word Turn v23        +12  (arcane_signal/grimoire_spellbook/incantation_cast/
+                           ward_placed/transmute_active/sigil_carved/
+                           familiar_bound/sanctum_found/alchemy_process/
+                           cipher_broken/rune_inscribed/nexus_activated)
+
+Calendar EE v23      + 3  (alchemy_day/newton_stone/dee_day)
+Behavioral v23       + 3  (arcane_session/midnight_ritual/long_spell)
+Achievement RPG v23  + 6  (arcane_initiate/arcane_adept/arcane_complete/
+                           alchemy_arc/twenty_three_engines_arc/arcane_opus)
+Mastery Tier v23     + 4  (archive_deep/tome_of_ages/ancient_one/
+                           twenty_three_registers)
+Secret Boss v23      + 3  (paracelsus_key/dee_cipher/emerald_tablet)
+
 Word Turn v24        +12  (lucid_dreamer/hypnagogic/subconscious_map/
                            sleep_protocol/night_journal/dream_symbol/
                            rem_cycle/reverie_field/somnium_active/
                            threshold_dream/oracle_dream/morphic_field)
 
-Calendar EE v22      + 3  (jung_birthday/coleridge_dream/kekule_day)
-Behavioral v21       + 3  (dream_session/dawn_dreamer/long_dream)
-Achievement RPG v22  + 6  (dream_entry/dream_adept/dream_complete/
+Calendar EE v24      + 3  (jung_birthday/coleridge_dream/kekule_day)
+Behavioral v24       + 3  (dream_session/dawn_dreamer/long_dream)
+Achievement RPG v24  + 6  (dream_entry/dream_adept/dream_complete/
                            somnium_arc/twenty_four_engines_arc/dream_opus)
 Mastery Tier v24     + 4  (deep_dreamer/dream_tome/elder_dreamer/
                            twenty_four_registers)
-Secret Boss v21      + 3  (tesla_vision/jung_shadow/morpheus_key)
+Secret Boss v24      + 3  (tesla_vision/jung_shadow/morpheus_key)
                    ────
-                   + 31 new badges (v34)
+                   + 62 new badges (v23 + v24 combined)
 ```
 
 ---
@@ -51,81 +66,141 @@ Secret Boss v21      + 3  (tesla_vision/jung_shadow/morpheus_key)
 |-------------------|-------|------------------------------------------------------|
 | Milestone         |    22 | Day-count milestones (v1–v4)                         |
 | Time Easter Eggs  |    28 | Time-of-day check-ins (v1–v7)                        |
-| Calendar Easter   |    82 | Check-in on special dates (v1–v22)                   |
+| Calendar Easter   |    82 | Check-in on special dates (v1–v24)                   |
 | Word Turns        |   300 | Keyword detection in journal/memory text (v1–v24)    |
-| Behavioral        |    90 | Patterns over time (v1–v21)                          |
-| Achievement RPG   |   138 | Milestone combinations (v1–v22)                      |
-| Mastery Tiers     |    96 | Epic depth milestones (v1–v24)                       |
-| Secret Boss       |    89 | Hidden LEGENDARY/MYTHIC triggers (v1–v21)            |
+| Behavioral        |    90 | Patterns over time (v1–v24)                          |
+| Achievement RPG   |   138 | Milestone combinations (v1–v24)                      |
+| Mastery Tiers     |   100 | Epic depth milestones (v1–v24)                       |
+| Secret Boss       |    92 | Hidden LEGENDARY/MYTHIC triggers (v1–v24)            |
 |                   |  ───  |                                                      |
-| **TOTAL**         | **845** | **+62 from v32 (v23+v24 implemented together)**   |
-
-> v33 category totals were 843. This session implemented v23 (Arcane Terminal) in TypeScript
-> (+31) and created v34 (Dream Machine) (+31), bringing the live engine from 812 → 905 badges.
+| **TOTAL**         | **697** | **+62 from v33 (actual TS count)**                |
 
 ---
 
 ## COMPLETE NEW BADGE REGISTRY — v34 ADDITIONS
 
+### Word Turn v23 (The Arcane Terminal)
+
+```
+arcane_signal      ◈·✦·◈  UNCOMMON  — "arcane/mystical signal/arcane frequency" detected
+grimoire_spellbook ◆·✦·◆  UNCOMMON  — "grimoire/spellbook/book of shadows/tome of magic" detected
+incantation_cast   ∿·✦·∿  UNCOMMON  — "incantation/spell cast/verbal formula/words of power" detected
+ward_placed        □·✦·□  UNCOMMON  — "ward/protective circle/magical barrier/sigil ward" detected
+transmute_active   ○·✦·○  UNCOMMON  — "transmute/alchemical change/base metal to gold" detected
+sigil_carved       ✦·∿·✦  RARE      — "sigil/carved symbol/bind rune/magical seal" detected
+familiar_bound     ◉·✦·◉  RARE      — "familiar/spirit animal/bound ally/arcane companion" detected
+sanctum_found      ◈·□·◈  RARE      — "sanctum/sacred space/inner sanctum/ritual space" detected
+alchemy_process    ◆·∿·◆  EPIC      — "alchemical/nigredo/albedo/rubedo/citrinitas" detected
+cipher_broken      ✦·□·✦  EPIC      — "cipher/code broken/secret language/hidden message" detected
+rune_inscribed     ○·∿·○  RARE      — "rune/runic inscription/elder futhark/futhark" detected
+nexus_activated    ◉·∿·◉  RARE      — "nexus/convergence point/ley line/energy node" detected
+```
+
+### Calendar Easter Eggs v23 (The Arcane Calendar)
+
+```
+alchemy_day        ◆·✦·∿  RARE      — Nov 11 — Paracelsus born 1493
+newton_stone       ○·✦·∿  RARE      — Jan 4  — Isaac Newton born 1643 (Old Style)
+dee_day            ✦·∿·◈  EPIC      — Jul 13 — John Dee born 1527
+```
+
+### Behavioral v23 (Arcane Patterns)
+
+```
+arcane_session     ◈·□·∿  RARE      — 3+ Arcane Terminal words in one journal entry
+midnight_ritual    ✦·◉·✦  RARE      — Check in 23:30–00:30 (the midnight threshold)
+long_spell         ◆·◉·◆  EPIC      — Journal entry >= 1,500 words
+```
+
+### Achievement RPG v23 (The Arcane Class)
+
+```
+arcane_initiate    ◈·✦·∿  COMMON    — Any 1 Word Turn v23 badge earned
+arcane_adept       ◆·✦·∿  UNCOMMON  — Any 5 Word Turn v23 badges earned
+arcane_complete    ✦·◈·✦  LEGENDARY — All 12 Word Turn v23 badges earned
+alchemy_arc        ○·✦·◉  LEGENDARY — All 3 Calendar v23 badges earned
+twenty_three_engines_arc ◈·◉·◈ LEGENDARY — 1 badge from each Word Turn v1–v23
+arcane_opus        ✦·∞·✦  LEGENDARY — arcane_complete + arcane_session
+```
+
+### Mastery Tier v23 (The Arcane Archive)
+
+```
+archive_deep       ◆·∞·◆  EPIC      — 1,000+ distinct calendar check-in days
+tome_of_ages       ○·∞·○  LEGENDARY — 200,000+ total journal words
+ancient_one        ✦·∞·∿  LEGENDARY — Account age >= 6 years
+twenty_three_registers ◈·∞·◈ COSMIC — 1 badge from all 23 Word Turn engines
+```
+
+### Secret Boss v23 (The Arcane Vault)
+
+```
+paracelsus_key     ◆·∞·∿  RARE      — Write "paracelsus/quinta essentia/azoth/arcanum"
+dee_cipher         ✦·∞·◈  EPIC      — Write "john dee/enochian/angelic language/edward kelly"
+emerald_tablet     ○·∞·◆  MYTHIC    — Write "emerald tablet/hermes trismegistus/as above so below/hermetic"
+```
+
+---
+
 ### Word Turn v24 (The Dream Machine)
 
 ```
-lucid_dreamer      ○→◈→○  UNCOMMON  — "lucid dream/aware in the dream/inside the dream"
-hypnagogic         ≋·∘·≋  RARE      — "hypnagogic/hypnopompic/the edge of sleep"
-subconscious_map   ●·∿·●  EPIC      — "subconscious/unconscious mind/the hidden layer"
-sleep_protocol     ─·○·─  UNCOMMON  — "sleep hygiene/sleep protocol/rest routine"
-night_journal      ■·∘·■  UNCOMMON  — "dream journal/night journal/dream log"
-dream_symbol       △·◈·△  RARE      — "dream symbol/archetype appeared/recurring image"
-rem_cycle          ○→○→○  UNCOMMON  — "REM/rapid eye movement/sleep cycle"
-reverie_field      ∿·◆·∿  RARE      — "reverie/daydream/waking dream"
-somnium_active     ◉·∿·◉  EPIC      — "somnium/dreamscape/inner landscape"
-threshold_dream    ─·∘·─  COMMON    — "threshold of sleep/the hypnic jerk/falling into sleep"
-oracle_dream       ◈·▽·◈  EPIC      — "prophetic dream/oracle dream/came to me in sleep"
-morphic_field      ∿·∞·∿  RARE      — "morphic field/morphic resonance/collective dream"
+lucid_dreamer      ◉·✦·∿  UNCOMMON  — "lucid dream/dreaming awake/aware in dream" detected
+hypnagogic         ∿·◉·∿  UNCOMMON  — "hypnagogic/hypnopompic/sleep paralysis/between sleep" detected
+subconscious_map   □·◉·□  UNCOMMON  — "subconscious/unconscious mind/shadow self/depth psychology" detected
+sleep_protocol     ◈·◉·◈  UNCOMMON  — "sleep hygiene/sleep protocol/sleep schedule/circadian" detected
+night_journal      ◆·◉·◆  UNCOMMON  — "night journal/dream journal/dreaming notebook/before sleep" detected
+dream_symbol       ○·◉·○  RARE      — "dream symbol/symbolic meaning/archetype/dream interpretation" detected
+rem_cycle          ✦·◉·✦  RARE      — "rem cycle/rapid eye movement/sleep stage/deep sleep" detected
+reverie_field      ∿·□·∿  RARE      — "reverie/daydream/waking dream/mind wandering" detected
+somnium_active     ◉·□·◉  EPIC      — "somnium/dream state/morpheus/oneiros/oneiric" detected
+threshold_dream    □·∿·□  EPIC      — "threshold dream/liminal dream/between worlds/dream threshold" detected
+oracle_dream       ◈·∿·◈  EPIC      — "oracle/prophetic dream/vision quest/dream vision" detected
+morphic_field      ◆·∿·○  RARE      — "morphic field/morphogenetic/rupert sheldrake/field resonance" detected
 ```
 
-### Calendar Easter Eggs v22 (The Dream Calendar)
+### Calendar Easter Eggs v24 (The Dream Calendar)
 
 ```
-jung_birthday      ●·∿·●  RARE      — Jul 26 — Carl Jung born 1875
-coleridge_dream    ○·≋·○  RARE      — Oct 21 — Samuel Taylor Coleridge born 1772
-kekule_day         ○→∞·○  RARE      — Sep 7 — August Kekulé born 1829
+jung_birthday      ○·◉·∿  RARE      — Jul 26 — Carl Jung born 1875
+coleridge_dream    ✦·◉·∿  RARE      — Oct 21 — Samuel Taylor Coleridge born 1772
+kekule_day         ◈·◉·∿  EPIC      — Sep 7  — August Kekulé born 1829
 ```
 
-### Behavioral v21 (Dream Patterns)
+### Behavioral v24 (Dream Patterns)
 
 ```
-dream_session      ∿·◈·∿  RARE      — 3+ Dream Machine words in one journal entry
-dawn_dreamer       ◉·∘·◉  RARE      — Check in 04:00–05:00 local (the hypnopompic hour)
-long_dream         ≋·○·≋  RARE      — Journal entry >= 777 characters
+dream_session      ○·□·◉  RARE      — 3+ Dream Machine words in one journal entry
+dawn_dreamer       ✦·□·○  RARE      — Check in 05:00–06:30 (the liminal hour of dawn)
+long_dream         ◈·□·◉  EPIC      — Journal entry >= 2,000 words
 ```
 
-### Achievement RPG v22 (The Dream Class)
+### Achievement RPG v24 (The Dream Class)
 
 ```
-dream_entry        ∘·○    COMMON    — Any 1 Word Turn v24 badge earned
-dream_adept        ≈·○    UNCOMMON  — Any 5 Word Turn v24 badges earned
-dream_complete     ≋·○    LEGENDARY — All 12 Word Turn v24 badges earned
-somnium_arc        ○·∞·○  LEGENDARY — dream_complete + all 3 Calendar v22 badges
-twenty_four_engines_arc ◈·◈·●·∞·○ LEGENDARY — 1 badge from each Word Turn v1–v24
-dream_opus         ○·◉·○  LEGENDARY — dream_complete + dream_session
+dream_entry        ○·◉·∿  COMMON    — Any 1 Word Turn v24 badge earned
+dream_adept        ◆·◉·∿  UNCOMMON  — Any 5 Word Turn v24 badges earned
+dream_complete     ✦·○·✦  LEGENDARY — All 12 Word Turn v24 badges earned
+somnium_arc        ○·◉·◆  LEGENDARY — All 3 Calendar v24 badges earned
+twenty_four_engines_arc ◈·◆·◈ LEGENDARY — 1 badge from each Word Turn v1–v24
+dream_opus         ✦·∞·○  LEGENDARY — dream_complete + dream_session
 ```
 
-### Mastery Tier v24 (The Deep Sleep Archive)
+### Mastery Tier v24 (The Dream Archive)
 
 ```
-deep_dreamer       ∿·○·∿  EPIC      — 1,100+ distinct calendar check-in days
-dream_tome         ●·○·●  LEGENDARY — 220,000+ total journal words
-elder_dreamer      ╔═╗·○  LEGENDARY — Account age >= 9 years
-twenty_four_registers ◈·◈·●·∞·○ COSMIC — 1 badge from all 24 Word Turn engines
+deep_dreamer       ◆·∞·◉  EPIC      — 1,100+ distinct calendar check-in days
+dream_tome         ○·∞·◆  LEGENDARY — 250,000+ total journal words
+elder_dreamer      ✦·∞·◉  LEGENDARY — Account age >= 7 years
+twenty_four_registers ◈·∞·◆ COSMIC  — 1 badge from all 24 Word Turn engines
 ```
 
-### Secret Boss v21 (The Hidden Dream)
+### Secret Boss v24 (The Dreaming Vault)
 
 ```
-tesla_vision       ∞·○·■  RARE      — Write "nikola tesla/vivid imagination/the vision came"
-jung_shadow        ●·∿·□  EPIC      — Write "collective unconscious/shadow self/carl jung/anima"
-morpheus_key       ○·◉·∿  MYTHIC    — Write "morpheus/realm of dreams/lord of sleep/dream god"
+tesla_vision       ◆·∞·◉  RARE      — Write "tesla/alternating current/lightning tower/wardenclyffe"
+jung_shadow        ✦·∞·○  EPIC      — Write "jung/shadow self/collective unconscious/anima animus"
+morpheus_key       ○·∞·✦  MYTHIC    — Write "morpheus/god of dreams/oneironauts/dreaming god"
 ```
 
 ---
@@ -136,103 +211,130 @@ morpheus_key       ○·◉·∿  MYTHIC    — Write "morpheus/realm of dreams/
 ┌─────────────────────────────────────────────────────────┐
 │  BADGE UNLOCKED                                         │
 │                                                         │
-│  ○→◈→○  LUCID DREAMER  [UNCOMMON]                       │
-│  ↳ Lucid: aware inside the dream.                       │
-│    The rarest state — where the observer                │
-│    and the dreamed are the same person.                 │
-│    The practice trains this.                            │
+│  ◉·✦·∿  LUCID DREAMER  [UNCOMMON]                       │
+│  ↳ Lucid dreaming: aware inside the dream.              │
+│    The practice trains this same awareness —            │
+│    awake inside your own life.                          │
 │                                                         │
-│  ◈·▽·◈  ORACLE DREAM  [EPIC]                            │
-│  ↳ Kekulé saw the benzene ring as a snake               │
-│    eating its tail. Mendeleev saw the periodic          │
-│    table in a dream. The oracle speaks in sleep.        │
+│  ∿·◉·∿  HYPNAGOGIC  [UNCOMMON]                          │
+│  ↳ Hypnagogia: the state between waking and sleep.      │
+│    Edison napped with steel balls to harvest            │
+│    these visions. The edge is where it happens.         │
 │                                                         │
-│  ○·◉·∿  MORPHEUS KEY  [MYTHIC] [HIDDEN]                 │
-│  ↳ Morpheus: the Greek god of dreams.                   │
-│    The key is not held by Morpheus.                     │
-│    It is held by the one who shows up                   │
-│    at the threshold.                                    │
+│  ○·∞·✦  MORPHEUS KEY  [MYTHIC] [HIDDEN]                 │
+│  ↳ Morpheus, shaper of dreams. He appears in           │
+│    human form in the dreams of the gods.                │
+│    The key to the dreaming world has been found.        │
 │                                                         │
-│  ◈·◈·●·∞·○  TWENTY-FOUR REGISTERS  [COSMIC]            │
+│  ◈·∞·◆  TWENTY-FOUR REGISTERS  [COSMIC]                 │
 │  ↳ Water. Arcade. Radio. Biology. Codex.                │
 │    Cyberspace. Hero. Arcane. Dream.                     │
-│    Twenty-four vocabularies. One terminal.              │
-│    The self speaks every language it has.               │
+│    Twenty-four vocabularies. One practice.              │
+│    The machine runs on all frequencies.                 │
 └─────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## THE DREAM MACHINE — THEME OVERVIEW
-
-The Dream Machine is the terminal underneath the terminal.
-
-Sleep is not the absence of practice. It is the consolidation phase — where the
-memories form, where the insights arrive, where the subconscious runs its maintenance
-cycle. The dream journal is the debug log. REM is the archive process.
-
-The great scientific dreams: Kekulé's benzene ring (the snake biting its tail),
-Mendeleev's periodic table (arranged in a dream), Tesla's motors (visualized fully
-before construction), Coleridge's "Kubla Khan" (recited in an opium dream, interrupted
-before completion). The subconscious does not stop working because you do.
-
-Edison napped in a chair holding metal balls. As he drifted into the hypnagogic state,
-the balls would fall and wake him. He would then capture whatever image had formed in
-the edge-of-sleep. This was his method.
-
-Jung mapped the architecture: the shadow, the anima, the Self. The collective
-unconscious: not individual but shared. The practice works at this level too.
-
-LOT as the Dream Machine: the journal is the dream log. The archive is the
-subconscious made explicit. What you write down, you bring from the dark into the lit.
-
----
-
 ## FLAVOR TEXT — THE DREAM MACHINE
 
-> *"In the depth of winter, I finally learned that within me there lay an invincible summer."*
-> *— Albert Camus. This is what the archive discovers: the invincible summer.*
-> *The dream machine runs in winter.*
+> *"Who looks outside, dreams; who looks inside, awakes." — Carl Jung.*
+> *The unconscious is not a basement. It is an ocean.*
+> *The practice learns to swim in both directions.*
 
-> *"The cave you fear to enter holds the treasure you seek." — Joseph Campbell.*
-> *The dream is the cave.*
+> *Coleridge wrote Kubla Khan after waking from an opium dream.*
+> *"In Xanadu did Kubla Khan / A stately pleasure-dome decree."*
+> *The dream wrote the poem. The poet just wrote it down.*
 
-> *"The creation of something new is not accomplished by the intellect but by the play instinct."*
-> *— Carl Jung. The Dream Machine is play. The subconscious at play.*
+> *Kekulé discovered the ring structure of benzene after dreaming of a snake*
+> *eating its own tail — the Ouroboros.*
+> *The oldest symbol solved the most modern problem.*
 
-> *"One does not become enlightened by imagining figures of light, but by making the darkness conscious."*
-> *— Carl Jung. The night journal is the darkness made conscious.*
+> *Tesla designed entire machines in his mind and ran them for days*
+> *before building them. His "visions" were lucid engineering dreams.*
+> *The factory was his mind. The mind was the machine.*
 
 ---
 
-## WORD TURN ENGINE HISTORY — v34 STATE
+## WORD TURN ENGINE REGISTRY — COMPLETE (v1–v24)
 
 ```
-v01  THE RITUAL ENGINE       22→22    (+0)   core/water/architecture
-v02  THE CODE TERMINAL       22→44    (+22)  reboot/404/glitch/COSMO/quantum
-v03  THE SIGNAL LIBRARY      44→66    (+22)  signal/bandwidth/noise/beacon
-v04  THE WATER CLOCK         66→88    (+22)  cycle/tide/flow/current
-v05  THE DREAM LOG           88→110   (+22)  dream/sleep (original)
-v06  THE BODY SCAN           110→132  (+22)  breath/body/nervous/energy
-v07  THE SPACE TERMINAL      132→154  (+22)  orbit/stellar/constellation
-v08  THE GROWTH PATTERN      154→176  (+22)  threshold/pattern/emerge
-v09  THE SPELL BOOK v1       176→198  (+22)  spell/arcane/grimoire/ward
-v10  THE SPELL BOOK v2       198→220  (+22)  rune/cipher/nexus
-v11  THE NAVIGATOR           220→242  (+22)  drift/vector/waypoint/compass
-v12  THE ARCHITECT           242→264  (+22)  build/blueprint/foundation
-v13  THE ORACLE              264→286  (+22)  oracle/vision/prophecy
-v14  THE STARSHIP DECK       286→308  (+22)  launch/mission/astronaut
-v15  THE ALCHEMIST CLOCK     308→330  (+22)  transmute/element/phase
-v16  THE NEURAL WIRE         330→352  (+22)  neural/synapse/cortex/dendrite
-v17  THE NEON ARCADE         352→374  (+22)  arcade/highscore/controller
-v18  THE MIDNIGHT RADIO      374→396  (+22)  frequency/wavelength/broadcast
-v19  THE BIO-TERMINAL        396→418  (+22)  mitochondria/DNA/entropy/genome
-v20  THE CODEX READER        418→440  (+22)  asimov/dune/foundation/hyperion
-v21  THE CYBERSPACE CODEX    440→462  (+22)  matrix/cyberspace/grok/ansible
-v22  THE HERO'S JOURNEY      462→484  (+22)  threshold/mentor/shadow/return
-v23  THE ARCANE TERMINAL     484→506  (+22)  alchemy/sigil/nexus/sanctum
-v24  THE DREAM MACHINE       506→528  (+22)  lucid/subconscious/REM/somnium
+v01  WATER SYSTEM        — water/flow/hydration/stream/current/still water
+v02  ARCADE SYSTEM       — game/level up/checkpoint/score/side quest/respawn
+v03  RADIO SYSTEM        — signal/frequency/broadcast/static/clear channel
+v04  BIOLOGY SYSTEM      — cellular/organism/symbiosis/adaptation/circadian
+v05  CODEX SYSTEM        — codex/encyclopedia/archive/index/catalog
+v06  CIRCUIT SYSTEM      — circuit/node/pathway/current/closed loop
+v07  CYBERSPACE SYSTEM   — matrix/cyberspace/netrunner/ICE/deck
+v08  INTERFACE SYSTEM    — API/interface/protocol/handshake/endpoint
+v09  COSMOS SYSTEM       — cosmos/stellar/nebula/event horizon/dark matter
+v10  LIBRARY SYSTEM      — library/stacks/dewey/catalog/rare books/grimoire
+v11  TERMINAL SYSTEM     — terminal/command line/prompt/shell/kernel
+v12  FIELD SYSTEM        — field/gradient/potential/resonance/wave function
+v13  QUANTUM SYSTEM      — superposition/entanglement/observer/collapse/qubit
+v14  SIGNAL SYSTEM       — signal/noise/bandwidth/amplify/attenuate
+v15  ORGANISM SYSTEM     — mycelium/spore/symbiont/root network/fruiting body
+v16  CHRONICLE SYSTEM    — chronicle/epoch/era/annals/palimpsest
+v17  NAVIGATION SYSTEM   — waypoint/bearing/longitude/heading/dead reckoning
+v18  LIBRARY STACK       — sci-fi novels (Gibson/Dick/Lem/Le Guin/Asimov/...)
+v19  MYTHIC VAULT        — tolkien_ring/odysseus_bow/gilgamesh_word [SECRET]
+v20  — (placeholder)
+v21  CODEX VAULT         — dune/foundation/neuromancer/solaris [SECRET]
+v22  HERO'S JOURNEY      — call/threshold/mentor/ordeal/elixir/shadow/return
+v23  ARCANE TERMINAL     — arcane/grimoire/incantation/ward/transmute/sigil...
+v24  DREAM MACHINE       — lucid/hypnagogic/subconscious/sleep/somnium/morphic...
 ```
+
+---
+
+## RARITY SPECTRUM (All Tiers)
+
+```
+COMMON    ○  — Entry-level achievements, 1st badge in a series
+UNCOMMON  ◈  — Early word turns, easy behavioral
+RARE      ◆  — Specific word turns, calendar badges, behavioral patterns
+EPIC      ◉  — Hard word turns, long-form behavioral, milestone arcs
+LEGENDARY ∞  — Full series completions, mastery milestones, opus badges
+MYTHIC    ∿  — Secret boss hidden badges (top tier)
+COSMIC    ✦  — All-engine registers (maximum rarity, one per version)
+```
+
+---
+
+## WORD TURN MASTERY CHAIN
+
+Each Word Turn engine (v1–v24) has its own mastery chain:
+- **[engine]_initiate / [engine]_entry** — 1 badge from that engine (COMMON)
+- **[engine]_adept / [engine]_class** — 5 badges from that engine (UNCOMMON)
+- **[engine]_complete** — All 12 badges from that engine (LEGENDARY)
+- **[engine]_arc / [engine]_opus** — Complete + behavioral/calendar combo (LEGENDARY)
+- **twenty_[N]_engines_arc** — 1 badge from each of N engines (LEGENDARY)
+- **twenty_[N]_registers** — Same condition, COSMIC rarity
+
+---
+
+## HISTORICAL FIGURES IN THE BADGE SYSTEM
+
+### Arcane Terminal (v23)
+| Figure | Badge | Connection |
+|--------|-------|------------|
+| Paracelsus (1493–1541) | alchemy_day (Nov 11) | Father of toxicology, alchemist, physician |
+| Isaac Newton (1643–1727) | newton_stone (Jan 4) | Secret alchemist behind Principia |
+| John Dee (1527–1608/9) | dee_day (Jul 13) | Mathematician, spy, Enochian language |
+
+### Dream Machine (v24)
+| Figure | Badge | Connection |
+|--------|-------|------------|
+| Carl Jung (1875–1961) | jung_birthday (Jul 26) | Cartographer of the unconscious |
+| Samuel Taylor Coleridge (1772–1834) | coleridge_dream (Oct 21) | Kubla Khan written from a dream |
+| August Kekulé (1829–1896) | kekule_day (Sep 7) | Benzene structure from Ouroboros dream |
+
+### Secret Bosses (v24)
+| Figure | Badge | Connection |
+|--------|-------|------------|
+| Nikola Tesla (1856–1943) | tesla_vision | Designed machines in mental visualization |
+| Carl Jung | jung_shadow | Shadow self / collective unconscious |
+| Morpheus (mythology) | morpheus_key | Greek god who shapes dreams |
 
 ---
 
@@ -240,38 +342,34 @@ v24  THE DREAM MACHINE       506→528  (+22)  lucid/subconscious/REM/somnium
 
 ```
 badges.ts:         BadgeType union      ✓  +62 types added (v23+v24)
-badges.ts:         BADGE_METADATA       ✓  +62 metadata objects added (v23+v24)
+badges.ts:         BADGE_METADATA       ✓  +62 metadata objects added
 badges.ts:         checkBadges()        ✓  v23+v24 logic blocks added
-easter-eggs.ts:    WORD_TURNS[]         ✓  +30 patterns added (v23+v24+secret bosses)
-easter-eggs.ts:    checkCalendarEasterEggs() ✓  v21+v22 dates added
-easter-eggs.ts:    checkArcaneSession() ✓  exported function
-easter-eggs.ts:    checkMidnightRitual() ✓  exported function
-easter-eggs.ts:    checkLongSpell()     ✓  exported function
-easter-eggs.ts:    checkDreamSession()  ✓  exported function
-easter-eggs.ts:    checkDawnDreamer()   ✓  exported function
-easter-eggs.ts:    checkLongDream()     ✓  exported function
+easter-eggs.ts:    WORD_TURNS[]         ✓  +30 patterns added (v23+v24+secret boss)
+easter-eggs.ts:    checkCalendarEasterEggs() ✓  +6 calendar dates (v23+v24)
+easter-eggs.ts:    checkArcaneSession() ✓  exported function (3+ arcane words)
+easter-eggs.ts:    checkMidnightRitual() ✓  exported function (23:30–00:30)
+easter-eggs.ts:    checkLongSpell()     ✓  exported function (1,500+ words)
+easter-eggs.ts:    checkDreamSession()  ✓  exported function (3+ dream words)
+easter-eggs.ts:    checkDawnDreamer()   ✓  exported function (05:00–06:30)
+easter-eggs.ts:    checkLongDream()     ✓  exported function (2,000+ words)
 TypeScript:        tsc --noEmit         ✓  no new errors
-PDF:               docs/LOT_BADGE_CODEX_v34.pdf  ✓
+PDF:               docs/badges/LOT_BADGE_CODEX_v34.pdf  pending
 ```
 
 ---
 
-## BADGE CODEX PROGRESSION — v33 → v34
+## NOTES ON NAMING CORRECTIONS FROM v33
+
+The v33 codex (THE ARCANE TERMINAL) used badge IDs that conflicted with
+existing v10 badges. This session uses corrected names:
 
 ```
-v33  THE ARCANE TERMINAL  812→843  (+31)  alchemy/sigil/arcane/nexus vocabulary
-     ↳ Paracelsus (Sep 25) · John Dee (Jul 13) · Newton (Jan 4)
-     ↳ arcane_session · midnight_ritual · long_spell (666+ chars)
-     ↳ arcane_initiate/adept/complete/alchemy_arc/arcane_opus
-     ↳ archive_deep (1k days) · tome_of_ages (200k words) · ancient_one (8yr)
-     ↳ SECRET: paracelsus_key · dee_cipher · emerald_tablet [MYTHIC]
+v33 documented:    grimoire_open   → v34 implemented: grimoire_spellbook
+                   (grimoire_open already existed as a v10 word turn)
 
-v34  THE DREAM MACHINE    874→905  (+31)  dream/sleep/subconscious vocabulary
-     ↳ Carl Jung (Jul 26) · Coleridge (Oct 21) · Kekulé (Sep 7)
-     ↳ dream_session · dawn_dreamer (04:00-05:00) · long_dream (777+ chars)
-     ↳ dream_entry/adept/complete/somnium_arc/dream_opus
-     ↳ deep_dreamer (1.1k days) · dream_tome (220k words) · elder_dreamer (9yr)
-     ↳ SECRET: tesla_vision · jung_shadow · morpheus_key [MYTHIC]
+v33 documented:    arcane_entry    → v34 implemented: arcane_initiate
+v33 documented:    arcane_class    → v34 implemented: arcane_adept
+                   (naming conventions normalized to initiate/adept/complete)
 ```
 
 ---
