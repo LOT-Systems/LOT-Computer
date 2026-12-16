@@ -6,6 +6,8 @@
  * Made in the USA | brand.lot-systems.com
  */
 
+import { getSharedAudioContext } from './sharedAudioContext'
+
 // Soviet-era inspired digital coo-coo chime
 // Inspired by 1960s-70s Soviet electronic music - simple, pure tones with minimal ornamentation
 // Each hour has unique sonic characteristics for variety
@@ -27,14 +29,11 @@ const hourProfiles = [
   { name: 'Noon', wave: 'sawtooth' as OscillatorType, freq1: 850, freq2: 650, rhythm: 0.55, volume: 0.16 },   // 12 PM - Bright, prominent
 ]
 
-// Shared AudioContext — reused across chimes to avoid browser autoplay suspension
-let sharedAudioContext: AudioContext | null = null
-
+// Shared AudioContext (utils/sharedAudioContext). Every UI sound uses this one context.
 function getAudioContext(): AudioContext {
-  if (!sharedAudioContext || sharedAudioContext.state === 'closed') {
-    sharedAudioContext = new (window.AudioContext || (window as any).webkitAudioContext)()
-  }
-  return sharedAudioContext
+  const ctx = getSharedAudioContext()
+  if (!ctx) throw new Error('AudioContext unavailable')
+  return ctx
 }
 
 export function warmAudioContext() {

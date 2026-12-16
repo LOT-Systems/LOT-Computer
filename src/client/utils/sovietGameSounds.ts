@@ -10,13 +10,11 @@
 // Synthesized via Web Audio API — lo-fi, 8-bit character inspired by
 // Soviet electronic instruments (ANS synthesizer, Elektronika consoles)
 
-let ctx: AudioContext | null = null
+import { getSharedAudioContext } from './sharedAudioContext'
 
 function getCtx(): AudioContext {
-  if (!ctx || ctx.state === 'closed') {
-    ctx = new (window.AudioContext || (window as any).webkitAudioContext)()
-  }
-  if (ctx.state === 'suspended') ctx.resume().catch(() => {})
+  const ctx = getSharedAudioContext()
+  if (!ctx) throw new Error('AudioContext unavailable')
   return ctx
 }
 

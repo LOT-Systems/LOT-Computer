@@ -9,6 +9,7 @@
 import { atom } from 'nanostores'
 import { shouldShowWidget } from './intentionEngine'
 import { shouldShowRewardWidget } from './rewardWidgets'
+import { getSharedAudioContext } from '#client/utils/sharedAudioContext'
 
 type PlanCategory = 'intent' | 'today' | 'how' | 'feeling'
 
@@ -242,17 +243,8 @@ export async function checkPlannerWidget() {
 }
 
 // Shared AudioContext — browsers limit total instances; reuse one for the lifetime of the widget
-let _audioCtx: AudioContext | null = null
 function getAudioContext(): AudioContext | null {
-  if (typeof window === 'undefined') return null
-  try {
-    if (!_audioCtx || _audioCtx.state === 'closed') {
-      _audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)()
-    }
-    return _audioCtx
-  } catch {
-    return null
-  }
+  return getSharedAudioContext()
 }
 
 // Play click sound — non-blocking: errors are swallowed so navigation always works

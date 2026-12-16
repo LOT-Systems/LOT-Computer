@@ -215,7 +215,15 @@ export const useCreateMemory = createMutation<
     question?: string
     options?: string[]
   },
-  { response: string }
+  // Server returns { ok, duplicate } (no response) when the same answer is
+  // re-posted within 30s — e.g. a double-tap.
+  {
+    response?: string
+    insight?: string | null
+    answerCount?: number
+    ok?: boolean
+    duplicate?: boolean
+  }
 >('post', '/api/memory/answer')
 
 // Admin API

@@ -62,7 +62,10 @@ export const MemoryWidget = React.memo(function MemoryWidget() {
   const { data: loadedQuestion = null, error, isLoading, refetch } = useMemory()
 
   const { mutate: createMemory } = useCreateMemory({
-    onSuccess: ({ response, insight }) => {
+    onSuccess: ({ response, insight, duplicate }) => {
+      // Duplicate post (double-tap within 30s): the first request already
+      // drives the response flow. Ignore it so the widget never shows "undefined".
+      if (duplicate || !response) return
       // Mark question as answered before hiding it
       if (question?.id) {
         markQuestionAnswered(question.id)

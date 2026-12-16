@@ -22,23 +22,13 @@
  * speeds (the ear interprets overlap as muddy buzz).
  */
 
-let ctx: AudioContext | null = null
+import { getSharedAudioContext } from './sharedAudioContext'
+
 let lastClickAt = 0
 const MIN_GAP_MS = 18 // cap to roughly 55 clicks/sec, still feels live
 
 function getCtx(): AudioContext | null {
-  if (typeof window === 'undefined') return null
-  try {
-    if (!ctx || ctx.state === 'closed') {
-      ctx = new (window.AudioContext || (window as any).webkitAudioContext)()
-    }
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {})
-    }
-    return ctx
-  } catch {
-    return null
-  }
+  return getSharedAudioContext()
 }
 
 function vol(v: number) { return Math.max(0.001, Math.min(v, 0.12)) }
