@@ -1,0 +1,302 @@
+/**
+ * CUBIQ(tm) Quantum Cube — platform walk check (R23 D123, R24 D126). Plain TypeScript, no deps; runs
+ * under Node 22 type stripping:   node src/shared/cubiq/walk-apron.ts   (self-test, exit 0 = pass)
+ * Spec: docs/corporate/LOT-CUBIQ-QUANTUM-CUBE-v0-R24.md §03-§04.
+ *
+ * Before the platform sends a v.2 walk (legs, R23 cubiq_walk_cfg) it must know two things about the
+ * surface, from the cube's ToF map or the operator's surface setup:
+ *
+ *   APRON  free space straight ahead of every bend, on the INCOMING heading, over the cube's width,
+ *          measured from the cube's front face at the bend. R23 F198/F199: a cube that arrives at a bend
+ *          facing something closer than the HOP runway (85 mm) cannot turn at all; ≥ 185 mm ahead of
+ *          the bend gave 0 stuck walks in 20,000 (40 mm strides in, 20 mm out).
+ *   SIDE   the gap between the band the cube sweeps along each leg (45 mm wide) and the nearest
+ *          obstacle beside it. R24 F204 sets the minimum.
+ *
+ * Where either fails, the platform moves the bend, picks another route, or ends the walk before the bend
+ * (D123). The check is geometry only: it never talks to the cube and changes nothing in the contract.
+ *
+ * Frame: surface, millimetres, x right, y away from the operator; headings in radians, CCW.
+ * Obstacles are axis-aligned boxes (footprints). The surface edge counts as an obstacle (a cube that
+ * leaves the surface has fallen, R06).
+ */
+
+export type Pt = { x: number; y: number }
+export type Box = { x0: number; y0: number; x1: number; y1: number; name?: string }
+export type WalkPlan = { start: Pt; wp: Pt[] }
+export type Limits = {
+  apronMm: number // R23 D123
+  sideMm: number // R24 D126
+  cubeHalfMm: number // R02: 45 mm cube
+  lookMm: number // ToF range used for the apron (R05: 400 mm multizone)
+}
+
+export const CUBIQ_WALK_LIMITS: Limits = { apronMm: 185, sideMm: 25, cubeHalfMm: 22.5, lookMm: 400 }
+
+export interface BendReport {
+  bend: number
+  at: Pt
+  apronMm: number
+  blocker: string | null
+  ok: boolean
+}
+export interface LegReport {
+  leg: number
+  sideMm: number
+  nearest: string | null
+  ok: boolean
+}
+export interface WalkCheck {
+  ok: boolean
+  bends: BendReport[]
+  legs: LegReport[]
+  violations: string[]
+}
+
+const corners = (b: Box): Pt[] => [
+  { x: b.x0, y: b.y0 },
+  { x: b.x1, y: b.y0 },
+  { x: b.x1, y: b.y1 },
+  { x: b.x0, y: b.y1 },
+]
+
+/** Clip a convex polygon to a half-plane a·s + b·l + c ≥ 0 in (s, l) coordinates (Sutherland–Hodgman). */
+function clip(poly: [number, number][], a: number, b: number, c: number): [number, number][] {
+  const out: [number, number][] = []
+  for (let i = 0; i < poly.length; i++) {
+    const p = poly[i]
+    const q = poly[(i + 1) % poly.length]
+    const fp = a * p[0] + b * p[1] + c
+    const fq = a * q[0] + b * q[1] + c
+    if (fp >= 0) out.push(p)
+    if (fp >= 0 !== fq >= 0) {
+      const t = fp / (fp - fq)
+      out.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])])
+    }
+  }
+  return out
+}
+
+/**
+ * Free distance from the cube's front face along `heading`, over the band the cube sweeps (± half),
+ * to the first obstacle or to the surface edge. Capped at lim.lookMm (the ToF cannot see further).
+ * Exact for boxes: each box is moved into the (s along, l across) frame, clipped to |l| ≤ half, and the
+ * nearest s of what remains is the hit.
+ */
+export function apronAhead(at: Pt, heading: number, obstacles: Box[], surface: Box | null, lim = CUBIQ_WALK_LIMITS): {
+  mm: number
+  blocker: string | null
+} {
+  const c = Math.cos(heading)
+  const s = Math.sin(heading)
+  const h = lim.cubeHalfMm
+  let best = lim.lookMm + h
+  let blocker: string | null = null
+  for (const b of obstacles) {
+    let poly: [number, number][] = corners(b).map((p) => {
+      const dx = p.x - at.x
+      const dy = p.y - at.y
+      return [dx * c + dy * s, -dx * s + dy * c]
+    })
+    poly = clip(poly, 0, 1, h) // l ≥ −h
+    poly = clip(poly, 0, -1, h) // l ≤ h
+    poly = clip(poly, 1, 0, 0) // s ≥ 0: only what is ahead of the cube's centre
+    if (poly.length === 0) continue
+    const m = Math.min(...poly.map((p) => p[0]))
+    if (m < best) {
+      best = m
+      blocker = b.name ?? 'obstacle'
+    }
+  }
+  if (surface) {
+    // the band leaves the surface where its centre line or either side line crosses the edge
+    for (const l of [-h, 0, h]) {
+      const px = at.x - l * s
+      const py = at.y + l * c
+      const ts: number[] = []
+      if (c > 1e-12) ts.push((surface.x1 - px) / c)
+      if (c < -1e-12) ts.push((surface.x0 - px) / c)
+      if (s > 1e-12) ts.push((surface.y1 - py) / s)
+      if (s < -1e-12) ts.push((surface.y0 - py) / s)
+      const t = Math.min(...ts)
+      if (t < best) {
+        best = t
+        blocker = 'surface edge'
+      }
+    }
+  }
+  return { mm: Math.max(0, Math.min(lim.lookMm, best - h)), blocker }
+}
+
+function segPt(a: Pt, b: Pt, p: Pt): number {
+  const vx = b.x - a.x
+  const vy = b.y - a.y
+  const L2 = vx * vx + vy * vy
+  const t = L2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / L2))
+  return Math.hypot(a.x + t * vx - p.x, a.y + t * vy - p.y)
+}
+
+function boxPt(b: Box, p: Pt): number {
+  const dx = Math.max(b.x0 - p.x, 0, p.x - b.x1)
+  const dy = Math.max(b.y0 - p.y, 0, p.y - b.y1)
+  return Math.hypot(dx, dy)
+}
+
+function segCrossesBox(a: Pt, b: Pt, bx: Box): boolean {
+  // Liang–Barsky
+  let t0 = 0
+  let t1 = 1
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  const ps = [-dx, dx, -dy, dy]
+  const qs = [a.x - bx.x0, bx.x1 - a.x, a.y - bx.y0, bx.y1 - a.y]
+  for (let i = 0; i < 4; i++) {
+    if (ps[i] === 0) {
+      if (qs[i] < 0) return false
+    } else {
+      const r = qs[i] / ps[i]
+      if (ps[i] < 0) t0 = Math.max(t0, r)
+      else t1 = Math.min(t1, r)
+    }
+  }
+  return t0 <= t1
+}
+
+/** Gap between the band a cube sweeps along the leg a→b (centre line ± half) and a box; 0 if they meet. */
+export function sideGap(a: Pt, b: Pt, box: Box, lim = CUBIQ_WALK_LIMITS): number {
+  if (segCrossesBox(a, b, box)) return 0
+  const d = Math.min(boxPt(box, a), boxPt(box, b), ...corners(box).map((p) => segPt(a, b, p)))
+  return Math.max(0, d - lim.cubeHalfMm)
+}
+
+/** The D123 / D126 check the platform runs before it sends a walk. */
+export function checkWalk(plan: WalkPlan, obstacles: Box[], surface: Box | null, lim = CUBIQ_WALK_LIMITS): WalkCheck {
+  const pts = [plan.start, ...plan.wp]
+  const bends: BendReport[] = []
+  const legs: LegReport[] = []
+  const violations: string[] = []
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const a = pts[i]
+    const b = pts[i + 1]
+    let side = Infinity
+    let nearest: string | null = null
+    for (const o of obstacles) {
+      const g = sideGap(a, b, o, lim)
+      if (g < side) {
+        side = g
+        nearest = o.name ?? 'obstacle'
+      }
+    }
+    const ok = side >= lim.sideMm - 1e-6 // geometry is in mm; 1 nm tolerance for rounding
+    legs.push({ leg: i, sideMm: side, nearest, ok })
+    if (!ok) violations.push(`leg ${i}: side gap ${side.toFixed(1)} mm to ${nearest} < ${lim.sideMm} mm`)
+  }
+  for (let i = 0; i + 2 < pts.length; i++) {
+    const a = pts[i]
+    const at = pts[i + 1]
+    const r = apronAhead(at, Math.atan2(at.y - a.y, at.x - a.x), obstacles, surface, lim)
+    const ok = r.mm >= lim.apronMm - 1e-6
+    bends.push({ bend: i, at, apronMm: r.mm, blocker: r.blocker, ok })
+    if (!ok) violations.push(`bend ${i}: apron ${r.mm.toFixed(1)} mm to ${r.blocker} < ${lim.apronMm} mm`)
+  }
+  return { ok: violations.length === 0, bends, legs, violations }
+}
+
+/* ------------------------------------------------------------------------------------- self-test */
+
+// The R23 Use Case 22 counter (cubiq_r23_test.c), in mm.
+export const R23_COUNTER = {
+  surface: { x0: 0, y0: 0, x1: 1200, y1: 450, name: 'counter edge' } as Box,
+  till: { x0: 520, y0: 60, x1: 680, y1: 220, name: 'till' } as Box,
+  reader: { x0: 720, y0: 345, x1: 790, y1: 405, name: 'card reader' } as Box,
+  plan: { start: { x: 420, y: 330 }, wp: [{ x: 600, y: 330 }, { x: 900, y: 282.5 }] } as WalkPlan,
+}
+
+function selfTest(): number {
+  let fails = 0
+  const check = (ok: boolean, what: string) => {
+    if (!ok) {
+      fails++
+      console.log('FAIL:', what)
+    }
+  }
+  const K = R23_COUNTER
+  const r = checkWalk(K.plan, [K.till, K.reader], K.surface)
+  console.log(
+    `R23 counter: apron ${r.bends[0].apronMm.toFixed(2)} mm (${r.bends[0].blocker}), ` +
+      `leg 2 side ${r.legs[1].sideMm.toFixed(2)} mm (${r.legs[1].nearest}), ok=${r.ok}`,
+  )
+  check(Math.abs(r.bends[0].apronMm - 97.5) < 1e-9, 'R23 counter apron = 97.5 mm')
+  check(Math.abs(r.legs[1].sideMm - 11.0817) < 1e-3, 'R23 counter leg 2 side gap = 11.08 mm (swept band)')
+  check(!r.ok && r.violations.length === 2, 'R23 counter fails D123 (apron) and D126 (side)')
+
+  // R23 part 3 apron rows: the reader moved along x. Stuck walks at < 185, none at ≥ 185.
+  for (const a of [97.5, 110, 125, 140, 155, 170, 185, 200]) {
+    const rd = { ...K.reader, x0: 600 + 22.5 + a, x1: 600 + 22.5 + a + 70 }
+    const ap = apronAhead({ x: 600, y: 330 }, 0, [K.till, rd], K.surface).mm
+    check(Math.abs(ap - a) < 1e-9, `apron row ${a}`)
+    check(ap >= CUBIQ_WALK_LIMITS.apronMm === a >= 185, `apron row ${a} classified as R23 measured`)
+  }
+
+  // A D123/D126 counter: reader 185 mm ahead of the bend, 25 mm beside leg 2 (passes); 20 mm (fails D126).
+  const L = Math.hypot(300, 47.5)
+  const x0 = 600 + 22.5 + 185
+  const at = (gap: number) => 330 + ((gap + 22.5) * L - (x0 - 600) * 47.5) / 300
+  const rd = (gap: number) => ({ ...K.reader, x0, x1: x0 + 70, y0: at(gap), y1: at(gap) + 60 })
+  const good = checkWalk(K.plan, [K.till, rd(25)], K.surface)
+  const tight = checkWalk(K.plan, [K.till, rd(20)], K.surface)
+  console.log(
+    `D123/D126 counter: apron ${good.bends[0].apronMm.toFixed(2)} mm, leg 2 side ${good.legs[1].sideMm.toFixed(2)} mm, ok=${good.ok}; ` +
+      `at 20 mm side: ok=${tight.ok}`,
+  )
+  check(good.ok, 'D123/D126 counter passes at 25 mm')
+  check(!tight.ok && tight.violations.length === 1 && tight.bends[0].ok, 'side 20 mm fails D126 only')
+
+  // Independent check of apronAhead: brute ray-march over 21 lateral lanes in 0.05 mm steps (the harness
+  // free_ahead() samples 5 lanes in 1 mm steps), random boxes and headings. Seeded.
+  let seed = 0x2400cafe
+  const rnd = () => {
+    seed ^= seed << 13
+    seed ^= seed >>> 17
+    seed ^= seed << 5
+    return (seed >>> 0) / 4294967296
+  }
+  let worst = 0
+  for (let k = 0; k < 2000; k++) {
+    const at = { x: 200 + 400 * rnd(), y: 100 + 250 * rnd() }
+    const hd = (rnd() * 2 - 1) * Math.PI
+    const obs: Box[] = []
+    for (let j = 0; j < 3; j++) {
+      const x = 1200 * rnd()
+      const y = 450 * rnd()
+      obs.push({ x0: x, y0: y, x1: x + 10 + 120 * rnd(), y1: y + 10 + 120 * rnd() })
+    }
+    if (obs.some((o) => boxPt(o, at) < 33)) continue // cube body already overlaps: not a valid state
+    const fast = apronAhead(at, hd, obs, K.surface).mm
+    const c = Math.cos(hd)
+    const s = Math.sin(hd)
+    let brute = CUBIQ_WALK_LIMITS.lookMm
+    search: for (let d = 0; d <= CUBIQ_WALK_LIMITS.lookMm; d += 0.05) {
+      for (let z = -10; z <= 10; z++) {
+        const lat = (z * 22.5) / 10
+        const px = at.x + (22.5 + d) * c - lat * s
+        const py = at.y + (22.5 + d) * s + lat * c
+        const out = px < 0 || px > 1200 || py < 0 || py > 450
+        if (out || obs.some((o) => px >= o.x0 && px <= o.x1 && py >= o.y0 && py <= o.y1)) {
+          brute = d
+          break search
+        }
+      }
+    }
+    // a lane spacing of 2.25 mm can miss a corner by up to ~2.25·|tan| … bound it generously but honestly
+    worst = Math.max(worst, Math.abs(fast - brute))
+    check(fast <= brute + 0.06, `apronAhead never more optimistic than the ray-march (case ${k})`)
+  }
+  console.log(`apronAhead vs ray-march: worst |diff| ${worst.toFixed(2)} mm (fast is never larger)`)
+  check(worst < 3, 'apronAhead within 3 mm of a 21-lane ray-march')
+
+  console.log(fails ? `walk-apron self-test: FAIL (${fails})` : 'walk-apron self-test: PASS')
+  return fails ? 1 : 0
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) process.exit(selfTest())

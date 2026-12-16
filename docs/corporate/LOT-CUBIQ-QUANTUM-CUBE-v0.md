@@ -736,6 +736,24 @@ entry — never editing or removing a prior one.
   "hands busy" from instrument sessions (D125).
   Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R23.md, Section 10.
 
+  USE CASE 24 — THE PERFUME ORGAN                           2026-12-16
+  An independent perfumer, 38, Usership tier, composing at a tiered
+  desk of about 300 glass vials, with a 0.001 g scale on the work
+  surface; works through the nose and will not put down a pipette for a
+  phone. Nothing ever sits on the cube's path here: the 120 mm lane
+  along the front edge is lined by vials behind and the edge in front.
+  R24 found that what stands beside a walk matters as much as what
+  stands on it: on 20 mm strides the cube's heading weaves (sd 3.9°,
+  12.7-13.5° at p99.9), and when it swings toward the glass its ToF
+  sees a vial inside the 85 mm HOP runway and the walk is blocked
+  (R24 F205). The platform checks every walk before sending it
+  (checkWalk, 25 mm side gap, D126) and, where the room does not allow
+  it, NUDGEs on the pad instead of sending a walk that may stop halfway
+  (D128). Proves that side clearance is a steering property, not a
+  contact distance, and that a signal that starts and silently stops is
+  worse than a NUDGE on the pad.
+  Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R24.md, Section 10.
+
 --------------------------------------------------------------------------------
 08 // BRAND
 --------------------------------------------------------------------------------
