@@ -329,3 +329,92 @@ export function getAstroLogAffinity(
     todayRokuyoCount: currentRokuyo ? rok[currentRokuyo] || 0 : 0,
   }
 }
+
+// ─────────────────────────────────────────────────────────────────────────
+// Ambient reading v3 (2026-12-16) — rokuyo forecast + Lunar Echo from Logs.
+// Still ambient-only: forecasts walk the calendar cycle, echoes read back
+// the astro* stamps getLogContext() writes on each entry. No birth data.
+// ─────────────────────────────────────────────────────────────────────────
+
+/** Parse a YYYY-MM-DD dayKey into calendar parts (null if malformed). */
+function parseDayKey(dayKey: string): { y: number; m: number; d: number } | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dayKey || '')
+  if (!m) return null
+  return { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) }
+}
+
+/**
+ * Days from `dayKey` until the next calendar day carrying `target` rokuyo.
+ * 0 = today is that rokuyo. Returns null for an unknown rokuyo / bad key.
+ * The cycle is 6 days, so the answer is always 0–5.
+ */
+export function getDaysUntilRokuyo(dayKey: string, target: string): number | null {
+  const p = parseDayKey(dayKey)
+  if (!p || !(ROKUYO as readonly string[]).includes(target)) return null
+  for (let i = 0; i < 6; i++) {
+    const dt = new Date(Date.UTC(p.y, p.m - 1, p.d + i))
+    if (getRokuyoForCalendarDate(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate()) === target) return i
+  }
+  return null
+}
+
+/** Next `count` days of rokuyo starting tomorrow — a small forecast strip. */
+export function getRokuyoForecast(dayKey: string, count = 6): Array<{ dayKey: string; rokuyo: RokuyoName }> {
+  const p = parseDayKey(dayKey)
+  if (!p) return []
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const out: Array<{ dayKey: string; rokuyo: RokuyoName }> = []
+  for (let i = 1; i <= count; i++) {
+    const dt = new Date(Date.UTC(p.y, p.m - 1, p.d + i))
+    const y = dt.getUTCFullYear(), mo = dt.getUTCMonth() + 1, d = dt.getUTCDate()
+    out.push({ dayKey: `${y}-${pad(mo)}-${pad(d)}`, rokuyo: getRokuyoForCalendarDate(y, mo, d) })
+  }
+  return out
+}
+
+export type LunarEcho = {
+  /** entries (all time, as loaded) logged under the current moon phase, excluding today */
+  phaseCount: number
+  /** most recent earlier dayKey that carried this moon phase (null if none) */
+  lastPhaseDayKey: string | null
+  /** entries already logged today (by astroDayKey) */
+  todayCount: number
+  /** of today's entries, how many fell in a favored rokuyo window */
+  todayFavoredCount: number
+}
+
+/**
+ * Lunar Echo — the Logs → Astrology read-back. Looks at the astro* stamp on
+ * each entry to answer "when did I last write under this moon?" and "what
+ * have I logged today under this reading?". Pure; tolerant of old logs that
+ * lack the v2 astroDayKey (they still count toward phaseCount if they carry
+ * astroMoonPhase, but can't be dated).
+ */
+export function getLunarEcho(
+  logs: Array<{ context?: Record<string, any> | null }>,
+  reading: Pick<AmbientReading, 'moonPhase' | 'dayKey'>
+): LunarEcho {
+  let phaseCount = 0
+  let lastPhaseDayKey: string | null = null
+  let todayCount = 0
+  let todayFavoredCount = 0
+  for (const l of logs) {
+    const c = l?.context
+    if (!c) continue
+    const isToday = c.astroDayKey === reading.dayKey
+    if (isToday) {
+      todayCount++
+      if (c.astroRokuyoWindow === 'favored') todayFavoredCount++
+      continue
+    }
+    if (c.astroMoonPhase && c.astroMoonPhase === reading.moonPhase) {
+      phaseCount++
+      // dayKeys are YYYY-MM-DD, so string comparison is chronological
+      if (typeof c.astroDayKey === 'string' && c.astroDayKey < reading.dayKey &&
+          (!lastPhaseDayKey || c.astroDayKey > lastPhaseDayKey)) {
+        lastPhaseDayKey = c.astroDayKey
+      }
+    }
+  }
+  return { phaseCount, lastPhaseDayKey, todayCount, todayFavoredCount }
+}

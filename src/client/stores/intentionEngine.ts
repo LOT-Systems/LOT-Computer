@@ -22,6 +22,7 @@
  */
 
 import { atom } from 'nanostores'
+import { getRokuyoWindow, getWallClock } from '#shared/utils/astrology'
 
 // Intention signals collected from all widgets and background monitors
 export type IntentionSignal = {
@@ -3428,6 +3429,34 @@ export function analyzeIntentions(): IntentionPattern[] {
     }
   }
 
+  // P-ASTRO (2026-12-16) — Astrology v3 synchronization patterns.
+  // Reads the day's 'astrology' ambient_reading (Tier 0) and re-derives the
+  // rokuyo window for the *current* hour (the signal is recorded once per
+  // day, so its stored window can be stale). Ambient-only, never natal.
+  const astroSig = [...recentSignals].reverse().find(s => s.source === 'astrology' && s.signal === 'ambient_reading')
+  if (astroSig?.metadata?.rokuyo) {
+    const tz = astroSig.metadata.timeZone ?? null
+    const { window: liveWindow } = getRokuyoWindow(astroSig.metadata.rokuyo, getWallClock(new Date(now), tz).hour)
+    const negMoodAstro = recentSignals.filter(s => s.source === 'mood' && ['anxious', 'overwhelmed', 'tired', 'exhausted'].includes(s.signal))
+    if (liveWindow === 'favored' && astroSig.metadata.personalMatch && hasIntention) {
+      patterns.push({
+        pattern: 'astro-personal-favored-window',
+        confidence: 0.55,
+        suggestedWidget: 'intentions',
+        suggestedTiming: 'passive',
+        reason: `ASTRO: ${astroSig.metadata.rokuyo} — your most-logged day, in a favored window. A quiet moment to act on your intention.`,
+      })
+    } else if (liveWindow === 'caution' && negMoodAstro.length >= 1) {
+      patterns.push({
+        pattern: 'astro-caution-rest',
+        confidence: 0.5,
+        suggestedWidget: 'selfcare',
+        suggestedTiming: 'passive',
+        reason: `ASTRO: ${astroSig.metadata.rokuyo} caution window and a low mood. Rest, reflect, close loops.`,
+      })
+    }
+  }
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
 
@@ -4890,6 +4919,10 @@ export function recordAstrologySignal(
     timeZone?: string | null
     personalRokuyo?: string | null
     personalMatch?: boolean
+    // v3 (2026-12-16): forecast + Lunar Echo from Logs
+    daysToPersonalRokuyo?: number | null
+    lunarEchoCount?: number
+    lastPhaseDayKey?: string | null
   }
 ) {
   recordSignal('astrology', 'ambient_reading', {
@@ -4908,6 +4941,19 @@ export function recordAstrologySignal(
  * Feeds Reflection Layer (journal module) density in self-assembly.
  * Deep entries (>100 words) awaken and advance the Reflection Layer faster.
  */
+/**
+ * Latest ambient astrology reading on the QIE bus (v3, 2026-12-16) — lets
+ * any widget sync to the day's rokuyo/moon without recomputing or importing
+ * System.tsx state. Returns the signal metadata or null.
+ */
+export function getLatestAstrologyReading(): Record<string, any> | null {
+  const sigs = intentionEngine.get().signals
+  for (let i = sigs.length - 1; i >= 0; i--) {
+    if (sigs[i].source === 'astrology' && sigs[i].signal === 'ambient_reading') return sigs[i].metadata ?? null
+  }
+  return null
+}
+
 export function recordJournalSignal(wordCount: number) {
   recordSignal('log', 'field_entry', { wordCount, hasContext: wordCount > 20, hour: new Date().getHours() })
 }

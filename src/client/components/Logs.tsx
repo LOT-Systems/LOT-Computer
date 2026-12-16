@@ -23,6 +23,7 @@ import {
   USER_SETTING_NAME_BY_ID,
 } from '#shared/constants'
 import { toCelsius } from '#shared/utils'
+import { getAmbientReading } from '#shared/utils/astrology'
 import {
   playKeyClick,
   playSynthActivationChime,
@@ -48,6 +49,13 @@ export const Logs: React.FC = React.memo(function LogsInner() {
 
   const isTimeFormat12h = useStore(stores.isTimeFormat12h)
   const isTouchDevice = useStore(stores.isTouchDevice)
+  // Astrology v3 (2026-12-16): today's ambient reading in the user's profile
+  // timeZone, so ASTRO: lines can mark entries that echo the current moon.
+  const meForAstro = useStore(stores.me)
+  const astroNow = React.useMemo(
+    () => getAmbientReading(new Date(), (meForAstro as any)?.timeZone ?? null),
+    [(meForAstro as any)?.timeZone]
+  )
   const logById = useStore(localStore.logById)
   const logIds = useStore(localStore.logIds)
 
@@ -369,6 +377,8 @@ export const Logs: React.FC = React.memo(function LogsInner() {
                     {log.context.astroHourlyZodiac && ` · ${log.context.astroHourlyZodiac} hr`}
                     {' · '}{log.context.astroMoonPhase}
                     {typeof log.context.astroMoonIllumination === 'number' && ` ${log.context.astroMoonIllumination}%`}
+                    {log.context.astroMoonPhase === astroNow.moonPhase &&
+                      log.context.astroDayKey !== astroNow.dayKey && ' · echo'}
                   </div>
                 )}
                 {log.metadata?.sound && (
