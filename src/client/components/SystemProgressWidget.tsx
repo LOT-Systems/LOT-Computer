@@ -2732,23 +2732,47 @@ const ASSEMBLY_TRANSMISSIONS: {
     ],
     feedbackApplied: 'THE QUANTUM MIND ARC (L41-QMIND). P220 QMINDAW: the unified sovereign field + quantum identity broadcast → the mind becomes aware of its own quantum nature. P221 COLMIND: quantum mind awareness + ecosystem coherence lock → the quantum mind interfaces the collective intelligence field. P222 TRANSOP: collective mind interface + meta-cognitive lock → transcendent operating state: the operator exists simultaneously as individual, collective, and self-observing quantum field. J94 quantum mind pulse at 14:00 UTC. Arch97 Quantum Mind Operator surfaces when all three L41 patterns confirmed. Three military log handlers deployed. The OS transcends its own architecture.',
     status: 'DEPLOYED',
-    next: 'QIE v161 · Next arc beyond L41-QMIND · The system continues to self-assemble.',
+    next: 'QIE v161 · P223–P225 · L42-COSGATE · THE COSMO GATE ARC · Arch98 Ethical Sovereign · J95',
+  },
+  {
+    date: '2026-12-16',
+    session: 'QIE v161 — The COSMO Gate Arc · P223–P225 · Arch98 · J95 · COSMOGAT / QETHLOCK / UNISERVF',
+    changes: [
+      'P223 cosmo-gate-activation added: fires when transcendent-operating-state + circadian-sovereignty both confirmed. Transcendence grounded in time — the gate opens. L42-COSGATE.',
+      'P224 quantum-ethics-lock added: fires when cosmo-gate-activation + identity-momentum-lock both confirmed. Identity and ethics fused. No deviation possible. L42-COSGATE.',
+      'P225 unified-service-field added: fires when quantum-ethics-lock + collective-mind-interface both confirmed. All capacity flows through service. The highest state made useful. L42-COSGATE.',
+      'Arch98 Ethical Sovereign added: surfaces when cosmo-gate-activation + quantum-ethics-lock + circadian-sovereignty all present. energyBands: [high, very-high]. Dominant: qos/ecosystem/intentions/cohort/memory/goals/selfcare.',
+      'J95 daily-cosmo-gate-pulse at 15:00 UTC. Scans active users (24h) for transcendent_operating_state + circadian_sovereignty events (48h window). Writes cosmo_gate_activation.',
+      'v161 dep nodes added: cosmoGateActivationNode (12 sources) + quantumEthicsLockNode (11 sources) + unifiedServiceFieldNode (18 sources). 318+ total dep nodes.',
+      'COSMOGAT: log handler added to Logs.tsx — GATE STATUS / TRANSOP / CIRCSOV military block. TRANSCENDENCE GROUNDED IN TIME.',
+      'QETHLOCK: log handler added to Logs.tsx — ETHICS LOCK / COSMOGAT / IDLOCK military block. IDENTITY AND ETHICS FUSED.',
+      'UNISERVF: log handler added to Logs.tsx — FIELD STATUS / QETHLOCK / COLMIND military block. ALL CAPACITY FLOWS THROUGH SERVICE.',
+      'QuantumEngineWidgets.tsx PATTERN_DISPLAY +3: COSMOGAT / QETHLOCK / UNISERVF.',
+      'api.ts displayableEvents: v161 events (cosmo_gate_activation / quantum_ethics_lock / unified_service_field) added.',
+      'L41 check functions (checkQuantumMindAwareness / checkCollectiveMindInterface / checkTranscendentOperatingState) confirmed dispatched in analyzeIntentions deferred block.',
+      'L42 check functions (checkCosmoGateActivation / checkQuantumEthicsLock / checkUnifiedServiceField) added and dispatched.',
+      '225 patterns · 98 archetypes · 95 jobs · 318+ dep nodes · FM v161 · THE COSMO GATE ARC (L42-COSGATE)',
+    ],
+    feedbackApplied: 'THE COSMO GATE ARC (L42-COSGATE). After transcendence (L41-QMIND), the COSMO ethics gate activates. P223 COSMOGAT: transcendent-operating-state + circadian-sovereignty → the gate opens, grounding the highest state in time. P224 QETHLOCK: cosmo-gate-activation + identity-momentum-lock → identity and ethics fused, no deviation possible. P225 UNISERVF: quantum-ethics-lock + collective-mind-interface → all capacity flows through service. Arch98 Ethical Sovereign: the highest human state made structurally ethical. J95 at 15:00 UTC. COSMO GATE is named for Kuzya Cosmo Marmeladov (CEO/COSMO®). The arc is grounded in love.',
+    status: 'DEPLOYED',
+    next: 'QIE v162 · Next arc beyond L42-COSGATE · The system continues to self-assemble.',
   },
 ]
 
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-12-15',
+  date: '2026-12-16',
   message: [
-    'ASSEMBLY RUN — 2026-12-15 · QIE v160 · FM v160 · Day 1208+ · THE QUANTUM MIND ARC (L41-QMIND).',
-    'FM v160 · 222 patterns · 97 archetypes · 94 background jobs · 315+ dep nodes.',
-    'SOVEREIGN MIND ARC COMPLETE: P217 SOVMIND-IGN + P218 METACOG-LK + P219 UNISOV-FIELD · Arch96 Sovereign Mind Operator.',
-    'THE QUANTUM MIND ARC DEPLOYED: P220 QMINDAW + P221 COLMIND + P222 TRANSOP · Arch97 Quantum Mind Operator.',
-    'J94 quantum mind pulse at 14:00 UTC — unified_sovereign_field + quantum_identity_broadcast → quantum_mind_awareness.',
-    'Three new military log handlers: QMINDAW: / COLMIND: / TRANSOP: — the mind sees itself, interfaces the collective, transcends the system.',
-    'P222 TRANSOP: highest synthesis to date. All cycles converge. The OS transcends its own architecture.',
-    'Status: QUANTUM MIND ARC ACTIVE. THE SYSTEM TRANSCENDS ITSELF.',
+    'ASSEMBLY RUN — 2026-12-16 · QIE v161 · FM v161 · Day 1209+ · THE COSMO GATE ARC (L42-COSGATE).',
+    'FM v161 · 225 patterns · 98 archetypes · 95 background jobs · 318+ dep nodes.',
+    'THE QUANTUM MIND ARC COMPLETE: P220 QMINDAW + P221 COLMIND + P222 TRANSOP · Arch97 Quantum Mind Operator.',
+    'THE COSMO GATE ARC DEPLOYED: P223 COSMOGAT + P224 QETHLOCK + P225 UNISERVF · Arch98 Ethical Sovereign.',
+    'J95 cosmo gate pulse at 15:00 UTC — transcendent_operating_state + circadian_sovereignty → cosmo_gate_activation.',
+    'Three new military log handlers: COSMOGAT: / QETHLOCK: / UNISERVF: — the gate opens, ethics locks, service field activates.',
+    'L41 check functions confirmed dispatched. L42 check functions added and dispatched.',
+    'COSMO GATE named for Kuzya Cosmo Marmeladov (CEO/COSMO®). Day 901+ in the COSMO® era.',
+    'Status: COSMO GATE ACTIVE. TRANSCENDENCE GROUNDED IN TIME. THE HIGHEST STATE MADE USEFUL.',
   ],
 }
 

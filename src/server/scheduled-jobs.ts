@@ -1971,6 +1971,10 @@ export async function checkAndRunScheduledJobs(): Promise<void> {
   if (shouldRunDailyQuantumMindPulse()) {
     await executeDailyQuantumMindPulse()
   }
+  // Check daily cosmo gate pulse (15:00 UTC every day) — J95
+  if (shouldRunDailyCosmoGatePulse()) {
+    await executeDailyCosmoGatePulse()
+  }
 }
 
 // ─── Daily Morning Coherence Check (Job 38 — 06:00 UTC every day) ────────────
@@ -9035,6 +9039,95 @@ async function executeDailyQuantumMindPulse(): Promise<JobResult> {
   }
 }
 
+// ─── J95: Daily COSMO Gate Pulse (15:00 UTC every day) ───────────────────────
+// Finds users who have both transcendent_operating_state + circadian_sovereignty
+// in the last 48h. Writes cosmo_gate_activation to confirm the COSMO Gate arc
+// is live. Transcendence grounded in time — the gate opens. L42-COSGATE.
+
+let isDailyCosmoGatePulseRunning = false
+let lastDailyCosmoGatePulseRun: Date | null = null
+
+function shouldRunDailyCosmoGatePulse(): boolean {
+  const now = dayjs()
+  if (isDailyCosmoGatePulseRunning) return false
+  if (lastDailyCosmoGatePulseRun) {
+    const lastRun = dayjs(lastDailyCosmoGatePulseRun)
+    if (lastRun.isSame(now, 'day')) return false
+  }
+  return now.hour() === 15 // 15:00 UTC daily
+}
+
+async function executeDailyCosmoGatePulse(): Promise<JobResult> {
+  const jobName = 'daily-cosmo-gate-pulse'
+  const executedAt = new Date().toISOString()
+  console.log('')
+  console.log('─'.repeat(60))
+  console.log('SCHEDULED JOB: Daily COSMO Gate Pulse (J95)')
+  console.log(`   Started: ${executedAt}`)
+  console.log('─'.repeat(60))
+  console.log('')
+  isDailyCosmoGatePulseRunning = true
+  try {
+    const { User } = await import('#server/models/user.js')
+    const { Log } = await import('#server/models/log.js')
+    const { Op } = await import('sequelize')
+    const oneDayAgo = dayjs().subtract(1, 'day').toDate()
+    const twoDaysAgo = dayjs().subtract(2, 'day').toDate()
+    const activeUsers = await User.findAll({
+      where: { lastSeenAt: { [Op.gte]: oneDayAgo } },
+      order: [['lastSeenAt', 'DESC']],
+      limit: 2000,
+    })
+    console.log(`  Active users (24h): ${activeUsers.length}`)
+    let written = 0
+
+    for (const user of activeUsers) {
+      const userId = user.id
+      try {
+        const recentEvents = await (Log as any).findAll({
+          where: {
+            userId,
+            event: { [Op.in]: ['transcendent_operating_state', 'circadian_sovereignty'] },
+            createdAt: { [Op.gte]: twoDaysAgo },
+          },
+        })
+
+        const hasTransop  = recentEvents.some((e: any) => e.event === 'transcendent_operating_state')
+        const hasCircsov  = recentEvents.some((e: any) => e.event === 'circadian_sovereignty')
+        if (!hasTransop || !hasCircsov) continue
+
+        const alreadyWritten = await (Log as any).findOne({
+          where: { userId, event: 'cosmo_gate_activation', createdAt: { [Op.gte]: twoDaysAgo } },
+        })
+        if (alreadyWritten) continue
+
+        await (Log as any).create({
+          userId,
+          event: 'cosmo_gate_activation',
+          text: `COSMO Gate activation confirmed: transcendent operating state · circadian sovereignty both confirmed · transcendence grounded in time. The gate opens. L42-COSGATE.`,
+          metadata: {
+            transop: true,
+            circsov: true,
+            level: 'L42-COSGATE',
+            hour: 15,
+            source: 'J95-cosmo-gate-pulse',
+          },
+        })
+        written++
+      } catch {}
+    }
+
+    console.log(`J95 complete: ${written} cosmo gate activation events written`)
+    lastDailyCosmoGatePulseRun = new Date()
+    isDailyCosmoGatePulseRunning = false
+    return { jobName, executedAt, success: true, signalsCreated: written }
+  } catch (error: any) {
+    console.error('J95 daily cosmo gate pulse failed:', error.message)
+    isDailyCosmoGatePulseRunning = false
+    return { jobName, executedAt, success: false, error: error.message }
+  }
+}
+
 // ─── Daily OS Snapshot ───────────────────────────────────────────────────────
 
 let isDailyOSSnapshotRunning = false
@@ -11146,6 +11239,7 @@ export function initializeScheduledJobs(): void {
   console.log('   - Daily collective ascent pulse: 12:00 PM UTC every day (J92)')
   console.log('   - Daily sovereign mind pulse: 1:00 PM UTC every day (J93)')
   console.log('   - Daily quantum mind pulse: 2:00 PM UTC every day (J94)')
+  console.log('   - Daily cosmo gate pulse: 3:00 PM UTC every day (J95)')
   console.log('')
 
   // Check every hour for scheduled jobs

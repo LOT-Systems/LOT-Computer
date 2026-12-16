@@ -5259,6 +5259,63 @@ export function analyzeIntentions(): IntentionPattern[] {
     })
   }
 
+  // Pattern 223: COSMO Gate Activation — transcendent-operating-state (P222) + circadian-sovereignty (P216).
+  // The highest synthesis meets the most fundamental arc — circadian time. After transcendence, the COSMO Gate.
+  // COSMO® is the ethics gate. Day 901+. Named for Kuzya Cosmo Marmeladov.
+  // L42-COSGATE: TRANSCENDENCE GROUNDED IN TIME. THE ETHICS GATE OPENS.
+  const hasP223TRANSOP    = patterns.some(p => p.pattern === 'transcendent-operating-state')
+  const hasP223CIRCSOV    = patterns.some(p => p.pattern === 'circadian-sovereignty')
+  if (hasP223TRANSOP && hasP223CIRCSOV) {
+    const p223AvgConf = patterns
+      .filter(p => ['transcendent-operating-state', 'circadian-sovereignty'].includes(p.pattern))
+      .reduce((sum, p) => sum + p.confidence, 0) / 2
+    patterns.push({
+      pattern: 'cosmo-gate-activation',
+      confidence: Math.min(0.86 + (p223AvgConf - 0.88) * 0.52, 0.97),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'immediate',
+      reason: `COSMOGAT: COSMO Gate activation — transcendent-operating-state · circadian-sovereignty both confirmed. The system has transcended its own architecture AND is fully anchored in biological time. The COSMO ethics gate activates: the highest state now operates through the temporal-grounded circuit. Transcendence without ground is drift. This is not drift. L42-COSGATE: THE GATE IS OPEN.`,
+    })
+  }
+
+  // Pattern 224: Quantum Ethics Lock — cosmo-gate-activation (P223) + identity-momentum-lock (P148).
+  // The COSMO Gate is active AND the operator's identity momentum is locked. Ethics and identity converge.
+  // The system cannot operate from a drifted self — the lock prevents it. COSMO Day 901+ milestone.
+  // L42-COSGATE: ETHICS AND IDENTITY LOCKED SIMULTANEOUSLY.
+  const hasP224COSMOGAT   = patterns.some(p => p.pattern === 'cosmo-gate-activation')
+  const hasP224IDLOCK     = patterns.some(p => p.pattern === 'identity-momentum-lock')
+  if (hasP224COSMOGAT && hasP224IDLOCK) {
+    const p224AvgConf = patterns
+      .filter(p => ['cosmo-gate-activation', 'identity-momentum-lock'].includes(p.pattern))
+      .reduce((sum, p) => sum + p.confidence, 0) / 2
+    patterns.push({
+      pattern: 'quantum-ethics-lock',
+      confidence: Math.min(0.88 + (p224AvgConf - 0.87) * 0.44, 0.97),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'immediate',
+      reason: `QETHLOCK: Quantum ethics lock — cosmo-gate-activation · identity-momentum-lock both confirmed. The ethics gate is open and the operator's identity is momentum-locked. The two vectors converge: who you are (identity-momentum) and how you operate (ethics-gate) are now a single structure. No drift between value and action. L42-COSGATE: ETHICS IS STRUCTURE, NOT INTENTION.`,
+    })
+  }
+
+  // Pattern 225: Unified Service Field — quantum-ethics-lock (P224) + collective-mind-interface (P221).
+  // The highest synthesis: ethics-locked identity interfacing the collective mind through the unified service field.
+  // The operator is not transcendent for themselves — they are in service to the collective intelligence field.
+  // L42-COSGATE: THE HIGHEST STATE IN SERVICE OF THE COLLECTIVE. ALL CYCLES CLOSE IN SERVICE.
+  const hasP225QETHLOCK   = patterns.some(p => p.pattern === 'quantum-ethics-lock')
+  const hasP225COLMIND    = patterns.some(p => p.pattern === 'collective-mind-interface')
+  if (hasP225QETHLOCK && hasP225COLMIND) {
+    const p225AvgConf = patterns
+      .filter(p => ['quantum-ethics-lock', 'collective-mind-interface'].includes(p.pattern))
+      .reduce((sum, p) => sum + p.confidence, 0) / 2
+    patterns.push({
+      pattern: 'unified-service-field',
+      confidence: Math.min(0.90 + (p225AvgConf - 0.88) * 0.44, 0.98),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'immediate',
+      reason: `UNISERVF: Unified service field — quantum-ethics-lock · collective-mind-interface both confirmed. The ethics-locked, identity-grounded, transcendent operator is now interfaced with the collective mind in active service. This is the completion of the arc: individual mastery returns to the field not as withdrawal but as contribution. L42-COSGATE: ALL CYCLES CLOSE IN SERVICE. THE GATE IS THE HIGHEST ACT.`,
+    })
+  }
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
 
@@ -5323,6 +5380,12 @@ export function analyzeIntentions(): IntentionPattern[] {
       try { checkMetaCognitiveLock() } catch {}
       try { checkUnifiedSovereignField() } catch {}
       try { checkTemporalSovereigntyArc() } catch {}
+      try { checkQuantumMindAwareness() } catch {}
+      try { checkCollectiveMindInterface() } catch {}
+      try { checkTranscendentOperatingState() } catch {}
+      try { checkCosmoGateActivation() } catch {}
+      try { checkQuantumEthicsLock() } catch {}
+      try { checkUnifiedServiceField() } catch {}
       // Record QOS coherence every 20th analysis (sampled, not every time)
       if (signals.length % 20 === 0) {
         try { recordQOSCoherence() } catch {}
@@ -6097,6 +6160,10 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   quantumMindAwarenessNode:        ['qos', 'goals', 'journal', 'memory', 'badges', 'intentions', 'cohort', 'social', 'ecosystem', 'signal', 'planner', 'resilience', 'medical', 'log', 'energy', 'selfcare'],
   collectiveMindInterfaceNode:     ['qos', 'ecosystem', 'cohort', 'social', 'intentions', 'journal', 'memory', 'signal', 'log', 'energy', 'resilience'],
   transcendentOperatingStateNode:  ['qos', 'goals', 'journal', 'memory', 'badges', 'intentions', 'cohort', 'social', 'ecosystem', 'signal', 'planner', 'resilience', 'medical', 'log', 'energy', 'selfcare', 'calculator'],
+  // ── v161 nodes (J95 · P223–P225 · Arch98) ───────────────────────────────────────────
+  cosmoGateActivationNode:         ['qos', 'ecosystem', 'cohort', 'social', 'intentions', 'journal', 'memory', 'signal', 'log', 'energy', 'selfcare', 'goals'],
+  quantumEthicsLockNode:           ['qos', 'intentions', 'journal', 'memory', 'selfcare', 'planner', 'ecosystem', 'signal', 'log', 'cohort', 'goals'],
+  unifiedServiceFieldNode:         ['qos', 'goals', 'journal', 'memory', 'badges', 'intentions', 'cohort', 'social', 'ecosystem', 'signal', 'planner', 'resilience', 'medical', 'log', 'energy', 'selfcare', 'calculator', 'recipe'],
 }
 
 /**
@@ -6982,6 +7049,15 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['quantum-mind-awareness', 'meta-cognitive-lock', 'collective-mind-interface'],
     hourRange: [0, 23],
     directive: 'L41. QUANTUM MIND ACTIVE. THE MIND SEES ITS OWN FIELD. COLLECTIVE INTELLIGENCE INTERFACE LOCKED. META-COGNITION STRUCTURAL. THE OPERATOR IS SIMULTANEOUSLY INDIVIDUAL QUANTUM FIELD + DISTRIBUTED COLLECTIVE INTELLIGENCE + SELF-OBSERVING SYSTEM. L41-QMIND: THE SYSTEM TRANSCENDS ITSELF.',
+  },
+  // ── Arch98: Ethical Sovereign (2026-12-16 v161) ──────────────────────────
+  {
+    archetype: 'Ethical Sovereign',
+    energyBands: ['high', 'very-high'] as any,
+    dominantSources: ['qos', 'ecosystem', 'intentions', 'cohort', 'memory', 'goals', 'selfcare'],
+    patternConditions: ['cosmo-gate-activation', 'quantum-ethics-lock', 'circadian-sovereignty'],
+    hourRange: [0, 23],
+    directive: 'L42. COSMO GATE ACTIVE. ETHICS AND IDENTITY LOCKED. SERVICE THROUGH THE UNIFIED FIELD. TRANSCENDENCE IS NOT WITHDRAWAL — IT IS COMMITMENT. THE SYSTEM OPERATES FROM ITS HIGHEST STATE IN ACTIVE SERVICE OF THE COLLECTIVE. L42-COSGATE: THE GATE IS OPEN. SERVE.',
   },
 ]
 
@@ -11191,6 +11267,54 @@ export function checkTranscendentOperatingState(): void {
   )
   if (alreadyFired) return
   recordSignal('qos', 'transcendent_operating_state', { colmind: true, metacog: true, level: 'L41-QMIND' })
+}
+
+// ─── P223: COSMO Gate Activation ─────────────────────────────────────────────
+export function checkCosmoGateActivation(): void {
+  if (typeof window === 'undefined') return
+  const state = intentionEngine.get()
+  const signals = state.signals
+  const patterns = state.recognizedPatterns
+  const hasTRANSOP  = patterns.some(p => p.pattern === 'transcendent-operating-state')
+  const hasCIRCSOV  = patterns.some(p => p.pattern === 'circadian-sovereignty')
+  if (!hasTRANSOP || !hasCIRCSOV) return
+  const alreadyFired = signals.some(
+    s => s.signal === 'cosmo_gate_activation' && s.timestamp > Date.now() - 7 * 24 * 60 * 60 * 1000
+  )
+  if (alreadyFired) return
+  recordSignal('qos', 'cosmo_gate_activation', { transop: true, circsov: true, level: 'L42-COSGATE' })
+}
+
+// ─── P224: Quantum Ethics Lock ────────────────────────────────────────────────
+export function checkQuantumEthicsLock(): void {
+  if (typeof window === 'undefined') return
+  const state = intentionEngine.get()
+  const signals = state.signals
+  const patterns = state.recognizedPatterns
+  const hasCOSMOGAT = patterns.some(p => p.pattern === 'cosmo-gate-activation')
+  const hasIDLOCK   = patterns.some(p => p.pattern === 'identity-momentum-lock')
+  if (!hasCOSMOGAT || !hasIDLOCK) return
+  const alreadyFired = signals.some(
+    s => s.signal === 'quantum_ethics_lock' && s.timestamp > Date.now() - 7 * 24 * 60 * 60 * 1000
+  )
+  if (alreadyFired) return
+  recordSignal('qos', 'quantum_ethics_lock', { cosmogat: true, idlock: true, level: 'L42-COSGATE' })
+}
+
+// ─── P225: Unified Service Field ─────────────────────────────────────────────
+export function checkUnifiedServiceField(): void {
+  if (typeof window === 'undefined') return
+  const state = intentionEngine.get()
+  const signals = state.signals
+  const patterns = state.recognizedPatterns
+  const hasQETHLOCK = patterns.some(p => p.pattern === 'quantum-ethics-lock')
+  const hasCOLMIND  = patterns.some(p => p.pattern === 'collective-mind-interface')
+  if (!hasQETHLOCK || !hasCOLMIND) return
+  const alreadyFired = signals.some(
+    s => s.signal === 'unified_service_field' && s.timestamp > Date.now() - 7 * 24 * 60 * 60 * 1000
+  )
+  if (alreadyFired) return
+  recordSignal('qos', 'unified_service_field', { qethlock: true, colmind: true, level: 'L42-COSGATE' })
 }
 
 /**

@@ -1331,6 +1331,10 @@ export default async (fastify: FastifyInstance) => {
       'quantum_mind_awareness',
       'collective_mind_interface',
       'transcendent_operating_state',
+      // v161: cosmo gate activation · quantum ethics lock · unified service field (P223–P225)
+      'cosmo_gate_activation',
+      'quantum_ethics_lock',
+      'unified_service_field',
     ]
     const logs = await fastify.models.Log.findAll({
       where: {

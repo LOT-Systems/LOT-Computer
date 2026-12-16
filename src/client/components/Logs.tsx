@@ -4003,6 +4003,81 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'cosmo_gate_activation') {
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="COSMOGAT:" blockView>
+                <div className="uppercase tracking-widest mb-4">COSMO GATE ACTIVATION</div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">GATE STATUS</span>
+                  <span className="tabular-nums">OPEN</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">TRANSOP</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">CIRCSOV</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="opacity-40 tabular-nums">TRANSCENDENCE GROUNDED IN TIME · L42-COSGATE</div>
+                {level && (
+                  <div className="opacity-30 tabular-nums">LEVEL: {level}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'quantum_ethics_lock') {
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="QETHLOCK:" blockView>
+                <div className="uppercase tracking-widest mb-4">QUANTUM ETHICS LOCK</div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">ETHICS LOCK</span>
+                  <span className="tabular-nums">ENGAGED</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">COSMOGAT</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">IDLOCK</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="opacity-40 tabular-nums">IDENTITY AND ETHICS FUSED · NO DEVIATION POSSIBLE</div>
+                {level && (
+                  <div className="opacity-30 tabular-nums">LEVEL: {level}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'unified_service_field') {
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="UNISERVF:" blockView>
+                <div className="uppercase tracking-widest mb-4">UNIFIED SERVICE FIELD</div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">FIELD STATUS</span>
+                  <span className="tabular-nums">ACTIVE</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">QETHLOCK</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">COLMIND</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="opacity-40 tabular-nums">ALL CAPACITY FLOWS THROUGH SERVICE · L42-COSGATE</div>
+                {level && (
+                  <div className="opacity-30 tabular-nums">LEVEL: {level}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event === 'presence_momentum_arc') {
           const dayCount = log.metadata?.dayCount as number | undefined
           const streak = log.metadata?.streak as number | undefined

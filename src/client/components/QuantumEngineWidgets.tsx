@@ -184,6 +184,9 @@ const PATTERN_DISPLAY: Record<string, string> = {
   'quantum-mind-awareness':       'QMINDAW',
   'collective-mind-interface':    'COLMIND',
   'transcendent-operating-state': 'TRANSOP',
+  'cosmo-gate-activation':        'COSMOGAT',
+  'quantum-ethics-lock':          'QETHLOCK',
+  'unified-service-field':        'UNISERVF',
 }
 
 type QOSOperatingMode = 'maintenance' | 'recovery' | 'growth' | 'peak'
