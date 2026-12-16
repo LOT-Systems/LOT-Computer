@@ -43,10 +43,7 @@ export function ToggleSection({
       {/* Header */}
       <button
         onClick={handleToggle}
-        className={cn(
-          'w-full text-left flex items-center gap-8 py-8 transition-opacity hover:opacity-30',
-          indent > 0 && 'pl-' + (indent * 16)
-        )}
+        className="w-full text-left flex items-center gap-8 py-8 transition-opacity hover:opacity-30"
         style={{ paddingLeft: indent > 0 ? `${indent * 16}px` : undefined }}
       >
         <span className="transition-transform duration-200" style={{
@@ -59,15 +56,15 @@ export function ToggleSection({
         <span>{label}</span>
       </button>
 
-      {/* Content */}
+      {/* Grid-based height transition — interpolates actual content height, never a fixed cap */}
       <div
-        className={cn(
-          'overflow-hidden transition-all duration-300',
-          isOpen ? 'max-h-[2000px] opacity-100' : 'max-h-0 opacity-0'
-        )}
+        className="overflow-hidden transition-[grid-template-rows] duration-300"
+        style={{ display: 'grid', gridTemplateRows: isOpen ? '1fr' : '0fr' }}
       >
-        <div className="py-4">
-          {children}
+        <div className={cn('min-h-0 transition-opacity duration-300', isOpen ? 'opacity-100' : 'opacity-0')}>
+          <div className="py-4">
+            {children}
+          </div>
         </div>
       </div>
     </div>

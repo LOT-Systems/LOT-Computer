@@ -836,7 +836,8 @@ export const System = React.memo(function SystemInner() {
           const isEvening = hour >= 19 && hour < 22 // Evening wind-down
 
           // Check cooldown (3 hours since last interaction)
-          const lastInteraction = localStorage.getItem('self-care-last-interaction')
+          let lastInteraction: string | null = null
+          try { lastInteraction = localStorage.getItem('self-care-last-interaction') } catch {}
           const threeHoursMs = 3 * 60 * 60 * 1000
           const cooldownPassed = !lastInteraction ||
             (Date.now() - parseInt(lastInteraction)) >= threeHoursMs
@@ -846,7 +847,8 @@ export const System = React.memo(function SystemInner() {
 
           // Check if completed self-care today
           const today = new Date().toDateString()
-          const stored = localStorage.getItem('self-care-completed')
+          let stored: string | null = null
+          try { stored = localStorage.getItem('self-care-completed') } catch {}
           let completedToday = 0
           if (stored) {
             try {
@@ -880,10 +882,12 @@ export const System = React.memo(function SystemInner() {
       {/* Intentions - Show if user has intention OR when intention engine detects seeking-direction pattern */}
       <WidgetErrorBoundary name="Intentions">
         {(() => {
-          const hasIntention = !!localStorage.getItem('current-intention')
-
-          // Check cooldown (2-3 days since last shown)
-          const lastShown = localStorage.getItem('intentions-last-shown')
+          let hasIntention = false
+          let lastShown: string | null = null
+          try {
+            hasIntention = !!localStorage.getItem('current-intention')
+            lastShown = localStorage.getItem('intentions-last-shown')
+          } catch {}
           const twoDaysMs = 2 * 24 * 60 * 60 * 1000
           const threeDaysMs = 3 * 24 * 60 * 60 * 1000
 
