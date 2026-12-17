@@ -4995,3 +4995,57 @@ export function checkCyberSession(journalText: string): BadgeType | null {
   }
   return null
 }
+
+// ── Badge Engine v44 — THE TAROT ENGINE ──────────────────────────────────
+
+const TAROT_WORD_MAP: { regex: RegExp; badge: BadgeType }[] = [
+  { regex: /\b(the fool|fool's|leap of faith|beginner's mind|starting over|new beginning)\b/i,       badge: 'fool_path' },
+  { regex: /\b(the hermit|solitude|going within|inner lamp|retreat into self|hermit mode)\b/i,        badge: 'hermit_light' },
+  { regex: /\b(the tower|tower moment|tower card|everything fell apart|it all came down|breakdown)\b/i, badge: 'tower_break' },
+  { regex: /\b(the star|hope returns|star card|renewal after dark|light after dark|hopeful)\b/i,      badge: 'star_signal' },
+  { regex: /\b(strength card|inner strength|courage and compassion|lion and maiden|gentle power)\b/i, badge: 'strength_arc' },
+  { regex: /\b(wheel of fortune|wheel turns|cycles of life|what goes around|change is coming)\b/i,    badge: 'wheel_turn' },
+  { regex: /\b(judgment card|day of reckoning|final assessment|calling myself out|higher calling)\b/i, badge: 'judgment_call' },
+  { regex: /\b(the world card|full circle|I am complete|world complete|completion)\b/i,               badge: 'world_complete' },
+  { regex: /\b(the empress|empress energy|abundant|in bloom|nurtured by|full capacity)\b/i,           badge: 'empress_field' },
+  { regex: /\b(the chariot|willpower|drive forward|conflicting forces|disciplined push|chariot energy)\b/i, badge: 'chariot_will' },
+  { regex: /\b(the moon card|shadow work|fears rising|facing my shadow|unconscious|night crossing)\b/i, badge: 'moon_shadow' },
+  { regex: /\b(high priestess|intuition guide|inner knowing|trust my gut|between worlds|priestess path)\b/i, badge: 'high_priest_path' },
+]
+
+const TAROT_SECRET_WORDS: { regex: RegExp; badge: BadgeType }[] = [
+  { regex: /\b(the fool's journey|walking off the cliff|trust the fall|beginning the major arcana)\b/i, badge: 'fool_leap' },
+  { regex: /\b(twenty.one|the final card|XXI|world is the final major arcana|the world upright)\b/i,    badge: 'world_key' },
+  { regex: /\b(great arcana|all 22|the major arcana complete|walked the whole path|every card has turned)\b/i, badge: 'arcana_god' },
+]
+
+const TAROT_WORDS_V44 = TAROT_WORD_MAP.map(e => e.regex)
+
+/** Check all Tarot Engine (v44) word turns. */
+export function checkTarotEngine(journalText: string): BadgeType[] {
+  const found: BadgeType[] = []
+  for (const { regex, badge } of TAROT_WORD_MAP) {
+    if (regex.test(journalText)) found.push(badge)
+  }
+  return found
+}
+
+/** Check Tarot Engine (v44) secret boss words. */
+export function checkTarotSecrets(journalText: string): BadgeType[] {
+  const found: BadgeType[] = []
+  for (const { regex, badge } of TAROT_SECRET_WORDS) {
+    if (regex.test(journalText)) found.push(badge)
+  }
+  return found
+}
+
+/** Award tarot_session badge if 3+ Tarot Engine words appear in one entry. */
+export function checkTarotSession(journalText: string): BadgeType | null {
+  if (hasBadge('tarot_session')) return null
+  const hits = TAROT_WORDS_V44.filter(rx => rx.test(journalText)).length
+  if (hits >= 3) {
+    awardBadge('tarot_session')
+    return 'tarot_session'
+  }
+  return null
+}

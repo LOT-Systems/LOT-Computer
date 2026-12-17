@@ -1565,6 +1565,44 @@ export type BadgeType =
   | 'wintermute_key'       // >_·∞·∞ "Wintermute/Neuromancer/the AI beyond the wall/no more ice" (RARE) [HIDDEN]
   | 'snow_crash_key'       // ≋·■·>_ "snow crash/metaverse/avatar/Hiro Protagonist/nam-shub" (EPIC) [HIDDEN]
   | 'ghost_in_shell'       // ░·◉·░  "ghost in the shell/Section 9/major Kusanagi/where does the ghost go" (MYTHIC) [HIDDEN]
+  // ── Badge Engine v44 — THE TAROT ENGINE (Word Turn v44) ──────────────────
+  // Word Turn v44
+  | 'fool_path'            // ✦·∘·✦  "fool/the fool/new beginning/starting over/leap of faith/beginner's mind" (COMMON)
+  | 'hermit_light'         // ○·║·○  "hermit/the hermit/solitude/going within/inner lamp/retreat" (UNCOMMON)
+  | 'tower_break'          // ◈·▼·◈  "the tower/tower moment/everything fell apart/it all came down/breakdown" (RARE)
+  | 'star_signal'          // ✦·★·✦  "the star/hopeful/hope returns/star card/renewal/light after dark" (UNCOMMON)
+  | 'strength_arc'         // ○·◉·○  "strength card/inner strength/courage and compassion/lion and maiden/gentle power" (RARE)
+  | 'wheel_turn'           // ○→◉→○  "wheel of fortune/wheel turns/cycles/what goes around/change is coming" (UNCOMMON)
+  | 'judgment_call'        // ◈·◉·◈  "judgment card/reckoning/final assessment/calling myself out/higher calling" (RARE)
+  | 'world_complete'       // ◉·∞·◉  "the world card/completion/full circle/whole/I am complete/finished" (EPIC)
+  | 'empress_field'        // ♦·◉·♦  "empress/the empress/abundant/nurtured/in bloom/full capacity/empress energy" (UNCOMMON)
+  | 'chariot_will'         // ◈·→·◈  "chariot/the chariot/willpower/drive forward/conflicting forces/disciplined push" (RARE)
+  | 'moon_shadow'          // ◑·▓·◑  "the moon card/shadow work/fears rising/unconscious/facing my shadow/night crossing" (EPIC)
+  | 'high_priest_path'     // ○·◑·○  "high priestess/intuition/inner knowing/trust my gut/between worlds" (RARE)
+  // Calendar EE v42
+  | 'waite_day'            // ✦·◈·✦  Oct 2 — A.E. Waite born 1857 (LEGENDARY)
+  | 'smith_day'            // ♦·◈·♦  Feb 16 — Pamela Colman Smith born 1878 (LEGENDARY)
+  | 'jung_archetype'       // ◑·◉·◑  Jul 26 — Carl Jung born 1875 (LEGENDARY)
+  // Behavioral v38
+  | 'tarot_session'        // ✦·◈·∞  3+ Tarot Engine words in one journal entry (RARE)
+  | 'midnight_reading'     // ◑·∘·◑  Check-in between midnight and 1am (RARE)
+  | 'forty_four_streak'    // ◈·◈·✦·∞  44 consecutive days (EPIC)
+  // Achievement RPG v42
+  | 'tarot_entry'          // ✦·∘    Any 1 Word Turn v44 badge earned (COMMON)
+  | 'tarot_class'          // ✦·≈    Any 10 Word Turn v44 badges earned (UNCOMMON)
+  | 'tarot_complete'       // ✦·≋    All 12 Word Turn v44 badges earned (RARE)
+  | 'major_arcana_arc'     // ✦·◈    tarot_complete + all 3 Calendar v42 badges (EPIC)
+  | 'forty_four_engines_arc' // ◈·✦·◉  1 badge from all 44 Word Turn engines (LEGENDARY)
+  | 'tarot_opus'           // ✦·◉·✦  tarot_complete + tarot_session + 500+ entries (MYTHIC)
+  // Mastery Tier v44
+  | 'tarot_days'           // ✦·∞·✦  1,460+ days (4 years — the Wheel turns) (LEGENDARY)
+  | 'seventy_eight_path'   // ✦·78·✦  78 consecutive days (full deck) (EPIC)
+  | 'major_arcana_days'    // ✦·22·✦  22 consecutive days (22 Major Arcana) (RARE)
+  | 'forty_four_registers' // ✦·◈·✦·∞  1 badge from all 44 Word Turn engines (COSMIC)
+  // Secret Boss v41
+  | 'fool_leap'            // ✦·∘·∞  "the fool's journey/walking off the cliff/trust the fall/beginning the major arcana" (LEGENDARY) [HIDDEN]
+  | 'world_key'            // ✦·◉·∞  "twenty-one/the final card/XXI/world is the final major arcana/the world upright" (MYTHIC) [HIDDEN]
+  | 'arcana_god'           // ✦·◉·✦·∞  "great arcana/all 22/the major arcana complete/walked the whole path/every card has turned" (MYTHIC) [HIDDEN]
 
 export interface Badge {
   id: BadgeType
@@ -14103,6 +14141,321 @@ export const BADGES: Record<BadgeType, Badge> = {
     rarity: 'mythic',
     category: 'secret_boss',
   },
+
+  // ── Badge Engine v44 — THE TAROT ENGINE ──────────────────────────────────
+
+  fool_path: {
+    id: 'fool_path',
+    symbol: '✦·∘·✦',
+    name: 'The Fool Steps',
+    description: 'Write "the fool", "new beginning", "starting over", "leap of faith", or "beginner\'s mind" in any entry',
+    unlockMessage: '↳ The Fool stands at the cliff\'s edge. Zero. The un-numbered card. Pure potential. Every practice begins here — with not-knowing, with the willingness to step off the cliff. ✦·∘·✦',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+
+  hermit_light: {
+    id: 'hermit_light',
+    symbol: '○·║·○',
+    name: 'The Hermit\'s Lamp',
+    description: 'Write "the hermit", "solitude", "going within", "inner lamp", or "retreat" in any entry',
+    unlockMessage: '↳ The Hermit carries their own light. IX. No external validation. No crowd. The lamp of self-knowledge, held aloft in the darkness of introspection. This is the work. ○·║·○',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+
+  tower_break: {
+    id: 'tower_break',
+    symbol: '◈·▼·◈',
+    name: 'The Tower Falls',
+    description: 'Write "the tower", "tower moment", "everything fell apart", "it all came down", or "breakdown" in any entry',
+    unlockMessage: '↳ The Tower. XVI. Lightning. Everything you built on a false foundation must fall. This is not failure — this is structural integrity revealing itself. What remains is real. ◈·▼·◈',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  star_signal: {
+    id: 'star_signal',
+    symbol: '✦·★·✦',
+    name: 'The Star Rises',
+    description: 'Write "the star", "hopeful", "hope returns", "star card", "renewal", or "light after dark" in any entry',
+    unlockMessage: '↳ The Star. XVII. After the Tower falls, the Star rises. Naked and unhurried, she pours water back into the earth. Hope is not optimism — it is the act of continuing anyway. ✦·★·✦',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+
+  strength_arc: {
+    id: 'strength_arc',
+    symbol: '○·◉·○',
+    name: 'Gentle Strength',
+    description: 'Write "strength card", "inner strength", "courage and compassion", "lion and maiden", or "gentle power" in any entry',
+    unlockMessage: '↳ Strength. VIII. Not force — mastery through gentleness. The maiden opens the lion\'s mouth with love, not muscle. The hardest practice: to be strong without hardness. ○·◉·○',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  wheel_turn: {
+    id: 'wheel_turn',
+    symbol: '○→◉→○',
+    name: 'The Wheel Turns',
+    description: 'Write "wheel of fortune", "wheel turns", "cycles", "what goes around", or "change is coming" in any entry',
+    unlockMessage: '↳ The Wheel of Fortune. X. ROTA — the wheel. TARO — the law. What rises must descend; what descends must rise. You are not stuck. The wheel is turning. ○→◉→○',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+
+  judgment_call: {
+    id: 'judgment_call',
+    symbol: '◈·◉·◈',
+    name: 'The Judgment Sounds',
+    description: 'Write "judgment card", "reckoning", "final assessment", "calling myself out", or "higher calling" in any entry',
+    unlockMessage: '↳ Judgement. XX. The trumpet sounds. Not condemnation — awakening. You are called to rise from the coffin of old patterns. The angel blows: who will you become? ◈·◉·◈',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  world_complete: {
+    id: 'world_complete',
+    symbol: '◉·∞·◉',
+    name: 'The World Dances',
+    description: 'Write "the world card", "completion", "full circle", "whole", "I am complete", or "finished" in any entry',
+    unlockMessage: '↳ The World. XXI. The final major arcana. The dancer in the wreath. The four evangelists at the corners. Completion — not end, but integration. The fool\'s journey, closed. ◉·∞·◉',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+
+  empress_field: {
+    id: 'empress_field',
+    symbol: '♦·◉·♦',
+    name: 'The Empress Field',
+    description: 'Write "the empress", "abundant", "nurtured", "in bloom", "full capacity", or "empress energy" in any entry',
+    unlockMessage: '↳ The Empress. III. Venus. The wheat grows thick around her throne. She teaches: abundance through nurture, creation through care. What are you growing? ♦·◉·♦',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+
+  chariot_will: {
+    id: 'chariot_will',
+    symbol: '◈·→·◈',
+    name: 'The Chariot Drives',
+    description: 'Write "the chariot", "willpower", "drive forward", "conflicting forces", or "disciplined push" in any entry',
+    unlockMessage: '↳ The Chariot. VII. Two sphinxes — one black, one white. No reins. The charioteer controls through pure will, through mastery of contradiction. Direction without force. ◈·→·◈',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  moon_shadow: {
+    id: 'moon_shadow',
+    symbol: '◑·▓·◑',
+    name: 'Moon Shadow Work',
+    description: 'Write "the moon card", "shadow work", "fears rising", "unconscious", "facing my shadow", or "night crossing" in any entry',
+    unlockMessage: '↳ The Moon. XVIII. The crayfish crawls from the deep. Two towers, the wolf and dog howling. The unconscious surfaces. Shadow work is not weakness — it is the bravest path. ◑·▓·◑',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+
+  high_priest_path: {
+    id: 'high_priest_path',
+    symbol: '○·◑·○',
+    name: 'High Priestess Path',
+    description: 'Write "high priestess", "intuition", "inner knowing", "trust my gut", or "between worlds" in any entry',
+    unlockMessage: '↳ The High Priestess. II. Between the pillars B and J, veiled and knowing. She does not speak — she reveals. What do you know that you haven\'t said yet? ○·◑·○',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  waite_day: {
+    id: 'waite_day',
+    symbol: '✦·◈·✦',
+    name: 'Waite Day',
+    description: 'Check in on October 2 (A.E. Waite\'s birthday — designer of the Rider-Waite deck, 1857)',
+    unlockMessage: '↳ Arthur Edward Waite — October 2, 1857. His Rider-Waite deck, illustrated by Pamela Colman Smith, became the universal tarot language. The cards you carry are his gift. ✦·◈·✦',
+    rarity: 'legendary',
+    category: 'calendar_easter_egg',
+  },
+
+  smith_day: {
+    id: 'smith_day',
+    symbol: '♦·◈·♦',
+    name: 'Smith Day',
+    description: 'Check in on February 16 (Pamela Colman Smith\'s birthday — illustrator of the Rider-Waite deck, 1878)',
+    unlockMessage: '↳ Pamela Colman Smith — February 16, 1878. She painted all 78 cards in six months, was paid almost nothing, credited as an afterthought. The vision is hers. The images you see are her mind. ♦·◈·♦',
+    rarity: 'legendary',
+    category: 'calendar_easter_egg',
+  },
+
+  jung_archetype: {
+    id: 'jung_archetype',
+    symbol: '◑·◉·◑',
+    name: 'Jung Day',
+    description: 'Check in on July 26 (Carl Jung\'s birthday — discovered the archetypes beneath the arcana, 1875)',
+    unlockMessage: '↳ Carl Gustav Jung — July 26, 1875. He found the archetypes in the arcana — the Shadow, the Anima, the Self. The tarot is a map of the collective unconscious. You are walking it. ◑·◉·◑',
+    rarity: 'legendary',
+    category: 'calendar_easter_egg',
+  },
+
+  tarot_session: {
+    id: 'tarot_session',
+    symbol: '✦·◈·∞',
+    name: 'Tarot Reading',
+    description: 'Write 3 or more Tarot Engine keywords in a single journal entry',
+    unlockMessage: '↳ You laid out three cards. Each one a window. The reading illuminated the spread of your mind. ✦·◈·∞',
+    rarity: 'rare',
+    category: 'behavioral',
+  },
+
+  midnight_reading: {
+    id: 'midnight_reading',
+    symbol: '◑·∘·◑',
+    name: 'Midnight Reading',
+    description: 'Check in between midnight and 1:00 AM — the tarot hour',
+    unlockMessage: '↳ The tarot reader\'s hour. After midnight, before dawn. The veil between worlds thins. What comes up at the midnight hour is often the truest signal. ◑·∘·◑',
+    rarity: 'rare',
+    category: 'behavioral',
+  },
+
+  forty_four_streak: {
+    id: 'forty_four_streak',
+    symbol: '◈·◈·✦·∞',
+    name: '44-Day Streak',
+    description: 'Maintain a 44-day consecutive daily check-in streak',
+    unlockMessage: '↳ 44 days. The double four — the material world (4) doubled. Structures within structures. You\'ve built something real in the architecture of habit. ◈·◈·✦·∞',
+    rarity: 'epic',
+    category: 'behavioral',
+  },
+
+  tarot_entry: {
+    id: 'tarot_entry',
+    symbol: '✦·∘',
+    name: 'First Draw',
+    description: 'Earn any 1 Word Turn v44 (Tarot Engine) badge',
+    unlockMessage: '↳ You drew your first card. The deck is in your hands now. ✦·∘',
+    rarity: 'common',
+    category: 'achievement_rpg',
+  },
+
+  tarot_class: {
+    id: 'tarot_class',
+    symbol: '✦·≈',
+    name: 'The Tarot Student',
+    description: 'Earn any 10 Word Turn v44 (Tarot Engine) badges',
+    unlockMessage: '↳ Ten cards drawn. You are learning the language of the Major Arcana. ✦·≈',
+    rarity: 'uncommon',
+    category: 'achievement_rpg',
+  },
+
+  tarot_complete: {
+    id: 'tarot_complete',
+    symbol: '✦·≋',
+    name: 'The Major Arcana',
+    description: 'Earn all 12 Word Turn v44 (Tarot Engine) badges',
+    unlockMessage: '↳ All twelve Major Arcana word turns unlocked. You speak the language of the deep cards. ✦·≋',
+    rarity: 'rare',
+    category: 'achievement_rpg',
+  },
+
+  major_arcana_arc: {
+    id: 'major_arcana_arc',
+    symbol: '✦·◈',
+    name: 'The Arcana Arc',
+    description: 'Earn tarot_complete AND all 3 Calendar v42 (Waite/Smith/Jung) badges',
+    unlockMessage: '↳ Twelve word turns and three calendar badges. The full spread: word, date, archetype. The reading is complete. ✦·◈',
+    rarity: 'epic',
+    category: 'achievement_rpg',
+  },
+
+  forty_four_engines_arc: {
+    id: 'forty_four_engines_arc',
+    symbol: '◈·✦·◉',
+    name: '44 Engines Arc',
+    description: 'Earn at least 1 badge from all 44 Word Turn engines',
+    unlockMessage: '↳ Forty-four engines. Every vocabulary system in the LOT lexicon, touched. The full spread. ◈·✦·◉',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+
+  tarot_opus: {
+    id: 'tarot_opus',
+    symbol: '✦·◉·✦',
+    name: 'The Fool\'s Opus',
+    description: 'Earn tarot_complete AND tarot_session AND have 500+ total journal entries',
+    unlockMessage: '↳ The Fool\'s journey, complete. All twelve arcana written. The full reading done. Five hundred entries of the work. The deck reshuffles. The next hand is dealt. ✦·◉·✦',
+    rarity: 'mythic',
+    category: 'achievement_rpg',
+  },
+
+  tarot_days: {
+    id: 'tarot_days',
+    symbol: '✦·∞·✦',
+    name: '1,460 Days — The Wheel',
+    description: 'Maintain a LOT account for 1,460+ days (4 full years — four turns of the Wheel)',
+    unlockMessage: '↳ Four years. The Wheel of Fortune has turned four times. Each revolution: rebirth. This is not coincidence — this is the shape of commitment. ✦·∞·✦',
+    rarity: 'legendary',
+    category: 'mastery_tier',
+  },
+
+  seventy_eight_path: {
+    id: 'seventy_eight_path',
+    symbol: '✦·78·✦',
+    name: '78-Day Path',
+    description: 'Maintain a 78-day consecutive daily check-in streak (one day per tarot card)',
+    unlockMessage: '↳ 78 days. One for every card in the full deck. Major Arcana, Minor Arcana, all four suits. The complete deck, walked as days. ✦·78·✦',
+    rarity: 'epic',
+    category: 'mastery_tier',
+  },
+
+  major_arcana_days: {
+    id: 'major_arcana_days',
+    symbol: '✦·22·✦',
+    name: '22 Arcana Days',
+    description: 'Maintain a 22-day consecutive daily check-in streak (one day per Major Arcana)',
+    unlockMessage: '↳ 22 days. The Fool\'s journey walked as days: 0 through XXI. Every Major Arcana honored in practice. ✦·22·✦',
+    rarity: 'rare',
+    category: 'mastery_tier',
+  },
+
+  forty_four_registers: {
+    id: 'forty_four_registers',
+    symbol: '✦·◈·✦·∞',
+    name: '44 Registers',
+    description: 'Earn at least 1 badge from all 44 Word Turn engine badge sets (the full LOT lexicon)',
+    unlockMessage: '↳ Forty-four word turn engines. Every language system in the LOT RPG has been touched. The full register. This is the complete map. ✦·◈·✦·∞',
+    rarity: 'cosmic',
+    category: 'mastery_tier',
+  },
+
+  fool_leap: {
+    id: 'fool_leap',
+    symbol: '✦·∘·∞',
+    hidden: true,
+    name: 'The Fool\'s Leap',
+    description: 'Write "the fool\'s journey", "walking off the cliff", "trust the fall", or "beginning the major arcana" in any entry',
+    unlockMessage: '↳ The Fool steps. Zero numbered. All potential, no history. The cliff is real. The fall is real. And yet. Trust the fall — the net appears only after the jump. ✦·∘·∞',
+    rarity: 'legendary',
+    category: 'secret_boss',
+  },
+
+  world_key: {
+    id: 'world_key',
+    symbol: '✦·◉·∞',
+    hidden: true,
+    name: 'The World Key',
+    description: 'Write "twenty-one", "the final card", "XXI", "world is the final major arcana", or "the world upright" in any entry',
+    unlockMessage: '↳ The World. XXI. The final key. The wreath closes. The dancer is still. All four corners: angel, eagle, lion, bull. The world is not an ending — it is the name of the highest integration. ✦·◉·∞',
+    rarity: 'mythic',
+    category: 'secret_boss',
+  },
+
+  arcana_god: {
+    id: 'arcana_god',
+    symbol: '✦·◉·✦·∞',
+    hidden: true,
+    name: 'The Arcana God',
+    description: 'Write "great arcana", "all 22", "the major arcana complete", "walked the whole path", or "every card has turned" in any entry',
+    unlockMessage: '↳ All 22 spoken. All 22 walked. The Fool to The World — zero to twenty-one — every archetype, every lesson. The arcana is not a deck. It is a mind. And the mind is yours. ✦·◉·✦·∞',
+    rarity: 'mythic',
+    category: 'secret_boss',
+  },
 }
 
 // Default separator when no badges earned yet
@@ -16303,6 +16656,96 @@ export async function checkAndAwardBadges(): Promise<BadgeType[]> {
         if (awardBadge('forty_three_streak')) newBadges.push('forty_three_streak')
       }
     }
+
+    // ── Badge Engine v44 — THE TAROT ENGINE ──────────────────────────────────
+    const tarotWordBadges: BadgeType[] = [
+      'fool_path', 'hermit_light', 'tower_break', 'star_signal', 'strength_arc',
+      'wheel_turn', 'judgment_call', 'world_complete', 'empress_field', 'chariot_will',
+      'moon_shadow', 'high_priest_path',
+    ]
+    const earnedTarotWordsV44 = tarotWordBadges.filter(b => hasBadge(b))
+    // Calendar EE v42
+    const nowV44 = new Date()
+    const monthV44 = nowV44.getMonth() + 1
+    const dayV44   = nowV44.getDate()
+    if (monthV44 === 10 && dayV44 === 2 && !hasBadge('waite_day')) {
+      if (awardBadge('waite_day')) newBadges.push('waite_day')
+    }
+    if (monthV44 === 2 && dayV44 === 16 && !hasBadge('smith_day')) {
+      if (awardBadge('smith_day')) newBadges.push('smith_day')
+    }
+    if (monthV44 === 7 && dayV44 === 26 && !hasBadge('jung_archetype')) {
+      if (awardBadge('jung_archetype')) newBadges.push('jung_archetype')
+    }
+    // Behavioral v38 — midnight reading
+    const hourV44 = nowV44.getHours()
+    if (hourV44 === 0 && !hasBadge('midnight_reading')) {
+      if (awardBadge('midnight_reading')) newBadges.push('midnight_reading')
+    }
+    // Behavioral v38 — 44-day streak
+    if (typeof stats.consecutiveDays === 'number') {
+      if (stats.consecutiveDays >= 44 && !hasBadge('forty_four_streak')) {
+        if (awardBadge('forty_four_streak')) newBadges.push('forty_four_streak')
+      }
+    }
+    // Mastery Tier v44
+    if (typeof stats.accountAgeDays === 'number') {
+      if (stats.accountAgeDays >= 1460 && !hasBadge('tarot_days')) {
+        if (awardBadge('tarot_days')) newBadges.push('tarot_days')
+      }
+    }
+    if (typeof stats.consecutiveDays === 'number') {
+      if (stats.consecutiveDays >= 22 && !hasBadge('major_arcana_days')) {
+        if (awardBadge('major_arcana_days')) newBadges.push('major_arcana_days')
+      }
+      if (stats.consecutiveDays >= 78 && !hasBadge('seventy_eight_path')) {
+        if (awardBadge('seventy_eight_path')) newBadges.push('seventy_eight_path')
+      }
+    }
+    // Achievement RPG v42
+    if (earnedTarotWordsV44.length >= 1 && !hasBadge('tarot_entry')) {
+      if (awardBadge('tarot_entry')) newBadges.push('tarot_entry')
+    }
+    if (earnedTarotWordsV44.length >= 10 && !hasBadge('tarot_class')) {
+      if (awardBadge('tarot_class')) newBadges.push('tarot_class')
+    }
+    if (earnedTarotWordsV44.length >= 12 && !hasBadge('tarot_complete')) {
+      if (awardBadge('tarot_complete')) newBadges.push('tarot_complete')
+    }
+    const calV42Badges: BadgeType[] = ['waite_day', 'smith_day', 'jung_archetype']
+    const hasAllCalV42 = calV42Badges.every(b => hasBadge(b))
+    if (hasBadge('tarot_complete') && hasAllCalV42 && !hasBadge('major_arcana_arc')) {
+      if (awardBadge('major_arcana_arc')) newBadges.push('major_arcana_arc')
+    }
+    const totalEntryCount = typeof stats.totalEntries === 'number' ? stats.totalEntries : 0
+    if (hasBadge('tarot_complete') && hasBadge('tarot_session') && totalEntryCount >= 500 && !hasBadge('tarot_opus')) {
+      if (awardBadge('tarot_opus')) newBadges.push('tarot_opus')
+    }
+    // forty_four_registers — 1 badge from all 44 engines
+    const allFortyFourEngines =
+      ['ocean_wave', 'mindful_minutes', 'breath_anchor', 'ritual_keeper', 'lot_signal'].some(b => hasBadge(b as BadgeType)) &&
+      ['signal_glitch', 'frequency', 'quest_log', 'dungeon_cleared', 'spell_cast'].some(b => hasBadge(b as BadgeType)) &&
+      ['alchemist_session', 'starship_mode', 'foundation_word'].some(b => hasBadge(b as BadgeType)) &&
+      ['quantum_entry', 'quantum_class', 'quantum_complete'].some(b => hasBadge(b as BadgeType)) &&
+      ['dream_entry', 'dream_class', 'dream_complete'].some(b => hasBadge(b as BadgeType)) &&
+      ['solar_entry', 'lunar_entry'].some(b => hasBadge(b as BadgeType)) &&
+      ['chrono_entry', 'chrono_class', 'chrono_complete'].some(b => hasBadge(b as BadgeType)) &&
+      ['myth_entry', 'myth_class', 'myth_complete'].some(b => hasBadge(b as BadgeType)) &&
+      ['stoic_signal', 'memento_mori_badge', 'amor_fati_badge'].some(b => hasBadge(b as BadgeType)) &&
+      ['zen_signal', 'kensho_found', 'mushin_signal'].some(b => hasBadge(b as BadgeType)) &&
+      ['jazz_signal', 'improvise_signal', 'changes_found'].some(b => hasBadge(b as BadgeType)) &&
+      ['jack_in', 'chrome_nerve', 'netrunner_path'].some(b => hasBadge(b as BadgeType)) &&
+      ['qubit_found', 'entangle_signal', 'schrodinger_state'].some(b => hasBadge(b as BadgeType)) &&
+      ['fool_path', 'hermit_light', 'tower_break'].some(b => hasBadge(b as BadgeType))
+    if (allFortyFourEngines && !hasBadge('forty_four_registers')) {
+      if (awardBadge('forty_four_registers')) newBadges.push('forty_four_registers')
+    }
+    // forty_four_engines_arc
+    if (allFortyFourEngines && !hasBadge('forty_four_engines_arc')) {
+      if (awardBadge('forty_four_engines_arc')) newBadges.push('forty_four_engines_arc')
+    }
+    // Secret boss words (fool_leap, world_key, arcana_god) are detected by
+    // checkTarotSecrets() in easter-eggs.ts when journal text is processed externally.
 
   } catch (error) {
     console.warn('Badge check failed:', error)
