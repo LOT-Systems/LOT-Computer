@@ -7,6 +7,7 @@
  */
 
 import * as React from 'react'
+import { milTime as calMilTime, milDate as calMilDate } from '#shared/utils/calendar'
 import { useStore } from '@nanostores/react'
 import * as stores from '#client/stores'
 import { Block, Button, ResizibleGhostInput, Unknown } from '#client/components/ui'
@@ -2076,14 +2077,32 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
-        } else if (log.event === 'calendar_entry') {
-          const entryType = log.metadata?.entryType as string | undefined
-          const date = log.metadata?.date as string | undefined
+        } else if (log.event === 'calendar_entry' || log.event === 'calendar_alert' || log.event === 'calendar_status') {
+          const md = (log.metadata || {}) as Record<string, any>
+          const entryType = (md.entryType as string | undefined) || 'entry'
+          const date = md.date as string | undefined
+          const time = (md.time as string | null | undefined) ?? null
+          const label =
+            log.event === 'calendar_alert' ? 'CAL//ALERT:'
+            : log.event === 'calendar_status' ? `CAL//${String(md.status || '').toUpperCase()}:`
+            : 'CAL:'
+          const text =
+            (md.text as string | undefined) ||
+            (log.text || '').replace(/^\[[^\]]+\]\s*/, '')
           return (
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
-              <Block label="CAL:" blockView>
-                <div className="uppercase tracking-widest">{entryType || 'ENTRY'}</div>
-                {date && <div className="opacity-40 mt-8">{date}</div>}
+              <Block label={label} blockView>
+                <div className="flex justify-between items-baseline gap-16">
+                  <span className="uppercase tracking-widest">
+                    {log.event === 'calendar_alert' && md.stage ? `${md.stage} · ` : ''}{entryType}
+                  </span>
+                  {date && (
+                    <span className="opacity-40 tabular-nums whitespace-nowrap">
+                      {calMilTime(time)} · {calMilDate(date)}
+                    </span>
+                  )}
+                </div>
+                {text && <div className="mt-8">{text}</div>}
               </Block>
             </LogContainer>
           )

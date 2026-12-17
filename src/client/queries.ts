@@ -6,6 +6,7 @@
  * Made in the USA | brand.lot-systems.com
  */
 
+import type { CalendarEntry } from '#shared/utils/calendar'
 import axios, { AxiosError } from 'axios'
 import {
   useQuery,
@@ -140,6 +141,27 @@ export const useCreateLog = createMutation<{ text: string; event?: string; metad
   'post',
   '/api/logs'
 )
+
+// Calendar — dedicated store (not bounded by the /api/logs window)
+export const useCalendar = createQuery<CalendarEntry[]>('/api/calendar', {
+  refetchOnWindowFocus: true,
+  refetchInterval: 5 * 60 * 1000,
+  staleTime: 60 * 1000,
+})
+
+export const useCreateCalendarEntry = createMutation<
+  { date: string; time: string | null; text: string; entryType: string },
+  CalendarEntry
+>('post', '/api/calendar')
+
+export const useSetCalendarStatus = createMutation<
+  { id: string; status: 'open' | 'done' | 'cancelled' },
+  CalendarEntry
+>('post', (data) => `/api/calendar/${data.id}/status`)
+
+export async function reportCalendarAlert(id: string, stage: string): Promise<void> {
+  await api.post(`/api/calendar/${id}/alert`, { stage })
+}
 
 export const useUpdateLog = createMutation<{ id: string; text: string }, Log>(
   'put',

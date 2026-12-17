@@ -34,6 +34,18 @@ import {
 import { sync } from '../sync.js'
 import * as weather from '#server/utils/weather'
 import { getLogContext } from '#server/utils/logs'
+import {
+  entryFromLog as calendarEntryFromLog,
+  isValidCalendarDate,
+  isValidCalendarTime,
+  milTime as calendarMilTime,
+  milDate as calendarMilDate,
+  alertLogText as calendarAlertLogText,
+  CALENDAR_ENTRY_TYPES,
+  CALENDAR_STATUSES,
+  CALENDAR_ALERT_STAGES,
+  CALENDAR_MAX_TEXT,
+} from '#shared/utils/calendar'
 import { defaultQuestions, defaultReplies } from '#server/utils/questions'
 import { buildPrompt, completeAndExtractQuestion, generateMemoryStory, generateRecipeSuggestion, extractUserTraits, determineUserCohort, calculateIntelligentPacing } from '#server/utils/memory'
 import { analyzeUserPatterns, findCohortMatches, type PatternInsight } from '#server/utils/patterns'
@@ -1084,7 +1096,7 @@ export default async (fastify: FastifyInstance) => {
     const displayableEvents = [
       'note', 'answer', 'chat_message', 'chat_message_like',
       'emotional_checkin', 'settings_change', 'system_snapshot',
-      'weekly_summary_response', 'calendar_entry', 'qi_rfi',
+      'weekly_summary_response', 'calendar_entry', 'calendar_alert', 'calendar_status', 'qi_rfi',
       'assembly_directive', 'prayer_scripture',
       // Physiological + archetype events (background job outputs)
       'physiological_cohort', 'archetype_shift', 'scheduled_job',
@@ -1597,7 +1609,7 @@ export default async (fastify: FastifyInstance) => {
     ) => {
       const text = (req.body.text || '').trim().slice(0, MAX_LOG_TEXT_LENGTH)
       const log = await fastify.models.Log.findByPk(req.params.id)
-      if (!log) return reply.throw.notFound()
+      if (!log || log.userId !== req.user.id) return reply.throw.notFound()
       if (log.event !== 'note') return log
 
       // If user backspaced all content, delete the log instead of saving empty text
@@ -1615,6 +1627,121 @@ export default async (fastify: FastifyInstance) => {
         }
       })
       return log
+    }
+  )
+
+  // ============================================================================
+  // CALENDAR — dedicated entry store on top of Log rows
+  // ----------------------------------------------------------------------------
+  // calendar_entry   — the entry itself (metadata: date, time, text, entryType,
+  //                    status, alerts[])
+  // calendar_status  — audit row when an entry is marked done / cancelled / reopened
+  // calendar_alert   — audit row when a T-15 / T-0 / D-0 alert fires (once per stage)
+  // Served from its own endpoint so entries never fall out of the 500-row
+  // /api/logs window and remain visible with hideActivityLogs.
+  // ============================================================================
+  const findOwnCalendarEntry = async (userId: string, id: string) => {
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return null
+    const log = await fastify.models.Log.findOne({
+      where: { id, userId, event: 'calendar_entry' },
+    })
+    return log
+  }
+
+  fastify.get('/calendar', async (req: FastifyRequest) => {
+    const logs = await fastify.models.Log.findAll({
+      where: { userId: req.user.id, event: 'calendar_entry' },
+      order: [['createdAt', 'DESC']],
+      limit: 2000,
+    })
+    return logs
+      .map((l) => calendarEntryFromLog(l))
+      .filter((e): e is NonNullable<typeof e> => !!e)
+  })
+
+  fastify.post(
+    '/calendar',
+    async (
+      req: FastifyRequest<{
+        Body: { date: string; time?: string | null; text: string; entryType?: string }
+      }>,
+      reply
+    ) => {
+      const { date, time, entryType } = req.body || ({} as any)
+      const text = (req.body?.text || '').toString().trim().slice(0, CALENDAR_MAX_TEXT)
+      if (!isValidCalendarDate(date)) return reply.throw.badParams('Invalid date (YYYY-MM-DD)')
+      if (time != null && time !== '' && !isValidCalendarTime(time)) {
+        return reply.throw.badParams('Invalid time (HH:mm)')
+      }
+      if (!text) return reply.throw.badParams('Entry text is required')
+      const type = CALENDAR_ENTRY_TYPES.includes(entryType as any) ? (entryType as string) : 'note'
+      const t = time ? (time as string) : null
+
+      const context = await getLogContext(req.user)
+      const log = await fastify.models.Log.create({
+        userId: req.user.id,
+        event: 'calendar_entry',
+        text: `[SCHEDULE] ${type}: ${text} — ${calendarMilTime(t)} ${calendarMilDate(date)}`,
+        metadata: { date, time: t, text, entryType: type, status: 'open', alerts: [], v: 2 },
+        context,
+      })
+      return calendarEntryFromLog(log)
+    }
+  )
+
+  fastify.post(
+    '/calendar/:id/status',
+    async (
+      req: FastifyRequest<{ Params: { id: string }; Body: { status: string } }>,
+      reply
+    ) => {
+      const status = req.body?.status
+      if (!CALENDAR_STATUSES.includes(status as any)) return reply.throw.badParams('Invalid status')
+      const log = await findOwnCalendarEntry(req.user.id, req.params.id)
+      if (!log) return reply.throw.notFound()
+      const prev = (log.metadata || {}) as Record<string, any>
+      if ((prev.status || 'open') !== status) {
+        // Reassign the whole object so Sequelize detects the JSONB change
+        await log.set('metadata', { ...prev, status }).save()
+        const entry = calendarEntryFromLog(log)
+        await fastify.models.Log.create({
+          userId: req.user.id,
+          event: 'calendar_status',
+          text: `[CAL//${status.toUpperCase()}] ${entry?.entryType.toUpperCase() || 'ENTRY'}: ${entry?.text || ''}`,
+          metadata: { entryId: log.id, status, date: prev.date, time: prev.time ?? null, entryType: prev.entryType },
+          context: {},
+        })
+      }
+      return calendarEntryFromLog(log)
+    }
+  )
+
+  fastify.post(
+    '/calendar/:id/alert',
+    async (
+      req: FastifyRequest<{ Params: { id: string }; Body: { stage: string } }>,
+      reply
+    ) => {
+      const stage = req.body?.stage
+      if (!CALENDAR_ALERT_STAGES.includes(stage as any)) return reply.throw.badParams('Invalid stage')
+      const log = await findOwnCalendarEntry(req.user.id, req.params.id)
+      if (!log) return reply.throw.notFound()
+      const prev = (log.metadata || {}) as Record<string, any>
+      const fired: string[] = Array.isArray(prev.alerts) ? prev.alerts : []
+      // Idempotent across tabs/devices: each stage is logged exactly once
+      if (fired.includes(stage as string)) return { fired: false }
+      await log.set('metadata', { ...prev, alerts: [...fired, stage] }).save()
+      const entry = calendarEntryFromLog(log)
+      if (entry) {
+        await fastify.models.Log.create({
+          userId: req.user.id,
+          event: 'calendar_alert',
+          text: calendarAlertLogText(entry, stage as any),
+          metadata: { entryId: log.id, stage, date: entry.date, time: entry.time, entryType: entry.entryType, text: entry.text },
+          context: {},
+        })
+      }
+      return { fired: true }
     }
   )
 
