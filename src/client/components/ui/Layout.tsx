@@ -19,6 +19,7 @@ import { goTo } from '#client/stores/router'
 import { Button } from './Button'
 import { Page } from './Page'
 import { cn } from '#client/utils'
+import { useMailInbox } from '#client/stores/mail'
 
 type RouteName = 'sync' | 'logs' | 'system' | 'api' | 'settings'
 
@@ -65,10 +66,13 @@ export const Layout: React.FC<Props> = ({ children, hideNav = false }) => {
   const isMirrorOn = useStore(stores.isMirrorOn)
   const routerState = useStore(stores.router)
   const currentRoute = routerState?.route ?? 'system'
+  // LOT® Mail — unread mail lights the Sync tab: "Sync ●"
+  const { unread: mailUnread } = useMailInbox(isLoggedIn)
+  const syncLabel = mailUnread > 0 && currentRoute !== 'sync' ? 'Sync ●' : 'Sync'
   const navLinks = React.useMemo<NavItem[]>(() => {
     const result: NavItem[] = isLoggedIn
       ? [
-          { label: 'Sync', route: 'sync' },
+          { label: syncLabel, route: 'sync' },
           { label: 'Log', route: 'logs' },
           { label: 'System', route: 'system' },
           { label: 'Basics' },
@@ -91,7 +95,7 @@ export const Layout: React.FC<Props> = ({ children, hideNav = false }) => {
           { label: 'Settings' },
         ]
     return layoutView === 'desktop' ? result : result.reverse()
-  }, [layoutView, isLoggedIn])
+  }, [layoutView, isLoggedIn, syncLabel])
 
   return (
     <div className="min-h-[100dvh] grid leading-[1.5rem]" data-lot-genesis="true">
@@ -118,7 +122,7 @@ export const Layout: React.FC<Props> = ({ children, hideNav = false }) => {
                   />
                 ) : (
                   <NavButton
-                    key={link.label}
+                    key={link.route ?? link.label}
                     link={link}
                     isActive={link.route === currentRoute}
                     isMirrorOn={isMirrorOn}

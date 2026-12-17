@@ -24,9 +24,9 @@ import {
   useCreateChatMessage,
   useChatMessages,
   useLikeChatMessage,
-  useMail,
 } from '#client/queries'
 import { sync } from '../sync'
+import { useMailInbox, markMailSeen } from '#client/stores/mail'
 import { PublicChatMessage, UserTag } from '#shared/types'
 import {
   SYNC_CHAT_MESSAGES_TO_SHOW,
@@ -305,40 +305,18 @@ const MessageTimeLabel: React.FC<{ dateString: string | Date; isTimeFormat12h: b
  * Hidden when empty. New mail since the last visit is full-strength;
  * read mail fades. Clicking a sender opens the shared DM thread.
  */
-const MAIL_SEEN_KEY = 'lot-mail-seen-at'
 const MAIL_TO_SHOW = 5
 
-const readSeenAt = (): number => {
-  try { return Number(localStorage.getItem(MAIL_SEEN_KEY)) || 0 } catch { return 0 }
-}
-
 const MailInbox: React.FC = () => {
-  const me = useStore(stores.me)
   const isTimeFormat12h = useStore(stores.isTimeFormat12h)
-  const queryClient = useQueryClient()
-  const { data } = useMail()
-  const [seenAt] = React.useState<number>(readSeenAt)
+  const { messages: all, seenAt: liveSeenAt } = useMailInbox()
+  // Snapshot at open: rows that were new stay full-strength this visit
+  const [seenAt] = React.useState<number>(liveSeenAt)
+  const messages = all.slice(0, MAIL_TO_SHOW)
 
+  // Being on Sync means the mail is seen — clears the nav ● signal
   React.useEffect(() => {
-    const onMail = (mail: any) => {
-      if (mail?.receiverId === me?.id) {
-        queryClient.invalidateQueries(['/api/mail'])
-      }
-    }
-    const a = sync.listen('lot_mail', onMail)
-    const b = sync.listen('direct_message' as any, onMail)
-    return () => { a.dispose(); b.dispose() }
-  }, [me?.id])
-
-  const messages = (data?.messages || []).slice(0, MAIL_TO_SHOW)
-
-  // Mark as read on leave, so this visit still shows what was new
-  React.useEffect(() => {
-    if (!messages.length) return
-    const newest = new Date(messages[0].createdAt).getTime()
-    return () => {
-      try { localStorage.setItem(MAIL_SEEN_KEY, String(Math.max(newest, readSeenAt()))) } catch {}
-    }
+    if (messages.length) markMailSeen(new Date(messages[0].createdAt).getTime())
   }, [messages[0]?.id])
 
   if (!messages.length) return null

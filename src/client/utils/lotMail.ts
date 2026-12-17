@@ -33,6 +33,17 @@ export interface MailCommand {
 const COMMAND_RE =
   /^[ \t]*\/(?:e-?mail|mail)[ \t]+(?:to[ \t]+)?([\p{L}][\p{L}'’.-]*(?:[ \t]+[\p{L}][\p{L}'’.-]*)?)[ \t]*[:,—-]?[ \t]*(.*)$/imu
 
+// Matches the receipt written by mailReceipt(): "✉ Sent to Hitomi · 14:32"
+const RECEIPT_RE = /^[ \t]*✉ Sent to [^\n]*$/gmu
+
+// The raw rest of the command line after the first name word, so the
+// writer's spacing and punctuation survive ("Dinner?" not "Dinner ?").
+const afterName = (line: string, first: string): string => {
+  const head = line.match(/^[ \t]*\/(?:e-?mail|mail)[ \t]+(?:to[ \t]+)?/i)
+  const at = line.indexOf(first, head ? head[0].length : 0)
+  return line.slice(at + first.length).trim()
+}
+
 export function parseMailCommand(text: string): MailCommand | null {
   if (!text) return null
   const m = text.match(COMMAND_RE)
@@ -43,14 +54,30 @@ export function parseMailCommand(text: string): MailCommand | null {
 
   // "/email to Hitomi hello there" — keep only the first word as the
   // name when the second word starts lower-case (it's the message).
+  // "/email to Hitomi. Dinner?" — a period closes the name.
   const parts = to.split(/[ \t]+/)
-  if (parts.length === 2 && parts[1][0] === parts[1][0].toLowerCase()) {
+  if (parts.length === 2 && parts[0].length > 2 && parts[0].endsWith('.')) {
+    to = parts[0].replace(/[.]+$/, '')
+    inline = afterName(line, parts[0])
+  } else if (parts.length === 2 && parts[1][0] === parts[1][0].toLowerCase()) {
     to = parts[0]
-    inline = `${parts[1]} ${inline}`.trim()
+    inline = afterName(line, parts[0])
   }
 
+  // A reused Log: mail already sent above a receipt line stays out of
+  // the new mail. Only text after the latest receipt (that precedes the
+  // command) is in scope for the body.
+  const cmdAt = m.index ?? text.indexOf(line)
+  let scope = text
+  let receiptEnd = -1
+  for (const r of text.matchAll(RECEIPT_RE)) {
+    const end = (r.index ?? 0) + r[0].length
+    if (end <= cmdAt) receiptEnd = end
+  }
+  if (receiptEnd >= 0) scope = text.slice(receiptEnd)
+
   // Body keeps the writer's order: the command line becomes its inline text
-  const body = text.replace(line, inline).replace(/\n{3,}/g, '\n\n').trim()
+  const body = scope.replace(line, inline).replace(/\n{3,}/g, '\n\n').trim()
   return { to, body, line }
 }
 

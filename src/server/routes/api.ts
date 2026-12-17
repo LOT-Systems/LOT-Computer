@@ -4155,11 +4155,15 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
         return reply.status(400).send({ error: 'Message is empty' })
       }
 
-      const sentToday = await fastify.models.DirectMessage.count({
+      // Count mail only (logged with channel lot_mail) — replies typed in
+      // a DM thread never use up the member's daily mail allowance.
+      const sentToday = await fastify.models.Log.count({
         where: {
-          senderId: req.user.id,
+          userId: req.user.id,
+          event: 'direct_message_sent',
           createdAt: { [Op.gte]: dayjs().subtract(24, 'hour').toDate() },
-        },
+          metadata: { channel: 'lot_mail' },
+        } as any,
       })
       if (sentToday >= MAIL_DAILY_LIMIT) {
         return reply.status(429).send({ error: 'Daily mail limit reached' })
