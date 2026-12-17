@@ -182,6 +182,9 @@ export function PatternRecognitionWidget() {
       'quantum-presence-crystallization': 'Quantum presence crystallization — presence field + identity crystallized co-active, maximum clarity (P149)',
       'total-field-coherence':            'Total field coherence — all three meta-seals open simultaneously, absolute convergence (P150)',
       'recovery-intelligence-arc':        'Recovery intelligence arc — depletion → care → restoration → reflection loop completed within 6h (P151)',
+      'convergent-peak-arc':              'Convergent peak arc — quantum presence crystallized AND total field coherence both active simultaneously (P152)',
+      'circadian-quantum-peak':           'Circadian-quantum peak — total field coherence locked AND circadian rhythm aligned, dual-axis synchronization (P153)',
+      'presence-momentum-seal':           'Presence-momentum seal — identity locked, presence crystallized, user index ≥75, permanent synthesis confirmed (P154)',
     }
     return names[pattern] || pattern.replace(/-/g, ' ')
   }

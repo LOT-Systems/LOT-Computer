@@ -698,6 +698,7 @@ export const System = React.memo(function SystemInner() {
                 { metric: 'Clarity', value: quantumState.clarity },
                 { metric: 'Alignment', value: quantumState.alignment },
                 { metric: 'Index', value: `${userIndex.overall}%` },
+                { metric: 'Pattern', value: (() => { const eng = intentionEngine.get(); const top = eng.recognizedPatterns?.[0]; return top ? top.pattern.replace(/-/g, ' ').toUpperCase().slice(0, 22) : '—' })() },
                 { metric: 'Directive', value: physiologicalCohort?.directive ?? '—' }
               ]}
               columns={[
