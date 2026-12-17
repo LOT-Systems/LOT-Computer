@@ -4899,3 +4899,99 @@ export function checkMidnightQuestion(): BadgeType | null {
   }
   return null
 }
+
+// ── Badge Engine v42 — THE QUANTUM TERMINAL ──────────────────────────────────
+
+const QUANTUM_WORD_MAP: { regex: RegExp; badge: BadgeType }[] = [
+  { regex: /\b(qubit|quantum bit|superposition|quantum register)\b/i,                           badge: 'qubit_found' },
+  { regex: /\b(entanglement|quantum entanglement|spooky action at a distance)\b/i,              badge: 'entangle_signal' },
+  { regex: /\b(schr[oö]dinger|the cat|both dead and alive)\b/i,                               badge: 'schrodinger_state' },
+  { regex: /\b(wave function|wave collapse|measurement problem|act of observation)\b/i,         badge: 'wave_collapse' },
+  { regex: /\b(heisenberg|uncertainty principle|position and momentum)\b/i,                     badge: 'heisenberg_bound' },
+  { regex: /\b(quantum tunnel(ing)?|barrier penetration|impossible pass)\b/i,                   badge: 'tunnel_through' },
+  { regex: /\b(planck constant|h-bar|planck scale|quantum of action)\b/i,                      badge: 'planck_found' },
+  { regex: /\b(decoherence|quantum noise|coherence lost|entanglement lost)\b/i,                 badge: 'decohere_signal' },
+  { regex: /\b(eigenstate|eigenvalue|state vector|basis state|eigenvector)\b/i,                 badge: 'eigenstate_lock' },
+  { regex: /\b(many worlds|parallel universe|branching timeline|every possibility)\b/i,         badge: 'many_worlds' },
+  { regex: /\b(zero point energy|quantum vacuum|vacuum fluctuation|ground state)\b/i,           badge: 'zero_point' },
+  { regex: /\b(quantum leap|quantum jump|discontinuous|wave collapsed|state transition)\b/i,    badge: 'wavefunction_leap' },
+]
+
+const QUANTUM_SECRET_WORDS: { regex: RegExp; badge: BadgeType }[] = [
+  { regex: /\b(observer changes|does observation collapse|measurement problem)\b/i,             badge: 'observer_key' },
+  { regex: /\b(Hugh Everett|many worlds interpretation|branching reality)\b/i,                  badge: 'everett_vault' },
+  { regex: /\b(God does not play dice|Einstein disbelieved|hidden variables|spooky action)\b/i, badge: 'quantum_god' },
+]
+
+const QUANTUM_WORDS_V42 = QUANTUM_WORD_MAP.map(e => e.regex)
+
+/** Check all Quantum Terminal (v42) word turns and secret boss words. */
+export function checkQuantumEngine(journalText: string): BadgeType[] {
+  const found: BadgeType[] = []
+  for (const { regex, badge } of QUANTUM_WORD_MAP) {
+    if (regex.test(journalText)) found.push(badge)
+  }
+  for (const { regex, badge } of QUANTUM_SECRET_WORDS) {
+    if (regex.test(journalText)) found.push(badge)
+  }
+  return found
+}
+
+/** Award phys_session badge if 3+ Quantum Terminal words appear in one entry. */
+export function checkPhysSession(journalText: string): BadgeType | null {
+  if (hasBadge('phys_session')) return null
+  const hits = QUANTUM_WORDS_V42.filter(rx => rx.test(journalText)).length
+  if (hits >= 3) {
+    awardBadge('phys_session')
+    return 'phys_session'
+  }
+  return null
+}
+
+// ── Badge Engine v43 — THE CYBERPUNK NET ─────────────────────────────────────
+
+const CYBER_WORD_MAP: { regex: RegExp; badge: BadgeType }[] = [
+  { regex: /\b(jack in|jacking in|connect to the net|plug in|go online)\b/i,                   badge: 'jack_in' },
+  { regex: /\b(chrome|cyberware|implant|neural interface|enhanced)\b/i,                         badge: 'chrome_nerve' },
+  { regex: /\b(netrunner|decker|hacker|ice breaker|the matrix run)\b/i,                        badge: 'netrunner_path' },
+  { regex: /\b(black ice|intrusion countermeasures|firewall|security grid)\b/i,                  badge: 'ice_wall' },
+  { regex: /\b(meatspace|the meat|the flesh|real world|analog)\b/i,                             badge: 'meat_space' },
+  { regex: /\b(construct|AI copy|digital ghost|consciousness upload|digital self)\b/i,           badge: 'construct_self' },
+  { regex: /\b(megacorp|the zaibatsu|the system|getting out|corporate escape)\b/i,               badge: 'corp_escape' },
+  { regex: /\b(the sprawl|endless city|night city|neon jungle)\b/i,                             badge: 'sprawl_night' },
+  { regex: /\b(data stream|information rain|scrolling code|cascade of data|the net floods)\b/i, badge: 'data_rain' },
+  { regex: /\b(residual self image|still dreaming|who is real|digital ghost)\b/i,               badge: 'ghost_line' },
+  { regex: /\b(street samurai|edgerunner|mercenary|hired gun|living on the edge)\b/i,           badge: 'street_edge' },
+  { regex: /\b(flatline|cortex bomb|the end of the line|near flatline|avoid the flat)\b/i,     badge: 'flatline_avoid' },
+]
+
+const CYBER_SECRET_WORDS: { regex: RegExp; badge: BadgeType }[] = [
+  { regex: /\b(Wintermute|Neuromancer|the AI beyond the wall|no more ice)\b/i,                  badge: 'wintermute_key' },
+  { regex: /\b(snow crash|metaverse|avatar|Hiro Protagonist|nam-shub)\b/i,                      badge: 'snow_crash_key' },
+  { regex: /\b(ghost in the shell|Section 9|major Kusanagi|where does the ghost go)\b/i,       badge: 'ghost_in_shell' },
+]
+
+const CYBER_WORDS_V43 = CYBER_WORD_MAP.map(e => e.regex)
+
+/** Check all Cyberpunk Net (v43) word turns and secret boss words. */
+export function checkCyberEngine(journalText: string): BadgeType[] {
+  const found: BadgeType[] = []
+  for (const { regex, badge } of CYBER_WORD_MAP) {
+    if (regex.test(journalText)) found.push(badge)
+  }
+  for (const { regex, badge } of CYBER_SECRET_WORDS) {
+    if (regex.test(journalText)) found.push(badge)
+  }
+  return found
+}
+
+/** Award cyber_session badge if 3+ Cyberpunk Net words appear in one entry. */
+export function checkCyberSession(journalText: string): BadgeType | null {
+  if (hasBadge('cyber_session')) return null
+  const hits = CYBER_WORDS_V43.filter(rx => rx.test(journalText)).length
+  if (hits >= 3) {
+    awardBadge('cyber_session')
+    return 'cyber_session'
+  }
+  return null
+}

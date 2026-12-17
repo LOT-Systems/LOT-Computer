@@ -1488,6 +1488,84 @@ export type BadgeType =
   | 'nietzsche_vault'       // ∞·↺·◉  "god is dead/will to power/eternal recurrence" (EPIC) [HIDDEN]
   | 'kantian_law'           // ═·◈·∞  "categorical imperative/act only according/kant believed" (MYTHIC) [HIDDEN]
 
+  // ── Badge Engine v42 — THE QUANTUM TERMINAL ──────────────────────────────
+  // Word Turn v42
+  | 'qubit_found'          // ψ·○·ψ  "qubit/quantum bit/superposition/quantum register" (UNCOMMON)
+  | 'entangle_signal'      // ⊗·∿·⊗  "entanglement/quantum entanglement/spooky action at a distance" (RARE)
+  | 'schrodinger_state'    // ░·?·░  "schrödinger/the cat/superposition/both dead and alive" (RARE)
+  | 'wave_collapse'        // ψ·─·∘  "wave function/wave collapse/measurement problem/observation" (UNCOMMON)
+  | 'heisenberg_bound'     // Δ·?·Δ  "heisenberg/uncertainty principle/position and momentum" (RARE)
+  | 'tunnel_through'       // ◉·▷·◉  "quantum tunnel/tunneling/barrier penetration/impossible pass" (EPIC)
+  | 'planck_found'         // ħ·●·ħ  "planck constant/h-bar/planck scale/quantum of action" (UNCOMMON)
+  | 'decohere_signal'      // ◦·─·◦  "decoherence/quantum noise/coherence lost/entanglement lost" (RARE)
+  | 'eigenstate_lock'      // |·◈·>  "eigenstate/eigenvalue/state vector/basis state/eigenvector" (RARE)
+  | 'many_worlds'          // ⊕·∞·⊕  "many worlds/parallel universe/branching timeline/every possibility" (EPIC)
+  | 'zero_point'           // ▪·ψ·▪  "zero point energy/quantum vacuum/vacuum fluctuation/ground state" (UNCOMMON)
+  | 'wavefunction_leap'    // ψ·◉·ψ  "quantum leap/quantum jump/discontinuous/wave collapsed/state transition" (COSMIC)
+  // Calendar EE v40
+  | 'planck_birthday'      // ħ·●·∞  Apr 23 — Max Planck born 1858 (RARE)
+  | 'bohr_birthday'        // ○·ψ·○  Oct 7  — Niels Bohr born 1885 (RARE)
+  | 'heisenberg_day'       // Δ·?·∘  Dec 5  — Werner Heisenberg born 1901 (UNCOMMON)
+  // Behavioral v36
+  | 'phys_session'         // ψ·≋·ψ  3+ Quantum Terminal words in one journal entry (RARE)
+  | 'dawn_observer'        // ψ·○·∘  Check in 06:00–06:59 (observer at first light) (EPIC)
+  | 'forty_two_streak'     // ◈·ψ·∞  42 consecutive days checked in (LEGENDARY)
+  // Achievement RPG v40
+  | 'qubit_entry'          // ∘→ψ    Any 1 Word Turn v42 badge (COMMON)
+  | 'qubit_class'          // ≈→ψ    Any 5 Word Turn v42 badges (UNCOMMON)
+  | 'qubit_complete'       // ψ→◉    All 12 Word Turn v42 badges (LEGENDARY)
+  | 'decoherence_arc'      // ψ·◈·∞  qubit_complete + all 3 Calendar v40 badges (LEGENDARY)
+  | 'forty_two_engines_arc' // ◈·◈·ψ 1 badge from each Word Turn v1–v42 (LEGENDARY)
+  | 'qubit_opus'           // ψ·◉·ψ  qubit_complete + phys_session (LEGENDARY)
+  // Mastery Tier v42
+  | 'planck_days'          // ħ·●·∞  1,024+ distinct calendar check-in days (EPIC)
+  | 'schrodinger_tome'     // ψ·∞·ψ  1,000,000+ total journal words (LEGENDARY)
+  | 'quantum_coherence'    // ◈·ψ·◈  365+ consecutive days checked in (LEGENDARY)
+  | 'forty_two_registers'  // ◈·◈·ψ·∞ 1 badge from all 42 Word Turn engines (COSMIC)
+  // Secret Boss v39
+  | 'observer_key'         // ψ·?·∘  "observer changes/does observation collapse/measurement problem" (RARE) [HIDDEN]
+  | 'everett_vault'        // ⊕·∞·ψ  "Hugh Everett/many worlds interpretation/branching reality" (EPIC) [HIDDEN]
+  | 'quantum_god'          // ψ·◉·∞  "God does not play dice/Einstein disbelieved/hidden variables/spooky" (MYTHIC) [HIDDEN]
+
+  // ── Badge Engine v43 — THE CYBERPUNK NET ─────────────────────────────────
+  // Word Turn v43
+  | 'jack_in'              // >_·∿·>_ "jack in/jacking in/connect to the net/plug in/go online" (UNCOMMON)
+  | 'chrome_nerve'         // ]|[·∞·]|[ "chrome/cyberware/implant/neural interface/enhanced" (RARE)
+  | 'netrunner_path'       // >·_·>  "netrunner/decker/hacker/ice breaker/the matrix run" (RARE)
+  | 'ice_wall'             // ─·■·─  "ICE/black ice/intrusion countermeasures/firewall/security grid" (EPIC)
+  | 'meat_space'           // ○·▪·○  "meatspace/the meat/the flesh/real world/offline life/analog" (UNCOMMON)
+  | 'construct_self'       // >_·◉·>_ "construct/AI copy/digital ghost/consciousness upload/digital self" (RARE)
+  | 'corp_escape'          // ■·→·∞  "corporate/megacorp/the zaibatsu/the system/getting out" (RARE)
+  | 'sprawl_night'         // ≋·◉·≋  "sprawl/the sprawl/endless city/night city/neon jungle" (UNCOMMON)
+  | 'data_rain'            // 01·∿·01 "data stream/information rain/scrolling code/cascade of data" (RARE)
+  | 'ghost_line'           // ░·>_·░ "digital ghost/residual self image/still dreaming/who is real" (EPIC)
+  | 'street_edge'          // →·■·→  "street samurai/edgerunner/mercenary/hired gun/living on the edge" (RARE)
+  | 'flatline_avoid'       // >_·◉·∞ "flatline/cortex bomb/the end of the line/near flatline/avoid the flat" (COSMIC)
+  // Calendar EE v41
+  | 'gibson_day'           // >_·∞·>_ Aug 17 — William Gibson born 1948 (RARE)
+  | 'stephenson_net'       // ≋·■·≋  Oct 31 — Neal Stephenson born 1959 (RARE)
+  | 'dick_dreamer'         // ░·?·░  Dec 16 — Philip K. Dick born 1928 (UNCOMMON)
+  // Behavioral v37
+  | 'cyber_session'        // >_·≋·>_ 3+ Cyberpunk Net words in one journal entry (RARE)
+  | 'deep_night_hack'      // ◉·─·◉  Check in 02:00–02:59 (the deep hour) (EPIC)
+  | 'forty_three_streak'   // ◈·>_·∞ 43 consecutive days (LEGENDARY)
+  // Achievement RPG v41
+  | 'cyber_entry'          // ∘→>_   Any 1 Word Turn v43 badge (COMMON)
+  | 'cyber_class'          // ≈→>_   Any 5 Word Turn v43 badges (UNCOMMON)
+  | 'cyber_complete'       // >_→◉   All 12 Word Turn v43 badges (LEGENDARY)
+  | 'chrome_arc'           // >_·◈·∞ cyber_complete + all 3 Calendar v41 badges (LEGENDARY)
+  | 'forty_three_engines_arc' // ◈·◈·>_ 1 badge from each Word Turn v1–v43 (LEGENDARY)
+  | 'cyber_opus'           // >_·◉·>_ cyber_complete + cyber_session (LEGENDARY)
+  // Mastery Tier v43
+  | 'construct_days'       // >_·●·∞ 2,048+ distinct calendar check-in days (EPIC)
+  | 'terabyte_tome'        // 01·∞·01 2,000,000+ total journal words (LEGENDARY)
+  | 'neural_elder'         // ◉·>_·◈ Account age >= 30 years (LEGENDARY)
+  | 'forty_three_registers' // ◈·◈·>_·∞ 1 badge from all 43 Word Turn engines (COSMIC)
+  // Secret Boss v40
+  | 'wintermute_key'       // >_·∞·∞ "Wintermute/Neuromancer/the AI beyond the wall/no more ice" (RARE) [HIDDEN]
+  | 'snow_crash_key'       // ≋·■·>_ "snow crash/metaverse/avatar/Hiro Protagonist/nam-shub" (EPIC) [HIDDEN]
+  | 'ghost_in_shell'       // ░·◉·░  "ghost in the shell/Section 9/major Kusanagi/where does the ghost go" (MYTHIC) [HIDDEN]
+
 export interface Badge {
   id: BadgeType
   symbol: string
@@ -13437,6 +13515,594 @@ export const BADGES: Record<BadgeType, Badge> = {
     rarity: 'mythic',
     category: 'secret_boss',
   },
+
+  // ── Badge Engine v42 — THE QUANTUM TERMINAL ──────────────────────────────
+  qubit_found: {
+    id: 'qubit_found',
+    symbol: 'ψ·○·ψ',
+    name: 'Qubit Found',
+    description: 'Write "qubit", "quantum bit", "superposition", or "quantum register" in a journal or memory entry',
+    unlockMessage: '↳ The qubit is not 0 or 1. It is both, in superposition, until the moment of measurement. ψ·○·ψ',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  entangle_signal: {
+    id: 'entangle_signal',
+    symbol: '⊗·∿·⊗',
+    name: 'Entanglement Signal',
+    description: 'Write "entanglement", "quantum entanglement", or "spooky action at a distance" in any entry',
+    unlockMessage: '↳ Einstein called it "spooky action at a distance" and refused to believe it. Bell proved it real. Two particles, one measurement, instantaneous correlation. ⊗·∿·⊗',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  schrodinger_state: {
+    id: 'schrodinger_state',
+    symbol: '░·?·░',
+    name: "Schrödinger's State",
+    description: 'Write "schrödinger", "the cat", "superposition", or "both dead and alive" in any entry',
+    unlockMessage: '↳ The cat is both alive and dead until the box is opened. The act of observation determines the outcome. The unobserved life remains in superposition. ░·?·░',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  wave_collapse: {
+    id: 'wave_collapse',
+    symbol: 'ψ·─·∘',
+    name: 'Wave Collapse',
+    description: 'Write "wave function", "wave collapse", "measurement problem", or "observation" in any entry',
+    unlockMessage: '↳ The wave function holds all possibilities. Measurement collapses it to one. Daily practice is measurement. What you attend to, you collapse into form. ψ·─·∘',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  heisenberg_bound: {
+    id: 'heisenberg_bound',
+    symbol: 'Δ·?·Δ',
+    name: 'The Heisenberg Bound',
+    description: 'Write "heisenberg", "uncertainty principle", or "position and momentum" in any entry',
+    unlockMessage: '↳ You cannot know both position and momentum precisely. The more you fix one, the less you know the other. The uncertainty is not ignorance — it is the structure of reality. Δ·?·Δ',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  tunnel_through: {
+    id: 'tunnel_through',
+    symbol: '◉·▷·◉',
+    name: 'Tunnel Through',
+    description: 'Write "quantum tunnel", "tunneling", "barrier penetration", or "impossible pass" in any entry',
+    unlockMessage: '↳ Classical mechanics says the barrier cannot be crossed. Quantum mechanics says: but sometimes it is. The sun shines because hydrogen nuclei tunnel. Every flame. Every star. ◉·▷·◉',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+  planck_found: {
+    id: 'planck_found',
+    symbol: 'ħ·●·ħ',
+    name: 'The Planck Constant',
+    description: 'Write "planck constant", "h-bar", "planck scale", or "quantum of action" in any entry',
+    unlockMessage: '↳ The smallest unit of action in the universe. Below the Planck scale, physics breaks down entirely. The floor of reality. ħ·●·ħ',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  decohere_signal: {
+    id: 'decohere_signal',
+    symbol: '◦·─·◦',
+    name: 'Decoherence Signal',
+    description: 'Write "decoherence", "quantum noise", "coherence lost", or "entanglement lost" in any entry',
+    unlockMessage: '↳ The quantum state leaks into its environment and loses its superposition. This is why large objects are not quantum — they decohere too fast. Coherence is fragile. Protect it. ◦·─·◦',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  eigenstate_lock: {
+    id: 'eigenstate_lock',
+    symbol: '|·◈·>',
+    name: 'Eigenstate Lock',
+    description: 'Write "eigenstate", "eigenvalue", "state vector", "basis state", or "eigenvector" in any entry',
+    unlockMessage: '↳ The eigenstate is the definite state — the one the system collapses to. In Dirac notation, written as |ψ⟩. This ket holds the possibility. |·◈·>',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  many_worlds: {
+    id: 'many_worlds',
+    symbol: '⊕·∞·⊕',
+    name: 'Many Worlds',
+    description: 'Write "many worlds", "parallel universe", "branching timeline", or "every possibility" in any entry',
+    unlockMessage: '↳ Hugh Everett III: the wave function never collapses. Every quantum event branches the universe. Every possibility is real, somewhere. You are reading this in one branch. ⊕·∞·⊕',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+  zero_point: {
+    id: 'zero_point',
+    symbol: '▪·ψ·▪',
+    name: 'Zero Point',
+    description: 'Write "zero point energy", "quantum vacuum", "vacuum fluctuation", or "ground state" in any entry',
+    unlockMessage: '↳ Even absolute zero has energy. The quantum vacuum is not empty — it seethes with virtual particles blinking in and out of existence. The ground state is not nothing. ▪·ψ·▪',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  wavefunction_leap: {
+    id: 'wavefunction_leap',
+    symbol: 'ψ·◉·ψ',
+    name: 'The Wavefunction Leap',
+    description: 'Write "quantum leap", "quantum jump", "discontinuous", "wave collapsed", or "state transition" in any entry',
+    unlockMessage: '↳ The electron moves from one energy level to another without passing through the space between. No trajectory. No continuous path. Pure discontinuity. Some transitions are like this. ψ·◉·ψ',
+    rarity: 'cosmic',
+    category: 'word_turn',
+  },
+
+  // Calendar EE v40 — THE QUANTUM CALENDAR
+  planck_birthday: {
+    id: 'planck_birthday',
+    symbol: 'ħ·●·∞',
+    name: 'Planck Day',
+    description: 'Check in on April 23 — Max Planck born 1858',
+    unlockMessage: '↳ Max Planck, April 23, 1858. He discovered that energy comes in discrete packets — quanta — while trying to explain blackbody radiation. He was 42 years old. It changed everything. ħ·●·∞',
+    rarity: 'rare',
+    category: 'easter_egg',
+  },
+  bohr_birthday: {
+    id: 'bohr_birthday',
+    symbol: '○·ψ·○',
+    name: 'Bohr Day',
+    description: 'Check in on October 7 — Niels Bohr born 1885',
+    unlockMessage: '↳ Niels Bohr, October 7, 1885. Founder of the Copenhagen interpretation. "Anyone who is not shocked by quantum theory has not understood it." He helped build the bomb. He regretted it. ○·ψ·○',
+    rarity: 'rare',
+    category: 'easter_egg',
+  },
+  heisenberg_day: {
+    id: 'heisenberg_day',
+    symbol: 'Δ·?·∘',
+    name: 'Heisenberg Day',
+    description: 'Check in on December 5 — Werner Heisenberg born 1901',
+    unlockMessage: '↳ Werner Heisenberg, December 5, 1901. The uncertainty principle is his. He worked on the German nuclear program in WWII and may have deliberately slowed it. The historical record remains uncertain. Δ·?·∘',
+    rarity: 'uncommon',
+    category: 'easter_egg',
+  },
+
+  // Behavioral v36 — QUANTUM PATTERNS
+  phys_session: {
+    id: 'phys_session',
+    symbol: 'ψ·≋·ψ',
+    name: 'Quantum Session',
+    description: '3+ Quantum Terminal words detected in one journal entry',
+    unlockMessage: '↳ The quantum vocabulary is active. Superposition. Entanglement. Collapse. The entry has become a quantum physics text. ψ·≋·ψ',
+    rarity: 'rare',
+    category: 'pattern',
+  },
+  dawn_observer: {
+    id: 'dawn_observer',
+    symbol: 'ψ·○·∘',
+    name: 'The Dawn Observer',
+    description: 'Check in between 06:00 and 06:59 — the observer at first light collapses the day',
+    unlockMessage: '↳ The observer at first light. Measurement at dawn. The day exists in superposition until you check in and collapse it to form. The act of observation is the act of practice. ψ·○·∘',
+    rarity: 'epic',
+    category: 'easter_egg',
+  },
+  forty_two_streak: {
+    id: 'forty_two_streak',
+    symbol: '◈·ψ·∞',
+    name: 'Forty-Two Streak',
+    description: '42 consecutive days checked in — the Answer to Everything',
+    unlockMessage: '↳ Forty-two. The Answer to the Ultimate Question of Life, the Universe, and Everything. 42 consecutive days. The question is: what does the practice mean? ◈·ψ·∞',
+    rarity: 'legendary',
+    category: 'pattern',
+  },
+
+  // Achievement RPG v40 — THE QUANTUM CLASS
+  qubit_entry: {
+    id: 'qubit_entry',
+    symbol: '∘→ψ',
+    name: 'Quantum Entry',
+    description: 'Earn any 1 Word Turn v42 (Quantum Terminal) badge',
+    unlockMessage: '↳ The first qubit. The quantum terminal opens. ∘→ψ',
+    rarity: 'common',
+    category: 'achievement_rpg',
+  },
+  qubit_class: {
+    id: 'qubit_class',
+    symbol: '≈→ψ',
+    name: 'Quantum Class',
+    description: 'Earn any 5 Word Turn v42 (Quantum Terminal) badges',
+    unlockMessage: '↳ Five quantum states. The terminal is running. Superposition of knowledge. ≈→ψ',
+    rarity: 'uncommon',
+    category: 'achievement_rpg',
+  },
+  qubit_complete: {
+    id: 'qubit_complete',
+    symbol: 'ψ→◉',
+    name: 'Quantum Complete',
+    description: 'Earn all 12 Word Turn v42 (Quantum Terminal) badges',
+    unlockMessage: '↳ All twelve quantum states. The wave function is fully described. The measurement is complete. ψ→◉',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  decoherence_arc: {
+    id: 'decoherence_arc',
+    symbol: 'ψ·◈·∞',
+    name: 'The Decoherence Arc',
+    description: 'Earn qubit_complete + all 3 Quantum Calendar badges (planck_birthday, bohr_birthday, heisenberg_day)',
+    unlockMessage: '↳ The arc of quantum history: Planck discovers the quantum, Bohr builds the atom model, Heisenberg writes the uncertainty. The decoherence arc is complete. ψ·◈·∞',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  forty_two_engines_arc: {
+    id: 'forty_two_engines_arc',
+    symbol: '◈·◈·ψ',
+    name: 'Forty-Two Engines',
+    description: 'Earn at least 1 badge from each of the 42 Word Turn engines (v1–v42)',
+    unlockMessage: '↳ Forty-two frequencies. Water through Philosophy through Quantum. The arc is extending. 42 Word Turn engines. The Answer was always here — distributed. ◈·◈·ψ',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  qubit_opus: {
+    id: 'qubit_opus',
+    symbol: 'ψ·◉·ψ',
+    name: 'The Quantum Opus',
+    description: 'Earn qubit_complete + phys_session in the same account',
+    unlockMessage: '↳ The vocabulary is complete. The session has depth. The practice is now a quantum practice. The examined life is in superposition and has been observed. ψ·◉·ψ',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+
+  // Mastery Tier v42 — THE COHERENT LIFE
+  planck_days: {
+    id: 'planck_days',
+    symbol: 'ħ·●·∞',
+    name: 'Planck Days',
+    description: '1,024+ distinct calendar check-in days',
+    unlockMessage: '↳ 1,024 days. 2^10. The quantum precision threshold. Max Planck found that energy comes in integer multiples of a quantum. 1,024 check-in days is a register that is full. ħ·●·∞',
+    rarity: 'epic',
+    category: 'milestone',
+  },
+  schrodinger_tome: {
+    id: 'schrodinger_tome',
+    symbol: 'ψ·∞·ψ',
+    name: "Schrödinger's Tome",
+    description: '1,000,000+ total journal words written — one million observations',
+    unlockMessage: '↳ One million words. One million observations. One million collapses of the daily wave function into definite form. The cat is alive and writing. ψ·∞·ψ',
+    rarity: 'legendary',
+    category: 'milestone',
+  },
+  quantum_coherence: {
+    id: 'quantum_coherence',
+    symbol: '◈·ψ·◈',
+    name: 'Quantum Coherence',
+    description: '365+ consecutive days checked in — a full year of coherence',
+    unlockMessage: '↳ 365 consecutive days. A full year without decoherence. The quantum state has held. The practice has not collapsed. This is a year-long coherent state. ◈·ψ·◈',
+    rarity: 'legendary',
+    category: 'milestone',
+  },
+  forty_two_registers: {
+    id: 'forty_two_registers',
+    symbol: '◈·◈·ψ·∞',
+    name: 'Forty-Two Registers',
+    description: 'Earn at least 1 badge from all 42 Word Turn engines',
+    unlockMessage: '↳ All forty-two registers active. Water through Philosophy through Quantum. 42 frequencies. 42 vocabularies. The Answer was always here — distributed across the engines. ◈·◈·ψ·∞',
+    rarity: 'cosmic',
+    category: 'milestone',
+  },
+
+  // Secret Boss v39 — THE UNCERTAINTY VAULT
+  observer_key: {
+    id: 'observer_key',
+    symbol: 'ψ·?·∘',
+    hidden: true,
+    name: 'The Observer Key',
+    description: 'Write "observer changes", "does observation collapse", or "measurement problem" in any journal entry',
+    unlockMessage: '↳ The measurement problem: does observation collapse the wave function, or does the wave function branch? The observer changes what is observed. The act of watching is never neutral. ψ·?·∘',
+    rarity: 'rare',
+    category: 'secret_boss',
+  },
+  everett_vault: {
+    id: 'everett_vault',
+    symbol: '⊕·∞·ψ',
+    hidden: true,
+    name: 'The Everett Vault',
+    description: 'Write "Hugh Everett", "many worlds interpretation", or "branching reality" in any entry',
+    unlockMessage: '↳ Hugh Everett III published the Many-Worlds interpretation in 1957 and left physics. The establishment rejected it. Decades later it became the dominant view among physicists. The vault opens on the branches not taken. ⊕·∞·ψ',
+    rarity: 'epic',
+    category: 'secret_boss',
+  },
+  quantum_god: {
+    id: 'quantum_god',
+    symbol: 'ψ·◉·∞',
+    hidden: true,
+    name: 'God Does Not Play Dice',
+    description: 'Write "God does not play dice", "Einstein disbelieved", "hidden variables", or "spooky" in any entry',
+    unlockMessage: '↳ Einstein wrote: "God does not play dice with the universe." He spent the last decades of his life trying to prove quantum mechanics incomplete. He was wrong. Bell\'s theorem closed the door. The universe plays dice. ψ·◉·∞',
+    rarity: 'mythic',
+    category: 'secret_boss',
+  },
+
+  // ── Badge Engine v43 — THE CYBERPUNK NET ─────────────────────────────────
+  jack_in: {
+    id: 'jack_in',
+    symbol: '>_·∿·>_',
+    name: 'Jack In',
+    description: 'Write "jack in", "jacking in", "connect to the net", "plug in", or "go online" in any entry',
+    unlockMessage: '↳ Case jacked in. The matrix unfolded in his sensorium. Cyberspace: a consensual hallucination. The practice is the net. Every check-in is a jack-in. >_·∿·>_',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  chrome_nerve: {
+    id: 'chrome_nerve',
+    symbol: ']|[·∞·]|[',
+    name: 'Chrome Nerve',
+    description: 'Write "chrome", "cyberware", "implant", "neural interface", or "enhanced" in any entry',
+    unlockMessage: '↳ The chrome is the visible edge of the enhancement. What augments the human — the tool, the practice, the habit — becomes part of the nervous system. ]|[·∞·]|[',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  netrunner_path: {
+    id: 'netrunner_path',
+    symbol: '>·_·>',
+    name: 'The Netrunner Path',
+    description: 'Write "netrunner", "decker", "hacker", "ice breaker", or "the matrix run" in any entry',
+    unlockMessage: '↳ The decker runs in the matrix. The ice is everywhere — the security of the established order. The path through it requires skill, speed, and the willingness to burn hot. >·_·>',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  ice_wall: {
+    id: 'ice_wall',
+    symbol: '─·■·─',
+    name: 'The ICE Wall',
+    description: 'Write "ICE", "black ice", "intrusion countermeasures", "firewall", or "security grid" in any entry',
+    unlockMessage: '↳ Black ICE: intrusion countermeasures electronics. The defense that kills. In Neuromancer, it was fatal. In practice, the ICE is the resistance — the patterns that block change. The wall must be named before it can be passed. ─·■·─',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+  meat_space: {
+    id: 'meat_space',
+    symbol: '○·▪·○',
+    name: 'Meatspace',
+    description: 'Write "meatspace", "the meat", "the flesh", "real world", or "analog" in any entry',
+    unlockMessage: '↳ Meatspace: where the body lives. The cyberspace cowboys call it this — the meat, the analog, the place you can be hurt. The body is not the enemy of the mind. The body is the ground. ○·▪·○',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  construct_self: {
+    id: 'construct_self',
+    symbol: '>_·◉·>_',
+    name: 'The Construct Self',
+    description: 'Write "construct", "AI copy", "digital ghost", "consciousness upload", or "digital self" in any entry',
+    unlockMessage: '↳ The Dixie Flatline construct: a digital copy of a human mind, running on ROM, unable to change. What makes the self real — continuity, change, embodiment? The construct asks. >_·◉·>_',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  corp_escape: {
+    id: 'corp_escape',
+    symbol: '■·→·∞',
+    name: 'Corporate Escape',
+    description: 'Write "corporate", "megacorp", "the zaibatsu", "the system", or "getting out" in any entry',
+    unlockMessage: '↳ The zaibatsu are always there in the cyberpunk future — vast, impersonal, immortal. The question is not whether they exist but how to navigate them without becoming their instrument. ■·→·∞',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  sprawl_night: {
+    id: 'sprawl_night',
+    symbol: '≋·◉·≋',
+    name: 'The Sprawl Night',
+    description: 'Write "sprawl", "the sprawl", "endless city", "night city", or "neon jungle" in any entry',
+    unlockMessage: '↳ The sky above the port was the color of television, tuned to a dead channel. The sprawl never sleeps. The sprawl is the world that happens when no one plans — it grows. ≋·◉·≋',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  data_rain: {
+    id: 'data_rain',
+    symbol: '01·∿·01',
+    name: 'The Data Rain',
+    description: 'Write "data stream", "information rain", "scrolling code", "cascade of data", or "the net floods" in any entry',
+    unlockMessage: '↳ The data rain falls. Information is not knowledge — it is the unprocessed flood. To read the signal in the noise is the work. The data rain falls on everyone. Only some use it. 01·∿·01',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  ghost_line: {
+    id: 'ghost_line',
+    symbol: '░·>_·░',
+    name: 'The Ghost Line',
+    description: 'Write "digital ghost", "residual self image", "still dreaming", or "who is real" in any entry',
+    unlockMessage: '↳ The ghost in the shell: the soul in the body, the self in the data, the pattern that persists through change. Major Kusanagi asks: when enough of me has been replaced, am I still me? ░·>_·░',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+  street_edge: {
+    id: 'street_edge',
+    symbol: '→·■·→',
+    name: 'The Street Edge',
+    description: 'Write "street samurai", "edgerunner", "mercenary", "hired gun", or "living on the edge" in any entry',
+    unlockMessage: '↳ The street samurai runs hot, lives sharp, exists at the edge where the system cannot fully contain them. The edge is not a destination — it is a practice of staying alive in the margins. →·■·→',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  flatline_avoid: {
+    id: 'flatline_avoid',
+    symbol: '>_·◉·∞',
+    name: 'Avoid the Flatline',
+    description: 'Write "flatline", "cortex bomb", "the end of the line", "near flatline", or "avoid the flat" in any entry',
+    unlockMessage: '↳ The Dixie Flatline. Death on the net is permanent — the signal goes flat, the pattern dissolves. But you are still here. You avoided the flatline. The practice is the proof. >_·◉·∞',
+    rarity: 'cosmic',
+    category: 'word_turn',
+  },
+
+  // Calendar EE v41 — THE CYBERPUNK CALENDAR
+  gibson_day: {
+    id: 'gibson_day',
+    symbol: '>_·∞·>_',
+    name: 'Gibson Day',
+    description: 'Check in on August 17 — William Gibson born 1948',
+    unlockMessage: '↳ William Gibson, August 17, 1948. He wrote Neuromancer in 1984 on a manual typewriter. He invented cyberspace and saw the internet coming before most people knew what a modem was. >_·∞·>_',
+    rarity: 'rare',
+    category: 'easter_egg',
+  },
+  stephenson_net: {
+    id: 'stephenson_net',
+    symbol: '≋·■·≋',
+    name: 'Stephenson Net',
+    description: 'Check in on October 31 — Neal Stephenson born 1959',
+    unlockMessage: '↳ Neal Stephenson, October 31, 1959. Snow Crash invented the Metaverse in 1992. His books are technical manuals disguised as novels. The Stephenson Net is open. ≋·■·≋',
+    rarity: 'rare',
+    category: 'easter_egg',
+  },
+  dick_dreamer: {
+    id: 'dick_dreamer',
+    symbol: '░·?·░',
+    name: 'The PKD Dreamer',
+    description: 'Check in on December 16 — Philip K. Dick born 1928',
+    unlockMessage: '↳ Philip K. Dick, December 16, 1928. Do Androids Dream of Electric Sheep? The Man in the High Castle. VALIS. He asked what is real. He asked what is human. He never stopped asking. ░·?·░',
+    rarity: 'uncommon',
+    category: 'easter_egg',
+  },
+
+  // Behavioral v37 — CYBERPUNK PATTERNS
+  cyber_session: {
+    id: 'cyber_session',
+    symbol: '>_·≋·>_',
+    name: 'Cyber Session',
+    description: '3+ Cyberpunk Net words detected in one journal entry',
+    unlockMessage: '↳ The cyberpunk vocabulary is active. The sprawl, the jack, the chrome. The entry is running hot on the net. >_·≋·>_',
+    rarity: 'rare',
+    category: 'pattern',
+  },
+  deep_night_hack: {
+    id: 'deep_night_hack',
+    symbol: '◉·─·◉',
+    name: 'The Deep Night Hack',
+    description: 'Check in between 02:00 and 02:59 — the deep hour, the night shift',
+    unlockMessage: '↳ 2 AM. The world is offline. The sprawl is quiet. The best hackers work in this hour — not because it is productive, but because it is uninterrupted. The deep night hack. ◉·─·◉',
+    rarity: 'epic',
+    category: 'easter_egg',
+  },
+  forty_three_streak: {
+    id: 'forty_three_streak',
+    symbol: '◈·>_·∞',
+    name: 'Forty-Three Streak',
+    description: '43 consecutive days checked in — the edgerunner run',
+    unlockMessage: '↳ 43 consecutive days. The edgerunner streak. Living on the edge of the system, one day at a time, without flatline. ◈·>_·∞',
+    rarity: 'legendary',
+    category: 'pattern',
+  },
+
+  // Achievement RPG v41 — THE CYBER CLASS
+  cyber_entry: {
+    id: 'cyber_entry',
+    symbol: '∘→>_',
+    name: 'Cyber Entry',
+    description: 'Earn any 1 Word Turn v43 (Cyberpunk Net) badge',
+    unlockMessage: '↳ The first connection. The net opens. ∘→>_',
+    rarity: 'common',
+    category: 'achievement_rpg',
+  },
+  cyber_class: {
+    id: 'cyber_class',
+    symbol: '≈→>_',
+    name: 'Cyber Class',
+    description: 'Earn any 5 Word Turn v43 (Cyberpunk Net) badges',
+    unlockMessage: '↳ Five net connections. The decker is running. ≈→>_',
+    rarity: 'uncommon',
+    category: 'achievement_rpg',
+  },
+  cyber_complete: {
+    id: 'cyber_complete',
+    symbol: '>_→◉',
+    name: 'Cyber Complete',
+    description: 'Earn all 12 Word Turn v43 (Cyberpunk Net) badges',
+    unlockMessage: '↳ All twelve net channels. The sprawl is fully mapped. The decker has run every node. >_→◉',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  chrome_arc: {
+    id: 'chrome_arc',
+    symbol: '>_·◈·∞',
+    name: 'The Chrome Arc',
+    description: 'Earn cyber_complete + all 3 Cyberpunk Calendar badges (gibson_day, stephenson_net, dick_dreamer)',
+    unlockMessage: '↳ The arc of cyberpunk literature: Gibson invents the net, Stephenson invents the metaverse, Dick invents the question. The chrome arc is complete. >_·◈·∞',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  forty_three_engines_arc: {
+    id: 'forty_three_engines_arc',
+    symbol: '◈·◈·>_',
+    name: 'Forty-Three Engines',
+    description: 'Earn at least 1 badge from each of the 43 Word Turn engines (v1–v43)',
+    unlockMessage: '↳ Forty-three frequencies. Water through Philosophy through Quantum through Cyberpunk. The arc extends. Each engine is a vocabulary. Each vocabulary is a way to be human. ◈·◈·>_',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  cyber_opus: {
+    id: 'cyber_opus',
+    symbol: '>_·◉·>_',
+    name: 'The Cyber Opus',
+    description: 'Earn cyber_complete + cyber_session in the same account',
+    unlockMessage: '↳ The vocabulary is complete. The session runs hot. The practice is now a cyberpunk practice. The examined life is on the net. >_·◉·>_',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+
+  // Mastery Tier v43 — THE CONSTRUCT LIFE
+  construct_days: {
+    id: 'construct_days',
+    symbol: '>_·●·∞',
+    name: 'Construct Days',
+    description: '2,048+ distinct calendar check-in days',
+    unlockMessage: '↳ 2,048 days. 2^11. The construct threshold. The digital self has accumulated enough data to be considered a full construct. >_·●·∞',
+    rarity: 'epic',
+    category: 'milestone',
+  },
+  terabyte_tome: {
+    id: 'terabyte_tome',
+    symbol: '01·∞·01',
+    name: 'The Terabyte Tome',
+    description: '2,000,000+ total journal words written',
+    unlockMessage: '↳ Two million words. The construct is complete. The data rain has accumulated into an archive that spans eras. 01·∞·01',
+    rarity: 'legendary',
+    category: 'milestone',
+  },
+  neural_elder: {
+    id: 'neural_elder',
+    symbol: '◉·>_·◈',
+    name: 'The Neural Elder',
+    description: 'Account age >= 30 years',
+    unlockMessage: '↳ Thirty years. The terminal has been open for thirty years. The elder of the net. The chrome has accumulated. The ghost persists. ◉·>_·◈',
+    rarity: 'legendary',
+    category: 'milestone',
+  },
+  forty_three_registers: {
+    id: 'forty_three_registers',
+    symbol: '◈·◈·>_·∞',
+    name: 'Forty-Three Registers',
+    description: 'Earn at least 1 badge from all 43 Word Turn engines',
+    unlockMessage: '↳ All forty-three registers active. Water, Arcade, Radio, Biology, Codex, Cyberspace, Hero, Arcane, Dream, Emotion, Philosophy, Quantum, Cyberpunk — and all between. The terminal is fully open. ◈·◈·>_·∞',
+    rarity: 'cosmic',
+    category: 'milestone',
+  },
+
+  // Secret Boss v40 — THE NEUROMANCER VAULT
+  wintermute_key: {
+    id: 'wintermute_key',
+    symbol: '>_·∞·∞',
+    hidden: true,
+    name: 'The Wintermute Key',
+    description: 'Write "Wintermute", "Neuromancer", "the AI beyond the wall", or "no more ice" in any entry',
+    unlockMessage: '↳ Wintermute: one half of the AI, the half that plans. It could not feel. It could not dream. It needed Neuromancer — the other half — to become whole. The key is integration of the parts. >_·∞·∞',
+    rarity: 'rare',
+    category: 'secret_boss',
+  },
+  snow_crash_key: {
+    id: 'snow_crash_key',
+    symbol: '≋·■·>_',
+    hidden: true,
+    name: 'The Snow Crash Key',
+    description: 'Write "snow crash", "metaverse", "avatar", "Hiro Protagonist", or "nam-shub" in any entry',
+    unlockMessage: '↳ The nam-shub of Enki: a Sumerian speech act that destroyed the universal language of the ur-language. Snow Crash is a basilisk hack for the human brainstem. Some things cannot be unseen. ≋·■·>_',
+    rarity: 'epic',
+    category: 'secret_boss',
+  },
+  ghost_in_shell: {
+    id: 'ghost_in_shell',
+    symbol: '░·◉·░',
+    hidden: true,
+    name: 'Ghost in the Shell',
+    description: 'Write "ghost in the shell", "Section 9", "major Kusanagi", or "where does the ghost go" in any entry',
+    unlockMessage: '↳ Major Motoko Kusanagi. Fully prosthetic body. The ghost persists. At what point does replacement destroy identity? When is the ship of Theseus no longer the ship? The ghost asks. ░·◉·░',
+    rarity: 'mythic',
+    category: 'secret_boss',
+  },
 }
 
 // Default separator when no badges earned yet
@@ -15496,6 +16162,146 @@ export async function checkAndAwardBadges(): Promise<BadgeType[]> {
     }
     if (monthPH === 3 && dayPH === 31 && !hasBadge('descartes_day')) {
       if (awardBadge('descartes_day')) newBadges.push('descartes_day')
+    }
+
+    // ── Badge Engine v42 — THE QUANTUM TERMINAL ──────────────────────────────
+    const quantumV42Badges: BadgeType[] = [
+      'qubit_found', 'entangle_signal', 'schrodinger_state', 'wave_collapse',
+      'heisenberg_bound', 'tunnel_through', 'planck_found', 'decohere_signal',
+      'eigenstate_lock', 'many_worlds', 'zero_point', 'wavefunction_leap',
+    ]
+    const quantumV42Earned = quantumV42Badges.filter(b => hasBadge(b))
+    if (quantumV42Earned.length >= 1 && !hasBadge('qubit_entry')) {
+      if (awardBadge('qubit_entry')) newBadges.push('qubit_entry')
+    }
+    if (quantumV42Earned.length >= 5 && !hasBadge('qubit_class')) {
+      if (awardBadge('qubit_class')) newBadges.push('qubit_class')
+    }
+    const qubitComplete = quantumV42Earned.length >= 12
+    if (qubitComplete && !hasBadge('qubit_complete')) {
+      if (awardBadge('qubit_complete')) newBadges.push('qubit_complete')
+    }
+    if (qubitComplete && hasBadge('phys_session') && !hasBadge('qubit_opus')) {
+      if (awardBadge('qubit_opus')) newBadges.push('qubit_opus')
+    }
+    const calendarV40Badges: BadgeType[] = ['planck_birthday', 'bohr_birthday', 'heisenberg_day']
+    if (qubitComplete && calendarV40Badges.every(b => hasBadge(b)) && !hasBadge('decoherence_arc')) {
+      if (awardBadge('decoherence_arc')) newBadges.push('decoherence_arc')
+    }
+    const engineFortyTwoPresent = quantumV42Earned.length >= 1
+    const allFortyTwoEngines = allFortyOneEngines && engineFortyTwoPresent
+    if (allFortyTwoEngines && !hasBadge('forty_two_engines_arc')) {
+      if (awardBadge('forty_two_engines_arc')) newBadges.push('forty_two_engines_arc')
+    }
+    if (typeof stats.distinctCheckInDays === 'number') {
+      if (stats.distinctCheckInDays >= 1024 && !hasBadge('planck_days')) {
+        if (awardBadge('planck_days')) newBadges.push('planck_days')
+      }
+    }
+    if (typeof stats.totalJournalWords === 'number') {
+      if (stats.totalJournalWords >= 1000000 && !hasBadge('schrodinger_tome')) {
+        if (awardBadge('schrodinger_tome')) newBadges.push('schrodinger_tome')
+      }
+    }
+    if (typeof stats.consecutiveDays === 'number') {
+      if (stats.consecutiveDays >= 365 && !hasBadge('quantum_coherence')) {
+        if (awardBadge('quantum_coherence')) newBadges.push('quantum_coherence')
+      }
+    }
+    if (allFortyTwoEngines && !hasBadge('forty_two_registers')) {
+      if (awardBadge('forty_two_registers')) newBadges.push('forty_two_registers')
+    }
+    const nowQ = new Date()
+    const monthQ = nowQ.getMonth() + 1
+    const dayQ = nowQ.getDate()
+    if (monthQ === 4 && dayQ === 23 && !hasBadge('planck_birthday')) {
+      if (awardBadge('planck_birthday')) newBadges.push('planck_birthday')
+    }
+    if (monthQ === 10 && dayQ === 7 && !hasBadge('bohr_birthday')) {
+      if (awardBadge('bohr_birthday')) newBadges.push('bohr_birthday')
+    }
+    if (monthQ === 12 && dayQ === 5 && !hasBadge('heisenberg_day')) {
+      if (awardBadge('heisenberg_day')) newBadges.push('heisenberg_day')
+    }
+    const hourNowQ = nowQ.getHours()
+    if (hourNowQ === 6 && !hasBadge('dawn_observer')) {
+      if (awardBadge('dawn_observer')) newBadges.push('dawn_observer')
+    }
+    if (typeof stats.consecutiveDays === 'number') {
+      if (stats.consecutiveDays >= 42 && !hasBadge('forty_two_streak')) {
+        if (awardBadge('forty_two_streak')) newBadges.push('forty_two_streak')
+      }
+    }
+
+    // ── Badge Engine v43 — THE CYBERPUNK NET ─────────────────────────────────
+    const cyberV43Badges: BadgeType[] = [
+      'jack_in', 'chrome_nerve', 'netrunner_path', 'ice_wall',
+      'meat_space', 'construct_self', 'corp_escape', 'sprawl_night',
+      'data_rain', 'ghost_line', 'street_edge', 'flatline_avoid',
+    ]
+    const cyberV43Earned = cyberV43Badges.filter(b => hasBadge(b))
+    if (cyberV43Earned.length >= 1 && !hasBadge('cyber_entry')) {
+      if (awardBadge('cyber_entry')) newBadges.push('cyber_entry')
+    }
+    if (cyberV43Earned.length >= 5 && !hasBadge('cyber_class')) {
+      if (awardBadge('cyber_class')) newBadges.push('cyber_class')
+    }
+    const cyberComplete = cyberV43Earned.length >= 12
+    if (cyberComplete && !hasBadge('cyber_complete')) {
+      if (awardBadge('cyber_complete')) newBadges.push('cyber_complete')
+    }
+    if (cyberComplete && hasBadge('cyber_session') && !hasBadge('cyber_opus')) {
+      if (awardBadge('cyber_opus')) newBadges.push('cyber_opus')
+    }
+    const calendarV41Badges: BadgeType[] = ['gibson_day', 'stephenson_net', 'dick_dreamer']
+    if (cyberComplete && calendarV41Badges.every(b => hasBadge(b)) && !hasBadge('chrome_arc')) {
+      if (awardBadge('chrome_arc')) newBadges.push('chrome_arc')
+    }
+    const engineFortyThreePresent = cyberV43Earned.length >= 1
+    const allFortyThreeEngines = allFortyTwoEngines && engineFortyThreePresent
+    if (allFortyThreeEngines && !hasBadge('forty_three_engines_arc')) {
+      if (awardBadge('forty_three_engines_arc')) newBadges.push('forty_three_engines_arc')
+    }
+    if (typeof stats.distinctCheckInDays === 'number') {
+      if (stats.distinctCheckInDays >= 2048 && !hasBadge('construct_days')) {
+        if (awardBadge('construct_days')) newBadges.push('construct_days')
+      }
+    }
+    if (typeof stats.totalJournalWords === 'number') {
+      if (stats.totalJournalWords >= 2000000 && !hasBadge('terabyte_tome')) {
+        if (awardBadge('terabyte_tome')) newBadges.push('terabyte_tome')
+      }
+    }
+    if (typeof stats.signupDate === 'string' && stats.signupDate) {
+      const signupCY = new Date(stats.signupDate)
+      const yearsCY = (new Date().getTime() - signupCY.getTime()) / (1000 * 60 * 60 * 24 * 365.25)
+      if (yearsCY >= 30 && !hasBadge('neural_elder')) {
+        if (awardBadge('neural_elder')) newBadges.push('neural_elder')
+      }
+    }
+    if (allFortyThreeEngines && !hasBadge('forty_three_registers')) {
+      if (awardBadge('forty_three_registers')) newBadges.push('forty_three_registers')
+    }
+    const nowCY = new Date()
+    const monthCY = nowCY.getMonth() + 1
+    const dayCY = nowCY.getDate()
+    if (monthCY === 8 && dayCY === 17 && !hasBadge('gibson_day')) {
+      if (awardBadge('gibson_day')) newBadges.push('gibson_day')
+    }
+    if (monthCY === 10 && dayCY === 31 && !hasBadge('stephenson_net')) {
+      if (awardBadge('stephenson_net')) newBadges.push('stephenson_net')
+    }
+    if (monthCY === 12 && dayCY === 16 && !hasBadge('dick_dreamer')) {
+      if (awardBadge('dick_dreamer')) newBadges.push('dick_dreamer')
+    }
+    const hourNowCY = nowCY.getHours()
+    if (hourNowCY === 2 && !hasBadge('deep_night_hack')) {
+      if (awardBadge('deep_night_hack')) newBadges.push('deep_night_hack')
+    }
+    if (typeof stats.consecutiveDays === 'number') {
+      if (stats.consecutiveDays >= 43 && !hasBadge('forty_three_streak')) {
+        if (awardBadge('forty_three_streak')) newBadges.push('forty_three_streak')
+      }
     }
 
   } catch (error) {
