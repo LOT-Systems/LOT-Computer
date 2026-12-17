@@ -66,10 +66,21 @@ static LotTelemetry sense() {
       t.p = d.pressure / 100.0f;
     }
   }
-  // Battery: ADC fallback (½ divider). Rev B replaces with BQ25120A VBMON over I²C.
-  analogReadResolution(12);
-  float v = analogReadMilliVolts(PIN_VBAT_ADC) * 2 / 1000.0f;
-  t.battery = constrain((v - 3.30f) / (4.20f - 3.30f) * 100.0f, 0.0f, 100.0f);
+  // Battery: BQ25120A VBMON (reg 0x0A). Write VBMON_READ, wait ≥2 ms, read range (bits 6:5)
+  // and threshold (bits 4:2) as a % of VBATREG (4.20 V). Coarse (2 % steps) but no divider leakage.
+  // Needs CHG_CD high on battery so the I²C block is on. Verify bit layout on the dev kit (FW-12).
+  Wire.beginTransmission(0x6A); Wire.write(0x0A); Wire.write(0x80);
+  if (Wire.endTransmission() == 0) {
+    delay(3);
+    Wire.beginTransmission(0x6A); Wire.write(0x0A); Wire.endTransmission(false);
+    if (Wire.requestFrom(0x6A, 1) == 1) {
+      uint8_t r = Wire.read();
+      static const uint8_t th[8] = {0, 0, 2, 4, 0, 0, 6, 8};   // VBMON_TH code → +%
+      float pct = 60 + 10 * ((r >> 5) & 0x3) + th[(r >> 2) & 0x7]; // % of VBATREG
+      float v = 4.20f * pct / 100.0f;
+      t.battery = constrain((v - 3.30f) / (4.20f - 3.30f) * 100.0f, 0.0f, 100.0f);
+    }
+  }
   return t;
 }
 
@@ -124,6 +135,9 @@ void setup() {
   nvs.begin(NVS_NS, false);
   pinMode(PIN_BUTTON, INPUT_PULLUP);
   pinMode(PIN_CAM_PWDN, OUTPUT);
+  pinMode(PIN_CHG_CD, OUTPUT);
+  gpio_hold_dis((gpio_num_t)PIN_CHG_CD);
+  digitalWrite(PIN_CHG_CD, HIGH);    // BQ25120A active-battery mode: I²C on (charger pulls it low on the dock)
   digitalWrite(PIN_CAM_PWDN, HIGH); // camera stays off unless a feature asks for it
 
   esp_sleep_wakeup_cause_t cause = esp_sleep_get_wakeup_cause();
@@ -167,6 +181,19 @@ void setup() {
   // Deep sleep: timer + Copy button (EXT0, active low). Typical sleep ≈ 10–20 µA system.
   esp_sleep_enable_timer_wakeup((uint64_t)constrain(nextPollS, 60u, 3600u) * 1000000ULL);
   esp_sleep_enable_ext0_wakeup((gpio_num_t)PIN_BUTTON, 0);
+  // Dock: BQ25120A /INT pulses low on a status change. Tap wake (LIS2DUX12 INT1) joins the mask only
+  // once FW-09 sets INT1 active-low: its power-on default is push-pull active-high, idle LOW, which
+  // would wake the device at once in a loop.
+  uint64_t ext1 = 1ULL << PIN_CHG_INT;
+#if LOT_TAP_WAKE
+  ext1 |= 1ULL << PIN_ACC_INT;
+#endif
+  esp_sleep_enable_ext1_wakeup(ext1, ESP_EXT1_WAKEUP_ANY_LOW);
+  // /CD LOW while asleep: charging runs on the dock, and on battery the BQ25120A drops to its
+  // high-impedance mode (lowest quiescent current). Held through deep sleep.
+  digitalWrite(PIN_CHG_CD, LOW);
+  gpio_hold_en((gpio_num_t)PIN_CHG_CD);
+  gpio_deep_sleep_hold_en();
   Serial.flush();
   esp_deep_sleep_start();
 }

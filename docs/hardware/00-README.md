@@ -47,6 +47,10 @@ When you press **Copy**, the note is written to the **Log** tab on lot-systems.c
 | `hardware/lot-01/tools/build-pdfs.sh` | Builds `docs/hardware/pdf/*.pdf` from these documents |
 | `hardware/lot-01/tests/connector.test.mjs` | Unit checks for the connector (no database) |
 | `hardware/lot-01/tools/gen-ca.sh` | Regenerates the firmware's pinned root CAs (`firmware/src/ca.h`) |
+| `src/client/components/DevicesSettings.tsx` | Settings → Devices: pair, QR code, test note, unpair (Session 03) |
+| `hardware/lot-01/pcb/rev-a-pinmap.csv` | Rev A pin map, the source of truth for the schematic (Session 03) |
+| `hardware/lot-01/tools/check_pinmap.py` | Checks the pin map against `config.h` and the ESP32-S3 rules |
+| `hardware/lot-01/firmware/src/pair_payload.h` | QR pairing payload parser, with `tests/pair_payload_test.cpp` and `tests/pair_payload.test.mjs` |
 
 ## How the 19 brief items map to the documents
 
@@ -56,12 +60,12 @@ When you press **Copy**, the note is written to the **Log** tab on lot-systems.c
 | 2 | Pager-like notification from the site | 05 `/pull`; 04 wake cycle; haptic in 03 |
 | 3 | Two-part stainless body | 06 |
 | 4 | 40 × 40 × 5 mm flat silver square | 06 §3: feasible, with a 4.80 mm stack and 0.20 mm margin |
-| 5 | Camera | 03 (HM01B0); 04 §6 (QR pairing, photo to Log) |
+| 5 | Camera | 03 (HM01B0, 8-bit DVP, Rev A pins); 04 §6 (QR pairing parser done, photo to Log); 05 §7 (QR on the site) |
 | 6 | LOT API connector | 05, plus `device-api.ts` |
 | 7 | PDF manuals | `pdf/`, `build-pdfs.sh` |
 | 8 | Compress the information in each session | `00-STATE-CAPSULE.md`; 05 §4 (compact payloads); `sessions/` digests |
 | 9 | Firmware documents | 04 |
-| 10 | Software to connect with firmware | `lotctl.py`, 05 |
+| 10 | Software to connect with firmware | `lotctl.py`, Settings → Devices (05 §7), 05 |
 | 11 | Separate documents | This index |
 | 12 | Charger | 07 |
 | 13 | 100-unit run | 08, plus 02 quantities |

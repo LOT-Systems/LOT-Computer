@@ -22,6 +22,7 @@ import { warmAudioContext } from '#client/utils/sovietChime'
 import { GrowthMilestones, BadgeUnlockFeed } from './stats'
 import { InvestmentSwitch } from './InvestmentSwitch'
 import { ProfileQRCode } from './ProfileQRCode'
+import { DevicesSettings } from './DevicesSettings'
 
 export const Settings = React.memo(function SettingsInner() {
   const me = useStore(stores.me)
@@ -442,6 +443,9 @@ export const Settings = React.memo(function SettingsInner() {
             </div>
           </Block>
         </div>
+
+        {/* LOT-01 hardware devices (hidden when /api/devices is unavailable) */}
+        <DevicesSettings />
 
         {/* Public Profile Section */}
         <div>

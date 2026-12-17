@@ -82,7 +82,33 @@ python3 hardware/lot-01/tools/lotctl.py sim copy --text "Coffee time!"   # → a
 | `src/server/routes/api.ts` | Adds `device_copy` to the Log tab's displayable events |
 | `src/client/components/Logs.tsx` | Renders `device_copy` as a `COPY:` block with the device name |
 | `.gitignore` | Session 02: `!src/server/` so new server files are tracked |
+| `src/client/components/DevicesSettings.tsx`, `Settings.tsx` | Session 03: Settings → Devices block (§7) |
 
 **Known limit:** device state is a read-modify-write of `users.metadata`. Two requests from the same account at the same moment (owner `/notify` while a device `/pull`s) can drop one write. Acceptable for 100 units; a `devices` table (D-06) removes it.
 
 No database migration: device state lives in the `users.metadata` JSONB column.
+
+## 7. Settings → Devices (site, Session 03)
+
+`src/client/components/DevicesSettings.tsx` shows a **Devices** block in Settings, above Public Profile.
+It is hidden when `GET /api/devices` fails.
+
+| Action | Call |
+|--------|------|
+| List devices: name, firmware, last seen, queued notes, battery, °C, %RH, hPa, IAQ | `GET /api/devices` |
+| **Pair a device** (optional name) | `POST /api/devices/pair`; the token is shown **once** |
+| Send "Coffee time!" to every paired device | `POST /api/devices/notify` |
+| Unpair | `DELETE /api/devices/:id` |
+
+After pairing, the page shows the token three ways: as text, as a `lotctl provision` line, and as a
+**QR code** that the LOT-01 camera reads (firmware 0.3). The QR payload is:
+
+```
+LOT1;T:lot1_<48 hex>;                       token only
+LOT1;T:lot1_<48 hex>;S:<ssid>;P:<password>;   token + Wi-Fi
+```
+
+In S and P, `\`, `;` and `:` are escaped with `\`. The Wi-Fi name and password are typed into the page
+and go into the QR code only; **they are never sent to the server.** The same three test vectors
+(`hardware/lot-01/tests/vectors/pair_payload.json`) are checked against the browser builder
+(`pair_payload.test.mjs`) and the firmware parser (`pair_payload_test.cpp`).

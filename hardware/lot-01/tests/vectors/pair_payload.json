@@ -1,0 +1,8 @@
+[
+  {"name": "token only", "token": "lot1_0123456789abcdef0123456789abcdef0123456789abcdef", "ssid": "", "pass": "",
+   "payload": "LOT1;T:lot1_0123456789abcdef0123456789abcdef0123456789abcdef;"},
+  {"name": "token + wifi", "token": "lot1_0123456789abcdef0123456789abcdef0123456789abcdef", "ssid": "LOT Studio", "pass": "coffee-time",
+   "payload": "LOT1;T:lot1_0123456789abcdef0123456789abcdef0123456789abcdef;S:LOT Studio;P:coffee-time;"},
+  {"name": "escaped wifi", "token": "lot1_0123456789abcdef0123456789abcdef0123456789abcdef", "ssid": "a;b:c\\d", "pass": "p;w",
+   "payload": "LOT1;T:lot1_0123456789abcdef0123456789abcdef0123456789abcdef;S:a\\;b\\:c\\\\d;P:p\\;w;"}
+]

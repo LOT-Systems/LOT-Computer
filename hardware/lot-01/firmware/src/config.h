@@ -5,6 +5,7 @@
 #define LOT_HOST            "lot-systems.com"
 #define LOT_API_BASE        "/api/device/v1"
 #define LOT_PULL_AI         1          // ask server for AI note when no rule/queue msg
+#define LOT_TAP_WAKE        0          // 1 after FW-09 configures LIS2DUX12 INT1 active-low
 
 // --- Timing ---------------------------------------------------------------
 #define DEFAULT_POLL_S      900        // 15 min; server may override with "n"
@@ -24,7 +25,23 @@
 #define PIN_I2C_SCL         3
 #define PIN_CHG_INT         9          // BQ25120A /INT
 #define PIN_CAM_PWDN        10         // HM01B0 power-down (camera off by default)
-#define PIN_VBAT_ADC        11         // divider ½ → ADC1_CH0 (fallback if no fuel gauge)
+#define PIN_ACC_INT         11         // LIS2DUX12 INT1 — RTC GPIO, tap / pick-up wake (FW-09)
+// HM01B0 8-bit DVP on the LCD_CAM peripheral (Rev A; GPIO19/20 stay USB test pads)
+#define PIN_CAM_D0          12
+#define PIN_CAM_D1          13
+#define PIN_CAM_D2          14
+#define PIN_CAM_D3          15
+#define PIN_CAM_D4          16
+#define PIN_CAM_D5          17
+#define PIN_CAM_D6          18
+#define PIN_CAM_D7          21
+#define PIN_CAM_PCLK        38
+#define PIN_CAM_VSYNC       39
+#define PIN_CAM_HREF        40
+#define PIN_CAM_MCLK        41
+#define PIN_CHG_CD          47         // BQ25120A /CD: HIGH = I²C on battery, LOW = charge enabled on dock
+#define PIN_NFC_IRQ         42         // PTX30W IRQ (status; dock detect is PIN_CHG_INT)
+// Battery: read BQ25120A VBMON over I2C (Rev 0 VBAT_ADC divider removed in Rev A)
 
 // --- Display --------------------------------------------------------------
 #define LCD_W               128

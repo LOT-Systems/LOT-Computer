@@ -14,11 +14,15 @@ Press **Copy** to save the note to your Log.
 ## First start
 
 1. Place LOT-01 **face-down** on the dock for 30 minutes.
-2. On lot-systems.com, open **Settings → Devices → Pair** to get a pairing code. (Until that screen ships in site update C-0.2, run `lotctl pair`.)
-3. Connect LOT-01 to a computer with the cable, and run:
-   `lotctl provision --port <port> --ssid <wifi> --password <pass> --token <code>`
-   (A QR pairing option that uses the camera arrives with firmware 0.3.)
-4. The screen changes from "Pair me." to your first note.
+2. On lot-systems.com, open **Settings → Devices**, type a name if you like, and press **Pair a device**.
+   The page shows a token once. Keep the page open.
+3. Either:
+   - **Camera (firmware 0.3 and later):** type your Wi-Fi name and password on the page (they stay in your
+     browser), then hold LOT-01's camera over the QR code; or
+   - **Cable:** connect LOT-01 to a computer and run the line the page shows:
+     `lotctl provision --port <port> --ssid <wifi> --password <pass> --token <token>`
+4. Press **Done** on the page. To check the link, press **Send "Coffee time!"**.
+5. The screen changes from "Pair me." to your first note.
 
 ## Everyday use
 

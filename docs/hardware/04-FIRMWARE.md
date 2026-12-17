@@ -67,10 +67,12 @@ The Sharp panel needs its VCOM polarity inverted about once a second, or the ima
 | FW-SEC-01 | ✅ **CA pinning done (Session 02)**: `src/ca.h` pins ISRG Root X1/X2 + USERTrust RSA; `setInsecure()` only with `-DLOT_TLS_INSECURE=1`. Still open: flash encryption + secure boot v2 | 0.2 (before any unit leaves the lab) |
 | FW-02 | BSEC2 IAQ (BME688 AI gas classes), trained with BME AI-Studio | 0.2 |
 | FW-03 | RV-3028 CLKOUT 1 Hz → EXTCOMIN; RTC alarm as a backup wake | 0.2 |
-| FW-04 | BQ25120A I²C: charge state, VBMON battery %, ship mode | 0.2 |
+| FW-04 | BQ25120A I²C: charge state, ship mode. 🟡 VBMON battery % and the /CD pin (GPIO 47) handling are in 0.1 since Session 03 | 0.2 |
 | FW-05 | PTX30W NFC WLC listener: charging indicator ("Charging 63 %") | 0.3 |
 | FW-06 | OTA: `GET /api/device/v1/fw` → signed image, A/B partitions, rollback | 0.3 |
-| FW-07 | Camera: QR pairing (Wi-Fi + token from a QR code shown on lot-systems.com), using quirc | 0.3 |
+| FW-07 | Camera: QR pairing using quirc. 🟡 **Parser done (Session 03)**: `src/pair_payload.h`, 8 host tests, payload `LOT1;T:<token>;[S:<ssid>;P:<pass>;]` shared with the site (05 §7). Still open: HM01B0 capture + quirc decode | 0.3 |
 | FW-08 | Long-press COPY → 320×320 mono snapshot → Log | 0.4 |
 | FW-09 | LIS2DUX12 ML core: pick-up and tap wake, face-down to "Do not disturb" | 0.4 |
+| FW-12 | Check the BQ25120A VBMON register layout (reg 0x0A) and the /CD timing on the dev kit; compare with a multimeter | 0.2 |
+| FW-13 | Turn on `LOT_TAP_WAKE` once FW-09 sets LIS2DUX12 INT1 to active-low (its default would wake the chip in a loop) | 0.4 |
 | FW-10 | Fonts: LOT typeface bitmap at 16 px and 24 px (brand.lot-systems.com) | 0.3 |
