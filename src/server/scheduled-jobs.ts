@@ -1747,6 +1747,10 @@ export async function checkAndRunScheduledJobs(): Promise<void> {
   if (shouldRunDailyTotalFieldCoherenceCheck()) {
     await executeDailyTotalFieldCoherenceCheck()
   }
+  // Check daily presence momentum check (03:00 UTC every day) — Job 49
+  if (shouldRunDailyPresenceMomentumCheck()) {
+    await executeDailyPresenceMomentumCheck()
+  }
 }
 
 // ─── Daily Morning Coherence Check (Job 38 — 06:00 UTC every day) ────────────
@@ -3522,6 +3526,114 @@ async function executeDailyTotalFieldCoherenceCheck(): Promise<JobResult> {
   } catch (error: any) {
     console.error('Daily total field coherence check failed:', error.message)
     isDailyTotalFieldCoherenceRunning = false
+    return { jobName, executedAt, success: false, error: error.message }
+  }
+}
+
+// ─── Daily Presence Momentum Check ───────────────────────────────────────────
+// J49 · 03:00 UTC · P149 + P148 events + userIndex threshold → presence_momentum_seal
+
+let isDailyPresenceMomentumRunning = false
+let lastDailyPresenceMomentumRun: Date | null = null
+
+function shouldRunDailyPresenceMomentumCheck(): boolean {
+  const now = dayjs()
+  if (isDailyPresenceMomentumRunning) return false
+  if (lastDailyPresenceMomentumRun) {
+    const lastRun = dayjs(lastDailyPresenceMomentumRun)
+    if (lastRun.isSame(now, 'day')) return false
+  }
+  return now.hour() === 3 // 03:00 UTC daily
+}
+
+async function executeDailyPresenceMomentumCheck(): Promise<JobResult> {
+  const jobName = 'daily-presence-momentum-check'
+  const executedAt = new Date().toISOString()
+  if (isDailyPresenceMomentumRunning) return { jobName, executedAt, success: false, error: 'Already running' }
+  isDailyPresenceMomentumRunning = true
+
+  console.log('─'.repeat(60))
+  console.log('DAILY PRESENCE MOMENTUM CHECK — 03:00 UTC')
+  console.log('─'.repeat(60))
+
+  try {
+    const { User } = await import('#server/models/user.js')
+    const { Log } = await import('#server/models/log.js')
+    const { Op } = await import('sequelize')
+
+    const prevDayStart = dayjs().subtract(1, 'day').startOf('day').toDate()
+    const prevDayEnd   = dayjs().subtract(1, 'day').endOf('day').toDate()
+
+    const activeUsers = await User.findAll({
+      where: { lastSeenAt: { [Op.gte]: dayjs().subtract(2, 'day').toDate() } },
+      order: [['lastSeenAt', 'DESC']],
+      limit: 2000,
+    })
+    console.log(`  Active users (48h): ${activeUsers.length}`)
+    let written = 0
+
+    const SEAL_EVENTS = ['quantum_presence_crystallization', 'identity_momentum_lock']
+
+    for (const user of activeUsers) {
+      try {
+        const userId = (user as any).id
+
+        const prevDayLogs = await (Log as any).findAll({
+          where: {
+            userId,
+            createdAt: { [Op.gte]: prevDayStart, [Op.lte]: prevDayEnd },
+            event: { [Op.in]: SEAL_EVENTS as any[] },
+          },
+          attributes: ['event', 'metadata'],
+        })
+
+        if (!prevDayLogs.length) continue
+
+        const presentEvents = new Set(prevDayLogs.map((l: any) => l.event))
+        const bothPresent = SEAL_EVENTS.every(e => presentEvents.has(e))
+
+        if (!bothPresent) continue
+
+        // Estimate userIndex from recent signal volume (>= 10 signals within 24h ≈ index >= 75)
+        const recentSignalCount = await (Log as any).count({
+          where: {
+            userId,
+            createdAt: { [Op.gte]: prevDayStart, [Op.lte]: prevDayEnd },
+          },
+        })
+        const estimatedIndex = Math.min(Math.round(recentSignalCount * 7.5), 100)
+        if (estimatedIndex < 75) continue
+
+        const presenceLog = prevDayLogs.find((l: any) => l.event === 'quantum_presence_crystallization')
+        const identityLog = prevDayLogs.find((l: any) => l.event === 'identity_momentum_lock')
+        const presenceConf = presenceLog?.metadata?.confidence ?? 0.9
+        const identityConf = identityLog?.metadata?.confidence ?? 0.9
+
+        await (Log as any).create({
+          userId,
+          event: 'presence_momentum_seal',
+          text: `Presence-momentum seal: previous day — quantum presence crystallized · identity momentum locked · user index confirmed ≥ 75. The seal is permanent: identity × presence × momentum unified. The highest confirmed synthesis.`,
+          metadata: {
+            identityConf,
+            presenceConf,
+            userIndex: estimatedIndex,
+            sealType: 'PRESENCE_MOMENTUM_UNIFIED',
+            sealStatus: 'PERMANENT',
+            window: '24h-prior-day',
+            hour: 3,
+          },
+        })
+        written++
+      } catch {}
+    }
+
+    console.log(`  Presence momentum seal events written: ${written}`)
+    lastDailyPresenceMomentumRun = new Date()
+    isDailyPresenceMomentumRunning = false
+    return { jobName, executedAt, success: true, signalsCreated: written }
+  } catch (error: any) {
+    console.error('Daily presence momentum check failed:', error.message)
+    isDailyPresenceMomentumRunning = false
     return { jobName, executedAt, success: false, error: error.message }
   }
 }

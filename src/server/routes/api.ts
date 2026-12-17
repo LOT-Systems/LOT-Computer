@@ -1213,6 +1213,10 @@ export default async (fastify: FastifyInstance) => {
       'quantum_presence_crystallization',
       'total_field_coherence',
       'recovery_intelligence_arc',
+      // v114: convergent peak arc · circadian quantum peak · presence momentum seal (P152/P153/P154)
+      'convergent_peak_arc',
+      'circadian_quantum_peak',
+      'presence_momentum_seal',
     ]
     const logs = await fastify.models.Log.findAll({
       where: {

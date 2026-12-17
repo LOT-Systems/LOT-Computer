@@ -3629,6 +3629,100 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'convergent_peak_arc') {
+          const presenceConf = log.metadata?.presenceConf as number | undefined
+          const coherenceConf = log.metadata?.coherenceConf as number | undefined
+          const sealStatus = log.metadata?.sealStatus as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="PEAK-ARC:" blockView>
+                <div className="uppercase tracking-widest mb-4">CONVERGENT PEAK ARC</div>
+                {presenceConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">PRESENCE CONF</span>
+                    <span className="tabular-nums">{(presenceConf * 100).toFixed(0)}%</span>
+                  </div>
+                )}
+                {coherenceConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">COHERENCE CONF</span>
+                    <span className="tabular-nums">{(coherenceConf * 100).toFixed(0)}%</span>
+                  </div>
+                )}
+                {sealStatus && (
+                  <div className="flex justify-between items-baseline">
+                    <span className="opacity-30">SEAL</span>
+                    <span className="tabular-nums">{sealStatus}</span>
+                  </div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'circadian_quantum_peak') {
+          const coherenceConf = log.metadata?.coherenceConf as number | undefined
+          const circadianPhase = log.metadata?.circadianPhase as string | undefined
+          const axisStatus = log.metadata?.axisStatus as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="CHRQ-PEAK:" blockView>
+                <div className="uppercase tracking-widest mb-4">CIRCADIAN QUANTUM PEAK</div>
+                {coherenceConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">COHERENCE CONF</span>
+                    <span className="tabular-nums">{(coherenceConf * 100).toFixed(0)}%</span>
+                  </div>
+                )}
+                {circadianPhase && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">CIRCADIAN PHASE</span>
+                    <span className="tabular-nums uppercase">{circadianPhase}</span>
+                  </div>
+                )}
+                {axisStatus && (
+                  <div className="flex justify-between items-baseline">
+                    <span className="opacity-30">AXIS</span>
+                    <span className="tabular-nums">{axisStatus}</span>
+                  </div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'presence_momentum_seal') {
+          const identityConf = log.metadata?.identityConf as number | undefined
+          const presenceConf = log.metadata?.presenceConf as number | undefined
+          const userIndexVal = log.metadata?.userIndex as number | undefined
+          const sealStatus = log.metadata?.sealStatus as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="PSEAL:" blockView>
+                <div className="uppercase tracking-widest mb-4">PRESENCE MOMENTUM SEAL</div>
+                {identityConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">IDENTITY CONF</span>
+                    <span className="tabular-nums">{(identityConf * 100).toFixed(0)}%</span>
+                  </div>
+                )}
+                {presenceConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">PRESENCE CONF</span>
+                    <span className="tabular-nums">{(presenceConf * 100).toFixed(0)}%</span>
+                  </div>
+                )}
+                {userIndexVal !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">USER INDEX</span>
+                    <span className="tabular-nums">{userIndexVal}</span>
+                  </div>
+                )}
+                {sealStatus && (
+                  <div className="flex justify-between items-baseline">
+                    <span className="opacity-30">SEAL</span>
+                    <span className="tabular-nums">{sealStatus}</span>
+                  </div>
+                )}
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event !== 'note') {
           if (!log.text) return null
           return (

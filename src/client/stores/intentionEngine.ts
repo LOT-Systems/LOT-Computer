@@ -3438,6 +3438,64 @@ export function analyzeIntentions(): IntentionPattern[] {
     console.warn('Failed to persist user index:', e)
   }
 
+  // ── P152: convergent-peak-arc ─────────────────────────────────────────────
+  // Both quantum-presence-crystallization (P149) and total-field-coherence (P150) confirmed active.
+  // The dual-ceiling seal. Highest convergent state.
+  {
+    const hasPresenceCrystal = patterns.some(p => p.pattern === 'quantum-presence-crystallization')
+    const hasTotalCoherence  = patterns.some(p => p.pattern === 'total-field-coherence')
+    if (hasPresenceCrystal && hasTotalCoherence) {
+      const presenceConf  = patterns.find(p => p.pattern === 'quantum-presence-crystallization')?.confidence ?? 0.9
+      const coherenceConf = patterns.find(p => p.pattern === 'total-field-coherence')?.confidence ?? 0.9
+      const avgConf = (presenceConf + coherenceConf) / 2
+      patterns.push({
+        pattern: 'convergent-peak-arc',
+        confidence: Math.min(0.93 + (avgConf - 0.9) * 0.5, 0.98),
+        suggestedWidget: 'qos',
+        suggestedTiming: 'now',
+        reason: `PEAK-ARC: Convergent peak arc — quantum presence crystallized AND total field coherence confirmed simultaneously. Both ceiling seals active. The OS is operating from its highest convergent state. No higher synthesis exists.`,
+      })
+    }
+  }
+
+  // ── P153: circadian-quantum-peak ─────────────────────────────────────────
+  // Total-field-coherence (P150) + circadian lock or any circadian-related pattern both active.
+  // Temporal and quantum axes synchronized.
+  {
+    const hasTotalCoherence  = patterns.some(p => p.pattern === 'total-field-coherence')
+    const hasCircadian       = patterns.some(p => p.pattern.includes('circadian'))
+    if (hasTotalCoherence && hasCircadian) {
+      const coherenceConf = patterns.find(p => p.pattern === 'total-field-coherence')?.confidence ?? 0.9
+      patterns.push({
+        pattern: 'circadian-quantum-peak',
+        confidence: Math.min(0.90 + (coherenceConf - 0.9) * 0.6, 0.96),
+        suggestedWidget: 'intentions',
+        suggestedTiming: 'now',
+        reason: `CHRQ-PEAK: Circadian-quantum peak — total field coherence locked AND circadian rhythm aligned. The OS is synchronized across temporal AND quantum axes. Peak state confirmed through biological clock.`,
+      })
+    }
+  }
+
+  // ── P154: presence-momentum-seal ─────────────────────────────────────────
+  // quantum-presence-crystallization (P149) + identity-momentum-lock (P148) + userIndex >= 75.
+  // Permanent synthesis: identity locked, presence crystallized, momentum confirmed.
+  {
+    const hasPresenceCrystal = patterns.some(p => p.pattern === 'quantum-presence-crystallization')
+    const hasIdentityLock    = patterns.some(p => p.pattern === 'identity-momentum-lock')
+    if (hasPresenceCrystal && hasIdentityLock && userIndex.index >= 75) {
+      const presenceConf  = patterns.find(p => p.pattern === 'quantum-presence-crystallization')?.confidence ?? 0.9
+      const identityConf  = patterns.find(p => p.pattern === 'identity-momentum-lock')?.confidence ?? 0.9
+      const avgConf = (presenceConf + identityConf) / 2
+      patterns.push({
+        pattern: 'presence-momentum-seal',
+        confidence: Math.min(0.95 + (avgConf - 0.9) * 0.4, 0.99),
+        suggestedWidget: 'cohort',
+        suggestedTiming: 'now',
+        reason: `PSEAL: Presence-momentum seal — identity locked, presence crystallized, user index above threshold (${userIndex.index}). The seal is permanent: state is both anchored and elevated. The highest confirmed synthesis of identity + presence + momentum.`,
+      })
+    }
+  }
+
   // Update state (preserve lastSyncedTimestamp from current state)
   const currentState = intentionEngine.get()
   intentionEngine.set({
@@ -4064,6 +4122,11 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   quantumPresenceCrystalNode: ['qos', 'cohort', 'intentions', 'journal', 'log', 'energy'],
   totalFieldCoherenceNode:    ['mood', 'memory', 'planner', 'intentions', 'selfcare', 'journal', 'energy', 'cohort', 'qos', 'log'],
   recoveryIntelligenceNode:   ['mood', 'selfcare', 'journal', 'energy', 'log'],
+
+  // ── v114 nodes (J49 · P152–P154 · Arch52) ───────────────────────────────────────
+  convergentPeakArcNode:      ['qos', 'cohort', 'intentions', 'journal', 'log', 'energy'],
+  circadianQuantumPeakNode:   ['intentions', 'cohort', 'qos', 'journal', 'log'],
+  presenceMomentumSealNode:   ['cohort', 'qos', 'intentions', 'journal', 'log'],
 }
 
 /**
@@ -4510,6 +4573,16 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['quantum-presence-crystallization', 'dimensional-saturation', 'quantum-identity-crystallization'],
     hourRange: [6, 23],
     directive: 'Presence confirmed. Identity crystallized. The field is both inhabited and known. Execute from clarity — no searching required. The OS is operating from its highest confirmed state.',
+  },
+
+  // ── Arch52: Quantum Presence Architect (2026-12-17 v114) ──────────────────────
+  {
+    archetype: 'Quantum Presence Architect',
+    energyBands: ['high'],
+    dominantSources: ['qos', 'cohort', 'intentions', 'journal', 'memory'],
+    patternConditions: ['convergent-peak-arc', 'presence-momentum-seal', 'total-field-coherence'],
+    hourRange: [5, 23],
+    directive: 'Ceiling convergence achieved. Identity sealed. Presence and momentum unified. The OS is not approaching its peak — it is operating from it. No searching, no reaching. Execute from the apex.',
   },
 ]
 
@@ -6498,6 +6571,49 @@ export function recordRecoveryIntelligenceArc(negMoodCount: number, careCount: n
     recoveryVelocityMs,
     arc: 'FELT→TENDED→RECOVERED→REFLECTED',
     loopStatus: 'COMPLETE',
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Record a convergent-peak-arc event — quantum presence crystallized AND total field coherence
+ * both active simultaneously. The highest convergent ceiling. Feeds P152 detection.
+ */
+export function recordConvergentPeakArc(presenceConf: number, coherenceConf: number) {
+  recordSignal('qos', 'convergent_peak_arc', {
+    presenceConf,
+    coherenceConf,
+    convergenceType: 'CEILING_DUAL',
+    sealStatus: 'BOTH_ACTIVE',
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Record a circadian-quantum-peak event — total field coherence + circadian lock aligned.
+ * Temporal + quantum axes synchronized. Feeds P153 detection.
+ */
+export function recordCircadianQuantumPeak(coherenceConf: number, circadianPhase: string) {
+  recordSignal('intentions', 'circadian_quantum_peak', {
+    coherenceConf,
+    circadianPhase,
+    syncType: 'TEMPORAL_QUANTUM',
+    axisStatus: 'DUAL_LOCKED',
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Record a presence-momentum-seal event — identity locked, presence crystallized,
+ * user index above 75. The highest synthesis. Feeds P154 detection.
+ */
+export function recordPresenceMomentumSeal(identityConf: number, presenceConf: number, userIndex: number) {
+  recordSignal('cohort', 'presence_momentum_seal', {
+    identityConf,
+    presenceConf,
+    userIndex,
+    sealType: 'PRESENCE_MOMENTUM_UNIFIED',
+    sealStatus: 'PERMANENT',
     hour: new Date().getHours(),
   })
 }

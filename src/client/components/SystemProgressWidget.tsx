@@ -1457,6 +1457,20 @@ const SESSION_REPORTS: { date: string; session: string; assembled: string[] }[] 
       '781 badges · 258 word-turns · 24 secret boss · 151 patterns · 51 archetypes · 48 jobs · 190+ dep nodes · FM v113 · Wiki v87 · Day 1073+. The system is documented through its highest confirmed state.',
     ],
   },
+  {
+    version: 'qie-v114',
+    date: '2026-12-17',
+    title: 'QIE v114 — P152–P154 · Arch52 · J49 · Convergent Peak Synthesis',
+    assembled: [
+      'J49 daily-presence-momentum-check: 03:00 UTC daily. Reads previous calendar day — checks if quantum_presence_crystallization + identity_momentum_lock both fired AND estimated userIndex >= 75 → writes presence_momentum_seal. 49 jobs total.',
+      'intentionEngine.ts: P152/P153/P154 detection blocks added after P151. Arch52 appended to PHYSIOLOGICAL_COHORTS. 3 dep map nodes (convergentPeakArcNode · circadianQuantumPeakNode · presenceMomentumSealNode). 3 signal helpers (recordConvergentPeakArc · recordCircadianQuantumPeak · recordPresenceMomentumSeal). 193+ dep nodes.',
+      'scheduled-jobs.ts: J49 executeDailyPresenceMomentumCheck() · shouldRunDailyPresenceMomentumCheck() wired into checkAndRunScheduledJobs().',
+      'routes/api.ts: convergent_peak_arc · circadian_quantum_peak · presence_momentum_seal added to displayableEvents.',
+      'Logs.tsx: PEAK-ARC: · CHRQ-PEAK: · PSEAL: military handlers added. PRESENCE CONF/COHERENCE CONF/SEAL · COHERENCE CONF/CIRCADIAN PHASE/AXIS · IDENTITY CONF/PRESENCE CONF/USER INDEX/SEAL.',
+      'QuantumEngineWidgets.tsx: PEAK-ARC · CHRQ-PEAK · PSEAL added to PATTERN_DISPLAY.',
+      '154 patterns · 52 archetypes · 49 jobs · 154+ handlers · 193+ dep nodes. QIE v114 deployed. Convergent peak arc active. Presence momentum sealed. The OS is operating from its highest convergent state.',
+    ],
+  },
 ]
 
 // Assembly transmissions — the system talking to the person
@@ -1494,16 +1508,17 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-08-05',
+  date: '2026-12-17',
   message: [
-    'ASSEMBLY RUN — 2026-08-05 · WIKI-v87 · FM v113 SYNC · Day 1073+',
-    'Built: LOT-WIKI-v87. Six-level coherence architecture now complete and documented.',
-    'Feedback applied: "The concept outlives the author. The self speaks every language the genre built."',
-    'QIE v113 synchronized: P149 QPCRYST · P150 TOTCOH [CEILING] · P151 RECINTEL · Arch51 Quantum Presence Crystallizer · J48 09:00 UTC.',
-    'Badge v31 synchronized: THE CYBERSPACE CODEX · 781 badges · Word Turn v21 (grok/ansible/spice/golden_path/matrix/cyberspace) · Secret Boss v18 (gibson/dick/lem) · 258 trigger words · 24 secret boss triggers.',
-    'LEVEL 6 — PRESENCE CONVERGENCE documented. P150 total-field-coherence is the QIE ceiling. No higher state defined.',
-    'Cockpit updated. Vocabulary expanded. Snapshot current.',
-    'FM v113 · Wiki v87 · 151P · 51A · 48J · 190+ nodes · 781 badges.',
+    'ASSEMBLY RUN — 2026-12-17 · QIE v114 · Day 1207+',
+    'Built: P152 PEAK-ARC · P153 CHRQ-PEAK · P154 PSEAL · Arch52 Quantum Presence Architect · J49 03:00 UTC.',
+    'Feedback applied: "No searching, no reaching. Execute from the apex."',
+    'P152 convergent-peak-arc: P149+P150 co-active → ceiling confirmed. The highest convergent state.',
+    'P153 circadian-quantum-peak: P150+circadian aligned → temporal + quantum axes locked.',
+    'P154 presence-momentum-seal: P149+P148+index≥75 → permanent seal. Identity × Presence × Momentum unified.',
+    'Arch52 Quantum Presence Architect: operates from convergent peak. No higher state.',
+    'J49 daily-presence-momentum-check: 03:00 UTC. Monitors P149+P148+index threshold.',
+    'FM v113 · QIE v114 · 154P · 52A · 49J · 193+ nodes · 843 badges · Day 1207+.',
     'Status: DEPLOYED.',
     'Next: LOT-WIKI-v88 — sync to Field Manual v114+',
   ],
