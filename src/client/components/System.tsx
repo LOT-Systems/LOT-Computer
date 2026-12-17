@@ -22,7 +22,7 @@ import { cn, formatNumberWithCommas } from '#client/utils'
 import dayjs from '#client/utils/dayjs'
 import { getUserTagByIdCaseInsensitive } from '#shared/constants'
 import { toCelsius, toFahrenheit } from '#shared/utils'
-import { getAmbientReading, getAstroLogAffinity, getDaysUntilRokuyo, getLunarEcho } from '#shared/utils/astrology'
+import { getAmbientReading, getAstroLogAffinity, getDaysUntilRokuyo, getLunarEcho, getLunarCountdown, formatLunarCountdown, getLunarMoodProfile } from '#shared/utils/astrology'
 import { useBreathe } from '#client/utils/breathe'
 import { useProfile, useLogs, useCommunityEmotion } from '#client/queries'
 import { useEvolutionSync } from '#client/hooks/useEvolutionSync'
@@ -247,6 +247,18 @@ export const System = React.memo(function SystemInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [logs, astrology.moonPhase, astrology.dayKey]
   )
+  // v4 (2026-12-17): lunar countdown (ambient) and Lunar Mood (from Logs).
+  // The countdown depends only on the instant, so it follows astrologyTick.
+  const lunarCountdown = React.useMemo(
+    () => getLunarCountdown(new Date()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [astrologyTick]
+  )
+  const lunarCountdownLabel = formatLunarCountdown(lunarCountdown)
+  const lunarMood = React.useMemo(
+    () => getLunarMoodProfile(logs as any[], astrology.moonPhase),
+    [logs, astrology.moonPhase]
+  )
   const astroEchoLine = React.useMemo(() => {
     const parts: string[] = []
     if (lunarEcho.todayCount > 0) {
@@ -258,8 +270,15 @@ export const System = React.memo(function SystemInner() {
     } else if (lunarEcho.phaseCount > 0) {
       parts.push(`${lunarEcho.phaseCount} past ${lunarEcho.phaseCount === 1 ? 'entry' : 'entries'} under ${astrology.moonPhase}`)
     }
+    // v4 (2026-12-17): Lunar Mood — how this user has felt under this
+    // phase, from emotional_checkin entries stamped with astroMoonPhase.
+    if (lunarMood.phaseTopState) {
+      const d = lunarMood.delta
+      const tilt = d !== null && Math.abs(d) >= 15 ? (d > 0 ? ', lighter than usual' : ', heavier than usual') : ''
+      parts.push(`under this moon you're mostly ${lunarMood.phaseTopState}${tilt}`)
+    }
     return parts.length ? `Logs: ${parts.join(' • ')}` : ''
-  }, [lunarEcho, astrology.moonPhase])
+  }, [lunarEcho, lunarMood, astrology.moonPhase])
 
   // Synchronize the ambient astrology reading into the QIE signal bus once
   // per calendar day (keyed on the reading's own timeZone-aware dayKey), so
@@ -288,10 +307,15 @@ export const System = React.memo(function SystemInner() {
         daysToPersonalRokuyo: astroAffinity.topRokuyo ? getDaysUntilRokuyo(astrology.dayKey, astroAffinity.topRokuyo) : null,
         lunarEchoCount: lunarEcho.phaseCount,
         lastPhaseDayKey: lunarEcho.lastPhaseDayKey,
+        nextLunarEvent: lunarCountdown.nextEvent,
+        daysToLunarEvent: lunarCountdown.daysToEvent,
+        moonAgeDays: lunarCountdown.moonAgeDays,
+        lunarMoodTopState: lunarMood.phaseTopState,
+        lunarMoodDelta: lunarMood.delta,
       }
     )
     try { localStorage.setItem(lastRecordedKey, astrology.dayKey) } catch { /* ignore */ }
-  }, [logsFetched, astrology.dayKey, astrology.rokuyo, astroAffinity.topRokuyo, lunarEcho.phaseCount, lunarEcho.lastPhaseDayKey])
+  }, [logsFetched, astrology.dayKey, astrology.rokuyo, astroAffinity.topRokuyo, lunarEcho.phaseCount, lunarEcho.lastPhaseDayKey, lunarMood.phaseTopState])
 
   const answerLogs = React.useMemo(() => {
     return logs.filter(log => log.event === 'answer')
@@ -520,7 +544,7 @@ export const System = React.memo(function SystemInner() {
         <div>
           <Block label="Astrology:">
             <div>
-              {astrology.westernZodiac} • {astrology.hourlyZodiac} • {astrology.rokuyo} • {astrology.moonPhase} ({astrology.moonIllumination}%)
+              {astrology.westernZodiac} • {astrology.hourlyZodiac} • {astrology.rokuyo} • {astrology.moonPhase} ({astrology.moonIllumination}%, {lunarCountdownLabel})
             </div>
             <div className="opacity-60">{astroPersonalLine}</div>
             {astroEchoLine && <div className="opacity-60">{astroEchoLine}</div>}
@@ -728,7 +752,7 @@ export const System = React.memo(function SystemInner() {
         >
           {astrologyView === 'astrology' ? (
             <div>
-              <div>{astrology.westernZodiac} • {astrology.hourlyZodiac} • {astrology.rokuyo} • {astrology.moonPhase} ({astrology.moonIllumination}%)</div>
+              <div>{astrology.westernZodiac} • {astrology.hourlyZodiac} • {astrology.rokuyo} • {astrology.moonPhase} ({astrology.moonIllumination}%, {lunarCountdownLabel})</div>
               <div className="opacity-60">{astroPersonalLine}</div>
               {astroEchoLine && <div className="opacity-60">{astroEchoLine}</div>}
             </div>

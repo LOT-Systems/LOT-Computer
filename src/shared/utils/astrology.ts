@@ -418,3 +418,117 @@ export function getLunarEcho(
   }
   return { phaseCount, lastPhaseDayKey, todayCount, todayFavoredCount }
 }
+
+// ─────────────────────────────────────────────────────────────────────────
+// Ambient reading v4 (2026-12-17): lunar countdown + Lunar Mood from Logs.
+// The countdown is ambient (global moon instant). The mood profile reads
+// back emotional_checkin entries by the astroMoonPhase stamped on them.
+// Still no birth data. Nothing here is a natal chart.
+// ─────────────────────────────────────────────────────────────────────────
+
+const LUNAR_CYCLE_DAYS = 29.53058770576
+const KNOWN_NEW_MOON_MS = new Date('2000-01-06T18:14:00Z').getTime()
+
+export type LunarCountdown = {
+  /** days since the last new moon (0 to 29.5), one decimal */
+  moonAgeDays: number
+  /** true from new moon to full moon */
+  waxing: boolean
+  /** the nearer of the two lunar thresholds */
+  nextEvent: 'Full Moon' | 'New Moon'
+  /** whole days until nextEvent (0 = within the next 24h) */
+  daysToEvent: number
+}
+
+/**
+ * Where we are in the lunar month and how far the next threshold is.
+ * Uses the same epoch and cycle length as getMoonPhase(), so it always
+ * agrees with the phase name. The full moon peak is half a cycle in.
+ */
+export function getLunarCountdown(instant: Date = new Date()): LunarCountdown {
+  const raw = (instant.getTime() - KNOWN_NEW_MOON_MS) / 86400000
+  const age = ((raw % LUNAR_CYCLE_DAYS) + LUNAR_CYCLE_DAYS) % LUNAR_CYCLE_DAYS
+  const half = LUNAR_CYCLE_DAYS / 2
+  const waxing = age < half
+  const toFull = waxing ? half - age : LUNAR_CYCLE_DAYS - age + half
+  const toNew = LUNAR_CYCLE_DAYS - age
+  const nextEvent: LunarCountdown['nextEvent'] = toFull <= toNew ? 'Full Moon' : 'New Moon'
+  return {
+    moonAgeDays: Math.round(age * 10) / 10,
+    waxing,
+    nextEvent,
+    daysToEvent: Math.floor(Math.min(toFull, toNew)),
+  }
+}
+
+/** Short label for the dashboard: "full in 3d", "new tomorrow", "full today". */
+export function formatLunarCountdown(c: LunarCountdown): string {
+  const ev = c.nextEvent === 'Full Moon' ? 'full' : 'new'
+  if (c.daysToEvent === 0) return `${ev} today`
+  if (c.daysToEvent === 1) return `${ev} tomorrow`
+  return `${ev} in ${c.daysToEvent}d`
+}
+
+/** Same split the QIE emotional score uses (intentionEngine computeUserIndex). */
+export const POSITIVE_EMOTIONAL_STATES: readonly string[] = [
+  'calm', 'peaceful', 'energized', 'hopeful', 'grateful', 'content', 'excited', 'fulfilled',
+]
+
+export type LunarMoodProfile = {
+  /** emotional check-ins logged under the current moon phase */
+  phaseCheckins: number
+  /** most frequent state under this phase (null below minSample) */
+  phaseTopState: string | null
+  /** 0 to 100, share of positive states under this phase (null below minSample) */
+  phasePositiveShare: number | null
+  /** 0 to 100, share of positive states across every phase-stamped check-in */
+  overallPositiveShare: number | null
+  /** phase share minus overall share, in points (null below minSample) */
+  delta: number | null
+  /** all check-ins that carry a moon phase stamp */
+  sampled: number
+}
+
+/**
+ * Lunar Mood: how this user has felt under the current moon phase, read
+ * from emotional_checkin entries (metadata.emotionalState) and the
+ * astroMoonPhase that getLogContext() stamped on them. Pure. Ignores any
+ * entry that has no stamp or no state.
+ */
+export function getLunarMoodProfile(
+  logs: Array<{ event?: string; metadata?: Record<string, any> | null; context?: Record<string, any> | null }>,
+  moonPhase: string,
+  minSample = 3
+): LunarMoodProfile {
+  let sampled = 0
+  let positive = 0
+  let phaseCheckins = 0
+  let phasePositive = 0
+  const counts: Record<string, number> = {}
+  for (const l of logs) {
+    if (l?.event !== 'emotional_checkin') continue
+    const state = typeof l.metadata?.emotionalState === 'string' ? l.metadata.emotionalState.toLowerCase() : ''
+    const phase = l.context?.astroMoonPhase
+    if (!state || !phase) continue
+    const isPos = POSITIVE_EMOTIONAL_STATES.includes(state)
+    sampled++
+    if (isPos) positive++
+    if (phase === moonPhase) {
+      phaseCheckins++
+      if (isPos) phasePositive++
+      counts[state] = (counts[state] || 0) + 1
+    }
+  }
+  const enough = phaseCheckins >= minSample
+  const top = Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]
+  const phaseShare = enough ? Math.round((phasePositive / phaseCheckins) * 100) : null
+  const overallShare = sampled > 0 ? Math.round((positive / sampled) * 100) : null
+  return {
+    phaseCheckins,
+    phaseTopState: enough && top ? top[0] : null,
+    phasePositiveShare: phaseShare,
+    overallPositiveShare: overallShare,
+    delta: phaseShare !== null && overallShare !== null ? phaseShare - overallShare : null,
+    sampled,
+  }
+}

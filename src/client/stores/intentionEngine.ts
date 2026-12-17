@@ -22,7 +22,7 @@
  */
 
 import { atom } from 'nanostores'
-import { getRokuyoWindow, getWallClock } from '#shared/utils/astrology'
+import { getRokuyoWindow, getWallClock, getLunarCountdown } from '#shared/utils/astrology'
 
 // Intention signals collected from all widgets and background monitors
 export type IntentionSignal = {
@@ -3455,6 +3455,40 @@ export function analyzeIntentions(): IntentionPattern[] {
         reason: `ASTRO: ${astroSig.metadata.rokuyo} caution window and a low mood. Rest, reflect, close loops.`,
       })
     }
+
+    // P-ASTRO v4 (2026-12-17): lunar thresholds. The countdown is recomputed
+    // from the live instant (the stored signal is once a day). Passive and
+    // low-confidence, like the v3 patterns.
+    const lunar = getLunarCountdown(new Date(now))
+    if (lunar.daysToEvent === 0 && lunar.nextEvent === 'New Moon' && !hasIntention) {
+      patterns.push({
+        pattern: 'astro-new-moon-intention',
+        confidence: 0.5,
+        suggestedWidget: 'intentions',
+        suggestedTiming: 'passive',
+        reason: 'ASTRO: New moon within a day and no intention set. A clean moment to set one.',
+      })
+    } else if (lunar.daysToEvent === 0 && lunar.nextEvent === 'Full Moon' && hasIntention) {
+      patterns.push({
+        pattern: 'astro-full-moon-review',
+        confidence: 0.5,
+        suggestedWidget: 'journal',
+        suggestedTiming: 'passive',
+        reason: 'ASTRO: Full moon within a day. A good night to write about the intention you set.',
+      })
+    }
+    // Logs-derived: the user's own check-ins under this phase run heavier
+    // than their overall baseline by 15+ points.
+    const moodDelta = astroSig.metadata.lunarMoodDelta
+    if (typeof moodDelta === 'number' && moodDelta <= -15) {
+      patterns.push({
+        pattern: 'astro-lunar-mood-dip',
+        confidence: 0.45,
+        suggestedWidget: 'selfcare',
+        suggestedTiming: 'passive',
+        reason: `ASTRO: Your check-ins under ${astroSig.metadata.moonPhase} have run ${Math.abs(moodDelta)} points heavier than usual. Go gently.`,
+      })
+    }
   }
 
   // Compute accumulative user index from all widget signals
@@ -4923,6 +4957,12 @@ export function recordAstrologySignal(
     daysToPersonalRokuyo?: number | null
     lunarEchoCount?: number
     lastPhaseDayKey?: string | null
+    // v4 (2026-12-17): lunar countdown + Lunar Mood from Logs
+    nextLunarEvent?: 'Full Moon' | 'New Moon'
+    daysToLunarEvent?: number
+    moonAgeDays?: number
+    lunarMoodTopState?: string | null
+    lunarMoodDelta?: number | null
   }
 ) {
   recordSignal('astrology', 'ambient_reading', {

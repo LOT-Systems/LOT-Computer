@@ -40,3 +40,33 @@ console.log(echo)
 assert(echo.phaseCount===3 && echo.lastPhaseDayKey==='2026-11-05','echo phase history')
 assert(echo.todayCount===1 && echo.todayFavoredCount===1,'echo today')
 console.log('ALL ASTROLOGY TESTS PASSED')
+// ── v4 (2026-12-17): lunar countdown + Lunar Mood ──
+import { getLunarCountdown, formatLunarCountdown, getLunarMoodProfile, getMoonPhase } from '../../src/shared/utils/astrology'
+const epoch = new Date('2000-01-06T18:14:00Z')
+const c0 = getLunarCountdown(epoch)
+assert(c0.moonAgeDays===0 && c0.waxing && c0.nextEvent==='Full Moon' && c0.daysToEvent===14,'countdown at epoch new moon')
+const nearFull = getLunarCountdown(new Date(epoch.getTime() + 13.5*86400000))
+assert(nearFull.nextEvent==='Full Moon' && nearFull.daysToEvent===1 && formatLunarCountdown(nearFull)==='full tomorrow','countdown near full')
+const pastFull = getLunarCountdown(new Date(epoch.getTime() + 20*86400000))
+assert(!pastFull.waxing && pastFull.nextEvent==='New Moon' && pastFull.daysToEvent===9 && formatLunarCountdown(pastFull)==='new in 9d','countdown waning')
+const pre = getLunarCountdown(new Date('1999-12-31T00:00:00Z'))
+assert(pre.moonAgeDays>=0 && pre.moonAgeDays<29.6,'countdown before epoch stays in range')
+// countdown agrees with phase names across a month of samples
+let agree = true
+for (let h=0; h<30*24; h+=7) { const d=new Date(Date.UTC(2026,11,1)+h*3600000); const p=getMoonPhase(d).phase, k=getLunarCountdown(d)
+  if (p==='Full Moon' && !(k.daysToEvent<=1 || (!k.waxing && k.moonAgeDays<16.3))) agree=false
+  if (p.startsWith('Waxing') && !k.waxing) agree=false
+  if (p.startsWith('Waning') && k.waxing) agree=false }
+assert(agree,'countdown agrees with getMoonPhase')
+const moodLogs = [
+  ...['anxious','anxious','calm'].map(s=>({event:'emotional_checkin',metadata:{emotionalState:s},context:{astroMoonPhase:'Full Moon'}})),
+  ...['calm','calm','grateful'].map(s=>({event:'emotional_checkin',metadata:{emotionalState:s},context:{astroMoonPhase:'New Moon'}})),
+  {event:'note',metadata:{emotionalState:'calm'},context:{astroMoonPhase:'Full Moon'}},
+  {event:'emotional_checkin',metadata:{emotionalState:'calm'},context:{}},
+]
+const mm = getLunarMoodProfile(moodLogs as any,'Full Moon')
+console.log(mm)
+assert(mm.phaseCheckins===3 && mm.sampled===6 && mm.phaseTopState==='anxious','lunar mood counts')
+assert(mm.phasePositiveShare===33 && mm.overallPositiveShare===67 && mm.delta===-34,'lunar mood delta')
+assert(getLunarMoodProfile(moodLogs as any,'Waxing Crescent').phaseTopState===null,'lunar mood min sample')
+console.log('ALL ASTROLOGY v4 TESTS PASSED')

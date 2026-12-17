@@ -12,6 +12,8 @@ import { useStore } from '@nanostores/react'
 import * as stores from '#client/stores'
 import { useCosmicUpdate } from '#client/queries'
 import { shouldShowRewardWidget } from '#client/stores/rewardWidgets'
+import { getLatestAstrologyReading } from '#client/stores/intentionEngine'
+import { getAmbientReading } from '#shared/utils/astrology'
 
 /**
  * Cosmic Update Widget — Together AI image generation token
@@ -50,6 +52,32 @@ function getPixelPrompt(): string {
   ]
   const all = [...japanese, ...carAudio]
   return all[Math.floor(Math.random() * all.length)]
+}
+
+/**
+ * Astrology sync (v4, 2026-12-17). The day's ambient reading comes from the
+ * QIE bus (getLatestAstrologyReading, recorded by the dashboard Astrology
+ * block). If the bus has none yet, it is computed locally with the same
+ * shared function. The moon phase becomes a motif in the image prompt.
+ */
+/** Insert the motif before the trailing size/colour constraints of a prompt. */
+function withAstroMotif(prompt: string, motif: string): string {
+  const i = prompt.indexOf(', 64x64')
+  return i > 0 ? `${prompt.slice(0, i)}, ${motif}${prompt.slice(i)}` : `${prompt}, ${motif}`
+}
+
+function getAstroMotif(timeZone?: string | null): { moonPhase: string; rokuyo: string; motif: string } {
+  const bus = getLatestAstrologyReading()
+  const local = getAmbientReading(new Date(), timeZone)
+  const moonPhase: string = (bus?.dayKey === local.dayKey && bus?.moonPhase) || local.moonPhase
+  const rokuyo: string = (bus?.dayKey === local.dayKey && bus?.rokuyo) || local.rokuyo
+  const shape =
+    moonPhase === 'Full Moon' ? 'a full round moon' :
+    moonPhase === 'New Moon' ? 'a dark new moon with a thin outline' :
+    moonPhase.includes('Quarter') ? 'a half moon' :
+    moonPhase.includes('Crescent') ? 'a thin crescent moon' :
+    'a gibbous moon'
+  return { moonPhase, rokuyo, motif: `small ${shape} in the upper corner` }
 }
 
 /** Convert an image to monochrome on a 64×64 canvas */
@@ -104,6 +132,9 @@ export function CosmicUpdateWidget() {
     return t === 'usership' || t === 'rnd' || t === 'legacy'
   })
 
+  // Recomputed per render (cheap, pure); keeps the caption on today's reading.
+  const astro = getAstroMotif((me as any)?.timeZone ?? null)
+
   if (!hasAccess || !visible) return null
 
   const drawImageToCanvas = (imageUrl: string) => {
@@ -154,7 +185,7 @@ export function CosmicUpdateWidget() {
 
     try {
       cosmicUpdate.mutate(
-        { prompt: getPixelPrompt() },
+        { prompt: withAstroMotif(getPixelPrompt(), astro.motif) },
         {
           onSuccess: (data: any) => {
             drawImageToCanvas(data.imageUrl)
@@ -202,7 +233,7 @@ export function CosmicUpdateWidget() {
         {!generated && !loading && !error && (
           <div>
             <div className="mb-8 opacity-30">
-              Pixel reflection — a monochrome transmission.
+              Pixel reflection — a monochrome transmission under {astro.moonPhase}.
             </div>
             <div
               className="cursor-pointer opacity-60 hover:opacity-100 transition-opacity"
@@ -234,7 +265,7 @@ export function CosmicUpdateWidget() {
         {generated && !loading && (
           <div>
             <div className="opacity-30">
-              Reflection received.
+              Reflection received under {astro.moonPhase} · {astro.rokuyo}.
             </div>
             <div
               className="mt-8 cursor-pointer opacity-60 hover:opacity-100 transition-opacity"

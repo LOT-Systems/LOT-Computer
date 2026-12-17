@@ -10,14 +10,16 @@ import { Op } from 'sequelize'
 import dayjs from '#server/utils/dayjs'
 import { LogContext, User } from '#shared/types'
 import { DATE_TIME_FORMAT, WEATHER_STALE_TIME_MINUTES } from '#shared/constants'
-import { getAmbientReading } from '#shared/utils/astrology'
+import { getAmbientReading, getLunarCountdown } from '#shared/utils/astrology'
 import { models } from '../models/index.js'
 
 export async function getLogContext(user: User): Promise<LogContext> {
   // Same canonical reading the dashboard Astrology block renders (shared
   // getAmbientReading), in the user's saved timeZone — so a log entry and
   // the widget the user was looking at when they wrote it always agree.
-  const astro = getAmbientReading(new Date(), user.timeZone)
+  const now = new Date()
+  const astro = getAmbientReading(now, user.timeZone)
+  const lunar = getLunarCountdown(now)
 
   const context: LogContext = {
     temperature: null,
@@ -36,6 +38,7 @@ export async function getLogContext(user: User): Promise<LogContext> {
     astroHourlyZodiac: astro.hourlyZodiac,
     astroWesternZodiac: astro.westernZodiac,
     astroDayKey: astro.dayKey,
+    astroMoonAge: lunar.moonAgeDays,
   }
   if (user.country && user.city) {
     const cachedWeather = await models.WeatherResponse.findOne({

@@ -172,6 +172,7 @@ export type LogContext = {
   astroWesternZodiac?: string | null;
   astroRokuyoWindow?: 'favored' | 'neutral' | 'caution' | null; // v2 2026-12-15
   astroDayKey?: string | null; // YYYY-MM-DD in user's timeZone
+  astroMoonAge?: number | null; // v4 2026-12-17: days since new moon, 1 decimal
   [key: string]: any;
 };
 
