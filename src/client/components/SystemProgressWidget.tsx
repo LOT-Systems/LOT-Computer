@@ -1457,6 +1457,22 @@ const SESSION_REPORTS: { date: string; session: string; assembled: string[] }[] 
       '781 badges · 258 word-turns · 24 secret boss · 151 patterns · 51 archetypes · 48 jobs · 190+ dep nodes · FM v113 · Wiki v87 · Day 1073+. The system is documented through its highest confirmed state.',
     ],
   },
+  {
+    version: 'badge-codex-v33',
+    date: '2026-12-17',
+    title: 'Badge Codex v33 — THE ARCANE TERMINAL · 812→843 badges · v23 Word Turn Engine',
+    assembled: [
+      'Badge Codex v23 fully implemented in badges.ts and easter-eggs.ts. 31 new badges (812→843). All types added to BadgeType union, all badge definitions added to BADGES object, all evaluation logic added to evaluateBadges().',
+      'Word Turn v23 — THE ARCANE TERMINAL: arcane_signal / grimoire_pulse / incantation_cast / ward_placed / transmute_active / sigil_carved / familiar_bound / sanctum_found / alchemy_process / cipher_broken / rune_inscribed / nexus_activated. 12 word triggers added to WORD_TURNS array in easter-eggs.ts.',
+      'Calendar Easter Egg v21 — THE ARCANE CALENDAR: alchemy_day (Sep 25 · Paracelsus 1493) / newton_stone (Jan 4 · Newton 1643) / dee_day (Jul 13 · John Dee 1527). Added to checkCalendarEasterEggs().',
+      'Behavioral v20 — ARCANE PATTERNS: arcane_session (3+ arcane words in one entry) / midnight_ritual (00:00–01:00 check-in) / long_spell (666+ chars · magic square of the sun). Functions added and wired into runJournalEasterEggs() and runCheckInEasterEggs().',
+      'Achievement RPG v21 — ARCANE CLASS: arcane_begin / arcane_adept / arcane_complete / alchemy_arc / twenty_three_engines_arc / arcane_opus. All evaluation in evaluateBadges().',
+      'Mastery Tier v23 — GRAND ARCHIVE: archive_deep (1,000 days) / tome_of_ages (200k words) / ancient_one (10 years) / twenty_three_registers [COSMIC]. Evaluated in evaluateBadges().',
+      'Secret Boss v20 — THE HIDDEN CODEX: paracelsus_key [RARE] / dee_cipher [EPIC] / emerald_tablet [MYTHIC]. Word triggers added to WORD_TURNS. 3 hidden boss badges.',
+      'BUG FIX: v21 (codex_session, deep_read, night_operator) and v22 (hero_session, long_quest, threshold_moment) behavioral functions were defined but not called. All now wired into runJournalEasterEggs() and runCheckInEasterEggs().',
+      'TypeScript check: 0 new errors. USERSHIP_TRANSMISSION updated to 2026-12-17 state. 843 badges · 276 word-turn triggers · 27 secret boss triggers.',
+    ],
+  },
 ]
 
 // Assembly transmissions — the system talking to the person
@@ -1494,18 +1510,19 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-08-05',
+  date: '2026-12-17',
   message: [
-    'ASSEMBLY RUN — 2026-08-05 · WIKI-v87 · FM v113 SYNC · Day 1073+',
-    'Built: LOT-WIKI-v87. Six-level coherence architecture now complete and documented.',
-    'Feedback applied: "The concept outlives the author. The self speaks every language the genre built."',
-    'QIE v113 synchronized: P149 QPCRYST · P150 TOTCOH [CEILING] · P151 RECINTEL · Arch51 Quantum Presence Crystallizer · J48 09:00 UTC.',
-    'Badge v31 synchronized: THE CYBERSPACE CODEX · 781 badges · Word Turn v21 (grok/ansible/spice/golden_path/matrix/cyberspace) · Secret Boss v18 (gibson/dick/lem) · 258 trigger words · 24 secret boss triggers.',
-    'LEVEL 6 — PRESENCE CONVERGENCE documented. P150 total-field-coherence is the QIE ceiling. No higher state defined.',
-    'Cockpit updated. Vocabulary expanded. Snapshot current.',
-    'FM v113 · Wiki v87 · 151P · 51A · 48J · 190+ nodes · 781 badges.',
+    'ASSEMBLY RUN — 2026-12-17 · BADGE CODEX v33 · THE ARCANE TERMINAL · Day 1207+',
+    'Built: Badge Codex v23 Word Turn Engine — 31 badges implemented (812→843).',
+    'Feedback applied: "Transmutation is not change. It is change of kind, not degree. Lead does not become slightly better lead."',
+    'Word Turn v23 online: arcane_signal · grimoire_pulse · incantation_cast · ward_placed · transmute_active · sigil_carved · familiar_bound · sanctum_found · alchemy_process · cipher_broken · rune_inscribed · nexus_activated.',
+    'Calendar v21 online: alchemy_day (Sep 25 · Paracelsus 1493) · newton_stone (Jan 4 · Newton 1643) · dee_day (Jul 13 · John Dee 1527).',
+    'Secret Boss v20: paracelsus_key · dee_cipher · emerald_tablet [MYTHIC].',
+    'Behavioral v20 wired: arcane_session · midnight_ritual · long_spell (666 chars · magic square of the sun).',
+    'v21/v22 behavioral checks now wired: codex_session · deep_read · night_operator · hero_session · long_quest · threshold_moment.',
+    '843 badges · 276 word-turn triggers · 27 secret boss triggers · v23 Arcane Terminal complete.',
     'Status: DEPLOYED.',
-    'Next: LOT-WIKI-v88 — sync to Field Manual v114+',
+    'Next: LOT-WIKI-v88 — sync Badge Codex v33 · QIE v113 · FM v114+',
   ],
 }
 
