@@ -30,6 +30,10 @@ function pickCountdown(): number {
   return COUNTDOWN_OPTIONS[quantumRandom(0, COUNTDOWN_OPTIONS.length - 1)]
 }
 
+// Module-level throttle shared by every quantum counter instance.
+const QUANTUM_SIGNAL_WINDOW_MS = 10 * 60 * 1000
+let lastQuantumSignalTs = 0
+
 function useQuantumNumber() {
   const [number, setNumber] = React.useState(() => quantumRandom(0, 99))
   const [countdown, setCountdown] = React.useState(() => pickCountdown())
@@ -37,13 +41,21 @@ function useQuantumNumber() {
 
   React.useEffect(() => {
     const iv = setInterval(() => {
+      // Off-tab: hold the countdown — no renders, no signals.
+      if (typeof document !== 'undefined' && document.hidden) return
       setRemaining((prev) => {
         if (prev <= 1) {
           const next = quantumRandom(0, 99)
           const nextCountdown = pickCountdown()
           setNumber(next)
           setCountdown(nextCountdown)
-          recordSignal('calculator', 'quantum_random', { value: next, interval: nextCountdown })
+          // Throttled: one QIE signal per window across both counters, so
+          // the 1000-signal cap is not flooded by ambient ticks (~320/h before).
+          const nowTs = Date.now()
+          if (nowTs - lastQuantumSignalTs >= QUANTUM_SIGNAL_WINDOW_MS) {
+            lastQuantumSignalTs = nowTs
+            recordSignal('calculator', 'quantum_random', { value: next, interval: nextCountdown })
+          }
           return nextCountdown
         }
         return prev - 1
