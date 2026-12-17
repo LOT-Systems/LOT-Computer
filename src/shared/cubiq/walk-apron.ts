@@ -33,6 +33,16 @@ export type Limits = {
 
 export const CUBIQ_WALK_LIMITS: Limits = { apronMm: 185, sideMm: 25, cubeHalfMm: 22.5, lookMm: 400 }
 
+/** R25 F205/F213: the runway cone. A heading swing of `weaveDeg` toward the side brings an obstacle `g` mm
+ *  beside the swept band into the ToF band within the runway when (runway + half) · sin(weave) ≥ g. */
+export function coneSideGapMm(runwayMm: number, weaveDeg: number, halfMm = 22.5): number {
+  return (runwayMm + halfMm) * Math.sin((weaveDeg * Math.PI) / 180)
+}
+
+/** R25 D130: limits for a cube whose firmware steers with the fixed 40 mm aim length (cubiq_trav_cfg.ref_um
+ *  = 40,000). The platform uses these only when the cube reports that capability; otherwise the R24 limits. */
+export const CUBIQ_WALK_LIMITS_FIXED_AIM: Limits = { ...CUBIQ_WALK_LIMITS, sideMm: 21 }
+
 export interface BendReport {
   bend: number
   at: Pt
@@ -251,6 +261,19 @@ function selfTest(): number {
   )
   check(good.ok, 'D123/D126 counter passes at 25 mm')
   check(!tight.ok && tight.violations.length === 1 && tight.bends[0].ok, 'side 20 mm fails D126 only')
+
+  // R25: the fixed-aim profile (D130) accepts the counter at 21 mm and refuses 20 mm; the cone line
+  // reproduces R24's 25.1 mm at a 13.5° swing and gives 19.3 mm at R25's fixed-aim p99.9 swing (10.34°).
+  const fixed = checkWalk(K.plan, [K.till, rd(21)], K.surface, CUBIQ_WALK_LIMITS_FIXED_AIM)
+  const fixed20 = checkWalk(K.plan, [K.till, rd(20)], K.surface, CUBIQ_WALK_LIMITS_FIXED_AIM)
+  const r24at21 = checkWalk(K.plan, [K.till, rd(21)], K.surface)
+  console.log(
+    `fixed-aim profile (side ${CUBIQ_WALK_LIMITS_FIXED_AIM.sideMm} mm): 21 mm ok=${fixed.ok}, 20 mm ok=${fixed20.ok}; ` +
+      `R24 profile at 21 mm ok=${r24at21.ok}; cone(85, 13.5°) = ${coneSideGapMm(85, 13.5).toFixed(1)} mm, ` +
+      `cone(85, 10.34°) = ${coneSideGapMm(85, 10.34).toFixed(1)} mm`,
+  )
+  check(fixed.ok && !fixed20.ok && !r24at21.ok, 'D130 profile: 21 mm passes, 20 mm fails; R24 profile still refuses 21')
+  check(Math.abs(coneSideGapMm(85, 13.5) - 25.09) < 0.01, 'cone line reproduces R24 (25.1 mm at 13.5°)')
 
   // Independent check of apronAhead: brute ray-march over 21 lateral lanes in 0.05 mm steps (the harness
   // free_ahead() samples 5 lanes in 1 mm steps), random boxes and headings. Seeded.

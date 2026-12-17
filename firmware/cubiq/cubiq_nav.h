@@ -56,6 +56,9 @@ typedef struct {
     int32_t corridor_um;    /* |y| beyond this: stop, do not hop again (the B-gate, 15,000) */
     uint8_t predict;        /* 1: aim the next hop from where this hop is predicted to land (F162) */
     uint8_t pivot;          /* 1: if the turn needed exceeds turn_mdeg, HOP in place first (F164) */
+    int32_t ref_um;         /* R25 D129: the length the aim law divides by. 0 = this hop's length (R05-R24:
+                             * the aim angle for a cross-track error doubles when the stride halves). > 0:
+                             * a fixed length, so the steering is per millimetre travelled, not per hop. */
 } cubiq_trav_cfg;
 
 typedef enum {

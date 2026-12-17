@@ -754,6 +754,22 @@ entry — never editing or removing a prior one.
   worse than a NUDGE on the pad.
   Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R24.md, Section 10.
 
+  USE CASE 25 — THE BONSAI BENCH                            2026-12-17
+  A retired surveyor, 61, Legacy tier, wintering a dozen bonsai on a
+  1.8 m bench in a sunroom; hands in soil and wire for an hour at a
+  time, phone left in the kitchen on purpose. The only way from the
+  cube's pad to the turntable is an 88 mm lane between two rows of pots.
+  R25 found that the cube's heading weave on short strides is caused by
+  its own aim law (steering per hop, so half the stride asks for twice
+  the heading, F209) and that steering per 40 mm travelled removes it
+  (sd 3.9° → 2.6°, F210). That cuts the side gap a walk needs from 25 to
+  21 mm (D130), so the lane needs 87 mm instead of 95: refused under
+  R24, open under R25. Pivots (in-place HOPs beside living trees) fall
+  2.5×. Proves that how a cube steers decides which places it can reach
+  at all, and that a cube taking shorter steps near fragile things must
+  not, for that reason, wobble more near them.
+  Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R25.md, Section 10.
+
 --------------------------------------------------------------------------------
 08 // BRAND
 --------------------------------------------------------------------------------

@@ -127,6 +127,7 @@ cubiq_trav_cfg cubiq_trav_default(int32_t goal_um) {
     c.corridor_um = 15000;
     c.predict = 1;
     c.pivot = 1;
+    c.ref_um = 0; /* R25: unchanged aim law by default */
     return c;
 }
 
@@ -135,10 +136,11 @@ const char *cubiq_trav_act_name(cubiq_trav_act a) {
     return (a >= TRAV_SWING && a <= TRAV_STOP_CONFIG) ? N[a] : "?";
 }
 
-/* the R05 aim law: steer back toward y = 0, reaching it in about 1/gain hops; clipped to +-clip */
+/* the R05 aim law: steer back toward y = 0, reaching it in about 1/gain hops; clipped to +-clip.
+ * R25 F210: with ref_um > 0 it reaches y = 0 in about ref_um / gain of travel, whatever the stride. */
 static int32_t aim_from(const cubiq_trav_cfg *c, int64_t y_um) {
     int64_t num = -(y_um * c->gain_ppm) / 1000000;
-    int32_t a = nav_atan2_mdeg(num, c->hop_um);
+    int32_t a = nav_atan2_mdeg(num, c->ref_um > 0 ? c->ref_um : c->hop_um);
     if (a > c->clip_mdeg) a = c->clip_mdeg;
     if (a < -c->clip_mdeg) a = -c->clip_mdeg;
     return a;
@@ -152,7 +154,7 @@ cubiq_trav_step cubiq_trav_plan(const cubiq_trav_cfg *c, int32_t x_um, int32_t y
     st.pred_x_um = x_um;
     st.pred_y_um = y_um;
     if (c->goal_um <= 0 || c->hop_um <= 0 || c->gain_ppm < 0 || c->gain_ppm > 2000000 || c->clip_mdeg < 0 ||
-        c->clip_mdeg > 45000 || c->turn_mdeg < 0 || c->corridor_um <= 0)
+        c->clip_mdeg > 45000 || c->turn_mdeg < 0 || c->corridor_um <= 0 || c->ref_um < 0)
         return st;
     int64_t ay = y_um < 0 ? -(int64_t)y_um : y_um;
     if (ay > c->corridor_um) { st.act = TRAV_STOP_CORRIDOR; return st; }

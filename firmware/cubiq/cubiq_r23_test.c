@@ -176,6 +176,14 @@ static cubiq_walk_cfg counter_cfg(int variant) {
     c.floor = variant >= 1;
     c.readback = variant >= 2;
     c.blocked_stop = variant >= 3;
+    /* R25 knobs (unset = R23/R24 exactly): the aim-law length (D129) and the leg-2 stride */
+    if (getenv("R25_REF_UM")) c.trav.ref_um = atoi(getenv("R25_REF_UM"));
+    if (getenv("R25_LEG2_UM")) {
+        int32_t v = atoi(getenv("R25_LEG2_UM"));
+        c.stride[1].stride_um = v;
+        c.stride[1].flight_us = cubiq_fsm_stride_flight_us(v);
+        if (c.stride[1].min_um > v) c.stride[1].min_um = v;
+    }
     return c;
 }
 
