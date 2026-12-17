@@ -115,3 +115,61 @@ export function detectNewTriggers(
   current.forEach(t => { if (!prior.has(t)) fresh.push(t) })
   return fresh
 }
+
+// ── Command registry ────────────────────────────────────────────────────────
+// Single source of truth for the /system help screen. Every slash command
+// the Log understands is listed here with its group and one-line purpose,
+// so the help screen can never drift from the detector rules above.
+
+export type CommandGroup = 'NARRATIVE' | 'INTELLIGENCE' | 'SELF-CARE' | 'ENVIRONMENT' | 'SYSTEM'
+
+export interface LogCommand {
+  usage: string
+  description: string
+  group: CommandGroup
+  trigger: LogTrigger
+}
+
+export const LOG_COMMANDS: LogCommand[] = [
+  { group: 'NARRATIVE',    trigger: 'story-mode',     usage: '/story',        description: 'Compressed story of your week (default)' },
+  { group: 'NARRATIVE',    trigger: 'story-mode',     usage: '/story day',    description: 'Compress today into a story' },
+  { group: 'NARRATIVE',    trigger: 'story-mode',     usage: '/story month',  description: 'Compress the last 30 days' },
+  { group: 'NARRATIVE',    trigger: 'story-mode',     usage: '/story year',   description: 'Compress the last 365 days' },
+  { group: 'NARRATIVE',    trigger: 'prayer-mode',    usage: '/prayer',       description: 'Contextual scripture for this entry' },
+  { group: 'INTELLIGENCE', trigger: 'qi-rfi',         usage: '/qi [query]',   description: 'Ask the Quantum Intelligence engine' },
+  { group: 'INTELLIGENCE', trigger: 'ai-scan',        usage: '/scan',         description: 'System status overview' },
+  { group: 'INTELLIGENCE', trigger: 'qos-report',     usage: '/qos',          description: 'Quantum OS state analysis' },
+  { group: 'INTELLIGENCE', trigger: 'assembly-check', usage: '/assembly',     description: 'Self-assembly module status' },
+  { group: 'INTELLIGENCE', trigger: 'phys-report',    usage: '/phys',         description: 'Physiological cohort report' },
+  { group: 'INTELLIGENCE', trigger: 'sil-check',      usage: '/sil',          description: 'Signal silence pattern check' },
+  { group: 'SELF-CARE',    trigger: 'breathe',        usage: '/breathe',      description: '4-2-6 breathing exercise' },
+  { group: 'SELF-CARE',    trigger: 'freeze-widgets', usage: '/freeze',       description: 'Pause and reflect protocol' },
+  { group: 'SELF-CARE',    trigger: 'force-fast',     usage: '/fast',         description: 'Orthodox fasting calendar' },
+  { group: 'SELF-CARE',    trigger: 'silent-mode',    usage: '/silent',       description: 'Signal silence check' },
+  { group: 'SELF-CARE',    trigger: 'how-checkin',    usage: '/how',          description: 'Open LOT AI check-in (System tab)' },
+  { group: 'ENVIRONMENT',  trigger: 'toggle-synth',   usage: '/synth',        description: 'Toggle keyboard sound' },
+  { group: 'ENVIRONMENT',  trigger: 'radio-toggle',   usage: '/radio',        description: 'Toggle radio' },
+  { group: 'ENVIRONMENT',  trigger: 'night-mode',     usage: '/night',        description: 'Dark mode' },
+  { group: 'SYSTEM',       trigger: 'system-help',    usage: '/system',       description: 'This command index' },
+]
+
+const GROUP_ORDER: CommandGroup[] = ['NARRATIVE', 'INTELLIGENCE', 'SELF-CARE', 'ENVIRONMENT', 'SYSTEM']
+
+/**
+ * Renders the /system help screen as plain lines. Group headers are
+ * upper-case lines; command lines start with "/" and separate usage and
+ * description with 2+ spaces (the Log renderer splits on that).
+ */
+export function renderCommandIndex(): string[] {
+  const lines: string[] = []
+  for (const group of GROUP_ORDER) {
+    const cmds = LOG_COMMANDS.filter(c => c.group === group)
+    if (!cmds.length) continue
+    if (lines.length) lines.push('')
+    lines.push(group)
+    for (const c of cmds) lines.push(`${c.usage.padEnd(14)}${c.description}`)
+  }
+  lines.push('', 'EMOJI', '📖  story · 🕯️  prayer · 🧊  freeze · 🎹  synth · 🎧  radio · 🌙  night')
+  lines.push('', 'SHORTCUTS', 'Ctrl+Enter    Save log immediately')
+  return lines
+}

@@ -19,6 +19,17 @@ import {
 import config from '#server/config'
 import { fp } from '#shared/utils'
 import {
+  STORY_HORIZONS,
+  HORIZON_MS,
+  compressLogs,
+  arcadeXp,
+  arcadeRank,
+  renderPacketHeader,
+  renderPacketForPrompt,
+  fallbackStory,
+  type StoryHorizon,
+} from '#shared/utils/storyCompression'
+import {
   COUNTRY_BY_ALPHA3,
   DATE_FORMAT,
   DATE_TIME_FORMAT,
@@ -5501,6 +5512,7 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
             dimensions?: Record<string, number>
             trend?: string
           }
+          horizon?: StoryHorizon
         }
       }>,
       reply
@@ -5514,30 +5526,50 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
       }
 
       const { logText, quantumState, userIndex } = req.body
+      const horizon: StoryHorizon = STORY_HORIZONS.includes(req.body.horizon as StoryHorizon)
+        ? (req.body.horizon as StoryHorizon)
+        : 'week'
+      const now = new Date()
 
+      // Compression window — bounded so a year horizon stays cheap.
       const logs = await fastify.models.Log.findAll({
-        where: { userId: req.user.id },
+        where: {
+          userId: req.user.id,
+          createdAt: { [Op.gte]: new Date(now.getTime() - HORIZON_MS[horizon]) },
+        },
+        attributes: ['event', 'text', 'createdAt', 'metadata', 'context'],
         order: [['createdAt', 'DESC']],
-        limit: 200,
+        limit: horizon === 'year' ? 3000 : 1000,
       })
 
-      const recentEntries = logs
-        .filter(l => l.event === 'log_entry' || l.event === 'journal')
-        .slice(0, 10)
-        .map(l => (l.text || '').substring(0, 200))
-        .filter(Boolean)
+      const packet = compressLogs(
+        logs.map(l => ({
+          event: l.event,
+          text: l.text,
+          createdAt: l.createdAt,
+          metadata: l.metadata as Record<string, any>,
+          context: l.context as Record<string, any>,
+        })),
+        horizon,
+        now
+      )
 
-      const moodLogs = logs.filter(l => l.event === 'emotional_checkin').slice(0, 10)
-      const recentMoods = moodLogs.map(l => (l.metadata?.emotionalState as string || '').toUpperCase()).filter(Boolean)
-
-      const selfCareLogs = logs.filter(l =>
-        l.event === 'memory_answer' || l.event === 'self_care_checkin' || l.event === 'energy_checkin'
-      ).slice(0, 10)
-      const selfCareNotes = selfCareLogs.map(l => {
-        const q = (l.metadata?.question as string || '')
-        const a = (l.metadata?.option as string || l.metadata?.answer as string || '')
-        return q && a ? `${q}: ${a}` : ''
-      }).filter(Boolean)
+      // Arcade rank is lifetime: computed from all-time totals, not the window.
+      let rank
+      try {
+        const [entriesTotal, checkinsTotal] = await Promise.all([
+          fastify.models.Log.count({
+            where: { userId: req.user.id, event: { [Op.in]: ['log_entry', 'journal', 'note'] }, text: { [Op.ne]: '' } },
+          }),
+          fastify.models.Log.count({
+            where: { userId: req.user.id, event: { [Op.in]: ['emotional_checkin', 'memory_answer', 'self_care_checkin', 'energy_checkin'] } },
+          }),
+        ])
+        rank = arcadeRank(arcadeXp({ entries: entriesTotal, checkins: checkinsTotal, activeDays: 0, words: 0 }))
+      } catch {
+        rank = undefined
+      }
+      const header = renderPacketHeader(packet, rank)
 
       let stateBlock = ''
       if (quantumState && quantumState.energy) {
@@ -5547,33 +5579,30 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
         stateBlock += `\nUSER INDEX: ${userIndex.overall}/100 (trend: ${userIndex.trend || '—'})`
       }
 
-      const systemPrompt = `You are the Story module of LOT Systems — a personal operating system that weaves the operator's recent data into a short narrative.
+      const horizonWord = { day: 'today', week: 'the past week', month: 'the past month', year: 'the past year' }[horizon]
+      const lengthRule = horizon === 'day' || horizon === 'week' ? '100-200 words' : '150-250 words'
 
-The operator typed a log entry and invoked /story. Your task: write 1-2 paragraphs (100-200 words) that reflect their recent journey, mood trajectory, and self-care patterns. The story should feel personal, grounded, and real — not generic motivational writing.
+      const systemPrompt = `You are the Story module of LOT Systems — a personal operating system that compresses the operator's recorded life into a short narrative.
+
+The operator invoked /story ${horizon}. Below is a COMPRESSION PACKET of ${horizonWord}: volume, moods, high and low peaks, writing rhythm, places, weather and moon. Write 1-2 paragraphs (${lengthRule}) that compress ${horizonWord} into a story the operator recognises as their own.
 
 RULES:
 - Write in second person ("You...")
-- Draw from their actual log entries, moods, and self-care answers below
-- Reference specific details from their data — make it feel like THEIR story
-- If they've been consistent with check-ins, acknowledge the discipline
-- If there are gaps or struggle, acknowledge that with compassion
+- Use concrete details from the packet — places, peaks, rhythm, weather — make it THEIR story
+- Name the high peak and the low peak if present; hold the low with compassion, without fixing it
+- If the trend is rising or falling, let the arc of the story follow it
+- If data is sparse, say so honestly and briefly — do not invent events
 - The tone should match their current energy: reflective if low, energized if high
 - End with a single forward-looking sentence — not a pep talk, just a quiet truth
-- Return ONLY the story paragraphs. No title. No commentary. No preamble.
-- Keep it under 200 words.`
+- Return ONLY the story paragraphs. No title. No commentary. No preamble.`
 
       const dataBlock = `
 OPERATOR LOG ENTRY: "${logText || '(no text)'}"
 
 ${stateBlock ? stateBlock : 'STATE: unknown'}
 
-RECENT MOODS: ${recentMoods.slice(0, 5).join(', ') || 'NO DATA'}
-
-RECENT LOG ENTRIES:
-${recentEntries.slice(0, 5).map(e => `- ${e}`).join('\n') || '- (none)'}
-
-SELF-CARE DATA:
-${selfCareNotes.slice(0, 5).map(n => `- ${n}`).join('\n') || '- (none)'}`
+COMPRESSION PACKET
+${renderPacketForPrompt(packet)}`
 
       const fullPrompt = `${systemPrompt}\n\n${dataBlock}`
 
@@ -5583,9 +5612,9 @@ ${selfCareNotes.slice(0, 5).map(n => `- ${n}`).join('\n') || '- (none)'}`
 
         console.log(`📖 Story generation for ${req.user.email}: "${(logText || '').substring(0, 80)}"`)
 
-        const story = await engine.generateCompletion(fullPrompt, 512)
+        const story = await engine.generateCompletion(fullPrompt, horizon === 'day' || horizon === 'week' ? 512 : 700)
 
-        const cleaned = story.trim().replace(/^["']|["']$/g, '')
+        const cleaned = story.trim().replace(/^["']|["']$/g, '') || fallbackStory(packet)
 
         const context = await getLogContext(req.user)
         const storyLog = await fastify.models.Log.create({
@@ -5595,6 +5624,9 @@ ${selfCareNotes.slice(0, 5).map(n => `- ${n}`).join('\n') || '- (none)'}`
           context,
           metadata: {
             story: cleaned,
+            horizon,
+            packet,
+            arcade: rank || null,
             logText: (logText || '').substring(0, 500),
             quantumState: quantumState || null,
             timestamp: new Date().toISOString(),
@@ -5604,12 +5636,17 @@ ${selfCareNotes.slice(0, 5).map(n => `- ${n}`).join('\n') || '- (none)'}`
         return {
           story: cleaned,
           logId: storyLog.id,
+          horizon,
+          header,
         }
       } catch (error: any) {
         console.error('Story generation failed:', error)
+        // Offline compression — deterministic story from the packet.
         return {
-          story: 'The system holds your data quietly. When the engine returns, your story will be here.',
+          story: fallbackStory(packet),
           logId: null,
+          horizon,
+          header,
         }
       }
     }

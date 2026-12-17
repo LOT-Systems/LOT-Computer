@@ -906,9 +906,12 @@ export const useStoryGeneration = createMutation<
       dimensions?: Record<string, number>
       trend?: string
     }
+    horizon?: 'day' | 'week' | 'month' | 'year'
   },
   {
     story: string
     logId: string | null
+    horizon?: 'day' | 'week' | 'month' | 'year'
+    header?: string[]
   }
 >('post', '/api/story')
