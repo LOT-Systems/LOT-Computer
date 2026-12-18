@@ -48,6 +48,73 @@ interface TriggerRule {
   keywords: string[] // lower-case slash commands (without leading slash)
 }
 
+export type CommandGroup = 'NARRATIVE' | 'INTELLIGENCE' | 'SELF-CARE' | 'ENVIRONMENT' | 'SYSTEM'
+
+export interface CommandSpec {
+  command: string      // display form, e.g. '/story [day|week|month|year]'
+  description: string
+  group: CommandGroup
+  trigger: LogTrigger
+  emoji?: string
+}
+
+/**
+ * Single source of truth for /system. Every entry here MUST map to a
+ * trigger in RULES — `getCommandRegistry()` drops orphans so the help
+ * screen can never advertise a command that does nothing.
+ */
+const COMMANDS: CommandSpec[] = [
+  { command: '/story',               description: 'Compressed story — adaptive horizon', group: 'NARRATIVE', trigger: 'story-mode', emoji: '📖' },
+  { command: '/story day',           description: 'Compress the last 24 hours',           group: 'NARRATIVE', trigger: 'story-mode' },
+  { command: '/story week',          description: 'Compress the last 7 days',             group: 'NARRATIVE', trigger: 'story-mode' },
+  { command: '/story month',         description: 'Compress the last 30 days',            group: 'NARRATIVE', trigger: 'story-mode' },
+  { command: '/story year',          description: 'Compress the last 365 days',           group: 'NARRATIVE', trigger: 'story-mode' },
+  { command: '/prayer',              description: 'Contextual scripture',                 group: 'NARRATIVE', trigger: 'prayer-mode', emoji: '🕯️' },
+  { command: '/qi [query]',          description: 'Ask the Quantum Intelligence engine',  group: 'INTELLIGENCE', trigger: 'qi-rfi' },
+  { command: '/qos',                 description: 'Quantum OS state analysis',            group: 'INTELLIGENCE', trigger: 'qos-report' },
+  { command: '/phys',                description: 'Physiological cohort report',          group: 'INTELLIGENCE', trigger: 'phys-report' },
+  { command: '/assembly',            description: 'Self-assembly module status',          group: 'INTELLIGENCE', trigger: 'assembly-check' },
+  { command: '/how',                 description: 'Open LOT AI check-in (System tab)',    group: 'INTELLIGENCE', trigger: 'how-checkin' },
+  { command: '/breathe',             description: '4-2-6 breathing exercise',             group: 'SELF-CARE', trigger: 'breathe' },
+  { command: '/freeze',              description: 'Pause and reflect protocol',           group: 'SELF-CARE', trigger: 'freeze-widgets', emoji: '🧊' },
+  { command: '/fast',                description: 'Orthodox fasting calendar',            group: 'SELF-CARE', trigger: 'force-fast' },
+  { command: '/silent',              description: 'Signal silence check',                 group: 'SELF-CARE', trigger: 'silent-mode' },
+  { command: '/synth',               description: 'Toggle keyboard sound',                group: 'ENVIRONMENT', trigger: 'toggle-synth', emoji: '🎹' },
+  { command: '/radio',               description: 'Toggle radio',                         group: 'ENVIRONMENT', trigger: 'radio-toggle', emoji: '🎧' },
+  { command: '/night',               description: 'Dark mode',                            group: 'ENVIRONMENT', trigger: 'night-mode', emoji: '🌙' },
+  { command: '/scan',                description: 'System status overview',               group: 'SYSTEM', trigger: 'ai-scan' },
+  { command: '/system',              description: 'This command index',                  group: 'SYSTEM', trigger: 'system-help' },
+]
+
+export const COMMAND_GROUPS: CommandGroup[] = ['NARRATIVE', 'INTELLIGENCE', 'SELF-CARE', 'ENVIRONMENT', 'SYSTEM']
+
+export function getCommandRegistry(): CommandSpec[] {
+  const live = new Set(RULES.map(r => r.trigger))
+  return COMMANDS.filter(c => live.has(c.trigger))
+}
+
+/**
+ * Renders the /system help screen as terminal lines. Group headers are
+ * upper-case lines; command lines start with '/' and use a 2+ space gap
+ * between command and description (parsed by the Log renderer).
+ */
+export function renderSystemHelp(): string {
+  const reg = getCommandRegistry()
+  const width = Math.max(...reg.map(c => c.command.length)) + 3
+  const lines: string[] = ['LOT® LOG — COMMAND INDEX', '']
+  for (const g of COMMAND_GROUPS) {
+    const cmds = reg.filter(c => c.group === g)
+    if (!cmds.length) continue
+    lines.push(g)
+    for (const c of cmds) lines.push(`${c.command.padEnd(width)}${c.description}${c.emoji ? ` · ${c.emoji}` : ''}`)
+    lines.push('')
+  }
+  lines.push('SHORTCUTS')
+  lines.push('Ctrl+Enter — save log immediately')
+  lines.push('Plain text — no command needed. Every entry is stored with its moment.')
+  return lines.join('\n')
+}
+
 const RULES: TriggerRule[] = [
   { trigger: 'toggle-synth',   emojis: ['🎹'],    keywords: ['synth', 'keyboard'] },
   { trigger: 'ai-scan',        emojis: [],       keywords: ['scan', 'ai'] },
