@@ -51,6 +51,9 @@ When you press **Copy**, the note is written to the **Log** tab on lot-systems.c
 | `hardware/lot-01/pcb/rev-a-pinmap.csv` | Rev A pin map, the source of truth for the schematic (Session 03) |
 | `hardware/lot-01/tools/check_pinmap.py` | Checks the pin map against `config.h` and the ESP32-S3 rules |
 | `hardware/lot-01/firmware/src/pair_payload.h` | QR pairing payload parser, with `tests/pair_payload_test.cpp` and `tests/pair_payload.test.mjs` |
+| `hardware/lot-01/tools/gen_netlist.py` | Rev A netlist generator + electrical rule check (Session 04) |
+| `hardware/lot-01/pcb/lot-01-rev-a.net` · `lot-01-rev-a-nets.md` | Generated KiCad netlist and readable net list / ERC report |
+| `.github/workflows/lot01-hardware.yml` | CI: firmware compile (PlatformIO) + all host checks on every push to `hardware/lot-01/**` |
 
 ## How the 19 brief items map to the documents
 
