@@ -170,6 +170,8 @@ export type LogContext = {
   astroMoonIllumination?: number | null;
   astroHourlyZodiac?: string | null;
   astroWesternZodiac?: string | null;
+  // Japanese lunisolar date the rokuyo derives from, e.g. "11/10" or "L6/1" (leap month)
+  astroLunarDate?: string | null;
   [key: string]: any;
 };
 

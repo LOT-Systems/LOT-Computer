@@ -4880,7 +4880,16 @@ export function recordAstrologySignal(
   moonPhase: string,
   moonIllumination: number,
   hourlyZodiac: string,
-  westernZodiac: string
+  westernZodiac: string,
+  // (2026-12-18) lunisolar date, look-ahead and Logs-derived personal rhythm
+  extras: {
+    lunarDate?: string
+    daysUntilTaian?: number | null
+    daysUntilFullMoon?: number
+    rhythmPeakHour?: string | null
+    rhythmPeakMoonPhase?: string | null
+    rhythmSampleSize?: number
+  } = {}
 ) {
   recordSignal('astrology', 'ambient_reading', {
     rokuyo,
@@ -4889,6 +4898,10 @@ export function recordAstrologySignal(
     hourlyZodiac,
     westernZodiac,
     auspicious: rokuyo === 'Taian',
+    cautious: rokuyo === 'Butsumetsu' || rokuyo === 'Shakku',
+    ...extras,
+    // the user's habitual writing phase lines up with today's sky
+    phaseAligned: !!extras.rhythmPeakMoonPhase && extras.rhythmPeakMoonPhase === moonPhase,
   })
 }
 
