@@ -34,7 +34,10 @@ Quantity for the run = 110 (100 units + 10 % spare/yield).
 | ANT1 | 2.4 GHz chip antenna (e.g. Johanson 2450AT18A100) | Wi-Fi/BLE, under the glass | 1.6×0.8 mm | 🔎 [DigiKey](https://www.digikey.com/en/products/result?keywords=2450AT18A100E) | $0.60 | $66 |
 | ANT2 | NFC WLC loop: PCB-trace/FPC ring around the display | 13.56 MHz charging and data | FPC 0.12 mm | Custom (PCBWay FPC) | $1.20 | $132 |
 | BT1 | Li-Po **2.0 mm × 18 × 30 mm, 45–60 mAh, ≥ 3C pulse**, PCM + NTC | Battery | custom pouch | Quote: Grepow / UFine / CM Batteries ([example 2 mm cells](https://www.ufinebattery.com/products/3-7-v-30mah-ultra-thin-battery-012323) ✓) | $4.50 | $495 + about $600 tooling |
-| J1 | 10-pin 0.5 mm pogo test pads (no connector) | Factory flash/test | pads | — | $0 | $0 |
+| U8 | **TI TPS62840** (Rev A, Session 04) | 3V3 rail buck, 750 mA, 60 nA Iq, from VBAT. Replaces the BQ25120A 300 mA buck as the 3V3 source: Wi-Fi peak is ≈505 mA | DSBGA-6 0.97×1.47 mm | 🔎 [DigiKey](https://www.digikey.com/en/products/result?keywords=TPS62840) | $0.95 | $105 |
+| L1 / L2 | 0.47 µH (U8) / 2.2 µH (U4) power inductors | Buck inductors | 0806 / 0806 | 🔎 LCSC basic | $0.30 | $33 |
+| D1 | BAT54C dual Schottky | EXTCOMIN diode-OR (GPIO 8 awake, RV-3028 CLKOUT asleep) | SOT-523 | 🔎 LCSC basic | $0.05 | $6 |
+| TP1–TP10 | 10 test pads, 1.0 mm, 1.27 mm pitch (no connector) | Factory flash/test: 3V3, GND, VBAT, EN, IO0, U0TX, U0RX, D−, D+, NFC_TEST | pads | — | $0 | $0 |
 | — | Passives, ESD (TPD1E10B06), crystal-less (PICO has its own), 2 × 100 µF 0805 X5R | Support | 0201/0402/0805 | 🔎 LCSC basic parts | $2.80 | $308 |
 | PCB | 4-layer, **0.6 mm**, 1 oz, ENIG, 40 × 40 mm, camera cut-out, via-in-pad | Main board | — | [PCBWay PCB quote](https://www.pcbway.com/orderonline.aspx) | $6.00 | $660 |
 | PCBA | PCBWay turnkey assembly, double-sided | Assembly | — | [PCBWay PCBA](https://www.pcbway.com/pcb-assembly.html) | $14.00 | $1,540 |
@@ -45,7 +48,7 @@ Quantity for the run = 110 (100 units + 10 % spare/yield).
 | H4 | M1.0 × 2.5 Torx screws, 316 SS (×4) or laser-weld | Joins the 2 parts | — | 🔎 [McMaster "M1 screw"](https://www.mcmaster.com/products/screws/thread-size~m1/) | $0.40 | $44 |
 | H5 | ePTFE vent membrane, Ø3 mm (e.g. Gore PolyVent) | BME688 breathes, keeps dust out | — | 🔎 [DigiKey "PolyVent"](https://www.digikey.com/en/products/result?keywords=gore%20vent) | $0.60 | $66 |
 | H6 | Die-cut PSA, foam, Kapton, NFC ferrite sheet 0.1 mm | Internal stack | — | Custom die-cut | $1.20 | $132 |
-| **Device subtotal** | | | | | **≈ $133** | **≈ $14.6k** |
+| **Device subtotal** | | | | | **≈ $134** (+$1.30 Rev A, Session 04) | **≈ $14.8k** |
 
 ## C. LOT Dock: wireless charger (×110)
 

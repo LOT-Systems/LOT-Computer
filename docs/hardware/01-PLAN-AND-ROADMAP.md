@@ -63,6 +63,7 @@ Ship **100 working LOT-01 units** that:
 | R4: 5.0 mm Z-height | Medium | Stack overflow | 06 §3 shows 4.80 mm with 0.20 mm margin. Any part change triggers a re-check |
 | R5: Mirror polish yield on 316L | Medium | Scratches, cost +300 % | Polish after assembly fit. Protective film. 10 % spare housings |
 | R6: NFC WLC dock availability | Low–medium | No off-the-shelf dock exists | Build the dock ourselves (07), using the same PCBWay order |
+| R10: 3V3 regulator under-sized (found Session 04) | High → **Low** | Brown-out resets on every Wi-Fi TX burst | BQ25120A buck is 300 mA, peak load ≈505 mA. Rev A adds TPS62840 (750 mA). `gen_netlist.py` rail-budget rule gates it |
 | R9: Pin map errors reaching the PCB order | Medium → **Low** | A respin costs ≈ 3 weeks and ≈ $1.5k | Session 03 found 3 (camera on USB pins, no tap-wake pin, no charger /CD pin). `check_pinmap.py` now gates every change |
 | R7: lot-systems.com brand pages not reachable from the build sandbox | Low | Brand alignment is not yet verified against brand.lot-systems.com | Allow those domains in the session's network settings; revisit the docs in Session 02 |
 

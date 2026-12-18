@@ -14,6 +14,17 @@ pio device monitor      # 115200 baud serial console
 
 > Session 01: the build is **not verified**. The cloud sandbox cannot reach the PlatformIO registry. The first compile happens on the dev kit in P1.
 
+### Continuous integration (Session 04)
+
+The routine's sandbox cannot reach the PlatformIO registry, so `pio run` runs on GitHub Actions:
+`.github/workflows/lot01-hardware.yml` (on every push touching `hardware/lot-01/**`, or by hand). It uploads
+`firmware.bin`, `firmware.elf` and the build log as the `lot01-firmware` artifact, and a second job runs the
+host checks (pin map, netlist ERC, QR payload in JS and C++, connector).
+
+**IDF version note.** `platformio.ini` pins `espressif32@6.9.0` = Arduino 2.0.x on ESP-IDF 4.4, which has no
+`ESP_EXT1_WAKEUP_ANY_LOW`. `main.cpp` uses `ALL_LOW` on IDF 4.4 (identical with one pin in the mask) and a
+`static_assert` stops `LOT_TAP_WAKE=1` from building until we move to IDF 5 (FW-14).
+
 ## 2. Wake cycle (one session = one wake)
 
 ```
@@ -75,4 +86,5 @@ The Sharp panel needs its VCOM polarity inverted about once a second, or the ima
 | FW-09 | LIS2DUX12 ML core: pick-up and tap wake, face-down to "Do not disturb" | 0.4 |
 | FW-12 | Check the BQ25120A VBMON register layout (reg 0x0A) and the /CD timing on the dev kit; compare with a multimeter | 0.2 |
 | FW-13 | Turn on `LOT_TAP_WAKE` once FW-09 sets LIS2DUX12 INT1 to active-low (its default would wake the chip in a loop) | 0.4 |
+| FW-14 | Move to Arduino 3.x / ESP-IDF 5 (pioarduino platform) so EXT1 `ANY_LOW` can OR the dock and tap wake pins | 0.4 |
 | FW-10 | Fonts: LOT typeface bitmap at 16 px and 24 px (brand.lot-systems.com) | 0.3 |

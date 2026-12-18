@@ -6,21 +6,24 @@
                 ┌──────────── NFC loop (around display, under glass)
                 │
            ┌────▼────┐ VRECT  ┌───────────┐  VBAT  ┌──────────┐
-           │ PTX30W  ├───────►│ BQ25120A  ├───────►│ Li-Po    │ 2.0 mm, 45–60 mAh
-           │ NFC WLC │  I²C   │ chg+buck  │        └──────────┘
-           └─────────┘        │ 3.3 V sys │
-                              └─────┬─────┘
-           3V3 ─────────────────────┼──────────────────────────────┐
-                                    │                              │
-   ┌──────────┐ SPI  ┌──────────────▼─────────────┐ DVP/1-bit ┌────▼─────┐
-   │ LS013B7  │◄─────┤  ESP32-S3-PICO-1-N8R8      ├◄─────────┤ HM01B0   │
-   │ DH03 LCD │      │  Wi-Fi/BLE → chip antenna  │          │ camera   │
+           │ U5      ├───────►│ U4        ├───────►│ BT1 Li-Po│ 2.0 mm, 45–60 mAh
+           │ PTX30W  │  I²C   │ BQ25120A  │        └────┬─────┘
+           └─────────┘        │ charger,  │             │ VBAT
+                              │ VBMON, NTC│        ┌────▼─────┐  Rev A (S04)
+                              │ LDO 2.8 V─┼─► CAM  │ U8       │  750 mA buck
+                              └───────────┘  AVDD  │ TPS62840 │
+                                                   └────┬─────┘
+           3V3 ─────────────────────────────────────────┴──────────┐
+                                                                   │
+   ┌──────────┐ SPI  ┌────────────────────────────┐ DVP 8-bit ┌────▼─────┐
+   │ DS1 LS013│◄─────┤  U1 ESP32-S3-PICO-1-N8R8   ├◄─────────┤ CAM1     │
+   │ B7DH03   │      │  Wi-Fi/BLE → ANT1 chip ant │          │ HM01B0   │
    └────▲─────┘      └──┬────┬────┬────┬─────────┘          └──────────┘
-        │ EXTCOMIN 1 Hz │I²C │GPIO│GPIO│
-   ┌────┴─────┐  ┌──────▼┐ ┌─▼──┐ ┌▼──────────┐
-   │ RV-3028  │  │BME688 │ │KMR2│ │DRV2603+LRA│
-   │ RTC CLKO │  │LIS2DUX│ │Copy│ │ pager buzz│
-   └──────────┘  └───────┘ └────┘ └───────────┘
+        │ EXTCOMIN (D1  │I²C │GPIO│GPIO│
+   ┌────┴─────┐ OR)┌────▼──┐ ┌▼───┐ ┌▼──────────┐
+   │ U6       │    │U2 BME │ │SW1 │ │U7 DRV2603 │
+   │ RV-3028  │    │U3 LIS │ │Copy│ │+ M1 LRA   │
+   └──────────┘    └───────┘ └────┘ └───────────┘
 ```
 
 ## 2. Pin map (Rev A, Session 03, matches `firmware/src/config.h`)
@@ -32,7 +35,7 @@ The source of truth is [`hardware/lot-01/pcb/rev-a-pinmap.csv`](../../hardware/l
 | Signal | GPIO | Note |
 |--------|------|------|
 | COPY button | 0 | RTC GPIO, EXT0 wake, active low, 100 k pull-up (strapping pin: high at boot) |
-| HAPTIC_EN | 1 | DRV2603 EN |
+| HAPTIC_EN | 1 | DRV2603 EN (DRV2603 PWM tied to 3V3 = full-strength buzz) |
 | I²C SDA / SCL | 2 / 3 | BME688 0x76, LIS2DUX12 0x18, BQ25120A 0x6A, RV-3028 0x52, PTX30W, HM01B0 SCCB 0x24 |
 | LCD SCK / MOSI / SCS / DISP | 4 / 5 / 6 / 7 | SCS is active **high** |
 | LCD EXTCOMIN (awake) | 8 | Diode-OR with the RV-3028 CLKOUT |
@@ -91,7 +94,34 @@ Peak current is 300–350 mA during Wi-Fi TX calibration. See risk R1. Mitigatio
 | Files | Gerber RS-274X, drill, centroid (XY), BOM (MPN + LCSC #), assembly drawing |
 | Extras | Separate FPC order: NFC loop, 0.12 mm polyimide, with stiffener |
 
-## 6. Status
+## 6. Rev A netlist and electrical rule check (Session 04)
 
-The Rev A pin map is fixed and checked (Session 03). The KiCad schematic and layout are **not drawn yet**; they are the next deliverable (EVT).
-This document fixes the architecture and pin map so firmware and the site connector can proceed on the dev kit now.
+`python3 hardware/lot-01/tools/gen_netlist.py --check` builds the whole Rev A connectivity from
+`rev-a-pinmap.csv` (MCU side) plus the power tree, peripherals and passives declared in the script. It writes:
+
+- [`pcb/lot-01-rev-a.net`](../../hardware/lot-01/pcb/lot-01-rev-a.net): KiCad netlist ("E" S-expression), 54 parts, 56 nets.
+  Pins are **logical** datasheet names; schematic capture maps them to pads.
+- [`pcb/lot-01-rev-a-nets.md`](../../hardware/lot-01/pcb/lot-01-rev-a-nets.md): readable net list, rail budget and ERC report.
+
+The check fails on: a pin on two nets (short), an unconnected power/IO pin, a single-node net, a pin-map peer that is
+not a real part, an open-drain/button net with no pull-up, an I²C address collision, a wake pin that is not an RTC GPIO,
+and a rail whose peak load is above 80 % of its regulator. It runs in CI on every push (`.github/workflows/lot01-hardware.yml`).
+
+**What it found in Session 04**
+
+1. **3V3 rail over budget.** Rev 0 took 3V3 from the BQ25120A buck, which is rated 300 mA. The summed peak on 3V3
+   (ESP32-S3 Wi-Fi TX ≈355 mA + haptic ≈110 mA + sensors/LCD/camera IO) is ≈505 mA. Rev A adds **U8 TPS62840**
+   (750 mA, 60 nA Iq, 0.97 × 1.47 mm) from VBAT for 3V3, 67 % margin. The BQ25120A keeps charging, the battery NTC,
+   VBMON and the 2.8 V LS/LDO for the camera's analog rail. (BOM +$1.30.)
+2. **Reference designators disagreed** between the pin map and the BOM (RTC/NFC swapped, LCD and camera called J1/J2,
+   test pads called J1). The pin map now uses BOM refs: U5 PTX30W, U6 RV-3028, DS1 LCD, CAM1 camera, TP1–TP10.
+3. **Added from the check:** D1 BAT54C diode-OR for EXTCOMIN with R6 100 k pull-down; R11 100 k pull-down on /CD so
+   a dead MCU still lets the dock charge; D2 TPD1E10B06 ESD on the COPY line (the steel key is touchable).
+
+**Open warnings (resolve with datasheets at capture):** PTX30W pinout and I²C address (Q6) · HM01B0 IOVDD maximum vs
+3.3 V IO · TPS62840 VSET resistor for 3.3 V · BQ25120A /MR and /RESET tie-off.
+
+## 7. Status
+
+Rev A pin map (Session 03) and Rev A netlist + ERC (Session 04) are fixed and checked. Next: KiCad symbols/footprints
+for the 4 custom parts, schematic capture from the netlist, then layout (EVT).
