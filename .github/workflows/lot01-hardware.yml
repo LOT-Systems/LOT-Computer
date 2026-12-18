@@ -1,0 +1,75 @@
+# LOT-01 hardware computer — firmware compile + host checks.
+# Added in hardware Session 04 because the scheduled routine's sandbox cannot reach
+# api.registry.platformio.org, so `pio run` runs here instead (state capsule Q5).
+name: LOT-01 hardware
+
+on:
+  push:
+    paths:
+      - 'hardware/lot-01/**'
+      - '.github/workflows/lot01-hardware.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lot01-hw-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  host-checks:
+    name: Host checks (pin map, netlist, QR payload, connector)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Pin map vs config.h
+        run: python3 hardware/lot-01/tools/check_pinmap.py
+      - name: Rev A netlist + ERC
+        run: python3 hardware/lot-01/tools/gen_netlist.py --check
+      - name: QR pairing payload (JS)
+        run: node hardware/lot-01/tests/pair_payload.test.mjs
+      - name: QR pairing payload (C++)
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -I hardware/lot-01/firmware/src \
+            hardware/lot-01/tests/pair_payload_test.cpp -o /tmp/pp && /tmp/pp
+      - name: Connector protocol
+        run: node hardware/lot-01/tests/connector.test.mjs
+
+  firmware:
+    name: Firmware compile (PlatformIO, ESP32-S3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio
+            ~/.cache/pip
+          key: pio-${{ runner.os }}-${{ hashFiles('hardware/lot-01/firmware/platformio.ini') }}
+      - name: Install PlatformIO
+        run: pip install platformio==6.1.16
+      - name: pio run
+        working-directory: hardware/lot-01/firmware
+        run: pio run -e lot01 2>&1 | tee build.log; test ${PIPESTATUS[0]} -eq 0
+      - name: Size report
+        if: success()
+        working-directory: hardware/lot-01/firmware
+        run: pio run -e lot01 -t size | tail -20
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lot01-firmware
+          path: |
+            hardware/lot-01/firmware/build.log
+            hardware/lot-01/firmware/.pio/build/lot01/firmware.bin
+            hardware/lot-01/firmware/.pio/build/lot01/firmware.elf
+          if-no-files-found: warn

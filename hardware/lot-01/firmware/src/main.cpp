@@ -11,6 +11,9 @@
 #include <WiFi.h>
 #include <Wire.h>
 #include <Preferences.h>
+#include <esp_idf_version.h>
+#include <esp_sleep.h>
+#include <driver/gpio.h>
 #include <Adafruit_SharpMem.h>
 #include <bme68xLibrary.h>
 #include "config.h"
@@ -188,7 +191,15 @@ void setup() {
 #if LOT_TAP_WAKE
   ext1 |= 1ULL << PIN_ACC_INT;
 #endif
+  // ESP_EXT1_WAKEUP_ANY_LOW exists from ESP-IDF 5.x. platformio.ini pins espressif32@6.9.0
+  // (Arduino 2.0.x on IDF 4.4), where only ALL_LOW / ANY_HIGH exist. With a single pin in the
+  // mask ALL_LOW == ANY_LOW, so IDF 4.4 is correct until tap wake adds a second pin.
+#if ESP_IDF_VERSION_MAJOR >= 5
   esp_sleep_enable_ext1_wakeup(ext1, ESP_EXT1_WAKEUP_ANY_LOW);
+#else
+  static_assert(!LOT_TAP_WAKE, "LOT_TAP_WAKE needs ESP-IDF 5 (ANY_LOW) or a wake-OR on the PCB");
+  esp_sleep_enable_ext1_wakeup(ext1, ESP_EXT1_WAKEUP_ALL_LOW);
+#endif
   // /CD LOW while asleep: charging runs on the dock, and on battery the BQ25120A drops to its
   // high-impedance mode (lowest quiescent current). Held through deep sleep.
   digitalWrite(PIN_CHG_CD, LOW);

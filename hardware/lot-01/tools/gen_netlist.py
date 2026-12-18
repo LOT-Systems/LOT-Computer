@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+"""LOT-01 Rev A logical netlist generator + electrical rule check (Session 04).
+
+Source of truth for MCU pins: hardware/lot-01/pcb/rev-a-pinmap.csv (same file check_pinmap.py reads).
+Everything else (power tree, peripherals' own pins, passives) is declared in PARTS / WIRES below.
+
+Outputs
+  pcb/lot-01-rev-a.net      KiCad netlist (S-expression, "E" format). Pins are LOGICAL names
+                            (datasheet pin names). Schematic capture maps them to footprint pads.
+  pcb/lot-01-rev-a-nets.md  Human-readable net list + ERC report (goes into doc 03).
+
+Usage
+  python3 hardware/lot-01/tools/gen_netlist.py           write outputs, print report
+  python3 hardware/lot-01/tools/gen_netlist.py --check   also exit 1 on any ERC error (CI)
+"""
+import csv, pathlib, sys, datetime
+from collections import defaultdict
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+PCB = ROOT / "pcb"
+
+# ---------------------------------------------------------------- parts
+# ref: (value, footprint hint, {pin: role})  role ∈ pwr_in, pwr_out, gnd, io, in, out, od (open-drain), passive, nc
+P = "passive"
+PARTS = {
+    "U1":  ("ESP32-S3-PICO-1-N8R8", "LGA56_7x7", {**{f"IO{g}": "io" for g in list(range(0, 22)) + list(range(38, 49))},
+             "3V3": "pwr_in", "GND": "gnd", "EN": "in", "LNA_IN": P}),
+    "U2":  ("BME688", "LGA8_3x3", {"VDD": "pwr_in", "VDDIO": "pwr_in", "GND": "gnd", "SDI": "io", "SCK": "in", "SDO": "in", "CSB": "in"}),
+    "U3":  ("LIS2DUX12", "LGA12_2x2", {"VDD": "pwr_in", "VDD_IO": "pwr_in", "GND": "gnd", "SDA": "io", "SCL": "in",
+             "SA0": "in", "CS": "in", "INT1": "out", "INT2": "nc"}),
+    "U4":  ("BQ25120A", "DSBGA25", {"IN": "pwr_in", "BAT": P, "SYS": "pwr_out", "SW": P, "PMID": P, "VINLS": "pwr_in",
+             "LSLDO": "pwr_out", "TS": "in", "CD_N": "in", "INT_N": "od", "RESET_N": "od", "MR_N": "in",
+             "SDA": "io", "SCL": "in", "ISET": P, "ILIM": P, "IPRETERM": P, "GND": "gnd"}),
+    "U5":  ("PTX30W", "WLCSP", {"ANT_P": P, "ANT_N": P, "VOUT": "pwr_out", "VDDIO": "pwr_in", "SDA": "io", "SCL": "in",
+             "IRQ": "od", "TEST": P, "GND": "gnd"}),
+    "U6":  ("RV-3028-C7", "C7_3.2x1.5", {"VDD": "pwr_in", "VSS": "gnd", "SDA": "io", "SCL": "in", "INT_N": "nc",
+             "CLKOUT": "out", "EVI": "in", "VBACKUP": "pwr_in"}),
+    "U7":  ("DRV2603", "QFN10_2x2", {"VDD": "pwr_in", "GND": "gnd", "EN": "in", "PWM": "in", "LRA_ERM": "in", "OUTP": "out", "OUTN": "out"}),
+    "U8":  ("TPS62840", "DSBGA6", {"VIN": "pwr_in", "SW": P, "VOS": P, "EN": "in", "MODE": "in", "VSET": P, "GND": "gnd"}),
+    "DS1": ("LS013B7DH03", "FPC10_0.5", {"SCLK": "in", "SI": "in", "SCS": "in", "EXTCOMIN": "in", "DISP": "in",
+             "VDDA": "pwr_in", "VDD": "pwr_in", "EXTMODE": "in", "VSS": "gnd", "VSSA": "gnd"}),
+    "CAM1": ("HM01B0-MNA", "FPC_module", {**{f"D{i}": "out" for i in range(8)}, "PCLK": "out", "VSYNC": "out", "HSYNC": "out",
+             "MCLK": "in", "SDA": "io", "SCL": "in", "PWDN": "in", "AVDD": "pwr_in", "IOVDD": "pwr_in", "GND": "gnd"}),
+    "SW1": ("KMR221G", "KMR2", {"1": P, "2": P}),
+    "M1":  ("LRA_0832", "pads", {"+": P, "-": P}),
+    "BT1": ("LiPo_2mm_50mAh", "pads", {"+": P, "-": P, "NTC": P}),
+    "ANT1": ("2450AT18A100", "0603", {"FEED": P, "GND": "gnd"}),
+    "ANT2": ("NFC_loop_FPC", "FPC", {"A": P, "B": P}),
+    "D1":  ("BAT54C", "SOT-523", {"A1": P, "A2": P, "K": P}),     # diode-OR for EXTCOMIN
+    "D2":  ("TPD1E10B06", "0402", {"IO": P, "GND": "gnd"}),         # ESD on the Copy key line
+    "L1":  ("0.47uH", "0806", {"1": P, "2": P}),                    # U8 buck
+    "L2":  ("2.2uH", "0806", {"1": P, "2": P}),                     # U4 buck
+}
+# passives: ref → (value, net_a, net_b)
+PASSIVES = {
+    "R1": ("100k", "COPY_N", "3V3"), "R2": ("2.2k", "I2C_SDA", "3V3"), "R3": ("2.2k", "I2C_SCL", "3V3"),
+    "R4": ("10k", "CHG_INT_N", "3V3"), "R5": ("10k", "NFC_IRQ", "3V3"), "R6": ("100k", "LCD_EXTCOMIN", "GND"),
+    "R7": ("10k", "EN", "3V3"), "R8": ("1k", "U4_ISET", "GND"), "R9": ("1k1", "U4_ILIM", "GND"),
+    "R10": ("5k6", "U4_IPRETERM", "GND"), "R11": ("100k", "CHG_CD", "GND"),  # /CD defaults LOW (charge) if MCU is dead
+    "R12": ("0R", "U8_VSET", "GND"),       # TPS62840 VSET resistor selects 3.3 V (value per datasheet table, verify)
+    "C1": ("100u", "3V3", "GND"), "C2": ("100u", "3V3", "GND"), "C3": ("1u", "EN", "GND"),
+    "C4": ("10u", "VBAT", "GND"), "C5": ("4.7u", "VRECT", "GND"), "C6": ("10u", "V1P8", "GND"),
+    "C7": ("1u", "V2P8", "GND"), "C8": ("100n", "3V3", "GND"), "C9": ("100n", "3V3", "GND"),
+    "C10": ("100n", "3V3", "GND"), "C11": ("100n", "3V3", "GND"), "C12": ("1u", "U4_PMID", "GND"),
+    "C13": ("NFC tune", "NFC_ANT_P", "NFC_ANT_N"),
+}
+for r, (v, a, b) in PASSIVES.items():
+    PARTS[r] = (v, "0402" if r[0] == "R" else "0402/0805", {"1": P, "2": P})
+
+# ---------------------------------------------------------------- wiring (non-MCU)
+WIRES = [  # (net, [ref.pin, ...])
+    ("GND", ["U1.GND", "U2.GND", "U2.SDO", "U3.GND", "U3.SA0", "U4.GND", "U5.GND", "U6.VSS", "U6.VBACKUP", "U7.GND",
+             "U8.GND", "U8.MODE", "U7.LRA_ERM", "DS1.VSS", "DS1.VSSA", "CAM1.GND", "BT1.-", "ANT1.GND", "D2.GND", "SW1.2", "TP2.1"]),
+    ("VBAT", ["BT1.+", "U4.BAT", "U4.VINLS", "U8.VIN", "U8.EN", "TP3.1"]),
+    ("VRECT", ["U5.VOUT", "U4.IN"]),
+    ("3V3", ["U8.VOS", "L1.2", "U1.3V3", "U2.VDD", "U2.VDDIO", "U2.CSB", "U3.VDD", "U3.VDD_IO", "U3.CS", "U5.VDDIO",
+             "U6.VDD", "U6.EVI", "U7.VDD", "U7.PWM", "DS1.VDD", "DS1.VDDA", "DS1.EXTMODE", "CAM1.IOVDD", "TP1.1"]),
+    ("V1P8", ["U4.SYS", "L2.2"]),                    # BQ25120A buck kept on, lightly loaded (spare rail, Rev B: remove)
+    ("V2P8", ["U4.LSLDO", "CAM1.AVDD"]),             # camera analog rail
+    ("U8_SW", ["U8.SW", "L1.1"]), ("U4_SW", ["U4.SW", "L2.1"]), ("U8_VSET", ["U8.VSET"]), 
+    ("U4_ISET", ["U4.ISET"]), ("U4_ILIM", ["U4.ILIM"]), ("U4_IPRETERM", ["U4.IPRETERM"]), ("U4_PMID", ["U4.PMID"]),
+    ("BAT_NTC", ["BT1.NTC", "U4.TS"]),
+    ("NFC_ANT_P", ["ANT2.A", "U5.ANT_P"]), ("NFC_ANT_N", ["ANT2.B", "U5.ANT_N"]), ("NFC_TEST", ["U5.TEST", "TP10.1"]),
+    ("WIFI_RF", ["U1.LNA_IN", "ANT1.FEED"]),
+    ("EN", ["U1.EN", "TP4.1"]),
+    ("U4_RESET_N", ["U4.RESET_N", "U4.MR_N"]),       # /MR unused: tie per datasheet (verify); /RESET unused
+    ("HAPTIC_P", ["U7.OUTP", "M1.+"]), ("HAPTIC_N", ["U7.OUTN", "M1.-"]),
+    ("U3_INT2", ["U3.INT2"]), ("U6_INT", ["U6.INT_N"]),
+    ("EXTCOMIN_MCU", ["D1.A1"]), ("EXTCOMIN_RTC", ["D1.A2", "U6.CLKOUT"]),
+]
+# peer pins for each MCU-side net from the pin map (net name → peer pins)
+PEERS = {
+    "COPY_N": ["SW1.1", "D2.IO", "TP5.1"], "HAPTIC_EN": ["U7.EN"],
+    "I2C_SDA": ["U2.SDI", "U3.SDA", "U4.SDA", "U5.SDA", "U6.SDA", "CAM1.SDA"],
+    "I2C_SCL": ["U2.SCK", "U3.SCL", "U4.SCL", "U5.SCL", "U6.SCL", "CAM1.SCL"],
+    "LCD_SCK": ["DS1.SCLK"], "LCD_SI": ["DS1.SI"], "LCD_SCS": ["DS1.SCS"], "LCD_DISP": ["DS1.DISP"],
+    "LCD_EXTCOMIN": ["D1.K", "DS1.EXTCOMIN"], "CHG_INT_N": ["U4.INT_N"], "CAM_PWDN": ["CAM1.PWDN"],
+    "ACC_INT1": ["U3.INT1"], **{f"CAM_D{i}": [f"CAM1.D{i}"] for i in range(8)},
+    "CAM_PCLK": ["CAM1.PCLK"], "CAM_VSYNC": ["CAM1.VSYNC"], "CAM_HSYNC": ["CAM1.HSYNC"], "CAM_MCLK": ["CAM1.MCLK"],
+    "NFC_IRQ": ["U5.IRQ"], "U0TXD": ["TP6.1"], "U0RXD": ["TP7.1"], "USB_DN": ["TP8.1"], "USB_DP": ["TP9.1"],
+    "CHG_CD": ["U4.CD_N"],
+}
+# EXTCOMIN diode-OR: GPIO8 drives anode A1 (net EXTCOMIN_MCU), not the cathode net directly.
+MCU_NET_OVERRIDE = {"LCD_EXTCOMIN": "EXTCOMIN_MCU"}
+for i in range(1, 11):
+    PARTS[f"TP{i}"] = ("TestPad", "TP_1.0mm", {"1": P})
+
+I2C_ADDR = {"U2": 0x76, "U3": 0x18, "U4": 0x6A, "U6": 0x52, "CAM1": 0x24, "U5": None}   # None = not yet confirmed
+# rail: (regulator, max mA) and peak loads (mA) per part on that rail
+RAILS = {"3V3": ("U8 TPS62840", 750), "V2P8": ("U4 LS/LDO", 100), "V1P8": ("U4 SYS buck", 300)}
+PEAK_MA = {"U1": 355, "U2": 13, "U3": 1, "U5": 5, "U6": 1, "U7": 110, "DS1": 1, "CAM1": 4}
+SINGLE_OK = {"U8_VSET", "U4_ISET", "U4_ILIM", "U4_IPRETERM", "U4_PMID", "U3_INT2", "U6_INT", "V1P8", "NFC_TEST",
+             "USB_DN", "USB_DP", "U0TXD", "U0RXD"}  # nets that are legitimately 1-pin + a passive or a test pad
+NEEDS_PULLUP = {"I2C_SDA", "I2C_SCL", "CHG_INT_N", "NFC_IRQ", "COPY_N"}
+WARNINGS_OPEN = [
+    "U5 PTX30W: pin names and I²C address are placeholders until the Renesas datasheet/EVK pinout is confirmed (Q6).",
+    "CAM1 HM01B0: IOVDD placed on 3V3 so DVP levels match the ESP32-S3; confirm the module's IOVDD maximum, "
+    "else add a 1.8 V IO domain + level shifting (adds ≈1 mm² and 11 shifters).",
+    "U8 TPS62840 VSET resistor value for 3.3 V: take from the datasheet VSET table at capture.",
+    "U4 /MR + /RESET tie-off: confirm against the BQ25120A datasheet (internal pull-up on /MR).",
+]
+
+
+def build():
+    rows = list(csv.DictReader(open(PCB / "rev-a-pinmap.csv")))
+    nets, err = defaultdict(list), []
+    for net, pins in WIRES:
+        nets[net] += pins
+    for r in rows:
+        g, net = int(r["gpio"]), r["net"]
+        if not net:
+            continue
+        nets[MCU_NET_OVERRIDE.get(net, net)].append(f"U1.IO{g}")
+        if net not in PEERS:
+            err.append(f"pin map net {net} (GPIO{g}) has no peer wiring in gen_netlist.py")
+            continue
+        nets[net] += PEERS[net]
+        # peer refdes named in the CSV must match the netlist
+        for tok in r["peer"].replace("+", " ").replace("/", " ").replace("(", " ").replace(")", " ").split():
+            if tok[:1] in "UDJCST" and any(ch.isdigit() for ch in tok) and tok.rstrip(",") not in PARTS and len(tok) <= 5:
+                err.append(f"pin map peer '{tok}' (GPIO{g}) is not a part in the netlist")
+    for net in PEERS:
+        if net not in nets:
+            err.append(f"peer net {net} not driven by any pin-map row")
+    for r, (v, a, b) in PASSIVES.items():
+        nets[a].append(f"{r}.1"); nets[b].append(f"{r}.2")
+    return rows, nets, err
+
+
+def erc(rows, nets, err):
+    warn = list(WARNINGS_OPEN)
+    used = defaultdict(list)
+    for net, pins in nets.items():
+        for p in pins:
+            ref, pin = p.split(".", 1)
+            if ref not in PARTS: err.append(f"{net}: unknown part {ref}"); continue
+            if pin not in PARTS[ref][2]: err.append(f"{net}: {ref} has no pin {pin}"); continue
+            used[p].append(net)
+        if len(set(pins)) < 2 and net not in SINGLE_OK:
+            err.append(f"net {net} has a single node {pins}")
+    for p, ns in used.items():
+        if len(ns) > 1: err.append(f"pin {p} is on {len(ns)} nets: {ns} (short)")
+    for ref, (_, _, pins) in PARTS.items():
+        for pin, role in pins.items():
+            key = f"{ref}.{pin}"
+            if key in used or role == "nc" or (ref == "U1" and pin.startswith("IO")): continue
+            err.append(f"{key} ({role}) is unconnected")
+        roles = set(pins.values())
+        if "gnd" in roles and not any(f"{ref}.{p}" in used for p, r in pins.items() if r == "gnd"):
+            err.append(f"{ref} has no ground")
+    # pull-ups on open-drain / button nets
+    for net in NEEDS_PULLUP:
+        if not any(PASSIVES[p.split(".")[0]][0].endswith("k") and "3V3" in PASSIVES[p.split(".")[0]][1:]
+                   for p in nets.get(net, []) if p.split(".")[0] in PASSIVES):
+            err.append(f"net {net} needs a pull-up to 3V3")
+    # I²C bus
+    bus = [p.split(".")[0] for p in nets["I2C_SDA"] if not p.startswith(("U1.", "R"))]
+    seen = {}
+    for ref in bus:
+        a = I2C_ADDR.get(ref, "missing")
+        if a == "missing": err.append(f"{ref} is on I²C but has no address entry")
+        elif a is None: continue
+        elif a in seen: err.append(f"I²C address 0x{a:02X} used by {seen[a]} and {ref}")
+        else: seen[a] = ref
+    # rail budgets
+    budget = {}
+    for rail, (reg, cap) in RAILS.items():
+        load = sum(PEAK_MA.get(p.split(".")[0], 0) for p in set(nets.get(rail, [])) if PARTS[p.split(".")[0]][2].get(p.split(".")[1]) == "pwr_in")
+        budget[rail] = (reg, cap, load)
+        if load > 0.8 * cap: err.append(f"rail {rail}: peak {load} mA > 80 % of {reg} {cap} mA")
+    # wake pins must be RTC GPIOs and must reach the right peer
+    for r in rows:
+        if r["wake"] and int(r["gpio"]) > 21: err.append(f"{r['signal']} wakes but GPIO{r['gpio']} is not RTC")
+    return err, warn, budget
+
+
+def kicad(nets):
+    d = datetime.date.today().isoformat()
+    out = ['(export (version "E")', f'  (design (source "gen_netlist.py") (date "{d}") (tool "LOT-01 gen_netlist"))', "  (components"]
+    for ref in sorted(PARTS, key=lambda r: (r.rstrip("0123456789"), int("0" + "".join(c for c in r if c.isdigit())))):
+        v, fp, _ = PARTS[ref]
+        out.append(f'    (comp (ref "{ref}") (value "{v}") (footprint "LOT01:{fp}"))')
+    out.append("  )\n  (nets")
+    for code, net in enumerate(sorted(nets), 1):
+        nodes = " ".join(f'(node (ref "{p.split(".")[0]}") (pin "{p.split(".", 1)[1]}"))' for p in sorted(set(nets[net])))
+        out.append(f'    (net (code "{code}") (name "{net}") {nodes})')
+    out.append("  )\n)")
+    return "\n".join(out) + "\n"
+
+
+def report(nets, err, warn, budget):
+    L = ["# LOT-01 Rev A · generated net list + ERC", "",
+         "Generated by `hardware/lot-01/tools/gen_netlist.py`. Do not edit by hand.", "",
+         f"**Parts:** {len(PARTS)} · **Nets:** {len(nets)} · **ERC errors:** {len(err)} · **Open warnings:** {len(warn)}", "",
+         "## Rail budget (peak)", "", "| Rail | Regulator | Limit | Peak load | Margin |", "|---|---|---|---|---|"]
+    for rail, (reg, cap, load) in budget.items():
+        L.append(f"| {rail} | {reg} | {cap} mA | {load} mA | {100 - 100 * load // cap} % |")
+    L += ["", "## Errors", ""] + ([f"- {e}" for e in err] or ["None."])
+    L += ["", "## Open warnings (resolve at schematic capture)", ""] + [f"- {w}" for w in warn]
+    L += ["", "## Nets", "", "| Net | Nodes |", "|---|---|"]
+    for net in sorted(nets):
+        L.append(f"| `{net}` | {', '.join(sorted(set(nets[net])))} |")
+    return "\n".join(L) + "\n"
+
+
+if __name__ == "__main__":
+    rows, nets, err = build()
+    err, warn, budget = erc(rows, nets, err)
+    (PCB / "lot-01-rev-a.net").write_text(kicad(nets))
+    (PCB / "lot-01-rev-a-nets.md").write_text(report(nets, err, warn, budget))
+    for e in err: print("ERROR", e)
+    for w in warn: print("WARN ", w)
+    for rail, (reg, cap, load) in budget.items(): print(f"RAIL  {rail}: {load}/{cap} mA ({reg})")
+    print(f"{len(PARTS)} parts, {len(nets)} nets, {len(err)} errors, {len(warn)} open warnings")
+    sys.exit(1 if err and "--check" in sys.argv else 0)

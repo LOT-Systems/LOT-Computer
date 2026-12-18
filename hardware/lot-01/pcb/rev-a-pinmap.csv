@@ -1,31 +1,31 @@
 gpio,signal,net,peer,dir,wake,note
 0,BUTTON,COPY_N,SW1 (KMR2),in,ext0,active low; 100k pull-up to 3V3; strapping pin (must be high at boot = normal; pressed at power-up = download mode)
 1,HAPTIC,HAPTIC_EN,U7 DRV2603 EN,out,,
-2,I2C_SDA,I2C_SDA,U2 BME688 0x76 / U3 LIS2DUX12 0x18 / U4 BQ25120A 0x6A / U5 RV-3028 0x52 / U6 PTX30W / J2 HM01B0 SCCB 0x24,io,,2.2k pull-up
+2,I2C_SDA,I2C_SDA,U2 BME688 0x76 / U3 LIS2DUX12 0x18 / U4 BQ25120A 0x6A / U5 PTX30W / U6 RV-3028 0x52 / CAM1 HM01B0 SCCB 0x24,io,,2.2k pull-up
 3,I2C_SCL,I2C_SCL,same bus as SDA,out,,2.2k pull-up; strapping pin (JTAG source) only if eFuse set: leave eFuse unburnt
-4,LCD_SCK,LCD_SCK,J1 LS013B7DH03,out,,
-5,LCD_MOSI,LCD_SI,J1 LS013B7DH03,out,,
-6,LCD_CS,LCD_SCS,J1 LS013B7DH03,out,,SCS active high
-7,LCD_DISP,LCD_DISP,J1 LS013B7DH03,out,,
-8,LCD_EXTCOMIN,LCD_EXTCOMIN,J1 + U5 CLKOUT (diode-OR),out,,1 Hz from RTC while asleep
+4,LCD_SCK,LCD_SCK,DS1 LS013B7DH03,out,,
+5,LCD_MOSI,LCD_SI,DS1 LS013B7DH03,out,,
+6,LCD_CS,LCD_SCS,DS1 LS013B7DH03,out,,SCS active high
+7,LCD_DISP,LCD_DISP,DS1 LS013B7DH03,out,,
+8,LCD_EXTCOMIN,LCD_EXTCOMIN,DS1 + U6 CLKOUT (diode-OR D1),out,,1 Hz from RTC while asleep
 9,CHG_INT,CHG_INT_N,U4 BQ25120A /INT,in,ext1,wake when placed on the dock
-10,CAM_PWDN,CAM_PWDN,J2 HM01B0,out,,camera off by default
+10,CAM_PWDN,CAM_PWDN,CAM1 HM01B0,out,,camera off by default
 11,ACC_INT,ACC_INT1,U3 LIS2DUX12 INT1,in,ext1,tap / pick-up wake (FW-09); replaces the Rev 0 VBAT_ADC pin (battery via BQ25120A VBMON)
-12,CAM_D0,CAM_D0,J2 HM01B0,in,,
-13,CAM_D1,CAM_D1,J2 HM01B0,in,,
-14,CAM_D2,CAM_D2,J2 HM01B0,in,,
-15,CAM_D3,CAM_D3,J2 HM01B0,in,,
-16,CAM_D4,CAM_D4,J2 HM01B0,in,,
-17,CAM_D5,CAM_D5,J2 HM01B0,in,,
-18,CAM_D6,CAM_D6,J2 HM01B0,in,,
+12,CAM_D0,CAM_D0,CAM1 HM01B0,in,,
+13,CAM_D1,CAM_D1,CAM1 HM01B0,in,,
+14,CAM_D2,CAM_D2,CAM1 HM01B0,in,,
+15,CAM_D3,CAM_D3,CAM1 HM01B0,in,,
+16,CAM_D4,CAM_D4,CAM1 HM01B0,in,,
+17,CAM_D5,CAM_D5,CAM1 HM01B0,in,,
+18,CAM_D6,CAM_D6,CAM1 HM01B0,in,,
 19,USB_DN,USB_DN,TP8,io,,factory flash only
 20,USB_DP,USB_DP,TP9,io,,factory flash only
-21,CAM_D7,CAM_D7,J2 HM01B0,in,,
-38,CAM_PCLK,CAM_PCLK,J2 HM01B0,in,,
-39,CAM_VSYNC,CAM_VSYNC,J2 HM01B0,in,,
-40,CAM_HREF,CAM_HSYNC,J2 HM01B0,in,,
-41,CAM_MCLK,CAM_MCLK,J2 HM01B0,out,,6–24 MHz via LEDC
-42,NFC_IRQ,NFC_IRQ,U6 PTX30W IRQ,in,,status only; dock detect is CHG_INT
+21,CAM_D7,CAM_D7,CAM1 HM01B0,in,,
+38,CAM_PCLK,CAM_PCLK,CAM1 HM01B0,in,,
+39,CAM_VSYNC,CAM_VSYNC,CAM1 HM01B0,in,,
+40,CAM_HREF,CAM_HSYNC,CAM1 HM01B0,in,,
+41,CAM_MCLK,CAM_MCLK,CAM1 HM01B0,out,,6–24 MHz via LEDC
+42,NFC_IRQ,NFC_IRQ,U5 PTX30W IRQ,in,,status only; dock detect is CHG_INT
 43,U0TX,U0TXD,TP6,out,,factory console
 44,U0RX,U0RXD,TP7,in,,factory console
 47,CHG_CD,CHG_CD,U4 BQ25120A /CD,out,,HIGH on battery (I2C on); LOW when CHG_INT reports VIN so charging runs; gpio_hold in deep sleep
