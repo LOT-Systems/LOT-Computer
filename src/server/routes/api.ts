@@ -44,6 +44,7 @@ import { generateChatCatalysts, generateConversationStarters, shouldShowChatCata
 import { generateCompassionateInterventions, shouldShowIntervention } from '#server/utils/compassionate-interventions'
 import dayjs from '#server/utils/dayjs'
 import { registerOSRoutes } from './os-api.js'
+import { MAIL_MAX_LENGTH, splitRecipientName } from '#shared/utils/mail'
 
 // ============================================================================
 // Helper Functions
@@ -378,6 +379,13 @@ export default async (fastify: FastifyInstance) => {
             attributes: ['id'],
           })
           write({ event, data: { ...payload, isLiked: !!myLike } })
+          break
+        }
+        case 'direct_message': {
+          // LOT® Mail / DMs: deliver only to the two parties.
+          if (data.receiverId === req.user.id || data.senderId === req.user.id) {
+            write({ event, data })
+          }
           break
         }
         case 'settings_updated': {
@@ -1597,7 +1605,7 @@ export default async (fastify: FastifyInstance) => {
     ) => {
       const text = (req.body.text || '').trim().slice(0, MAX_LOG_TEXT_LENGTH)
       const log = await fastify.models.Log.findByPk(req.params.id)
-      if (!log) return reply.throw.notFound()
+      if (!log || log.userId !== req.user.id) return reply.throw.notFound()
       if (log.event !== 'note') return log
 
       // If user backspaced all content, delete the log instead of saving empty text
@@ -4082,6 +4090,152 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
     } catch (error) {
       console.error('Error sending direct message:', error)
       return reply.status(500).send({ error: 'Failed to send message' })
+    }
+  })
+
+  // ============================================================================
+  // LOT® MAIL — the simplest mail: write in Log, read in Sync.
+  // Mail rides on direct_messages (no new table): a letter IS a direct message.
+  // ============================================================================
+
+  const mailDisplayName = (u: { firstName?: string | null; lastName?: string | null }) =>
+    `${u.firstName || ''} ${u.lastName ? u.lastName.charAt(0) + '.' : ''}`.trim() || 'Unknown'
+
+  // Send a letter: /email to Hitomi
+  fastify.post('/mail', async (req: FastifyRequest<{
+    Body: { to?: string; receiverId?: string; message: string; logId?: string }
+  }>, reply) => {
+    try {
+      const { to, receiverId, logId } = req.body || ({} as any)
+      const message = String(req.body?.message || '').trim().slice(0, MAIL_MAX_LENGTH)
+      if (!message) return reply.status(400).send({ error: 'Letter is empty.' })
+      if (!to && !receiverId) return reply.status(400).send({ error: 'Recipient required.' })
+
+      let receiver: any = null
+      if (receiverId) {
+        receiver = await fastify.models.User.findByPk(receiverId)
+      } else {
+        const { first, last } = splitRecipientName(String(to))
+        if (!first) return reply.status(400).send({ error: 'Recipient required.' })
+        const candidates = await fastify.models.User.findAll({
+          where: {
+            id: { [Op.ne]: req.user.id },
+            [Op.and]: [Sequelize.where(Sequelize.fn('lower', Sequelize.col('firstName')), first)],
+          },
+          order: [['lastSeenAt', 'DESC NULLS LAST']],
+          limit: 20,
+        })
+        const live = candidates.filter((u: any) =>
+          !(u.tags || []).some((t: string) => t.toLowerCase() === UserTag.Suspended.toLowerCase())
+        )
+        const narrowed = last
+          ? live.filter((u: any) => (u.lastName || '').toLowerCase().replace(/\./g, '').startsWith(last))
+          : live
+        if (narrowed.length === 0) {
+          return reply.status(404).send({ error: `No member named ${to}.` })
+        }
+        if (narrowed.length > 1) {
+          return reply.status(409).send({
+            error: `${narrowed.length} members named ${to}. Add a last initial.`,
+            candidates: narrowed.slice(0, 7).map(mailDisplayName),
+          })
+        }
+        receiver = narrowed[0]
+      }
+      if (!receiver) return reply.status(404).send({ error: 'Recipient not found.' })
+      if (receiver.id === req.user.id) return reply.status(400).send({ error: 'Cannot mail yourself.' })
+
+      const dm = await fastify.models.DirectMessage.create({
+        senderId: req.user.id,
+        receiverId: receiver.id,
+        message,
+      })
+
+      sync.emit('direct_message', {
+        id: dm.id,
+        senderId: req.user.id,
+        receiverId: receiver.id,
+        message: dm.message,
+        senderName: mailDisplayName(req.user),
+        createdAt: dm.createdAt,
+        kind: 'mail',
+      })
+
+      const sent = {
+        directMessageId: dm.id,
+        receiverId: receiver.id,
+        to: mailDisplayName(receiver),
+        sentAt: dm.createdAt,
+      }
+
+      // Stamp the source Log entry so the editor shows SENT after reload.
+      if (logId) {
+        try {
+          const log = await fastify.models.Log.findOne({ where: { id: logId, userId: req.user.id } })
+          if (log) await log.update({ metadata: { ...(log.metadata || {}), mail: sent } })
+        } catch (e) {
+          console.error('[mail] log stamp failed:', e)
+        }
+      }
+
+      // Social signal for Memory / Cohort engines (same event as DMs).
+      process.nextTick(async () => {
+        try {
+          const context = await getLogContext(req.user)
+          await fastify.models.Log.create({
+            userId: req.user.id,
+            event: 'direct_message_sent',
+            text: '',
+            metadata: { directMessageId: dm.id, receiverId: receiver.id, message: dm.message, via: 'mail' },
+            context,
+          })
+        } catch (e) {
+          console.error('[mail] signal log failed:', e)
+        }
+      })
+
+      return reply.send(sent)
+    } catch (error) {
+      console.error('Error sending mail:', error)
+      return reply.status(500).send({ error: 'Mail offline.' })
+    }
+  })
+
+  // Inbox + outbox for Sync: latest letters in and out.
+  fastify.get('/mail', async (req: FastifyRequest, reply) => {
+    try {
+      const rows = await fastify.models.DirectMessage.findAll({
+        where: { [Op.or]: [{ receiverId: req.user.id }, { senderId: req.user.id }] },
+        order: [['createdAt', 'DESC']],
+        limit: 30,
+      })
+      const otherIds = Array.from(new Set(rows.map((m: any) =>
+        m.senderId === req.user.id ? m.receiverId : m.senderId)))
+      const users = otherIds.length
+        ? await fastify.models.User.findAll({
+            where: { id: { [Op.in]: otherIds } },
+            attributes: ['id', 'firstName', 'lastName'],
+          })
+        : []
+      const byId = new Map(users.map((u: any) => [u.id, u]))
+      return reply.send({
+        letters: rows.map((m: any) => {
+          const isMine = m.senderId === req.user.id
+          const otherId = isMine ? m.receiverId : m.senderId
+          const other = byId.get(otherId)
+          return {
+            id: m.id,
+            isMine,
+            userId: otherId,
+            name: other ? mailDisplayName(other) : 'Unknown',
+            message: m.message,
+            createdAt: m.createdAt,
+          }
+        }),
+      })
+    } catch (error) {
+      console.error('Error fetching mail:', error)
+      return reply.status(500).send({ error: 'Mail offline.' })
     }
   })
 
