@@ -1603,6 +1603,44 @@ export type BadgeType =
   | 'fool_leap'            // ✦·∘·∞  "the fool's journey/walking off the cliff/trust the fall/beginning the major arcana" (LEGENDARY) [HIDDEN]
   | 'world_key'            // ✦·◉·∞  "twenty-one/the final card/XXI/world is the final major arcana/the world upright" (MYTHIC) [HIDDEN]
   | 'arcana_god'           // ✦·◉·✦·∞  "great arcana/all 22/the major arcana complete/walked the whole path/every card has turned" (MYTHIC) [HIDDEN]
+  // ── Badge Engine v45 — THE LABORATORY (Word Turn v45) ──────────────────
+  // Word Turn v45
+  | 'lab_note'  // ⊕·◈·⊕  COMMON
+  | 'hypothesis_form'  // ∿·▲·∿  UNCOMMON
+  | 'variable_set'  // ○·≋·○  UNCOMMON
+  | 'control_group'  // □·═·□  RARE
+  | 'iterate_found'  // ◈→◈→◈  UNCOMMON
+  | 'result_field'  // ▓·∿·▓  RARE
+  | 'observation_log'  // ○·◉·○  COMMON
+  | 'blind_test'  // ░·?·░  RARE
+  | 'data_point'  // ·∴·  COMMON
+  | 'eureka_signal'  // ✦·!·✦  EPIC
+  | 'peer_reviewed'  // ◈·✓·◈  RARE
+  | 'null_result'  // ∅·○·∅  EPIC
+  // Calendar EE v43
+  | 'curie_day'  // ⊕·☢·⊕  LEGENDARY
+  | 'darwin_day'  // ∿·◈·∿  LEGENDARY
+  | 'mendel_day'  // ○·▲·○  LEGENDARY
+  // Behavioral v39
+  | 'lab_session'  // ⊕·◈·∞  RARE
+  | 'pi_minute'  // π·3.14·π  RARE
+  | 'forty_five_streak'  // ⊕·⊕·◈·∞  EPIC
+  // Achievement RPG v43
+  | 'lab_entry'  // ⊕·∘  COMMON
+  | 'lab_class'  // ⊕·≈  UNCOMMON
+  | 'lab_complete'  // ⊕·≋  RARE
+  | 'scientific_method_arc'  // ⊕·◈  EPIC
+  | 'forty_five_engines_arc'  // ◈·⊕·◉  LEGENDARY
+  | 'lab_opus'  // ⊕·◉·⊕  MYTHIC
+  // Mastery Tier v45
+  | 'trial_one_hundred'  // ⊕·100·⊕  RARE
+  | 'n_of_one'  // ⊕·365·⊕  EPIC
+  | 'longitudinal_study'  // ⊕·∞·⊕  LEGENDARY
+  | 'forty_five_registers'  // ⊕·◈·⊕·∞  COSMIC
+  // Secret Boss v42
+  | 'eureka_bath'  // ⊕·≋·!  LEGENDARY [HIDDEN]
+  | 'schrodinger_box'  // ⊕·?·⊕  MYTHIC [HIDDEN]
+  | 'periodic_key'  // ⊕·118·⊕  MYTHIC [HIDDEN]
 
 export interface Badge {
   id: BadgeType
@@ -1618,6 +1656,7 @@ export interface Badge {
   architectureUnlockMessage?: string
   rarity: 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythic' | 'cosmic'
   category: 'milestone' | 'easter_egg' | 'word_turn' | 'pattern' | 'achievement_rpg' | 'secret_boss'
+    | 'behavioral' | 'calendar' | 'calendar_easter' | 'calendar_easter_egg' | 'achievement' | 'mastery' | 'mastery_tier'
   hidden?: boolean
 }
 
@@ -14456,6 +14495,322 @@ export const BADGES: Record<BadgeType, Badge> = {
     rarity: 'mythic',
     category: 'secret_boss',
   },
+
+  // ── Badge Engine v45 — THE LABORATORY ──────────────────────────────────
+
+  lab_note: {
+    id: 'lab_note',
+    symbol: '⊕·◈·⊕',
+    name: 'The Lab Notebook',
+    description: 'Write "lab notes", "lab notebook", "field notes", "write it down", "log it" in any entry',
+    unlockMessage: '↳ Every experiment starts with a notebook. You wrote it down; now it is data, not a mood. ⊕·◈·⊕',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+
+  hypothesis_form: {
+    id: 'hypothesis_form',
+    symbol: '∿·▲·∿',
+    name: 'Hypothesis Formed',
+    description: 'Write "hypothesis", "my theory", "i predict", "what if", "if i then" in any entry',
+    unlockMessage: '↳ A testable guess about your own life. Not a promise — a prediction you are brave enough to be wrong about. ∿·▲·∿',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+
+  variable_set: {
+    id: 'variable_set',
+    symbol: '○·≋·○',
+    name: 'Variable Isolated',
+    description: 'Write "variable", "one change", "isolate", "tweak", "adjusting" in any entry',
+    unlockMessage: '↳ Change one thing at a time. Sleep, or coffee, or screens — not all three. Good science, good self-care. ○·≋·○',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+
+  control_group: {
+    id: 'control_group',
+    symbol: '□·═·□',
+    name: 'The Control',
+    description: 'Write "control group", "baseline", "normal day", "default state", "as usual" in any entry',
+    unlockMessage: '↳ You cannot see change without a baseline. Today is the control. Tomorrow is the experiment. □·═·□',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  iterate_found: {
+    id: 'iterate_found',
+    symbol: '◈→◈→◈',
+    name: 'Iteration Engaged',
+    description: 'Write "iterate", "try again", "version two", "v2", "next attempt" in any entry',
+    unlockMessage: '↳ Attempt n+1. Nobody ships v1 of a life. ◈→◈→◈',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+
+  result_field: {
+    id: 'result_field',
+    symbol: '▓·∿·▓',
+    name: 'Results Are In',
+    description: 'Write "results", "outcome", "what happened", "findings", "the data says" in any entry',
+    unlockMessage: '↳ The data does not care how you hoped it would go. It only reports. That is a gift. ▓·∿·▓',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  observation_log: {
+    id: 'observation_log',
+    symbol: '○·◉·○',
+    name: 'Observer Online',
+    description: 'Write "observe", "observation", "noticed", "i notice", "watching myself" in any entry',
+    unlockMessage: '↳ To observe without judging is the first instrument of the lab. ○·◉·○',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+
+  blind_test: {
+    id: 'blind_test',
+    symbol: '░·?·░',
+    name: 'Blind Test',
+    description: 'Write "blind test", "double blind", "no expectations", "without bias", "unbiased" in any entry',
+    unlockMessage: '↳ You tried it without deciding the answer first. Rarest instrument in the lab. ░·?·░',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  data_point: {
+    id: 'data_point',
+    symbol: '·∴·',
+    name: 'Data Point',
+    description: 'Write "data point", "sample", "measurement", "tracked", "count" in any entry',
+    unlockMessage: '↳ One dot on the chart. Add enough dots and the pattern draws itself. ·∴·',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+
+  eureka_signal: {
+    id: 'eureka_signal',
+    symbol: '✦·!·✦',
+    name: 'EUREKA',
+    description: 'Write "eureka", "breakthrough", "aha moment", "it clicked", "finally understand" in any entry',
+    unlockMessage: '↳ The lightbulb is a unit of measurement. You just logged one. ✦·!·✦',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+
+  peer_reviewed: {
+    id: 'peer_reviewed',
+    symbol: '◈·✓·◈',
+    name: 'Peer Reviewed',
+    description: 'Write "peer review", "second opinion", "asked a friend", "feedback", "reality check" in any entry',
+    unlockMessage: '↳ You let another mind check your work. Science is a team sport. ◈·✓·◈',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  null_result: {
+    id: 'null_result',
+    symbol: '∅·○·∅',
+    name: 'Null Result',
+    description: 'Write "null result", "it didn\'t work", "failed experiment", "negative result", "back to the drawing board" in any entry',
+    unlockMessage: '↳ It did not work — and that is a finding. Failed experiments close doors so you can stop knocking. ∅·○·∅',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+
+  curie_day: {
+    id: 'curie_day',
+    symbol: '⊕·☢·⊕',
+    name: 'Curie Day',
+    description: 'Check in on Nov 7 (Marie Curie born 1867)',
+    unlockMessage: '↳ Marie Curie — Nov 7, 1867. Two Nobel Prizes, two fields, one notebook still radioactive. She worked with what she could not see. ⊕·☢·⊕',
+    rarity: 'legendary',
+    category: 'calendar_easter_egg',
+  },
+
+  darwin_day: {
+    id: 'darwin_day',
+    symbol: '∿·◈·∿',
+    name: 'Darwin Day',
+    description: 'Check in on Feb 12 (Charles Darwin born 1809)',
+    unlockMessage: '↳ Charles Darwin — Feb 12, 1809. Twenty years of patient observation before one book. Slow data wins. ∿·◈·∿',
+    rarity: 'legendary',
+    category: 'calendar_easter_egg',
+  },
+
+  mendel_day: {
+    id: 'mendel_day',
+    symbol: '○·▲·○',
+    name: 'Mendel Day',
+    description: 'Check in on Jul 20 (Gregor Mendel born 1822)',
+    unlockMessage: '↳ Gregor Mendel — Jul 20, 1822. Eight years, 28,000 pea plants, one garden. Consistency is a method. ○·▲·○',
+    rarity: 'legendary',
+    category: 'calendar_easter_egg',
+  },
+
+  lab_session: {
+    id: 'lab_session',
+    symbol: '⊕·◈·∞',
+    name: 'Full Lab Session',
+    description: 'Write 3 or more Laboratory words in a single journal entry',
+    unlockMessage: '↳ You ran the full protocol in one sitting: observe, hypothesize, record. ⊕·◈·∞',
+    rarity: 'rare',
+    category: 'behavioral',
+  },
+
+  pi_minute: {
+    id: 'pi_minute',
+    symbol: 'π·3.14·π',
+    name: 'Pi Minute',
+    description: 'Check in at 3:14 AM or 3:14 PM local time',
+    unlockMessage: '↳ 3:14. The circle closes. A very specific kind of nerd just checked in. π·3.14·π',
+    rarity: 'rare',
+    category: 'behavioral',
+  },
+
+  forty_five_streak: {
+    id: 'forty_five_streak',
+    symbol: '⊕·⊕·◈·∞',
+    name: '45-Day Trial',
+    description: '45 consecutive daily check-ins',
+    unlockMessage: '↳ Forty-five days, n=1, zero dropouts. Publishable. ⊕·⊕·◈·∞',
+    rarity: 'epic',
+    category: 'behavioral',
+  },
+
+  lab_entry: {
+    id: 'lab_entry',
+    symbol: '⊕·∘',
+    name: 'Lab Entry',
+    description: 'Any 1 Word Turn v45 badge earned',
+    unlockMessage: '↳ Badge on the board. The lab is open. ⊕·∘',
+    rarity: 'common',
+    category: 'achievement_rpg',
+  },
+
+  lab_class: {
+    id: 'lab_class',
+    symbol: '⊕·≈',
+    name: 'Lab Class',
+    description: 'Any 10 Word Turn v45 badges earned',
+    unlockMessage: '↳ Ten instruments calibrated. You are running real experiments. ⊕·≈',
+    rarity: 'uncommon',
+    category: 'achievement_rpg',
+  },
+
+  lab_complete: {
+    id: 'lab_complete',
+    symbol: '⊕·≋',
+    name: 'Lab Complete',
+    description: 'All 12 Word Turn v45 badges earned',
+    unlockMessage: '↳ Every instrument on the bench has been used. ⊕·≋',
+    rarity: 'rare',
+    category: 'achievement_rpg',
+  },
+
+  scientific_method_arc: {
+    id: 'scientific_method_arc',
+    symbol: '⊕·◈',
+    name: 'Scientific Method',
+    description: 'lab_complete AND all 3 Calendar v43 badges',
+    unlockMessage: '↳ Observe, hypothesize, test, conclude — and honor the ones who did it first. ⊕·◈',
+    rarity: 'epic',
+    category: 'achievement_rpg',
+  },
+
+  forty_five_engines_arc: {
+    id: 'forty_five_engines_arc',
+    symbol: '◈·⊕·◉',
+    name: '45 Engines Arc',
+    description: '1 badge from all 45 Word Turn engines',
+    unlockMessage: '↳ The whole lexicon touched. The arcade cabinet has 45 games and you played every one. ◈·⊕·◉',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+
+  lab_opus: {
+    id: 'lab_opus',
+    symbol: '⊕·◉·⊕',
+    name: 'The Lab Opus',
+    description: 'lab_complete AND lab_session AND 500+ total journal entries',
+    unlockMessage: '↳ The paper is written. Five hundred entries of data. Peer review: passed. ⊕·◉·⊕',
+    rarity: 'mythic',
+    category: 'achievement_rpg',
+  },
+
+  trial_one_hundred: {
+    id: 'trial_one_hundred',
+    symbol: '⊕·100·⊕',
+    name: 'Trial 100',
+    description: '100 consecutive days of check-ins',
+    unlockMessage: '↳ One hundred days in the trial. The effect is real. ⊕·100·⊕',
+    rarity: 'rare',
+    category: 'mastery_tier',
+  },
+
+  n_of_one: {
+    id: 'n_of_one',
+    symbol: '⊕·365·⊕',
+    name: 'N=1 Study',
+    description: '365 consecutive days of check-ins',
+    unlockMessage: '↳ A full orbit. One subject, one year, perfect compliance. ⊕·365·⊕',
+    rarity: 'epic',
+    category: 'mastery_tier',
+  },
+
+  longitudinal_study: {
+    id: 'longitudinal_study',
+    symbol: '⊕·∞·⊕',
+    name: 'Longitudinal Study',
+    description: '1,500+ days since account creation',
+    unlockMessage: '↳ The rarest data in science is time itself. You have 1,500 days of it. ⊕·∞·⊕',
+    rarity: 'legendary',
+    category: 'mastery_tier',
+  },
+
+  forty_five_registers: {
+    id: 'forty_five_registers',
+    symbol: '⊕·◈·⊕·∞',
+    name: '45 Registers',
+    description: '1 badge from all 45 Word Turn engines',
+    unlockMessage: '↳ Forty-five word engines. The complete register. GAME COMPLETE — INSERT COIN FOR v56. ⊕·◈·⊕·∞',
+    rarity: 'cosmic',
+    category: 'mastery_tier',
+  },
+
+  eureka_bath: {
+    id: 'eureka_bath',
+    symbol: '⊕·≋·!',
+    hidden: true,
+    name: 'The Bathtub',
+    description: 'Write "archimedes", "displaced water", "bathtub insight", "running naked", "give me a lever" in any entry',
+    unlockMessage: '↳ Archimedes stepped into the bath and the water rose. The answer was never in the study. ⊕·≋·!',
+    rarity: 'legendary',
+    category: 'secret_boss',
+  },
+
+  schrodinger_box: {
+    id: 'schrodinger_box',
+    symbol: '⊕·?·⊕',
+    hidden: true,
+    name: 'Schrödinger\'s Box',
+    description: 'Write "schrödinger", "superposition", "both alive and dead", "observer effect", "wave function" in any entry',
+    unlockMessage: '↳ Until you open the box the day is both good and bad. You opened it. Collapse into whatever you chose. ⊕·?·⊕',
+    rarity: 'mythic',
+    category: 'secret_boss',
+  },
+
+  periodic_key: {
+    id: 'periodic_key',
+    symbol: '⊕·118·⊕',
+    hidden: true,
+    name: 'Element 118',
+    description: 'Write "periodic table", "element 118", "oganesson", "the table is complete", "every element" in any entry',
+    unlockMessage: '↳ Row seven is full. Every box on the table has a name. You are made of the same boxes. ⊕·118·⊕',
+    rarity: 'mythic',
+    category: 'secret_boss',
+  },
+
 }
 
 // Default separator when no badges earned yet
@@ -15929,15 +16284,15 @@ export async function checkAndAwardBadges(): Promise<BadgeType[]> {
     if (arcadeV32Earned.length >= 5 && !hasBadge('arcade_class')) {
       if (awardBadge('arcade_class')) newBadges.push('arcade_class')
     }
-    const arcadeComplete = arcadeV32Earned.length >= 12
-    if (arcadeComplete && !hasBadge('arcade_complete')) {
+    const arcadeCompleteV32 = arcadeV32Earned.length >= 12
+    if (arcadeCompleteV32 && !hasBadge('arcade_complete')) {
       if (awardBadge('arcade_complete')) newBadges.push('arcade_complete')
     }
-    if (arcadeComplete && hasBadge('arcade_session') && !hasBadge('arcade_opus')) {
+    if (arcadeCompleteV32 && hasBadge('arcade_session') && !hasBadge('arcade_opus')) {
       if (awardBadge('arcade_opus')) newBadges.push('arcade_opus')
     }
     const calendarV30Badges: BadgeType[] = ['pong_day', 'gameboy_day', 'pac_man_day']
-    if (arcadeComplete && calendarV30Badges.every(b => hasBadge(b)) && hasBadge('arcade_session') && !hasBadge('arcade_arc')) {
+    if (arcadeCompleteV32 && calendarV30Badges.every(b => hasBadge(b)) && hasBadge('arcade_session') && !hasBadge('arcade_arc')) {
       if (awardBadge('arcade_arc')) newBadges.push('arcade_arc')
     }
     const engineThirtyTwoPresent = arcadeV32Earned.length >= 1
@@ -16324,15 +16679,15 @@ export async function checkAndAwardBadges(): Promise<BadgeType[]> {
     if (dreamV39Earned.length >= 5 && !hasBadge('dream_class')) {
       if (awardBadge('dream_class')) newBadges.push('dream_class')
     }
-    const dreamComplete = dreamV39Earned.length >= 12
-    if (dreamComplete && !hasBadge('dream_complete')) {
+    const dreamCompleteV39 = dreamV39Earned.length >= 12
+    if (dreamCompleteV39 && !hasBadge('dream_complete')) {
       if (awardBadge('dream_complete')) newBadges.push('dream_complete')
     }
-    if (dreamComplete && hasBadge('dream_session') && !hasBadge('dream_opus')) {
+    if (dreamCompleteV39 && hasBadge('dream_session') && !hasBadge('dream_opus')) {
       if (awardBadge('dream_opus')) newBadges.push('dream_opus')
     }
     const calendarV37Badges: BadgeType[] = ['freud_day', 'dali_birthday', 'cayce_day']
-    if (dreamComplete && calendarV37Badges.every(b => hasBadge(b)) && !hasBadge('oneiric_arc')) {
+    if (dreamCompleteV39 && calendarV37Badges.every(b => hasBadge(b)) && !hasBadge('oneiric_arc')) {
       if (awardBadge('oneiric_arc')) newBadges.push('oneiric_arc')
     }
     const engineThirtyNinePresent = dreamV39Earned.length >= 1

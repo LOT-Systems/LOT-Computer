@@ -2484,6 +2484,9 @@ export function runJournalEasterEggs(journalText: string): BadgeType[] {
   const wordTurns = detectWordTurns(journalText)
   awarded.push(...wordTurns)
 
+  // v39–v45 engines (Dream/Emotion/Philosophy/Quantum/Cyber/Tarot/Laboratory)
+  awarded.push(...runEngineWordTurns(journalText))
+
   return awarded
 }
 
@@ -2514,6 +2517,8 @@ export function runMemoryAnswerEasterEggs(answerText: string): BadgeType[] {
   // Word turns from answer text
   const wordTurns = detectWordTurns(answerText)
   awarded.push(...wordTurns)
+
+  awarded.push(...runEngineWordTurns(answerText))
 
   return awarded
 }
@@ -3181,17 +3186,6 @@ export function checkNightOperator(): BadgeType | null {
 }
 
 // ── L33T Hour — time check ────────────────────────────────────────────────────
-
-/** Award leet_hour badge if current time is 13:37 (1337 — l33t time). */
-export function checkLeetHour(): BadgeType | null {
-  if (hasBadge('leet_hour')) return null
-  const now = new Date()
-  if (now.getHours() === 13 && now.getMinutes() === 37) {
-    awardBadge('leet_hour')
-    return 'leet_hour'
-  }
-  return null
-}
 
 // ── Hero's Journey v22 behavioral checks ─────────────────────────────────────
 
@@ -4740,7 +4734,7 @@ export function checkDreamSession(journalText: string): BadgeType | null {
 }
 
 /** Award liminal_hour badge if check-in occurs between 03:00–04:00 local time. */
-export function checkLiminalHour(): BadgeType | null {
+export function checkLiminalHourDeep(): BadgeType | null {
   if (typeof window === 'undefined') return null
   if (hasBadge('liminal_hour')) return null
   const now = new Date()
@@ -5048,4 +5042,91 @@ export function checkTarotSession(journalText: string): BadgeType | null {
     return 'tarot_session'
   }
   return null
+}
+
+// ── Badge Engine v45 — THE LABORATORY ──────────────────────────────────
+
+const LAB_WORD_MAP: { regex: RegExp; badge: BadgeType }[] = [
+  { regex: /\b(lab notes?|lab notebook|field notes|write it down|log it|logged it)\b/i, badge: 'lab_note' },
+  { regex: /\b(hypothesis|hypothes[iz]e|my theory|i predict|what if i|if i .{1,30} then)\b/i, badge: 'hypothesis_form' },
+  { regex: /\b(variables?|one change|isolate[ds]?|tweak(ed|ing)?|adjusting)\b/i, badge: 'variable_set' },
+  { regex: /\b(control group|baseline|normal day|default state|business as usual)\b/i, badge: 'control_group' },
+  { regex: /\b(iterat(e|ed|ing|ion)|try again|version two|next attempt|second attempt)\b/i, badge: 'iterate_found' },
+  { regex: /\b(results are in|the results|findings|the data says|outcome was)\b/i, badge: 'result_field' },
+  { regex: /\b(observation|observed|i notice[d]?|watching myself|noticing)\b/i, badge: 'observation_log' },
+  { regex: /\b(blind test|double.blind|no expectations|without bias|unbiased)\b/i, badge: 'blind_test' },
+  { regex: /\b(data points?|sample size|measurement|tracked it|metrics)\b/i, badge: 'data_point' },
+  { regex: /\b(eureka|breakthrough|aha moment|it clicked|finally understand)\b/i, badge: 'eureka_signal' },
+  { regex: /\b(peer review|second opinion|asked a friend|got feedback|reality check)\b/i, badge: 'peer_reviewed' },
+  { regex: /\b(null result|didn'?t work|failed experiment|negative result|back to the drawing board)\b/i, badge: 'null_result' },
+]
+
+const LAB_SECRET_WORDS: { regex: RegExp; badge: BadgeType }[] = [
+  { regex: /\b(archimedes|displaced water|bathtub insight|give me a lever)\b/i, badge: 'eureka_bath' },
+  { regex: /\b(schr[oö]dinger|superposition|both alive and dead|observer effect|wave function)\b/i, badge: 'schrodinger_box' },
+  { regex: /\b(periodic table|element 118|oganesson|the table is complete|every element)\b/i, badge: 'periodic_key' },
+]
+
+const LAB_WORDS_V45 = LAB_WORD_MAP.map(e => e.regex)
+
+/** Check all Laboratory (v45) word turns. */
+export function checkLabEngine(journalText: string): BadgeType[] {
+  return LAB_WORD_MAP.filter(({ regex }) => regex.test(journalText)).map(({ badge }) => badge)
+}
+
+/** Check Laboratory (v45) secret boss words. */
+export function checkLabSecrets(journalText: string): BadgeType[] {
+  return LAB_SECRET_WORDS.filter(({ regex }) => regex.test(journalText)).map(({ badge }) => badge)
+}
+
+/** Award lab_session badge if 3+ Laboratory words appear in one entry. */
+export function checkLabSession(journalText: string): BadgeType | null {
+  if (hasBadge('lab_session')) return null
+  const hits = LAB_WORDS_V45.filter(rx => rx.test(journalText)).length
+  if (hits >= 3) {
+    awardBadge('lab_session')
+    return 'lab_session'
+  }
+  return null
+}
+
+/** Award pi_minute badge on a 3:14 check-in (AM or PM). */
+export function checkPiMinute(now: Date = new Date()): BadgeType | null {
+  if (hasBadge('pi_minute')) return null
+  const h = now.getHours() % 12, m = now.getMinutes()
+  if (h === 3 && m === 14) {
+    awardBadge('pi_minute')
+    return 'pi_minute'
+  }
+  return null
+}
+
+// ── Engine wire-up (v39 → v45) ───────────────────────────────────────────────
+// The engines below return matches (or award internally) but were never invoked
+// from the journal/memory runners, so their badges could not be earned.
+
+/** Run all v39–v45 word-turn engines + session checks; award any not yet owned. */
+export function runEngineWordTurns(text: string): BadgeType[] {
+  if (!text || text.length < 2) return []
+  const awarded: BadgeType[] = []
+  const award = (badges: BadgeType[]) => {
+    for (const badge of badges) {
+      if (!hasBadge(badge) && awardBadge(badge)) awarded.push(badge)
+    }
+  }
+  award(checkDreamWordTurns(text))
+  award(checkEmotionEngine(text))
+  award(checkPhilosophyEngine(text))
+  award(checkQuantumEngine(text))
+  award(checkCyberEngine(text))
+  award(checkTarotEngine(text))
+  award(checkTarotSecrets(text))
+  award(checkLabEngine(text))
+  award(checkLabSecrets(text))
+  for (const session of [checkDreamSession, checkEmotionSession, checkPhilosophySession,
+    checkPhysSession, checkCyberSession, checkTarotSession, checkLabSession]) {
+    const b = session(text)
+    if (b) awarded.push(b)
+  }
+  return awarded
 }
