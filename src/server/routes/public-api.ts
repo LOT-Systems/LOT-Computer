@@ -20,6 +20,7 @@ import { toCelsius } from '#shared/utils'
 import fs from 'fs'
 import path from 'path'
 import dayjs from 'dayjs'
+import { RATION_LOAD, RATION_PRICE_USD, RATION_PLAN_CODE, DOCTRINE } from '#shared/basics/manifest'
 
 // Read package.json to get version
 const packageJson = JSON.parse(
@@ -374,6 +375,20 @@ let analyticsLastCheck = 0
 const ANALYTICS_CACHE_DURATION = 60 * 1000 // 1 minute
 
 export default async (fastify: FastifyInstance) => {
+  // LOT-FM-001 · OPEN TAB — public ration manifest. COGS WITHHELD by design.
+  fastify.get('/basics/manifest', async (req, reply) => {
+    reply.header('Cache-Control', 'public, max-age=300')
+    return {
+      plan: RATION_PLAN_CODE,
+      priceUsdMonthly: RATION_PRICE_USD,
+      billing: 'ADDITIVE TO USERSHIP',
+      doctrine: DOCTRINE,
+      items: RATION_LOAD.map(({ line, nsn, nomenclature, qty, ui, cadence }) => ({
+        line, nsn, nomenclature, qty, ui, cadence,
+      })),
+    }
+  })
+
   fastify.get('/analytics', async (req, reply) => {
     const now = Date.now()
     if (analyticsCache && (now - analyticsLastCheck) < ANALYTICS_CACHE_DURATION) {

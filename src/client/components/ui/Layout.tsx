@@ -20,7 +20,7 @@ import { Button } from './Button'
 import { Page } from './Page'
 import { cn } from '#client/utils'
 
-type RouteName = 'sync' | 'logs' | 'system' | 'api' | 'settings'
+type RouteName = 'sync' | 'logs' | 'system' | 'basics' | 'api' | 'settings'
 
 type NavItem = { label: string | null; spacer?: boolean; route?: RouteName }
 
@@ -33,6 +33,18 @@ const NavButton = React.memo(function NavButton({
   isActive: boolean
   isMirrorOn: boolean
 }) {
+  const isLoggedIn = useStore(stores.isLoggedIn)
+  const onClick = React.useCallback(() => {
+    if (!link.route) return
+    // Logged-out surfaces (login, OPEN TAB) are separate entries: navigate
+    // with a real page load so the server serves the right public bundle.
+    if (!isLoggedIn) {
+      const path = link.route === 'system' ? '/' : `/${link.route}`
+      if (window.location.pathname !== path) window.location.assign(path)
+      return
+    }
+    goTo(link.route)
+  }, [link.route, isLoggedIn])
   return (
     <Button
       kind="secondary-rounded"
@@ -46,7 +58,7 @@ const NavButton = React.memo(function NavButton({
           ? 'bg-white/20 hover:bg-white/20 before:!hidden'
           : 'bg-acc text-bac before:!hidden')
       )}
-      onClick={link.route ? () => goTo(link.route!) : undefined}
+      onClick={link.route ? onClick : undefined}
       disabled={!link.route}
     >
       {link.label}
@@ -71,7 +83,7 @@ export const Layout: React.FC<Props> = ({ children, hideNav = false }) => {
           { label: 'Sync', route: 'sync' },
           { label: 'Log', route: 'logs' },
           { label: 'System', route: 'system' },
-          { label: 'Basics' },
+          { label: 'Basics', route: 'basics' },
           { label: 'Self-care' },
           { label: 'Kids' },
           { label: 'Home' },
@@ -83,7 +95,7 @@ export const Layout: React.FC<Props> = ({ children, hideNav = false }) => {
           { label: 'Sync' },
           { label: 'Logs' },
           { label: 'System', route: 'system' },
-          { label: 'Basics' },
+          { label: 'Basics', route: 'basics' },
           { label: 'Self-care' },
           { label: 'Kids' },
           { label: 'Home' },
