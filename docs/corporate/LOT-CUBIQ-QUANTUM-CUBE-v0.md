@@ -770,6 +770,23 @@ entry — never editing or removing a prior one.
   not, for that reason, wobble more near them.
   Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R25.md, Section 10.
 
+  USE CASE 26 — THE CALLIGRAPHY DESK                        2026-12-18
+  A lettering artist, 38, Usership tier, doing hand commissions at a
+  felt-covered desk: ink and water on the left, finished sheets drying
+  along the back, phone in a drawer because a buzz mid-stroke ends the
+  sheet. The cube's way to the near edge is an 87 mm lane between two
+  drying sheets, and while ink is wet the desk is "no thump". R26
+  measured the side gap per stride: under the fixed 40 mm aim 19-21 mm
+  at 10-30 mm strides, so one 21 mm rule covers them all (D132); under
+  the default per-hop aim no gap up to 25 mm makes 10 or 15 mm strides
+  safe, and a 10 mm walk takes ~54 flights with ~18 pivots (in-place
+  taps) against ~38 and ~2.4 (F216, F217). The platform now refuses
+  those strides under per hop (D133). The gentle 10 mm walk down the
+  lane exists only under the fixed aim. Proves that the stride is a
+  precondition on a walk, not only the side gap, and that small steps
+  near fragile things need a controller that corrects per distance.
+  Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R26.md, Section 10.
+
 --------------------------------------------------------------------------------
 08 // BRAND
 --------------------------------------------------------------------------------

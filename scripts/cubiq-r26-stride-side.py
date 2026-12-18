@@ -15,7 +15,9 @@ Parts:
                    per 40 mm}, 100,000 walks per cell, apron 185 (R24/R25 geometry, R25_LEG2_UM knob).
   2. MINIMUM       per stride and law: the smallest gap with <= 2 stuck per 100,000 and 0 contacts at that
                    gap and every wider one, at every sigma (R24 rule). 20 mm must reproduce R25 (25 / 21).
-  3. PLATFORM      node src/shared/cubiq/walk-apron.ts (adds the per-stride side-gap table).
+  3. BUDGET        why per hop has no minimum at 10 mm: a copy of the harness with MAX_FLIGHTS 120 (scratch
+                   only; firmware untouched) finishes every walk that the 60-flight budget timed out.
+  4. PLATFORM      node src/shared/cubiq/walk-apron.ts (adds the per-stride side-gap table).
 Exits 0 only if everything passes. Deterministic.
 """
 import importlib.util
@@ -134,7 +136,30 @@ def main():
         with open(sys.argv[sys.argv.index("--json") + 1], "w") as f:
             json.dump(out, f)
 
-    print("3. PLATFORM (walk-apron.ts)")
+    print("3. BUDGET (10 mm per hop: stuck = timeouts, not stops)")
+    for g in (21, 25):
+        r = [res[(10000, g, s, 0)] for s in SIGMAS]
+        print("   %d mm gap: blocked %s, timeout %s (of %d)" % (g, [x["blocked"] for x in r], [x["timeout"] for x in r], N))
+    bdir = os.path.join(tmp, "budget120")
+    os.makedirs(bdir)
+    for f in os.listdir(FW):
+        if f.endswith((".c", ".h")):
+            txt = open(os.path.join(FW, f)).read()
+            if f == "cubiq_r23_test.c":
+                check("#define MAX_FLIGHTS 60\n" in txt, "harness budget is 60 flights")
+                txt = txt.replace("#define MAX_FLIGHTS 60\n", "#define MAX_FLIGHTS 120\n")
+            open(os.path.join(bdir, f), "w").write(txt)
+    big = os.path.join(tmp, "r26_budget120")
+    subprocess.run(["gcc", "-std=c99", "-O2", "-I", bdir, "-o", big] + [os.path.join(bdir, s) for s in SRC] + ["-lm"], check=True)
+    for ref in LAWS:
+        r = cell(big, 10000, 25, 1500, ref, n=N // 5)
+        print("   budget 120, 10 mm, 25 mm gap, s1.5, %-9s: done %d / %d, blocked %d, timeout %d, flights/walk %.2f, pivots/walk %.2f" %
+              ("per hop" if not ref else "per 40 mm", r["done"], N // 5, r["blocked"], r["timeout"], r["flights_per_run"], r["pivots_per_run"]))
+        check(r["done"] == N // 5 and r["contact"] == 0, "budget 120 finishes every 10 mm walk (ref %d)" % ref)
+        if not ref:
+            check(r["flights_per_run"] > 50 and r["pivots_per_run"] > 15, "10 mm per hop costs > 50 flights and > 15 pivots a walk")
+
+    print("4. PLATFORM (walk-apron.ts)")
     p = subprocess.run(["node", os.path.join(ROOT, "src", "shared", "cubiq", "walk-apron.ts")], capture_output=True, text=True)
     print("  ", p.stdout.strip().replace("\n", "\n   "))
     check(p.returncode == 0, "walk-apron.ts self-test")

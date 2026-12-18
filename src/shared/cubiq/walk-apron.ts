@@ -1,5 +1,5 @@
 /**
- * CUBIQ(tm) Quantum Cube — platform walk check (R23 D123, R24 D126). Plain TypeScript, no deps; runs
+ * CUBIQ(tm) Quantum Cube — platform walk check (R23 D123, R24 D126, R25 D130, R26 D132/D133). Plain TypeScript, no deps; runs
  * under Node 22 type stripping:   node src/shared/cubiq/walk-apron.ts   (self-test, exit 0 = pass)
  * Spec: docs/corporate/LOT-CUBIQ-QUANTUM-CUBE-v0-R24.md §03-§04.
  *
@@ -42,6 +42,26 @@ export function coneSideGapMm(runwayMm: number, weaveDeg: number, halfMm = 22.5)
 /** R25 D130: limits for a cube whose firmware steers with the fixed 40 mm aim length (cubiq_trav_cfg.ref_um
  *  = 40,000). The platform uses these only when the cube reports that capability; otherwise the R24 limits. */
 export const CUBIQ_WALK_LIMITS_FIXED_AIM: Limits = { ...CUBIQ_WALK_LIMITS, sideMm: 21 }
+
+/** R26 D132/D133: the side gap measured per leg-2 stride (100,000 walks per cell, σ 1-2°, apron 185; the R24
+ *  rule: ≤ 2 stuck per 100,000 and 0 contacts at that gap and every wider one). `null` = no gap up to 25 mm
+ *  passes: the platform must not send that stride under that aim law. Per hop below 20 mm: 15 mm leaves 3
+ *  blocked stops at 25 mm (σ 2°); 10 mm needs ~54 flights a walk (18 pivots) and overruns the harness budget. */
+export const CUBIQ_SIDE_GAP_BY_STRIDE_MM: Record<number, { perHop: number | null; fixedAim: number }> = {
+  10: { perHop: null, fixedAim: 19 },
+  15: { perHop: null, fixedAim: 20 },
+  20: { perHop: 25, fixedAim: 21 },
+  30: { perHop: 25, fixedAim: 20 },
+}
+
+/** R26 D133: may the platform send a walk on `strideMm` strides under this aim law, and with what side gap?
+ *  Only measured strides are answered; anything else returns null (not measured = not allowed). The single
+ *  profile numbers (25 / 21) cover every allowed stride, so checkWalk() keeps using them (D132). */
+export function sideGapForStride(strideMm: number, fixedAim: boolean): number | null {
+  const row = CUBIQ_SIDE_GAP_BY_STRIDE_MM[strideMm]
+  if (!row) return null
+  return fixedAim ? row.fixedAim : row.perHop
+}
 
 export interface BendReport {
   bend: number
@@ -274,6 +294,21 @@ function selfTest(): number {
   )
   check(fixed.ok && !fixed20.ok && !r24at21.ok, 'D130 profile: 21 mm passes, 20 mm fails; R24 profile still refuses 21')
   check(Math.abs(coneSideGapMm(85, 13.5) - 25.09) < 0.01, 'cone line reproduces R24 (25.1 mm at 13.5°)')
+
+  // R26: the per-stride table. Every allowed stride is covered by its profile's single number (so checkWalk
+  // keeps one side gap per profile, D132); per hop refuses 10 and 15 mm strides (D133).
+  const strides = Object.keys(CUBIQ_SIDE_GAP_BY_STRIDE_MM).map(Number)
+  const covered = strides.every((L) => {
+    const h = sideGapForStride(L, false)
+    return sideGapForStride(L, true)! <= CUBIQ_WALK_LIMITS_FIXED_AIM.sideMm && (h === null || h <= CUBIQ_WALK_LIMITS.sideMm)
+  })
+  console.log(
+    `R26 per-stride side gap (per hop / fixed aim): ` +
+      strides.map((L) => `${L} mm ${sideGapForStride(L, false) ?? 'refuse'}/${sideGapForStride(L, true)}`).join(', '),
+  )
+  check(covered, 'D132: every measured stride is covered by its profile number (25 / 21)')
+  check(sideGapForStride(10, false) === null && sideGapForStride(15, false) === null, 'D133: per hop refuses 10/15 mm strides')
+  check(sideGapForStride(25, true) === null, 'unmeasured stride is refused')
 
   // Independent check of apronAhead: brute ray-march over 21 lateral lanes in 0.05 mm steps (the harness
   // free_ahead() samples 5 lanes in 1 mm steps), random boxes and headings. Seeded.
