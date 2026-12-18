@@ -2079,11 +2079,49 @@ export const Logs: React.FC = React.memo(function LogsInner() {
         } else if (log.event === 'calendar_entry') {
           const entryType = log.metadata?.entryType as string | undefined
           const date = log.metadata?.date as string | undefined
+          const time = log.metadata?.time as string | undefined
+          const entryText = (log.metadata?.text as string | undefined) || ''
           return (
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
               <Block label="CAL:" blockView>
                 <div className="uppercase tracking-widest">{entryType || 'ENTRY'}</div>
-                {date && <div className="opacity-40 mt-8">{date}</div>}
+                {entryText && <div className="mt-8">{entryText}</div>}
+                {date && <div className="opacity-40 mt-8 tabular-nums">{date}{time ? ` · ${time}` : ''}</div>}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'calendar_status') {
+          const status = (log.metadata?.status as string | undefined) || 'open'
+          const entryType = log.metadata?.entryType as string | undefined
+          const entryText = (log.metadata?.text as string | undefined) || ''
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="CAL:" blockView>
+                <div className="uppercase tracking-widest">
+                  {status === 'open' ? 'REOPENED' : status.toUpperCase()}
+                  {entryType && <span className="opacity-40"> · {entryType}</span>}
+                </div>
+                {entryText && <div className="mt-8 opacity-60">{entryText}</div>}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'calendar_alert') {
+          const m = log.metadata || {}
+          const precedence = (m.precedence as string) || 'ROUTINE'
+          const phase = m.phase as string | undefined
+          const phaseText = phase === 'T-0' ? 'H-HOUR' : phase === 'DAY' ? 'DAY OF' : phase ? `${phase} MIN` : ''
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="CAL-ALERT:" blockView>
+                <div className="flex justify-between items-baseline uppercase tracking-widest tabular-nums">
+                  <span>{precedence}</span>
+                  <span className="opacity-40">{m.serial as string}</span>
+                </div>
+                <div className="opacity-60 uppercase tracking-widest tabular-nums mt-8">
+                  {phaseText}{m.entryType ? ` · ${m.entryType}` : ''}{m.time ? ` · ${m.time}` : ''}
+                </div>
+                {m.text && <div className="mt-8">{m.text as string}</div>}
+                {m.dtg && <div className="opacity-40 tabular-nums mt-8">DTG {m.dtg as string}</div>}
               </Block>
             </LogContainer>
           )
