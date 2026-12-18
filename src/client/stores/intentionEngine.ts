@@ -110,8 +110,11 @@ export const intentionEngine = atom<IntentionEngineState>({
 
 // Load signals and user index from localStorage on init
 if (typeof window !== 'undefined') {
-  const stored = localStorage.getItem('intention-signals')
-  const storedIndex = localStorage.getItem('user-index')
+  // widget-health: storage access can throw (private mode / blocked site data);
+  // an uncaught throw here would fail the whole QIE module and the System tab.
+  const safeGet = (k: string): string | null => { try { return localStorage.getItem(k) } catch { return null } }
+  const stored = safeGet('intention-signals')
+  const storedIndex = safeGet('user-index')
   let loadedIndex = DEFAULT_USER_INDEX
 
   if (storedIndex) {
@@ -3329,7 +3332,7 @@ export function analyzeIntentions(): IntentionPattern[] {
   // active OS dimension contributing signal at the same time. The field is not building — it is saturated.
   const hasPresenceP142 = patterns.some(p => p.pattern === 'adaptive-signal-web')
   const hasPresenceP137 = patterns.some(p => p.pattern === 'quantum-coherence-peak')
-  const daySignals147 = signals.filter(s => now - s.timestamp < dayMs)
+  const daySignals147 = signals.filter(s => now - s.timestamp < 24 * 60 * 60 * 1000)
   const uniqueSources147 = new Set(daySignals147.map(s => s.source)).size
   if (hasPresenceP142 && hasPresenceP137 && uniqueSources147 >= 7) {
     const presenceBonus = Math.min((uniqueSources147 - 7) * 0.02, 0.14)

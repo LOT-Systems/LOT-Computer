@@ -92,6 +92,18 @@ function LazyMount({ children }: { children: React.ReactNode }) {
   return <div ref={ref}>{inViewport ? children : null}</div>
 }
 
+// widget-health: Breathe ticks every 100ms. Keeping its state here instead of in
+// System stops the entire widget tree from re-rendering 10x/second while it runs.
+function BreatheBlock() {
+  const [isBreatheOn, setIsBreatheOn] = React.useState(false)
+  const breatheState = useBreathe(isBreatheOn)
+  return (
+    <Block label="Breathe:" onClick={() => setIsBreatheOn((v) => !v)}>
+      {isBreatheOn ? breatheState.display : 'Off'}
+    </Block>
+  )
+}
+
 function LoadingDots() {
   const [dots, setDots] = React.useState(1)
   React.useEffect(() => {
@@ -128,8 +140,6 @@ export const System = React.memo(function SystemInner() {
   // Layout density — progressive condensation from breathable to instrument
   const density = useStore($layoutDensity)
 
-  const [isBreatheOn, setIsBreatheOn] = React.useState(false)
-  const breatheState = useBreathe(isBreatheOn)
   const [showRadio, setShowRadio] = React.useState(false)
   const [astrologyView, setAstrologyView] = React.useState<'astrology' | 'psychology' | 'journey' | 'quantum'>('astrology')
   const [showWeatherSuggestion, setShowWeatherSuggestion] = React.useState(false)
@@ -506,9 +516,7 @@ export const System = React.memo(function SystemInner() {
               : (isSoundOn ? (soundDescription ? `On (${soundDescription})` : 'On') : 'Off')
             }
           </Block>
-          <Block label="Breathe:" onClick={() => setIsBreatheOn(!isBreatheOn)}>
-            {isBreatheOn ? breatheState.display : 'Off'}
-          </Block>
+          <BreatheBlock />
         </div>
 
         {!!liveMessage && (
@@ -810,9 +818,7 @@ export const System = React.memo(function SystemInner() {
             : (isSoundOn ? (soundDescription ? `On (${soundDescription})` : 'On') : 'Off')
           }
         </Block>
-        <Block label="Breathe:" onClick={() => setIsBreatheOn(!isBreatheOn)}>
-          {isBreatheOn ? breatheState.display : 'Off'}
-        </Block>
+        <BreatheBlock />
       </div>
 
       {!!liveMessage && (

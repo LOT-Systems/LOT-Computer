@@ -30,24 +30,35 @@ function pickCountdown(): number {
   return COUNTDOWN_OPTIONS[quantumRandom(0, COUNTDOWN_OPTIONS.length - 1)]
 }
 
+// widget-health: throttle QIE signals from this ambient widget. Unthrottled it
+// recorded ~320 signals/hour, evicting real user signals from the 1000-cap store.
+const SIGNAL_THROTTLE_MS = 10 * 60 * 1000
+let lastSignalAt = 0
+
 function useQuantumNumber() {
   const [number, setNumber] = React.useState(() => quantumRandom(0, 99))
-  const [countdown, setCountdown] = React.useState(() => pickCountdown())
-  const [remaining, setRemaining] = React.useState(countdown)
+  const [remaining, setRemaining] = React.useState(() => pickCountdown())
+  const remainingRef = React.useRef(remaining)
 
   React.useEffect(() => {
     const iv = setInterval(() => {
-      setRemaining((prev) => {
-        if (prev <= 1) {
-          const next = quantumRandom(0, 99)
-          const nextCountdown = pickCountdown()
-          setNumber(next)
-          setCountdown(nextCountdown)
+      if (typeof document !== 'undefined' && document.hidden) return
+      const prev = remainingRef.current
+      if (prev <= 1) {
+        const next = quantumRandom(0, 99)
+        const nextCountdown = pickCountdown()
+        remainingRef.current = nextCountdown
+        setNumber(next)
+        setRemaining(nextCountdown)
+        const now = Date.now()
+        if (now - lastSignalAt >= SIGNAL_THROTTLE_MS) {
+          lastSignalAt = now
           recordSignal('calculator', 'quantum_random', { value: next, interval: nextCountdown })
-          return nextCountdown
         }
-        return prev - 1
-      })
+      } else {
+        remainingRef.current = prev - 1
+        setRemaining(prev - 1)
+      }
     }, 1000)
 
     return () => clearInterval(iv)

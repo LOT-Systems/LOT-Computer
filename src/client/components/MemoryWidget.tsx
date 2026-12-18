@@ -32,6 +32,7 @@ export const MemoryWidget = React.memo(function MemoryWidget() {
   const [response, setResponse] = React.useState<string | null>(null)
   const [showErrorDetails, setShowErrorDetails] = React.useState(false)
   const [clickedButtonIndex, setClickedButtonIndex] = React.useState<number | null>(null)
+  const answerLockRef = React.useRef<{ id: string | null; at: number }>({ id: null, at: 0 })
 
   // Session-local ref to prevent re-showing the same question during this mount
   const shownQuestionId = React.useRef<string | null>(null)
@@ -117,6 +118,10 @@ export const MemoryWidget = React.memo(function MemoryWidget() {
   const onAnswer = React.useCallback(
     (option: string, buttonIndex: number) => (ev: React.MouseEvent) => {
       if (!question || !question.id) return
+      // widget-health: double-click guard — one AI round-trip per answer
+      const nowTs = Date.now()
+      if (answerLockRef.current.id === question.id && nowTs - answerLockRef.current.at < 4000) return
+      answerLockRef.current = { id: question.id, at: nowTs }
 
       setClickedButtonIndex(buttonIndex)
 

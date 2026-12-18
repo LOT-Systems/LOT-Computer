@@ -5522,7 +5522,8 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
       })
 
       const recentEntries = logs
-        .filter(l => l.event === 'log_entry' || l.event === 'journal')
+        // widget-health: 'note' is the real journal event; log_entry/journal kept for legacy rows
+        .filter(l => (l.event === 'note' || l.event === 'log_entry' || l.event === 'journal') && (l.text || '').trim())
         .slice(0, 10)
         .map(l => (l.text || '').substring(0, 200))
         .filter(Boolean)
@@ -5531,6 +5532,8 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
       const recentMoods = moodLogs.map(l => (l.metadata?.emotionalState as string || '').toUpperCase()).filter(Boolean)
 
       const selfCareLogs = logs.filter(l =>
+        // widget-health: 'answer' + 'self_care_complete' are the events actually written
+        l.event === 'answer' || l.event === 'self_care_complete' ||
         l.event === 'memory_answer' || l.event === 'self_care_checkin' || l.event === 'energy_checkin'
       ).slice(0, 10)
       const selfCareNotes = selfCareLogs.map(l => {
