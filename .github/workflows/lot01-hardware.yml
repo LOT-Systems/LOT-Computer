@@ -27,6 +27,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+          cache: yarn
+      - name: Install dependencies (tests bundle the TS sources with esbuild)
+        run: yarn install --frozen-lockfile --ignore-scripts
       - name: Pin map vs config.h
         run: python3 hardware/lot-01/tools/check_pinmap.py
       - name: Rev A netlist + ERC
