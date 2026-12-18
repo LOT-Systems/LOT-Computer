@@ -3629,6 +3629,33 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'sustained_depletion_drift') {
+          const negDays = log.metadata?.negDays as number | undefined
+          const lowEnergyCount = log.metadata?.lowEnergyCount as number | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="DRIFT:" blockView>
+                <div className="uppercase tracking-widest mb-4">SUSTAINED DEPLETION DRIFT</div>
+                {negDays !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">NEG DAYS 72H</span>
+                    <span className="tabular-nums">{negDays}</span>
+                  </div>
+                )}
+                {lowEnergyCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">LOW NRG</span>
+                    <span className="tabular-nums">{lowEnergyCount}</span>
+                  </div>
+                )}
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">CARE 72H</span>
+                  <span className="tabular-nums">0</span>
+                </div>
+                <div className="opacity-40 tabular-nums">LOOP NOT STARTED · ACT: ONE CARE ACTION</div>
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event !== 'note') {
           if (!log.text) return null
           return (

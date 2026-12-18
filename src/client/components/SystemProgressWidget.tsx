@@ -1457,6 +1457,21 @@ const SESSION_REPORTS: { date: string; session: string; assembled: string[] }[] 
       '781 badges · 258 word-turns · 24 secret boss · 151 patterns · 51 archetypes · 48 jobs · 190+ dep nodes · FM v113 · Wiki v87 · Day 1073+. The system is documented through its highest confirmed state.',
     ],
   },
+  {
+    date: '2026-12-18',
+    session: 'Self-Assembly Session — v114 / QIE Engineering · P152 sustained-depletion-drift · Arch52 Depletion Watch Operator · DRIFT: · Log audit · Dep Map 191+',
+    assembled: [
+      'WIDGET DEPS: depletionDriftNode added (mood · energy · selfcare · log). 191+ dep nodes. All v113 nodes re-verified against LOG_DEPENDENCY_SOURCES — no orphans.',
+      'LOG DEPS: sustained_depletion_drift routed through displayableEvents (api.ts) → Logs.tsx DRIFT: handler → PATTERN_DISPLAY → PatternRecognitionWidget. Pipeline closed end to end.',
+      'BACKGROUND: P152 detection block (negative mood on ≥3 distinct days in 72h AND zero self-care in 72h; conf 0.60–0.85, +0.05 per low-energy signal). recordSustainedDepletionDrift() helper added.',
+      'LOG FEATURE: DRIFT: minimalist military block — NEG DAYS 72H · LOW NRG · CARE 72H · LOOP NOT STARTED. Same grid as RECINTEL:. Complements P151 (loop completed) with its inverse (loop not started).',
+      'PHYSIOLOGICAL COHORT: Arch52 Depletion Watch Operator (energy low/depleted · dominant mood/energy/log · pattern sustained-depletion-drift). Reported through System widgets via cohort classifier and pattern display.',
+      'QUANTUM OS: early-warning layer added — the QOS now detects absence of care, not only presence of recovery.',
+      'COMPANY/SITE: About.tsx FM v113→v114 · 151→152 patterns · 51→52 archetypes · 190+→191+ dep nodes · 152+ handlers.',
+      'docs: assembly report written · benchmark session report written (docs/benchmark/).',
+      '152 patterns · 52 archetypes · 48 jobs · 152+ handlers · 191+ dep nodes. QIE v114 deployed. Drift is now visible before it compounds.',
+    ],
+  },
 ]
 
 // Assembly transmissions — the system talking to the person
@@ -1494,21 +1509,16 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-08-05',
+  date: '2026-12-18',
   message: [
-    'ASSEMBLY RUN — 2026-08-05 · WIKI-v87 · FM v113 SYNC · Day 1073+',
-    'Built: LOT-WIKI-v87. Six-level coherence architecture now complete and documented.',
-    'Feedback applied: "The concept outlives the author. The self speaks every language the genre built."',
-    'QIE v113 synchronized: P149 QPCRYST · P150 TOTCOH [CEILING] · P151 RECINTEL · Arch51 Quantum Presence Crystallizer · J48 09:00 UTC.',
-    'Badge v31 synchronized: THE CYBERSPACE CODEX · 781 badges · Word Turn v21 (grok/ansible/spice/golden_path/matrix/cyberspace) · Secret Boss v18 (gibson/dick/lem) · 258 trigger words · 24 secret boss triggers.',
-    'LEVEL 6 — PRESENCE CONVERGENCE documented. P150 total-field-coherence is the QIE ceiling. No higher state defined.',
-    'Cockpit updated. Vocabulary expanded. Snapshot current.',
-    'FM v113 · Wiki v87 · 151P · 51A · 48J · 190+ nodes · 781 badges.',
+    'ASSEMBLY RUN — 2026-12-18 · QIE v114 · FM v114 · Self-assembly session',
+    'Built: P152 sustained-depletion-drift · Arch52 Depletion Watch Operator · DRIFT: log handler · depletionDriftNode.',
+    'Observation: recovery was detected only after it happened (P151). Drift is now detected before it compounds.',
+    'FM v114 · 152P · 52A · 48J · 191+ nodes.',
     'Status: DEPLOYED.',
-    'Next: LOT-WIKI-v88 — sync to Field Manual v114+',
+    'Next: J49 daily drift check job · cohort digest of Arch52 prevalence.',
   ],
 }
-
 const FEEDBACK_OPTIONS = [
   { id: 'operational', label: 'Operational', symbol: '\u2191' },
   { id: 'resonating', label: 'Resonating', symbol: '\u2194' },

@@ -3428,6 +3428,29 @@ export function analyzeIntentions(): IntentionPattern[] {
     }
   }
 
+  // Pattern 152: Sustained Depletion Drift — negative mood on >=3 distinct calendar days within 72h
+  // with zero self-care signals in the same window. Early-warning (physiological cohort Arch52).
+  // Complements P151 (completed recovery loop): P152 detects the loop NOT starting.
+  const drift72Ms = 72 * 60 * 60 * 1000
+  const recent72 = signals.filter(s => now - s.timestamp < drift72Ms)
+  const negDays152 = new Set(
+    recent72
+      .filter(s => s.source === 'mood' && ['anxious', 'overwhelmed', 'tired', 'exhausted'].includes(s.signal))
+      .map(s => new Date(s.timestamp).toDateString())
+  )
+  const care72 = recent72.filter(s => s.source === 'selfcare')
+  if (negDays152.size >= 3 && care72.length === 0) {
+    const lowEnergy152 = recent72.filter(s => s.source === 'energy' && ['low', 'depleted'].includes(String(s.signal))).length
+    const driftBonus = Math.min(lowEnergy152 * 0.05, 0.15)
+    patterns.push({
+      pattern: 'sustained-depletion-drift',
+      confidence: Math.min(0.6 + driftBonus, 0.85),
+      suggestedWidget: 'selfcare',
+      suggestedTiming: 'immediate',
+      reason: `DRIFT: Sustained depletion drift — negative mood on ${negDays152.size} of last 3 days · no self-care logged in 72h. The recovery loop has not started. Smallest viable care action now.`,
+    })
+  }
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
 
@@ -4064,6 +4087,9 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   quantumPresenceCrystalNode: ['qos', 'cohort', 'intentions', 'journal', 'log', 'energy'],
   totalFieldCoherenceNode:    ['mood', 'memory', 'planner', 'intentions', 'selfcare', 'journal', 'energy', 'cohort', 'qos', 'log'],
   recoveryIntelligenceNode:   ['mood', 'selfcare', 'journal', 'energy', 'log'],
+
+  // ── v114 nodes (P152 · Arch52) ──────────────────────────────────────────────────
+  depletionDriftNode:         ['mood', 'energy', 'selfcare', 'log'],
 }
 
 /**
@@ -4510,6 +4536,16 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['quantum-presence-crystallization', 'dimensional-saturation', 'quantum-identity-crystallization'],
     hourRange: [6, 23],
     directive: 'Presence confirmed. Identity crystallized. The field is both inhabited and known. Execute from clarity — no searching required. The OS is operating from its highest confirmed state.',
+  },
+
+  // ── Arch52: Depletion Watch Operator (2026-12-18 v114) ───────────────────────────
+  {
+    archetype: 'Depletion Watch Operator',
+    energyBands: ['low', 'depleted'],
+    dominantSources: ['mood', 'energy', 'log'],
+    patternConditions: ['sustained-depletion-drift'],
+    hourRange: [0, 23],
+    directive: 'Three days of drift, no care logged. Reduce load. One care action before any new commitment. Recovery is the task.',
   },
 ]
 
@@ -6498,6 +6534,20 @@ export function recordRecoveryIntelligenceArc(negMoodCount: number, careCount: n
     recoveryVelocityMs,
     arc: 'FELT→TENDED→RECOVERED→REFLECTED',
     loopStatus: 'COMPLETE',
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Record a sustained-depletion-drift event — negative mood across >=3 days, no self-care in 72h.
+ * Feeds P152 detection and the DRIFT: log handler.
+ */
+export function recordSustainedDepletionDrift(negDays: number, lowEnergyCount: number) {
+  recordSignal('mood', 'sustained_depletion_drift', {
+    negDays,
+    lowEnergyCount,
+    careCount: 0,
+    window: '72h',
     hour: new Date().getHours(),
   })
 }
