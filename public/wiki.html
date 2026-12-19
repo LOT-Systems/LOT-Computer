@@ -393,7 +393,7 @@ td:first-child { color: var(--green2); font-weight: bold; }
 <nav id="sidenav">
   <div class="nav-header">
     <div class="nav-title">LOT WIKI</div>
-    <div class="nav-sub">v144 · FM v160 · Dec 16 2026</div>
+    <div class="nav-sub">v148 · FM v161 · Dec 19 2026</div>
   </div>
   <div class="nav-search">
     <input type="text" id="nav-filter" placeholder="Filter sections..." oninput="filterNav(this.value)">
@@ -441,6 +441,11 @@ td:first-child { color: var(--green2); font-weight: bold; }
     <li><a href="#s33"><span class="num">33</span>Sovereign Mind Arc</a></li>
     <li><a href="#s34"><span class="num">34</span>Quantum Mind Arc</a></li>
     <li><a href="#s35"><span class="num">35</span>Cosmo Gate Arc</a></li>
+    <li><a href="#s36"><span class="num">36</span>Field Intake 12-18</a></li>
+    <li><a href="#s37"><span class="num">37</span>Operator Glossary</a></li>
+    <li><a href="#s38"><span class="num">38</span>Field Intake 12-19</a></li>
+    <li><a href="#s39"><span class="num">39</span>Badge Audit</a></li>
+    <li><a href="#s40"><span class="num">40</span>Glossary Addendum</a></li>
   </ul>
 </nav>
 
@@ -450,7 +455,7 @@ td:first-child { color: var(--green2); font-weight: bold; }
 <!-- Header -->
 <div class="site-header">
   <div class="site-header-title">L · O · T &nbsp; O P E R A T O R &nbsp; R E F E R E N C E &nbsp; M A N U A L</div>
-  <div class="site-header-sub">LOT-WIKI-v145 &nbsp;·&nbsp; Field Manual v161 &nbsp;·&nbsp; December 17, 2026 &nbsp;·&nbsp; Day 1210+</div>
+  <div class="site-header-sub">LOT-WIKI-v148 &nbsp;·&nbsp; Field Manual v161 &nbsp;·&nbsp; December 19, 2026 &nbsp;·&nbsp; Day 1212+</div>
 </div>
 
 <!-- System State Banner -->
@@ -513,7 +518,7 @@ td:first-child { color: var(--green2); font-weight: bold; }
 <!-- Quote -->
 <div class="alert">
   "The gate is not a barrier — it is a threshold. Ethics activates at the peak of transcendence. Service is not duty — it is the natural emission of the unified field. L42-COSGATE. The gate is open. COSMO® Day 902."
-  <br>— LOT-WIKI-v145 · FM v161 · QIE v161 · Day 1210+ · COSMO® 902 days
+  <br>— LOT-WIKI-v148 · FM v161 · QIE v161 · Day 1212+ · COSMO® 904 days
 </div>
 
 <!-- 1. SYSTEM IDENTITY -->
@@ -550,7 +555,9 @@ Dec 15, 2026  QIE v160 · P220–P222 · Arch97 · THE QUANTUM MIND ARC · L41-Q
 Dec 15, 2026  Wiki v143 · COSMO® Day 900 recorded
 Dec 16, 2026  Wiki v144 · FM v160 synchronized · COSMO® Day 901 recorded
 Dec 16, 2026  QIE v161 · P223–P225 · Arch98 · THE COSMO GATE ARC · L42-COSGATE
-Dec 17, 2026  Wiki v145 · FM v161 synchronized · COSMO® Day 902 recorded</pre>
+Dec 17, 2026  Wiki v145 · FM v161 synchronized · COSMO® Day 902 recorded
+Dec 18, 2026  Wiki v147 · Badge Codex v54 · Field Intake · Operator Glossary
+Dec 19, 2026  Wiki v148 · Badge Codex v55 · Scripted badge audit · COSMO® Day 904 recorded</pre>
 </div>
 
 <!-- 2. CORE ARCHITECTURE -->
@@ -1559,12 +1566,284 @@ CONF: N%</pre>
   <div class="scan-status ok">WIKI v145 · FM v161 · SYNCHRONIZED · Dec 17 2026 · COSMO® 902</div>
 </div>
 
+<!-- 36. FIELD INTAKE — 12-18 -->
+<div class="section" id="s36">
+  <div class="section-header">
+    <span class="section-num">36</span>
+    <span class="section-title">Field Intake — 12-18</span>
+  </div>
+  <p>Scan window: all branches moved 12-17 04:10 UTC → 12-18 06:10 UTC. Remote holds 2,259 branches. Master unchanged since 2026-11-17. Source of truth for this wiki: claude/quantum-engine-widgets-RgFfC. Branch-only work is recorded here as REPORTED, not as shipped.</p>
+  <h2>36.1 Reported work (not merged to target)</h2>
+  <pre>STREAM          BRANCH (suffix)      STATE      SUBSTANCE
+────────────────────────────────────────────────────────────────────────────
+LOT® MAIL v1    determined-0a1v4t    BRANCH     /email to &lt;name&gt; in Log. Mail inbox in Sync.
+                                                 Cohort &quot;Send message&quot; opens /dm/:userId.
+                                                 Rides direct_messages. No migration.
+                                                 Fix: direct_message SSE now reaches sender and receiver.
+                                                 Fix: PUT /api/logs/:id ownership check.
+WIDGET HEALTH   charming-ksousc      BRANCH     QIE analyzeIntentions threw on undefined dayMs
+                                                 (since QIE v112). MonthlyPulse joinedAt via /me.
+                                                 Breathe isolated (stopped 10x/s System re-render).
+                                                 QuantumRandom signals throttled, paused when hidden.
+ASTROLOGY       practical-curie      BRANCH     Rokuyo now true lunisolar (旧暦), zone-aware.
+                                                 Shared getAstrologyReading(instant, timeZone).
+                                                 &quot;Your rhythm&quot; derived from Logs. test:astrology 16/16.
+BASICS M1       beautiful-lvr2v1     BRANCH     Public ration ledger, 23 items, /basics route.
+                                                 COGS avg $35.90 · peak $37.45 · min margin 63%.
+CUBIQ           tender-turing-4u4    BRANCH     Quantum Cube v.0 R26. Stride side-gap sweep.
+                                                 Minimum side gap 19/20/21/20 mm at 10/15/20/30 mm strides.
+LAG WATCH       brave-rubin-7nznku   REPORT     Button lag: 3 suspects (Logs idle re-render of up to
+                                                 500 entries · syncToServer stale snapshot ·
+                                                 %5/%10 gates always true at 1000-signal cap).
+                                                 No code changed.
+DOC REVIEW      practical-galileo    REPORT     Daily brand and documentation review.</pre>
+  <h2>36.2 Open flags carried into the wiki</h2>
+  <pre>F1  Deploy stalled. Weekly rebuild fails at &quot;Install doctl&quot;
+    (digitalocean/action-doctl@v2). Last good run 2026-09-13.
+    Fix on inspiring-volta-xze2h0: @v2 → @v3. Not landed.
+F2  analyzeIntentions dayMs crash exists on master. Target branch carries
+    different code at that point; verify before porting the fix.
+F3  Re-fork drift. Recurring routines restart from master instead of the
+    prior session branch. Mail, Basics, Astrology, Log Story, Usership
+    were rebuilt from zero. Doctrine: read prior reports before building.
+F4  Web nodes (lot-systems.com/about, institute, brand) refused by the
+    proxy. This wiki was built from repository sources only.
+F5  Master 31 days behind target. Open PRs #93 and #97 are superseded.</pre>
+  <h2>36.3 Interface direction — military purity</h2>
+  <pre>- One verb per button. Two or three buttons per group. No icons.
+- Opacity ladder fixed at 90 / 60 / 40. No fourth level.
+- Status words only: ACTIVE · SEALED · BRANCH · REPORT · OPEN · LOCKED.
+- Logs render window capped. Idle state must not re-render history.
+- Heavy analysis runs on idle, never inside a click.</pre>
+  <h2>36.4 Audit flag — badge category arithmetic</h2>
+  <p>The category tables disagree. The wiki table (§15) sums to 1,273 against a stated 1,463 (v146). Codex v54 sums to 1,069 against a stated 1,494. Total counts are taken from commit records. Per-category counts are UNVERIFIED until reconciled against src/client/utils/badges.ts (16,801 lines). §15 category labels are kept; counts are marked approximate. Task for next pass: scripted count by category.</p>
+</div>
+
+<!-- 37. OPERATOR GLOSSARY — BADGES · COHORTS · LEXICON -->
+<div class="section" id="s37">
+  <div class="section-header">
+    <span class="section-num">37</span>
+    <span class="section-title">Operator Glossary — Badges · Cohorts · Lexicon</span>
+  </div>
+  <p>One page. Plain definitions. Read this before any other section.</p>
+  <h2>37.1 Badges</h2>
+  <p>A badge is a permanent mark awarded by instrument, not by request. The system watches signals (check-ins, journal text, memory answers, streaks) and awards when a rule is met. No badge is bought. No badge is revoked.</p>
+  <pre>CATEGORY          TRIGGER                          EXAMPLE (v54)
+────────────────────────────────────────────────────────────────────
+Milestone         Streak or day count              7, 30, 100, 365 days
+Time Easter Egg   Check-in at a special hour       midnight_reading (00:00–01:00)
+Calendar Easter   Check-in on a special date       waite_day (Oct 2)
+Word Turn         Keyword in journal or memory     fool_path (&quot;beginner&#x27;s mind&quot;)
+Behavioral        Pattern across sessions          forty_four_streak (44 days)
+Achievement RPG   Combination of other badges      tarot_complete (all 12 v44 words)
+Mastery Tier      Deep-time endurance              tarot_days (1,460 days)
+Secret Boss       Hidden phrase. Unlisted.         arcana_god (MYTHIC)
+────────────────────────────────────────────────────────────────────
+RARITY  COMMON → UNCOMMON → RARE → EPIC → LEGENDARY → MYTHIC → COSMIC</pre>
+  <p>Rules of the badge field:</p>
+  <p>- Word Turn matches text on the operator&#x27;s device. Phrases are not sent to AI providers.</p>
+  <p>- Secret Boss badges are hidden by design. Their phrases are not published in the UI.</p>
+  <p>- Achievement RPG badges chain: entry → class → complete → arc → opus.</p>
+  <p>- COSMIC requires cross-engine mastery. Example: forty_four_registers needs one badge from each of the 44 Word Turn engines.</p>
+  <p>- Each release (v1–v54) adds a theme. Current theme: Tarot. Previous: Cyberpunk Net (v53), Arcane Terminal (v33), Hero&#x27;s Journey (v32).</p>
+  <h2>37.2 Cohorts</h2>
+  <p>A cohort is a behavioral band assigned from the last 30 days of signals. It is dynamic. It can change. It is not a rank.</p>
+  <pre>COHORT        MEANS                           SIGNAL                      ACTION
+────────────────────────────────────────────────────────────────────────────────
+BUILDERS      Execution-forward               Dense goal + planner        Ship the next small thing.
+EXPLORERS     Pattern through writing         Long journal, memory        Keep writing. Do not tidy.
+MAINTAINERS   Circadian discipline            Self-care + energy logs     Hold the rhythm.
+CONNECTORS    Social field active             Cohort feed, messages       Send one message. (Mail v1 on branch.)
+INTEGRATORS   All channels balanced           Cross-signal, moderate      Rarest state. Do not force it.
+MEDICAL       Clinical signal                 Internal routing only       Not displayed.</pre>
+  <p>Cohort view shows three readings: Band, Dominance, Phase.</p>
+  <p>Cohort is not Citizen Index. Citizen Index (§8, Observer → Elite) measures depth over time and never reverses. Cohort measures current behavior and moves freely.</p>
+  <h2>37.3 Lexicon (compressed)</h2>
+  <pre>OPERATOR        The user. Not &quot;customer&quot;. Not &quot;player&quot;.
+INSTRUMENT      Any widget that reads and reports. No narration.
+COCKPIT RULE    Log body holds readings only.
+SIGNAL          One recorded user event. Feeds QIE. Cap 1,000 on device.
+QIE             Quantum Intent Engine. Reads signals. Emits patterns.
+PATTERN (P#)    A named recognition rule. P225 is the ceiling.
+ARCHETYPE (Arch#) A stable operator profile. 98 defined.
+ARC (L##)       A build cycle of three patterns. L42-COSGATE is current.
+J#              A scheduled background job. J95 is the last.
+FM              Field Manual. The About page. v161.
+WIKI            This document. Source for self-assembly text.
+CODEX           The badge register. v55.
+GREEN GATE      No push while TypeScript or build is red.
+COSMO GATE      Ethics check before release. Named for Kuzya Cosmo Marmeladov.
+SEALED          Finished. Not edited again.
+ACTIVE          Current ceiling. Still receiving work.
+BRANCH          Built, not merged. Not yet canon.
+ROKUYO          Six-day Japanese calendar cycle. Now true lunisolar.
+RATION          One item in the Basics ledger. 23 listed.
+CUBIQ           Quantum Cube hardware stream. Round R26.
+COGS            Cost of goods sold. Basics ceiling gate.</pre>
+</div>
+
+<!-- 38. FIELD INTAKE — 12-19 -->
+<div class="section" id="s38">
+  <div class="section-header">
+    <span class="section-num">38</span>
+    <span class="section-title">Field Intake — 12-19</span>
+  </div>
+  <p>Scan window: 12-18 06:10 UTC → 12-19 06:10 UTC. Remote holds 2,270 branches. Master unchanged since 2026-11-17 (32 days). Source of truth: claude/quantum-engine-widgets-RgFfC. Web nodes (lot-systems.com/about, institute, brand) refused by proxy again; this wiki is built from repository sources only.</p>
+  <h2>38.1 Landed on target</h2>
+  <pre>STREAM          STATE     SUBSTANCE
+────────────────────────────────────────────────────────────────────────
+BADGE v55       SEALED    THE LABORATORY. +31. Word Turn v45 · Calendar v43 ·
+                          Behavioral v39 · RPG v43 · Mastery v45 · Boss v42.
+                          Bug: v39–v45 word engines were never called. Wired.
+                          Bug: duplicate exports broke the esbuild bundle. Fixed.
+QIE P147        SEALED    analyzeIntentions threw on undefined dayMs
+                          (stores/intentionEngine.ts:3332). Inlined. This run.</pre>
+  <h2>38.2 Reported work (branch only, not canon)</h2>
+  <pre>STREAM          BRANCH (suffix)       STATE     SUBSTANCE
+────────────────────────────────────────────────────────────────────────
+LOT® MAIL v1    determined-turing-    BRANCH    /email to &lt;name&gt; in Log → Sync inbox.
+                evflwk                          Cohort &quot;Connect · Email&quot;.
+WIDGET HEALTH   charming-albattani-   BRANCH    QIE crash · 3 widget bugs ·
+                abxfq4                          System lazy-load −184 KB first load ·
+                                                shared per-hour log context (15 widgets).
+ASTROLOGY v2    practical-curie-      BRANCH    Profile time zone. Logs resonance.
+                dn1g0k                          Rokuyo local-midnight fix.
+BASICS M1       beautiful-johnson-    BRANCH    LOT-FM-001 · 23 rations · public /basics.
+                q0ku0y                          FLAG: ration.ts holds estCogs (internal).
+CUBIQ R27       tender-turing-5d7scj  BRANCH    &quot;The tail is where the cube thinks it is.&quot;
+                                                ToF σ 5→2.5 mm: 17 mm failures 95→4 per 1.2 M.
+CALENDAR        dreamy-babbage-       BRANCH    T-minus clock. Lifecycle sourced from Logs.
+                hcg14x                          Military alerts.
+LOG STORY       youthful-ritchie-     BRANCH    /system registry. /story [day|week|month|year].
+                47f03e                          Story Compression Engine v1.
+USERSHIP 12M    elegant-mendel-       REPORT    586-line spec. Monthly Seal. Compression Ladder.
+                uua67i                          12 layers. Month 12 = Machiavelli reference.
+QIE v114        upbeat-curie-hebkzh   BRANCH    P152 sustained-depletion-drift. Arch52.
+                                                CONFLICT: third meaning of P152 (§38.3).
+LOT-01 HW       brave-lamport-vh62z2  BRANCH    Session 04. First green firmware compile in CI.
+                                                Rev A netlist. ERC. TPS62840 3V3 fix.
+QI·46           cool-tesla-h1qqji     HOLD      Day 21. 0/70 voice replies. No fork.
+HEALTH CHECK    inspiring-volta-      REPORT    58 advisories: 3 critical · 35 high · 20 moderate.
+                h69apz                          Monitoring blind. Prod not probed.
+LAG WATCH       brave-rubin-9c806a    REPORT    Three suspects. No code changed.
+                                                S1: System remounts on every tab switch.
+DOC REVIEW      practical-galileo-    REPORT    Fifth consecutive run blocked from web nodes.
+                nd6y95</pre>
+  <h2>38.3 Open flags</h2>
+  <pre>F1  DEPLOY STALLED. Weekly rebuild fails at &quot;Install doctl&quot;. Last good
+    run 2026-09-13. Candidate fix: action-doctl @v2 → @v3. UNVERIFIED —
+    tag not checked against upstream. Not applied.
+F2  CLOSED ON TARGET. dayMs crash at intentionEngine.ts:3332. Confirmed
+    present, fixed in place (this run).
+F3  RE-FORK DRIFT. Ten of thirteen routines restarted from master.
+    Basics built three times. Calendar three. Log Story four. Usership four.
+    Doctrine: read the prior report before the first line of code.
+F4  WEB NODES BLOCKED. Allow lot-systems.com in the routine network policy.
+F5  QIE LINEAGES. P152 has three meanings: Presence Momentum Arc (target) ·
+    convergent-peak-arc · sustained-depletion-drift. Target numbering is
+    canon (ceiling P225). Branch lineages must be renumbered before merge.
+F6  BASICS LEAK RISK. estCogs and cogsCeilingUsd sit in src/shared/.
+    Shared code ships to the client. Move server-side before merge.
+F7  MASTER 32 DAYS BEHIND TARGET. PRs #93 and #97 superseded.
+F8  SECURITY DEBT. 58 advisories (axios 0.27, zod 3, @fastify/static).
+    Build tooling criticals do not reach the runtime. Runtime highs do.</pre>
+  <h2>38.4 Interface direction — military purity (carried, tightened)</h2>
+  <pre>- One verb per button. Two or three buttons per group. No icons.
+- Opacity ladder fixed 90 / 60 / 40. No fourth level.
+- Status words only: ACTIVE · SEALED · BRANCH · REPORT · HOLD · OPEN · LOCKED.
+- A mounted tab must not redo one-time work (S1). Idle renders nothing.
+- Heavy analysis runs on idle, never inside a click.
+- Errors read as a code and a state. No apology, no exclamation.</pre>
+</div>
+
+<!-- 39. BADGE AUDIT — SCRIPTED COUNT -->
+<div class="section" id="s39">
+  <div class="section-header">
+    <span class="section-num">39</span>
+    <span class="section-title">Badge Audit — Scripted Count</span>
+  </div>
+  <p>Flag §36.4 closed. Count taken from src/client/utils/badges.ts by script, unique ids, last definition wins.</p>
+  <pre>RECORDS FOUND          1,348
+UNIQUE IDS             1,321     (27 duplicate keys)
+DOCUMENTED (Codex v55) 1,525
+GAP                      204     documented, not defined in code</pre>
+  <p>Code categories (as stored — not yet normalised):</p>
+  <pre>CATEGORY (code)        COUNT
+───────────────────────────────
+word_turn                501
+achievement_rpg          307
+easter_egg               209     time + calendar, mixed
+secret_boss              119
+pattern                   54
+milestone                 28
+behavioral                27
+mastery_tier              27
+calendar_easter_egg       15
+achievement               12     alias of achievement_rpg
+mastery                   12     alias of mastery_tier
+calendar_easter            6     alias
+calendar                   4     alias
+───────────────────────────────
+TOTAL                  1,321</pre>
+  <p>Reading: the Codex tables (§15) are prose. The code is the register. Until the 204 are defined or struck, the badge count of record is **1,321 in code**, **1,525 documented**. Both are printed. Neither is rounded.</p>
+  <p>Open items:</p>
+  <pre>- ocean_wave in twelve_engines_arc is not a BadgeType. Arc unreachable.
+- 27 duplicate object keys in BADGES. Dedupe.
+- Award logic missing for several v43–v55 achievement, mastery,
+  calendar and streak badges (defined, never awarded).
+- Category aliases to merge: achievement→achievement_rpg, mastery→mastery_tier,
+  calendar / calendar_easter → calendar_easter_egg.</pre>
+  <p>Next pass: script into scripts/badge_audit.py, run each session, print the table.</p>
+</div>
+
+<!-- 40. GLOSSARY ADDENDUM -->
+<div class="section" id="s40">
+  <div class="section-header">
+    <span class="section-num">40</span>
+    <span class="section-title">Glossary Addendum</span>
+  </div>
+  <p>Terms that entered the field 12-18/12-19. Read after §37.</p>
+  <pre>SEAL            A monthly closing mark in Usership. One per month. 12 in
+                Year One. Ceremony, not celebration. Cannot be reopened.
+COMPRESSION     Memory story delivered at fixed length, increasing density.
+LADDER          Same paragraph every month. Deeper sediment.
+STORY ENGINE    Story Compression Engine v1. Turns Logs into /story
+                day · week · month · year. Branch.
+OPEN TAB        Basics ledger. Public list of rations with cost visible.
+                23 listed. Cost ceiling gates every entry.
+RATION          One line item in the ledger. Priced. Never hidden.
+HOLD            A routine sat down on purpose. No signal, no build, audit
+                log only. QI·46 holds at day 21.
+RE-FORK         A routine restarted from master instead of its prior
+                branch. Loses prior work. See F3.
+LINEAGE         A numbered line of QIE versions. Two lineages with one
+                number cannot merge. See F5.
+T-MINUS         Calendar countdown to a dated event. Shown as hours.
+LABORATORY      Badge v55 theme. Self-care as method. A null result
+                is an honorable death.
+NULL RESULT     Badge null_result. Awarded for a recorded miss. A miss is data.
+FORTY-FIVE      Count of Word Turn engines (v1–v45). COSMIC badge
+REGISTERS       forty_five_registers needs one badge from each.
+GREEN GATE      Unchanged. No push on red.
+BENCHMARK       The build-verify-record cycle. Output: a Terminal Grid
+                report in docs/.</pre>
+  <p>Badge tiers in one line each (full table §37.1):</p>
+  <pre>COMMON      Entry. Anyone arrives here.
+UNCOMMON    Habit forming.
+RARE        Habit held. Weeks.
+EPIC        Months. Rule-chained.
+LEGENDARY   A year, or a hidden phrase.
+MYTHIC      Hidden. Unlisted. Rare by design.
+COSMIC      Cross-engine mastery. One from every engine.</pre>
+  <div class="scan-status ok">WIKI v148 · FM v161 · SYNCHRONIZED · Dec 19 2026 · COSMO® 904</div>
+</div>
+
 </div><!-- /content -->
 
 <!-- Footer -->
 <div class="site-footer">
   L · O · T &nbsp; S Y S T E M S &nbsp; C O R P O R A T I O N<br>
-  LOT-WIKI-v145 · Field Manual v161 · December 17, 2026 · Day 1210+ · COSMO® 902 days<br>
+  LOT-WIKI-v148 · Field Manual v161 · December 19, 2026 · Day 1212+ · COSMO® 904 days<br>
   Authorized: S-2 // VADIK MARMELADOV<br>
   <br>
   LOT® Founded April 7, 2016 · COSMO® Founded July 1, 2024 · Made in the USA · brand.lot-systems.com
