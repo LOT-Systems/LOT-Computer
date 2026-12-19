@@ -22,7 +22,7 @@ import { cn, formatNumberWithCommas } from '#client/utils'
 import dayjs from '#client/utils/dayjs'
 import { getUserTagByIdCaseInsensitive } from '#shared/constants'
 import { toCelsius, toFahrenheit } from '#shared/utils'
-import { getHourlyZodiac, getWesternZodiac, getMoonPhase, getRokuyo } from '#shared/utils/astrology'
+import { getAstrologyReading, getAstroLogResonance } from '#shared/utils/astrology'
 import { useBreathe } from '#client/utils/breathe'
 import { useProfile, useLogs, useCommunityEmotion } from '#client/queries'
 import { useEvolutionSync } from '#client/hooks/useEvolutionSync'
@@ -203,40 +203,51 @@ export const System = React.memo(function SystemInner() {
   }, [])
 
   // Astrology calculations — ambient conditions (zodiac hour, moon phase,
-  // rokuyo), not a personal natal chart.
-  const astrology = React.useMemo(() => {
-    const now = new Date()
-    const hourlyZodiac = getHourlyZodiac(now)
-    const westernZodiac = getWesternZodiac(now)
-    const moonPhase = getMoonPhase(now)
-    const rokuyo = getRokuyo(now)
-
-    return {
-      hourlyZodiac,
-      westernZodiac,
-      moonPhase: moonPhase.phase,
-      moonIllumination: moonPhase.illumination,
-      rokuyo,
-    }
+  // rokuyo), not a personal natal chart. Personalized to the user's *saved*
+  // profile timeZone when present (falls back to device time), via the same
+  // getAstrologyReading() the server uses to stamp Log.context — so the
+  // dashboard and the journal always agree.
+  const userTimeZone: string | null = (me as any)?.timeZone ?? null
+  const astrology = React.useMemo(
+    () => getAstrologyReading(userTimeZone),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [astrologyTick])
+    [astrologyTick, userTimeZone]
+  )
+
+  // Logs <-> Astrology resonance — how often this user's own entries were
+  // written under the current moon phase / rokuyo / zodiac hour (read back
+  // from the astro snapshot stamped on each Log.context).
+  const astroResonance = React.useMemo(
+    () => getAstroLogResonance(logs, astrology),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [logs, astrology.moonPhase, astrology.rokuyo, astrology.hourlyZodiac]
+  )
+  const showAstroResonance = astroResonance.sampled >= 3
 
   // Synchronize the ambient astrology reading into the QIE signal bus once
-  // per calendar day, so other widgets (cosmic, system) can react to it.
+  // per (user-timeZone) calendar day, so other widgets (cosmic, system) can
+  // react to it. Carries the Logs resonance so patterns can key off it.
   React.useEffect(() => {
     if (typeof window === 'undefined') return
-    const today = dayjs().format('YYYY-MM-DD')
+    let today = dayjs().format('YYYY-MM-DD')
+    if (userTimeZone) {
+      try { today = new Intl.DateTimeFormat('en-CA', { timeZone: userTimeZone }).format(new Date()) } catch { /* invalid tz */ }
+    }
     const lastRecordedKey = 'astrology_signal_date'
-    if (localStorage.getItem(lastRecordedKey) === today) return
+    try {
+      if (localStorage.getItem(lastRecordedKey) === today) return
+    } catch { /* storage blocked — still record once per mount */ }
     recordAstrologySignal(
       astrology.rokuyo,
       astrology.moonPhase,
       astrology.moonIllumination,
       astrology.hourlyZodiac,
-      astrology.westernZodiac
+      astrology.westernZodiac,
+      astroResonance
     )
-    localStorage.setItem(lastRecordedKey, today)
-  }, [astrology.rokuyo, astrology.moonPhase, astrology.moonIllumination, astrology.hourlyZodiac, astrology.westernZodiac])
+    try { localStorage.setItem(lastRecordedKey, today) } catch { /* ignore */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [astrology.rokuyo, astrology.moonPhase, astrology.hourlyZodiac, astrology.westernZodiac, astroResonance.sampled])
 
   const answerLogs = React.useMemo(() => {
     return logs.filter(log => log.event === 'answer')
@@ -467,6 +478,12 @@ export const System = React.memo(function SystemInner() {
             <div>
               {astrology.westernZodiac} • {astrology.hourlyZodiac} • {astrology.rokuyo} • {astrology.moonPhase} ({astrology.moonIllumination}%)
             </div>
+            {showAstroResonance && (
+              <div className="opacity-60">
+                Logs: {astroResonance.phaseCount} under {astrology.moonPhase} • {astroResonance.rokuyoCount} on {astrology.rokuyo}
+                {astroResonance.dominantPhase && astroResonance.dominantPhase !== astrology.moonPhase && ` • most under ${astroResonance.dominantPhase}`}
+              </div>
+            )}
           </Block>
         </div>
 
@@ -670,9 +687,17 @@ export const System = React.memo(function SystemInner() {
           }}
         >
           {astrologyView === 'astrology' ? (
+            <>
             <div>
               {astrology.westernZodiac} • {astrology.hourlyZodiac} • {astrology.rokuyo} • {astrology.moonPhase} ({astrology.moonIllumination}%)
             </div>
+            {showAstroResonance && (
+              <div className="opacity-60">
+                Logs: {astroResonance.phaseCount} under {astrology.moonPhase} • {astroResonance.rokuyoCount} on {astrology.rokuyo}
+                {astroResonance.dominantPhase && astroResonance.dominantPhase !== astrology.moonPhase && ` • most under ${astroResonance.dominantPhase}`}
+              </div>
+            )}
+            </>
           ) : astrologyView === 'psychology' ? (
             <div>
               {profile?.archetype || 'The Explorer'} • {profile?.coreValues?.slice(0, 2).join(' • ') || 'Growing'}

@@ -4880,7 +4880,8 @@ export function recordAstrologySignal(
   moonPhase: string,
   moonIllumination: number,
   hourlyZodiac: string,
-  westernZodiac: string
+  westernZodiac: string,
+  logResonance?: { sampled: number; phaseCount: number; rokuyoCount: number; hourCount: number; dominantPhase: string | null; dominantHour: string | null }
 ) {
   recordSignal('astrology', 'ambient_reading', {
     rokuyo,
@@ -4889,6 +4890,16 @@ export function recordAstrologySignal(
     hourlyZodiac,
     westernZodiac,
     auspicious: rokuyo === 'Taian',
+    // (2026-12-19) Logs resonance — the user's own writing rhythm vs. today's
+    // ambient reading. `resonant` = today's moon phase is the one they log
+    // under most (needs ≥3 sampled entries), a hook for future patterns.
+    logSampled: logResonance?.sampled ?? 0,
+    logPhaseCount: logResonance?.phaseCount ?? 0,
+    logRokuyoCount: logResonance?.rokuyoCount ?? 0,
+    logHourCount: logResonance?.hourCount ?? 0,
+    dominantLogPhase: logResonance?.dominantPhase ?? null,
+    dominantLogHour: logResonance?.dominantHour ?? null,
+    resonant: !!logResonance && logResonance.sampled >= 3 && logResonance.dominantPhase === moonPhase,
   })
 }
 
