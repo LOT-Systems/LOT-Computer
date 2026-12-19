@@ -14,13 +14,29 @@ import { cn } from '#client/utils'
 import dayjs from '#client/utils/dayjs'
 import type { Dayjs } from '#client/utils/dayjs'
 import { recordCalendarSignal } from '#client/stores/intentionEngine'
+import {
+  ENTRY_TYPES,
+  entryMoment,
+  formatCountdown,
+  nextEntry,
+  normalizeTime,
+  parseEntries,
+  type CalendarEntry,
+  type EntryStatus,
+  type EntryType,
+} from '#client/utils/calendar'
 
-type EntryType = 'note' | 'task' | 'call'
-
-type CalendarEntry = {
-  date: string
-  text: string
-  type: EntryType
+/** 1s clock that pauses while the tab is hidden. */
+function useNow(enabled: boolean): number {
+  const [now, setNow] = React.useState(() => Date.now())
+  React.useEffect(() => {
+    if (!enabled) return
+    const id = setInterval(() => {
+      if (!document.hidden) setNow(Date.now())
+    }, 1000)
+    return () => clearInterval(id)
+  }, [enabled])
+  return now
 }
 
 const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
@@ -59,36 +75,34 @@ export function CalendarWidget() {
   const [isAddingEntry, setIsAddingEntry] = React.useState(false)
   const [entryText, setEntryText] = React.useState('')
   const [entryType, setEntryType] = React.useState<EntryType>('note')
+  const [entryTime, setEntryTime] = React.useState('')
+  const [timeError, setTimeError] = React.useState(false)
+  const [notifyPermission, setNotifyPermission] = React.useState<string>(() =>
+    typeof Notification === 'undefined' ? 'unsupported' : Notification.permission
+  )
 
-  const entries = React.useMemo<CalendarEntry[]>(() => {
-    return logs
-      .filter(log => log.event === 'calendar_entry' && log.metadata)
-      .map(log => ({
-        date: log.metadata?.date as string,
-        text: log.metadata?.text as string || log.text || '',
-        type: (log.metadata?.entryType as EntryType) || 'note',
-      }))
-      .filter(e => e.date && e.text)
-      .sort((a, b) => a.date.localeCompare(b.date))
-  }, [logs])
+  const entries = React.useMemo<CalendarEntry[]>(() => parseEntries(logs), [logs])
 
   const upcomingEntries = React.useMemo(() => {
     const today = dayjs().format('YYYY-MM-DD')
     return entries
-      .filter(e => e.date >= today)
+      .filter(e => e.date >= today && e.status !== 'cancelled')
       .slice(0, 10)
   }, [entries])
 
   const entriesOnDate = React.useMemo(() => {
     if (!selectedDate) return []
-    return entries.filter(e => e.date === selectedDate)
+    return entries.filter(e => e.date === selectedDate && e.status !== 'cancelled')
   }, [entries, selectedDate])
 
   const datesWithEntries = React.useMemo(() => {
     const set = new Set<string>()
-    entries.forEach(e => set.add(e.date))
+    entries.forEach(e => { if (e.status === 'open') set.add(e.date) })
     return set
   }, [entries])
+
+  const now = useNow(upcomingEntries.length > 0)
+  const next = React.useMemo(() => nextEntry(entries, now), [entries, now])
 
   const today = dayjs().format('YYYY-MM-DD')
   const weeks = React.useMemo(
@@ -108,15 +122,27 @@ export function CalendarWidget() {
   const handleAddEntry = () => {
     if (!selectedDate || !entryText.trim()) return
 
+    let time: string | null = null
+    if (entryTime.trim()) {
+      time = normalizeTime(entryTime)
+      if (!time) {
+        setTimeError(true)
+        return
+      }
+    }
+    setTimeError(false)
+
     const dateLabel = dayjs(selectedDate).format('dddd, MMMM D, YYYY')
 
     createLog({
-      text: `[SCHEDULE] ${entryType}: ${entryText.trim()} (${dateLabel})`,
+      text: `[SCHEDULE] ${entryType}: ${entryText.trim()} (${dateLabel}${time ? ` ${time}` : ''})`,
       event: 'calendar_entry',
       metadata: {
         date: selectedDate,
+        time,
         text: entryText.trim(),
         entryType,
+        tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
       },
     }, {
       onSuccess: () => {
@@ -126,7 +152,25 @@ export function CalendarWidget() {
     })
 
     setEntryText('')
+    setEntryTime('')
     setIsAddingEntry(false)
+  }
+
+  const handleSetStatus = (entry: CalendarEntry, status: EntryStatus) => {
+    createLog({
+      text: `[SCHEDULE] ${status}: ${entry.text}`,
+      event: 'calendar_status',
+      metadata: { entryId: entry.id, status, date: entry.date, time: entry.time },
+    }, {
+      onSuccess: () => queryClient.refetchQueries(['/api/logs']),
+    })
+  }
+
+  const handleEnableDesktop = () => {
+    if (typeof Notification === 'undefined') return
+    Notification.requestPermission()
+      .then(p => setNotifyPermission(p))
+      .catch(() => {})
   }
 
   const handleToggleCalendar = () => {
@@ -214,7 +258,7 @@ export function CalendarWidget() {
             {isAddingEntry && selectedDate && (
               <div className="mt-8">
                 <div className="flex gap-8 mb-8">
-                  {(['note', 'task', 'call'] as EntryType[]).map(t => (
+                  {ENTRY_TYPES.map(t => (
                     <button
                       key={t}
                       onClick={() => setEntryType(t)}
@@ -234,8 +278,21 @@ export function CalendarWidget() {
                     onChange={e => setEntryText(e.target.value)}
                     onKeyDown={e => { if (e.key === 'Enter') handleAddEntry() }}
                     placeholder={`Add ${entryType}...`}
-                    className="bg-transparent border border-acc/20 text-acc px-4 py-2 flex-1 outline-none focus:border-acc/40"
+                    className="bg-transparent border border-acc/20 text-acc px-4 py-2 flex-1 min-w-0 outline-none focus:border-acc/40"
                     autoFocus
+                  />
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={entryTime}
+                    onChange={e => { setEntryTime(e.target.value); setTimeError(false) }}
+                    onKeyDown={e => { if (e.key === 'Enter') handleAddEntry() }}
+                    placeholder="HH:MM"
+                    aria-label="Time (optional)"
+                    className={cn(
+                      'bg-transparent border text-acc px-4 py-2 w-[6em] outline-none tabular-nums',
+                      timeError ? 'border-acc' : 'border-acc/20 focus:border-acc/40'
+                    )}
                   />
                   <Button onClick={handleAddEntry}>Add</Button>
                 </div>
@@ -247,8 +304,12 @@ export function CalendarWidget() {
                 <div className="text-acc/40 mb-4">
                   {dayjs(selectedDate).format('dddd, MMMM D')}
                 </div>
-                {entriesOnDate.map((e, i) => (
-                  <div key={i} className="text-acc/80 mb-1">
+                {entriesOnDate.map(e => (
+                  <div
+                    key={e.id}
+                    className={cn('text-acc/80 mb-1', e.status === 'done' && 'line-through text-acc/40')}
+                  >
+                    {e.time && <span className="tabular-nums text-acc/40">{e.time} </span>}
                     {e.text}
                   </div>
                 ))}
@@ -257,18 +318,64 @@ export function CalendarWidget() {
           </div>
         )}
 
+        {next && (
+          <div className="flex justify-between gap-16 mb-8 tabular-nums">
+            <span className="text-acc/40">NEXT</span>
+            <span className="text-acc">
+              {formatCountdown(entryMoment(next.date, next.time), now)}
+            </span>
+          </div>
+        )}
+
         {upcomingEntries.length > 0 && (
           <div className="space-y-1">
-            {upcomingEntries.map((entry, i) => (
-              <div key={i} className="flex justify-between gap-16">
-                <span className="text-acc whitespace-nowrap">
-                  {dayjs(entry.date).format('dddd, MMMM D, YYYY')}
-                </span>
-                <span className="text-acc text-right">
-                  {entry.text}
-                </span>
-              </div>
-            ))}
+            {upcomingEntries.map(entry => {
+              const isDone = entry.status === 'done'
+              return (
+                <div key={entry.id} className="group flex justify-between gap-16">
+                  <span className={cn('whitespace-nowrap', isDone ? 'text-acc/40' : 'text-acc')}>
+                    {dayjs(entry.date).format('dddd, MMMM D, YYYY')}
+                    {entry.time && <span className="tabular-nums">{' '}{entry.time}</span>}
+                  </span>
+                  <span className="flex gap-8 justify-end text-right">
+                    <span className={cn(isDone ? 'text-acc/40 line-through' : 'text-acc')}>
+                      {entry.text}
+                    </span>
+                    {!isDone && (
+                      <span className="flex gap-8 whitespace-nowrap">
+                        <button
+                          className="text-acc/30 hover:text-acc transition-opacity"
+                          onClick={() => handleSetStatus(entry, 'done')}
+                          aria-label={`Mark ${entry.text} done`}
+                          title="Done"
+                        >
+                          ✓
+                        </button>
+                        <button
+                          className="text-acc/30 hover:text-acc transition-opacity"
+                          onClick={() => handleSetStatus(entry, 'cancelled')}
+                          aria-label={`Cancel ${entry.text}`}
+                          title="Cancel"
+                        >
+                          ×
+                        </button>
+                      </span>
+                    )}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        )}
+
+        {upcomingEntries.some(e => e.time) && notifyPermission === 'default' && (
+          <div className="mt-8">
+            <button
+              className="text-acc/30 hover:text-acc/60 transition-opacity"
+              onClick={handleEnableDesktop}
+            >
+              Enable desktop alerts
+            </button>
           </div>
         )}
 

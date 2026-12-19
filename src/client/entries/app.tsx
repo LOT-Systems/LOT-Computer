@@ -20,6 +20,8 @@ import { DirectMessageThread } from '#client/components/DirectMessageThread'
 import { StatusPage } from '#client/components/StatusPage'
 import { ApiPage } from '#client/components/ApiPage'
 import { ConnectionStatus } from '#client/components/ConnectionStatus'
+import { CalendarAlertCenter } from '#client/components/CalendarAlertCenter'
+import { WidgetErrorBoundary } from '#client/components/ui/WidgetErrorBoundary'
 import { render } from '#client/utils/render'
 import { listenSSE } from '#client/utils/sse'
 import { useSun } from '#client/utils/sun'
@@ -344,6 +346,9 @@ const App = () => {
   return (
     <>
       <ConnectionStatus />
+      <WidgetErrorBoundary name="CalendarAlerts">
+        <CalendarAlertCenter />
+      </WidgetErrorBoundary>
       <Layout>
         <TabPanels />
         <DynamicRoutes />
