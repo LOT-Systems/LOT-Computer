@@ -29,6 +29,8 @@ import {
   playSynthDeactivationChime,
 } from '#client/utils/sovietKeyboard'
 import { detectNewTriggers, type LogTrigger } from '#client/utils/logTriggers'
+import { formatSystemHelp, isArmedTrigger } from '#client/utils/logCommands'
+import { compressLogs, digestToLines, parseStoryScope } from '#shared/utils/storyCompression'
 import { runJournalEasterEggs } from '#client/utils/easter-eggs'
 import { recordLogSignal, recordJournalSignal, recordBadgeSignal, analyzeIntentions, getUserState, getUserIndex, intentionEngine } from '#client/stores/intentionEngine'
 import { getAssemblyState } from '#client/stores/selfAssembly'
@@ -3706,7 +3708,11 @@ const NoteEditor = ({
   const [prayerLoading, setPrayerLoading] = React.useState(false)
   const [storyResponse, setStoryResponse] = React.useState<string | null>(null)
   const [storyLoading, setStoryLoading] = React.useState(false)
+  const [storyReadout, setStoryReadout] = React.useState<string[] | null>(null)
+  const [arcResult, setArcResult] = React.useState<string | null>(null)
   const [systemHelp, setSystemHelp] = React.useState<string | null>(null)
+  // Shares the react-query cache with the Logs list — no extra fetch.
+  const { data: archiveLogs = [] } = useLogs()
   const [breatheEnabled, setBreatheEnabled] = React.useState(false)
   const breatheState = useBreathe(breatheEnabled)
   const [silentResult, setSilentResult] = React.useState<string | null>(null)
@@ -3742,6 +3748,7 @@ const NoteEditor = ({
   const { mutate: submitStory } = useStoryGeneration({
     onSuccess: (data) => {
       setStoryResponse(data.story)
+      setStoryReadout(data.readout && data.readout.length ? data.readout : null)
       setStoryLoading(false)
       const current = valueRef.current
       const separator = current.trim() ? '\n\n' : ''
@@ -3932,12 +3939,53 @@ const NoteEditor = ({
   // editing around an existing trigger doesn't re-fire it.
   // --------------------------------------------------------------------
   const lastTriggerScanRef = React.useRef(log.text || '')
+  const armedTriggersRef = React.useRef<Set<LogTrigger>>(new Set())
+  const armedTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const fireQi = React.useCallback((text: string) => {
+    const qiMatch = text.match(/\/qi\s+(.+)/i)
+    if (!qiMatch || qiMatch[1].trim().length < 2 || qiLoading) return
+    const query = qiMatch[1].trim()
+    setQiLoading(true)
+    setQiResponse(null)
+    try {
+      submitQi({ query, quantumState: getUserState(), userIndex: getUserIndex() })
+    } catch {
+      submitQi({ query })
+    }
+  }, [qiLoading, submitQi])
+
+  const fireStory = React.useCallback((text: string) => {
+    if (storyLoading) return
+    const scope = parseStoryScope(text)
+    setStoryLoading(true)
+    setStoryResponse(null)
+    // Instant local readout from the cached archive while the engine works.
+    try {
+      setStoryReadout(digestToLines(compressLogs(archiveLogs as any, scope)))
+    } catch {
+      setStoryReadout(null)
+    }
+    const logText = text.replace(/\/story(\s+\w+)?/i, '').replace(/📖/g, '').trim()
+    try {
+      submitStory({ logText, scope, quantumState: getUserState(), userIndex: getUserIndex() })
+    } catch {
+      submitStory({ logText, scope })
+    }
+  }, [storyLoading, submitStory, archiveLogs])
+
   React.useEffect(() => {
     const fresh = detectNewTriggers(value, lastTriggerScanRef.current)
     lastTriggerScanRef.current = value
     if (fresh.length === 0) return
 
     for (const trigger of fresh as LogTrigger[]) {
+      // Armed commands (/story, /qi) take arguments — defer until the
+      // operator pauses typing; see the armed-command effect below.
+      if (isArmedTrigger(trigger)) {
+        armedTriggersRef.current.add(trigger)
+        continue
+      }
       if (trigger === 'toggle-synth') {
         const next = !stores.isKeyboardSoundOn.get()
         stores.isKeyboardSoundOn.set(next)
@@ -4033,24 +4081,6 @@ const NoteEditor = ({
         } catch {
           setScanResult('SCAN FAILED — Unable to read system state.')
         }
-      } else if (trigger === 'qi-rfi') {
-        const qiMatch = value.match(/\/qi\s+(.+)/i)
-        if (qiMatch && qiMatch[1].trim().length >= 2 && !qiLoading) {
-          const query = qiMatch[1].trim()
-          setQiLoading(true)
-          setQiResponse(null)
-          try {
-            const state = getUserState()
-            const index = getUserIndex()
-            submitQi({
-              query,
-              quantumState: state,
-              userIndex: index,
-            })
-          } catch {
-            submitQi({ query })
-          }
-        }
       } else if (trigger === 'breathe') {
         setBreatheEnabled(prev => !prev)
       } else if (trigger === 'silent-mode') {
@@ -4121,52 +4151,54 @@ const NoteEditor = ({
           setPhysResult('PHYS STATE UNAVAILABLE')
         }
       } else if (trigger === 'system-help') {
-        const lines = [
-          'AVAILABLE COMMANDS',
-          '',
-          '/prayer       Generate contextual scripture',
-          '/story        Generate a personal story from recent data',
-          '/scan         System status overview',
-          '/qi [query]   Ask the Quantum Intelligence engine',
-          '/assembly     Self-assembly module status',
-          '/phys         Physiological cohort report',
-          '/qos          Quantum OS state analysis',
-          '/fast         Orthodox fasting calendar',
-          '/breathe      4-2-6 breathing exercise',
-          '/freeze       Pause and reflect protocol',
-          '/silent       Signal silence check',
-          '/synth        Toggle keyboard sound',
-          '/radio        Toggle radio',
-          '/night        Dark mode',
-          '/how          Open LOT AI check-in (System tab)',
-          '/system       This help screen',
-          '',
-          'SHORTCUTS',
-          'Ctrl+Enter    Save log immediately',
-        ]
-        setSystemHelp(lines.join('\n'))
+        setSystemHelp(formatSystemHelp())
+      } else if (trigger === 'arc-status') {
+        try {
+          const lifetime = compressLogs(archiveLogs as any, 'year')
+          const week = compressLogs(archiveLogs as any, 'week')
+          const a = lifetime.arcade
+          const filled = Math.round((a.levelXp / a.nextLevelXp) * 20)
+          const lines = [
+            `LEVEL           ${a.level}`,
+            `RANK            ${a.rank}`,
+            `XP              ${a.levelXp}/${a.nextLevelXp}  ${'█'.repeat(filled)}${'░'.repeat(20 - filled)}`,
+            `TOTAL           ${a.xp} XP · 365D`,
+            `THIS WEEK       +${week.arcade.xp} XP`,
+            `STREAK          ${week.streakDays} DAYS`,
+            'DOCTRINE        PRESENCE OVER VOLUME',
+          ]
+          setArcResult(lines.join('\n'))
+        } catch {
+          setArcResult('ARC STATE UNAVAILABLE')
+        }
       } else if (trigger === 'how-checkin') {
         stores.goTo('system')
-      } else if (trigger === 'story-mode') {
-        if (!storyLoading) {
-          setStoryLoading(true)
-          setStoryResponse(null)
-          try {
-            const logText = value.replace(/\/story/i, '').replace(/📖/g, '').trim()
-            const state = getUserState()
-            const index = getUserIndex()
-            submitStory({
-              logText,
-              quantumState: state,
-              userIndex: index,
-            })
-          } catch {
-            submitStory({ logText: value })
-          }
-        }
       }
     }
   }, [value])
+
+  // Armed-command effect (declared AFTER detection so the keystroke that
+  // arms a command also starts its timer): each keystroke resets a 900 ms timer; when the
+  // operator pauses, armed commands fire with the full text so arguments
+  // ("/story month", "/qi why so tired") are captured.
+  React.useEffect(() => {
+    if (armedTriggersRef.current.size === 0) return
+    if (armedTimerRef.current) clearTimeout(armedTimerRef.current)
+    armedTimerRef.current = setTimeout(() => {
+      const armed = [...armedTriggersRef.current]
+      armedTriggersRef.current.clear()
+      armedTimerRef.current = null
+      for (const t of armed) {
+        if (t === 'story-mode') fireStory(value)
+        else if (t === 'qi-rfi') fireQi(value)
+      }
+    }, 900)
+  }, [value, fireStory, fireQi])
+
+  React.useEffect(() => () => {
+    if (armedTimerRef.current) clearTimeout(armedTimerRef.current)
+  }, [])
+
 
   const contextText = React.useMemo(() => {
     if (!log?.context) return ''
@@ -4387,19 +4419,27 @@ const NoteEditor = ({
             </Block>
           </div>
         )}
+        {arcResult && (
+          <div className="mt-8">
+            <Block label="ARC:" blockView>
+              <div className="opacity-60" style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '14px', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>{arcResult}</div>
+            </Block>
+          </div>
+        )}
         {systemHelp && (
           <div className="mt-8">
             <Block label="SYSTEM:" blockView>
               <div className="opacity-80" style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}>
                 {systemHelp.split('\n').map((line, idx) => {
                   if (!line.trim()) return <div key={idx} style={{ height: '0.75rem' }} />
-                  if (line.startsWith('/')) {
+                  // Command rows: "<cmd>  <desc>" (2+ spaces). Headers have none.
+                  if (/\s{2,}/.test(line)) {
                     const spaceIdx = line.search(/\s{2,}/)
                     const cmd = spaceIdx > -1 ? line.slice(0, spaceIdx) : line
                     const desc = spaceIdx > -1 ? line.slice(spaceIdx).trim() : ''
                     return (
                       <div key={idx} style={{ display: 'flex', gap: '1.5rem', padding: '3px 0', fontSize: '14px', lineHeight: '1.5' }}>
-                        <span style={{ minWidth: '100px', opacity: 1 }}>{cmd}</span>
+                        <span style={{ minWidth: '190px', opacity: 1, whiteSpace: 'nowrap' }}>{cmd}</span>
                         <span style={{ opacity: 0.6 }}>{desc}</span>
                       </div>
                     )
@@ -4417,6 +4457,11 @@ const NoteEditor = ({
         {(storyLoading || storyResponse) && (
           <div className="mt-8">
             <Block label="📖" blockView>
+              {storyReadout && (
+                <div className="opacity-40 mb-4" style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '12px', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>
+                  {storyReadout.join('\n')}
+                </div>
+              )}
               {storyLoading && !storyResponse && (
                 <div className="opacity-40 tracking-widest">...</div>
               )}
