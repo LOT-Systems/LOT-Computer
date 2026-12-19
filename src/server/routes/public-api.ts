@@ -20,6 +20,7 @@ import { toCelsius } from '#shared/utils'
 import fs from 'fs'
 import path from 'path'
 import dayjs from 'dayjs'
+import { getPublicLedger } from '#shared/constants/ration'
 
 // Read package.json to get version
 const packageJson = JSON.parse(
@@ -500,6 +501,13 @@ export default async (fastify: FastifyInstance) => {
       console.error('[PUBLIC-ANALYTICS] Error:', error.message)
       return reply.code(500).send({ error: 'Analytics unavailable' })
     }
+  })
+
+  // LOT-FM-001 §5 — OPEN TAB public ledger. Read-only. COGS, margin and
+  // supplier data are WITHHELD (getPublicLedger strips estCogs).
+  fastify.get('/basics', async (_req, reply) => {
+    reply.header('Cache-Control', 'public, max-age=300')
+    return getPublicLedger()
   })
 
   // Public status endpoint - no authentication required

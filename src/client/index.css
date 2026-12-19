@@ -419,3 +419,15 @@ td:last-child {
   content: 'built different since day one';
   display: none;
 }
+
+/* LOT-FM-001 §4.2 — MOTION: cursor blink only. Basics / OPEN TAB. */
+.lot-ration-cursor {
+  margin-left: 1ch;
+  animation: lot-ration-blink 1s steps(1) infinite;
+}
+@keyframes lot-ration-blink {
+  50% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lot-ration-cursor { animation: none; }
+}

@@ -19,6 +19,7 @@ import { Sync } from '#client/components/Sync'
 import { DirectMessageThread } from '#client/components/DirectMessageThread'
 import { StatusPage } from '#client/components/StatusPage'
 import { ApiPage } from '#client/components/ApiPage'
+import { Basics } from '#client/components/Basics'
 import { ConnectionStatus } from '#client/components/ConnectionStatus'
 import { render } from '#client/utils/render'
 import { listenSSE } from '#client/utils/sse'
@@ -140,7 +141,7 @@ if (typeof window !== 'undefined') {
   })
 }
 
-type PersistentRoute = 'system' | 'logs' | 'sync' | 'settings' | 'api'
+type PersistentRoute = 'system' | 'logs' | 'sync' | 'settings' | 'api' | 'basics'
 
 const TabPanel = React.memo(function TabPanel({
   active,
@@ -170,6 +171,12 @@ const TabPanel = React.memo(function TabPanel({
   )
 }, (prev, next) => prev.active === next.active)
 
+// Basics (LOT-FM-001 OPEN TAB) — audience derived from the signed-in user's tags.
+const BasicsTab = React.memo(function BasicsTab() {
+  const me = useStore(stores.me)
+  return <Basics tags={me?.tags} />
+})
+
 const TabPanels = React.memo(function TabPanels() {
   const router = useStore(stores.router)
   const currentRoute = router?.route ?? 'system'
@@ -195,6 +202,9 @@ const TabPanels = React.memo(function TabPanels() {
       </TabPanel>
       <TabPanel active={currentRoute === 'settings'}>
         <Settings />
+      </TabPanel>
+      <TabPanel active={currentRoute === 'basics'}>
+        <BasicsTab />
       </TabPanel>
       <TabPanel active={currentRoute === 'api'}>
         <ApiPage />

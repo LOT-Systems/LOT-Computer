@@ -363,6 +363,17 @@ fastify.register(async (fastify: FastifyInstance) => {
       })
     })
 
+    // LOT-FM-001 §5 — Basics / OPEN TAB. Public by default: members get the
+    // app shell (Basics tab, upgrade control visible); strangers get the
+    // read-only public ledger instead of the login wall.
+    fastify.get('/basics', async function (req, reply) {
+      return reply.view('generic-spa', {
+        scriptName: req.user ? 'app' : 'basics',
+        scriptNonce: reply.cspNonce.script,
+        styleNonce: reply.cspNonce.style,
+      })
+    })
+
     // Admin app (accessible by Usership members only)
     fastify.register(async (fastify) => {
       fastify.addHook('onRequest', async (req, reply) => {
