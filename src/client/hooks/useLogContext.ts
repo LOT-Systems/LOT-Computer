@@ -20,10 +20,27 @@ import type { Log } from '#shared/types'
  * breakdowns, environment-time context, recent content excerpts,
  * and session-aware biofeedback from the log history.
  */
+// Shared cache: ~15 widgets call this hook with the same react-query `logs`
+// array. Compute once per (logs reference, hour) instead of once per widget.
+// Keyed by hour too so the time-of-day phase cannot go stale. Widget Health 2026-12-19.
+const contextCache = new WeakMap<Log[], { hourKey: string; value: ReturnType<typeof computeLogContext> }>()
+const EMPTY_LOGS: Log[] = []
+
 export function useLogContext() {
-  const { data: logs = [] } = useLogs()
+  const { data: logs = EMPTY_LOGS } = useLogs()
 
   return React.useMemo(() => {
+    const hourKey = dayjs().format('YYYY-MM-DD-HH')
+    const hit = contextCache.get(logs)
+    if (hit && hit.hourKey === hourKey) return hit.value
+    const value = computeLogContext(logs)
+    contextCache.set(logs, { hourKey, value })
+    return value
+  }, [logs])
+}
+
+function computeLogContext(logs: Log[]) {
+  return (() => {
     const now = dayjs()
     const currentHour = now.hour()
 
@@ -356,7 +373,7 @@ export function useLogContext() {
       engagementLevel,
       getContextualDirective,
     }
-  }, [logs])
+  })()
 }
 
 function formatTimeAgo(time: dayjs.Dayjs): string {
