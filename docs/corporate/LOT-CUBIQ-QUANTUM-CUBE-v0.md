@@ -787,6 +787,24 @@ entry — never editing or removing a prior one.
   near fragile things need a controller that corrects per distance.
   Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R26.md, Section 10.
 
+  USE CASE 27 — THE LISTENING DESK                          2026-12-19
+  A record collector and part-time mastering engineer, 52, Usership
+  tier, at a dark walnut desk with a turntable on an isolation plinth at
+  one end. One side of one album each evening, no phone; a knock on the
+  desk skips the stylus. The cube's walk to the listening seat ends
+  beside the plinth, the same geometry as the counter's card reader. R27
+  traced R26's residual stuck walks: a 7-10 mm position-estimate error
+  makes the aim law turn the cube 9-13° toward the neighbour, its face is
+  then inside the 85 mm HOP runway, the stride becomes a NUDGE and the
+  walk stops (0 contacts). Apron and aim clip do not remove it; halving
+  the ToF position noise (5 → 2.5 mm, EST) does: 7 → 0 stuck per 1.2 M
+  at 21 mm, 95 → 4 at 17 mm (F223). The platform keys the side gap to the
+  measured ToF σ (D134), and on a dark surface ends walks outside the
+  plinth's cone, never during a side. Proves that a lane's rule depends
+  on the surface through the cube's sensor, and that walks should end
+  short of fragile neighbours, not beside them.
+  Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R27.md, Section 11.
+
 --------------------------------------------------------------------------------
 08 // BRAND
 --------------------------------------------------------------------------------

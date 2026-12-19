@@ -1,5 +1,5 @@
 /**
- * CUBIQ(tm) Quantum Cube — platform walk check (R23 D123, R24 D126, R25 D130, R26 D132/D133). Plain TypeScript, no deps; runs
+ * CUBIQ(tm) Quantum Cube — platform walk check (R23 D123, R24 D126, R25 D130, R26 D132/D133, R27 D134). Plain TypeScript, no deps; runs
  * under Node 22 type stripping:   node src/shared/cubiq/walk-apron.ts   (self-test, exit 0 = pass)
  * Spec: docs/corporate/LOT-CUBIQ-QUANTUM-CUBE-v0-R24.md §03-§04.
  *
@@ -61,6 +61,26 @@ export function sideGapForStride(strideMm: number, fixedAim: boolean): number | 
   const row = CUBIQ_SIDE_GAP_BY_STRIDE_MM[strideMm]
   if (!row) return null
   return fixedAim ? row.fixedAim : row.perHop
+}
+
+/** R27 F223/D134: the fixed-aim side gap depends on how well the cube knows where it is. The residual stuck
+ *  walks at 17-21 mm are position-estimate tails (ToF fix σ, harness EST 5 mm): a 7-10 mm cross-track error
+ *  makes the aim law turn the cube toward the neighbour, which is then ahead inside the HOP runway. Measured
+ *  (12 cells × 100,000 per row, σ 1-2°, apron 185): ToF σ 5 mm → 21 mm (pooled 7 stuck / 1.2 M; 95 at 17 mm);
+ *  ToF σ 2.5 mm → 17 mm (pooled 4 / 1.2 M at 17, 0 at 21; nothing below 17 measured). Keyed by the largest σ
+ *  the row was measured at; a cube reporting a σ above 5 mm (or none) gets null: not measured = not allowed. */
+export const CUBIQ_FIXED_AIM_SIDE_BY_TOF_MM: ReadonlyArray<{ tofSigmaMm: number; sideMm: number }> = [
+  { tofSigmaMm: 2.5, sideMm: 17 },
+  { tofSigmaMm: 5, sideMm: 21 },
+]
+
+/** R27 D134: fixed-aim side gap for a cube whose ToF position σ has been measured (B73). `undefined` σ means
+ *  "not reported": the platform keeps the 5 mm EST assumption (21 mm), as R25/R26. */
+export function fixedAimSideForTof(tofSigmaMm?: number): number | null {
+  if (tofSigmaMm === undefined) return CUBIQ_WALK_LIMITS_FIXED_AIM.sideMm
+  if (!(tofSigmaMm >= 0)) return null
+  const row = CUBIQ_FIXED_AIM_SIDE_BY_TOF_MM.find((r) => tofSigmaMm <= r.tofSigmaMm)
+  return row ? row.sideMm : null
 }
 
 export interface BendReport {
@@ -309,6 +329,16 @@ function selfTest(): number {
   check(covered, 'D132: every measured stride is covered by its profile number (25 / 21)')
   check(sideGapForStride(10, false) === null && sideGapForStride(15, false) === null, 'D133: per hop refuses 10/15 mm strides')
   check(sideGapForStride(25, true) === null, 'unmeasured stride is refused')
+
+  // R27: the side gap by ToF position σ. Unreported = the R25 profile (21); 2.5 mm measured → 17; above 5 → refuse.
+  console.log(
+    `R27 fixed-aim side by ToF σ: none ${fixedAimSideForTof()}, 2.0 ${fixedAimSideForTof(2)}, 2.5 ${fixedAimSideForTof(2.5)}, ` +
+      `4.0 ${fixedAimSideForTof(4)}, 5.0 ${fixedAimSideForTof(5)}, 6.0 ${fixedAimSideForTof(6)}`,
+  )
+  check(fixedAimSideForTof() === CUBIQ_WALK_LIMITS_FIXED_AIM.sideMm, 'D134: unreported ToF σ keeps the R25 profile (21)')
+  check(fixedAimSideForTof(2.5) === 17 && fixedAimSideForTof(4) === 21 && fixedAimSideForTof(5) === 21, 'D134: measured rows')
+  check(fixedAimSideForTof(6) === null && fixedAimSideForTof(NaN) === null, 'D134: unmeasured ToF σ is refused')
+  check(fixedAimSideForTof(2.5)! <= CUBIQ_WALK_LIMITS_FIXED_AIM.sideMm, 'D134 never widens the R25 profile')
 
   // Independent check of apronAhead: brute ray-march over 21 lateral lanes in 0.05 mm steps (the harness
   // free_ahead() samples 5 lanes in 1 mm steps), random boxes and headings. Seeded.
