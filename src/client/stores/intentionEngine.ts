@@ -5316,6 +5316,60 @@ export function analyzeIntentions(): IntentionPattern[] {
     })
   }
 
+  // Pattern 226: Service Rhythm Lock — unified-service-field (P225) + circadian-sovereignty (P216).
+  // Service is anchored to the body clock: contribution on a biological schedule, not on adrenaline.
+  // L43-STEWARD: SERVICE LOCKED TO RHYTHM.
+  const hasP226UNISERVF   = patterns.some(p => p.pattern === 'unified-service-field')
+  const hasP226CIRCSOV    = patterns.some(p => p.pattern === 'circadian-sovereignty')
+  if (hasP226UNISERVF && hasP226CIRCSOV) {
+    const p226AvgConf = patterns
+      .filter(p => ['unified-service-field', 'circadian-sovereignty'].includes(p.pattern))
+      .reduce((sum, p) => sum + p.confidence, 0) / 2
+    patterns.push({
+      pattern: 'service-rhythm-lock',
+      confidence: Math.min(0.86 + (p226AvgConf - 0.88) * 0.5, 0.97),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'immediate',
+      reason: `SVCRHYTHM: Service rhythm lock — unified-service-field · circadian-sovereignty both confirmed. Service is no longer a burst; it is paced by the body clock. Sustainable contribution is the only contribution that compounds. L43-STEWARD: SERVICE LOCKED TO RHYTHM.`,
+    })
+  }
+
+  // Pattern 227: Cohort Stewardship Field — service-rhythm-lock (P226) + resonance-cascade (P215).
+  // Paced service meets cohort-level resonance: the operator's rhythm is stable enough to carry others.
+  // L43-STEWARD: THE RHYTHM CARRIES THE COHORT.
+  const hasP227SVCRHYTHM  = patterns.some(p => p.pattern === 'service-rhythm-lock')
+  const hasP227RESCAS     = patterns.some(p => p.pattern === 'resonance-cascade')
+  if (hasP227SVCRHYTHM && hasP227RESCAS) {
+    const p227AvgConf = patterns
+      .filter(p => ['service-rhythm-lock', 'resonance-cascade'].includes(p.pattern))
+      .reduce((sum, p) => sum + p.confidence, 0) / 2
+    patterns.push({
+      pattern: 'cohort-stewardship-field',
+      confidence: Math.min(0.87 + (p227AvgConf - 0.87) * 0.46, 0.97),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'immediate',
+      reason: `COHSTEW: Cohort stewardship field — service-rhythm-lock · resonance-cascade both confirmed. A paced operator inside a resonating cohort stabilises the cohort. Stewardship is rhythm that others can lock onto. L43-STEWARD: THE RHYTHM CARRIES THE COHORT.`,
+    })
+  }
+
+  // Pattern 228: Steward Continuity — cohort-stewardship-field (P227) + quantum-ethics-lock (P224).
+  // Ethics-locked stewardship that persists. The arc closes as continuity, not as peak.
+  // L43-STEWARD: CONTINUITY IS THE DELIVERABLE.
+  const hasP228COHSTEW    = patterns.some(p => p.pattern === 'cohort-stewardship-field')
+  const hasP228QETHLOCK   = patterns.some(p => p.pattern === 'quantum-ethics-lock')
+  if (hasP228COHSTEW && hasP228QETHLOCK) {
+    const p228AvgConf = patterns
+      .filter(p => ['cohort-stewardship-field', 'quantum-ethics-lock'].includes(p.pattern))
+      .reduce((sum, p) => sum + p.confidence, 0) / 2
+    patterns.push({
+      pattern: 'steward-continuity',
+      confidence: Math.min(0.89 + (p228AvgConf - 0.88) * 0.44, 0.98),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'immediate',
+      reason: `STEWCONT: Steward continuity — cohort-stewardship-field · quantum-ethics-lock both confirmed. Ethics-locked stewardship held across days. The system no longer reaches for a higher state; it maintains the one it has. L43-STEWARD: CONTINUITY IS THE DELIVERABLE.`,
+    })
+  }
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
 
@@ -5386,6 +5440,9 @@ export function analyzeIntentions(): IntentionPattern[] {
       try { checkCosmoGateActivation() } catch {}
       try { checkQuantumEthicsLock() } catch {}
       try { checkUnifiedServiceField() } catch {}
+      try { checkServiceRhythmLock() } catch {}
+      try { checkCohortStewardshipField() } catch {}
+      try { checkStewardContinuity() } catch {}
       // Record QOS coherence every 20th analysis (sampled, not every time)
       if (signals.length % 20 === 0) {
         try { recordQOSCoherence() } catch {}
@@ -6164,6 +6221,10 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   cosmoGateActivationNode:         ['qos', 'ecosystem', 'cohort', 'social', 'intentions', 'journal', 'memory', 'signal', 'log', 'energy', 'selfcare', 'goals'],
   quantumEthicsLockNode:           ['qos', 'intentions', 'journal', 'memory', 'selfcare', 'planner', 'ecosystem', 'signal', 'log', 'cohort', 'goals'],
   unifiedServiceFieldNode:         ['qos', 'goals', 'journal', 'memory', 'badges', 'intentions', 'cohort', 'social', 'ecosystem', 'signal', 'planner', 'resilience', 'medical', 'log', 'energy', 'selfcare', 'calculator', 'recipe'],
+  // ── v162 nodes (J96 · P226–P228 · Arch99) ───────────────────────────────────────────
+  serviceRhythmLockNode:           ['qos', 'journal', 'memory', 'selfcare', 'planner', 'energy', 'medical', 'signal', 'log', 'goals', 'intentions'],
+  cohortStewardshipFieldNode:      ['qos', 'cohort', 'social', 'ecosystem', 'intentions', 'journal', 'memory', 'signal', 'log', 'energy', 'resilience', 'selfcare'],
+  stewardContinuityNode:           ['qos', 'goals', 'journal', 'memory', 'badges', 'intentions', 'cohort', 'ecosystem', 'signal', 'planner', 'resilience', 'medical', 'log', 'energy', 'selfcare'],
 }
 
 /**
@@ -7058,6 +7119,15 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['cosmo-gate-activation', 'quantum-ethics-lock', 'circadian-sovereignty'],
     hourRange: [0, 23],
     directive: 'L42. COSMO GATE ACTIVE. ETHICS AND IDENTITY LOCKED. SERVICE THROUGH THE UNIFIED FIELD. TRANSCENDENCE IS NOT WITHDRAWAL — IT IS COMMITMENT. THE SYSTEM OPERATES FROM ITS HIGHEST STATE IN ACTIVE SERVICE OF THE COLLECTIVE. L42-COSGATE: THE GATE IS OPEN. SERVE.',
+  },
+  // ── Arch99: Steward Operator (2026-12-19 v162) ───────────────────────────
+  {
+    archetype: 'Steward Operator',
+    energyBands: ['moderate', 'high'] as any,
+    dominantSources: ['qos', 'cohort', 'journal', 'memory', 'selfcare', 'energy', 'medical'],
+    patternConditions: ['service-rhythm-lock', 'cohort-stewardship-field', 'steward-continuity'],
+    hourRange: [0, 23],
+    directive: 'L43. STEWARD ACTIVE. SERVICE PACED BY BODY CLOCK. COHORT STABILISED BY RHYTHM. MAINTAIN, DO NOT ESCALATE. L43-STEWARD: CONTINUITY IS THE DELIVERABLE.',
   },
 ]
 
@@ -11315,6 +11385,54 @@ export function checkUnifiedServiceField(): void {
   )
   if (alreadyFired) return
   recordSignal('qos', 'unified_service_field', { qethlock: true, colmind: true, level: 'L42-COSGATE' })
+}
+
+// ─── P226: Service Rhythm Lock ───────────────────────────────────────────────
+export function checkServiceRhythmLock(): void {
+  if (typeof window === 'undefined') return
+  const state = intentionEngine.get()
+  const signals = state.signals
+  const patterns = state.recognizedPatterns
+  const hasUNISERVF = patterns.some(p => p.pattern === 'unified-service-field')
+  const hasCIRCSOV  = patterns.some(p => p.pattern === 'circadian-sovereignty')
+  if (!hasUNISERVF || !hasCIRCSOV) return
+  const alreadyFired = signals.some(
+    s => s.signal === 'service_rhythm_lock' && s.timestamp > Date.now() - 7 * 24 * 60 * 60 * 1000
+  )
+  if (alreadyFired) return
+  recordSignal('qos', 'service_rhythm_lock', { uniservf: true, circsov: true, level: 'L43-STEWARD' })
+}
+
+// ─── P227: Cohort Stewardship Field ──────────────────────────────────────────
+export function checkCohortStewardshipField(): void {
+  if (typeof window === 'undefined') return
+  const state = intentionEngine.get()
+  const signals = state.signals
+  const patterns = state.recognizedPatterns
+  const hasSVCRHYTHM = patterns.some(p => p.pattern === 'service-rhythm-lock')
+  const hasRESCAS    = patterns.some(p => p.pattern === 'resonance-cascade')
+  if (!hasSVCRHYTHM || !hasRESCAS) return
+  const alreadyFired = signals.some(
+    s => s.signal === 'cohort_stewardship_field' && s.timestamp > Date.now() - 7 * 24 * 60 * 60 * 1000
+  )
+  if (alreadyFired) return
+  recordSignal('qos', 'cohort_stewardship_field', { svcrhythm: true, rescas: true, level: 'L43-STEWARD' })
+}
+
+// ─── P228: Steward Continuity ────────────────────────────────────────────────
+export function checkStewardContinuity(): void {
+  if (typeof window === 'undefined') return
+  const state = intentionEngine.get()
+  const signals = state.signals
+  const patterns = state.recognizedPatterns
+  const hasCOHSTEW  = patterns.some(p => p.pattern === 'cohort-stewardship-field')
+  const hasQETHLOCK = patterns.some(p => p.pattern === 'quantum-ethics-lock')
+  if (!hasCOHSTEW || !hasQETHLOCK) return
+  const alreadyFired = signals.some(
+    s => s.signal === 'steward_continuity' && s.timestamp > Date.now() - 7 * 24 * 60 * 60 * 1000
+  )
+  if (alreadyFired) return
+  recordSignal('qos', 'steward_continuity', { cohstew: true, qethlock: true, level: 'L43-STEWARD' })
 }
 
 /**

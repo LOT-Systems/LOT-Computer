@@ -187,6 +187,9 @@ const PATTERN_DISPLAY: Record<string, string> = {
   'cosmo-gate-activation':        'COSMOGAT',
   'quantum-ethics-lock':          'QETHLOCK',
   'unified-service-field':        'UNISERVF',
+  'service-rhythm-lock':          'SVCRHYTHM',
+  'cohort-stewardship-field':     'COHSTEW',
+  'steward-continuity':           'STEWCONT',
 }
 
 type QOSOperatingMode = 'maintenance' | 'recovery' | 'growth' | 'peak'

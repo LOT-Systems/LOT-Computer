@@ -1335,6 +1335,10 @@ export default async (fastify: FastifyInstance) => {
       'cosmo_gate_activation',
       'quantum_ethics_lock',
       'unified_service_field',
+      // v162: service rhythm lock · cohort stewardship field · steward continuity (P226–P228)
+      'service_rhythm_lock',
+      'cohort_stewardship_field',
+      'steward_continuity',
     ]
     const logs = await fastify.models.Log.findAll({
       where: {

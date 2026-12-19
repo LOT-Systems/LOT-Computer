@@ -4078,6 +4078,81 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'service_rhythm_lock') {
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="SVCRHYTHM:" blockView>
+                <div className="uppercase tracking-widest mb-4">SERVICE RHYTHM LOCK</div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">RHYTHM LOCK</span>
+                  <span className="tabular-nums">ENGAGED</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">UNISERVF</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">CIRCSOV</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="opacity-40 tabular-nums">SERVICE PACED BY BODY CLOCK · L43-STEWARD</div>
+                {level && (
+                  <div className="opacity-30 tabular-nums">LEVEL: {level}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'cohort_stewardship_field') {
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="COHSTEW:" blockView>
+                <div className="uppercase tracking-widest mb-4">COHORT STEWARDSHIP FIELD</div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">FIELD STATUS</span>
+                  <span className="tabular-nums">ACTIVE</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">SVCRHYTHM</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">RESCAS</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="opacity-40 tabular-nums">RHYTHM CARRIES THE COHORT · L43-STEWARD</div>
+                {level && (
+                  <div className="opacity-30 tabular-nums">LEVEL: {level}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'steward_continuity') {
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="STEWCONT:" blockView>
+                <div className="uppercase tracking-widest mb-4">STEWARD CONTINUITY</div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">CONTINUITY</span>
+                  <span className="tabular-nums">HELD</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">COHSTEW</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">QETHLOCK</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="opacity-40 tabular-nums">MAINTAIN · DO NOT ESCALATE · L43-STEWARD</div>
+                {level && (
+                  <div className="opacity-30 tabular-nums">LEVEL: {level}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event === 'presence_momentum_arc') {
           const dayCount = log.metadata?.dayCount as number | undefined
           const streak = log.metadata?.streak as number | undefined

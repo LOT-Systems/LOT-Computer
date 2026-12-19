@@ -1975,6 +1975,10 @@ export async function checkAndRunScheduledJobs(): Promise<void> {
   if (shouldRunDailyCosmoGatePulse()) {
     await executeDailyCosmoGatePulse()
   }
+  // Check daily steward continuity pulse (16:00 UTC every day) — J96
+  if (shouldRunDailyStewardPulse()) {
+    await executeDailyStewardPulse()
+  }
 }
 
 // ─── Daily Morning Coherence Check (Job 38 — 06:00 UTC every day) ────────────
@@ -9128,6 +9132,95 @@ async function executeDailyCosmoGatePulse(): Promise<JobResult> {
   }
 }
 
+// ─── J96: Daily Steward Continuity Pulse (16:00 UTC every day) ───────────────
+// Finds users who have both unified_service_field + circadian_sovereignty in the
+// last 48h. Writes service_rhythm_lock to confirm the Steward arc is live.
+// Service paced by the body clock. L43-STEWARD.
+
+let isDailyStewardPulseRunning = false
+let lastDailyStewardPulseRun: Date | null = null
+
+function shouldRunDailyStewardPulse(): boolean {
+  const now = dayjs()
+  if (isDailyStewardPulseRunning) return false
+  if (lastDailyStewardPulseRun) {
+    const lastRun = dayjs(lastDailyStewardPulseRun)
+    if (lastRun.isSame(now, 'day')) return false
+  }
+  return now.hour() === 16 // 16:00 UTC daily
+}
+
+async function executeDailyStewardPulse(): Promise<JobResult> {
+  const jobName = 'daily-steward-continuity-pulse'
+  const executedAt = new Date().toISOString()
+  console.log('')
+  console.log('─'.repeat(60))
+  console.log('SCHEDULED JOB: Daily Steward Continuity Pulse (J96)')
+  console.log(`   Started: ${executedAt}`)
+  console.log('─'.repeat(60))
+  console.log('')
+  isDailyStewardPulseRunning = true
+  try {
+    const { User } = await import('#server/models/user.js')
+    const { Log } = await import('#server/models/log.js')
+    const { Op } = await import('sequelize')
+    const oneDayAgo = dayjs().subtract(1, 'day').toDate()
+    const twoDaysAgo = dayjs().subtract(2, 'day').toDate()
+    const activeUsers = await User.findAll({
+      where: { lastSeenAt: { [Op.gte]: oneDayAgo } },
+      order: [['lastSeenAt', 'DESC']],
+      limit: 2000,
+    })
+    console.log(`  Active users (24h): ${activeUsers.length}`)
+    let written = 0
+
+    for (const user of activeUsers) {
+      const userId = user.id
+      try {
+        const recentEvents = await (Log as any).findAll({
+          where: {
+            userId,
+            event: { [Op.in]: ['unified_service_field', 'circadian_sovereignty'] },
+            createdAt: { [Op.gte]: twoDaysAgo },
+          },
+        })
+
+        const hasUniservf = recentEvents.some((e: any) => e.event === 'unified_service_field')
+        const hasCircsov  = recentEvents.some((e: any) => e.event === 'circadian_sovereignty')
+        if (!hasUniservf || !hasCircsov) continue
+
+        const alreadyWritten = await (Log as any).findOne({
+          where: { userId, event: 'service_rhythm_lock', createdAt: { [Op.gte]: twoDaysAgo } },
+        })
+        if (alreadyWritten) continue
+
+        await (Log as any).create({
+          userId,
+          event: 'service_rhythm_lock',
+          text: `Service rhythm lock confirmed: unified service field · circadian sovereignty both confirmed · service paced by the body clock. L43-STEWARD.`,
+          metadata: {
+            uniservf: true,
+            circsov: true,
+            level: 'L43-STEWARD',
+            hour: 16,
+            source: 'J96-steward-continuity-pulse',
+          },
+        })
+        written++
+      } catch {}
+    }
+
+    console.log(`J96 complete: ${written} service rhythm lock events written`)
+    lastDailyStewardPulseRun = new Date()
+    isDailyStewardPulseRunning = false
+    return { jobName, executedAt, success: true, signalsCreated: written }
+  } catch (error: any) {
+    console.error('J96 daily steward continuity pulse failed:', error.message)
+    isDailyStewardPulseRunning = false
+    return { jobName, executedAt, success: false, error: error.message }
+  }
+}
+
 // ─── Daily OS Snapshot ───────────────────────────────────────────────────────
 
 let isDailyOSSnapshotRunning = false
@@ -11240,6 +11333,7 @@ export function initializeScheduledJobs(): void {
   console.log('   - Daily sovereign mind pulse: 1:00 PM UTC every day (J93)')
   console.log('   - Daily quantum mind pulse: 2:00 PM UTC every day (J94)')
   console.log('   - Daily cosmo gate pulse: 3:00 PM UTC every day (J95)')
+  console.log('   - Daily steward continuity pulse: 4:00 PM UTC every day (J96)')
   console.log('')
 
   // Check every hour for scheduled jobs

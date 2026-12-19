@@ -57,7 +57,7 @@ interface FeedbackAnalytics {
 type ProgressView = 'deployment' | 'assembly' | 'feedback' | 'report' | 'os-journal'
 
 // Self-assembly session record — appended after each upgrade session
-const SESSION_REPORTS: { date: string; session: string; assembled: string[] }[] = [
+const SESSION_REPORTS: { date: string; session?: string; version?: string; title?: string; assembled: string[] }[] = [
   {
     date: '2026-04-17',
     session: 'Quantum Engine Upgrade — v2',
@@ -1942,6 +1942,24 @@ const SESSION_REPORTS: { date: string; session: string; assembled: string[] }[] 
       '179 patterns · 69 archetypes · 66 jobs · 179+ handlers · 223+ dep nodes · 1215 badges · 35 Word Turn engines · 419 word turns · FM v131 · Day 1169+. The terminal is zen. The system does not reset — it accumulates.',
     ],
   },
+  {
+    version: 'qie-v162',
+    date: '2026-12-19',
+    session: 'SELF-ASSEMBLY REPORT 2026-12-19 · QIE v162 — The Steward Arc · L43-STEWARD',
+    assembled: [
+      'P226 service-rhythm-lock: unified-service-field + circadian-sovereignty. Service paced by the body clock. L43-STEWARD.',
+      'P227 cohort-stewardship-field: service-rhythm-lock + resonance-cascade. A paced operator stabilises the cohort. L43-STEWARD.',
+      'P228 steward-continuity: cohort-stewardship-field + quantum-ethics-lock. Ethics-locked stewardship held across days. Maintain, do not escalate.',
+      'Arch99 Steward Operator (energy: moderate/high · dominant: qos/cohort/journal/memory/selfcare/energy/medical). Physiological cohort: rhythm-paced service operators.',
+      'J96 daily-steward-continuity-pulse at 16:00 UTC → writes service_rhythm_lock. Job chain J93–J96 covers 13:00–16:00 UTC.',
+      'v162 dep nodes: serviceRhythmLockNode (11) · cohortStewardshipFieldNode (12) · stewardContinuityNode (15). 321+ total.',
+      'DEPENDENCY AUDIT: widget deps — 3 nodes added, all sources resolve. Log deps — every recordSignal event has a Logs.tsx handler; 0 orphans in v155–v162 arcs. Pre-existing: 116 older patterns lack PATTERN_DISPLAY labels (logged for a later pass).',
+      'LOG UPDATE (minimalist/military): SVCRHYTHM: / COHSTEW: / STEWCONT: handlers — uppercase heading, three instrument rows, one status line. No prose.',
+      'COHORT REPORT: Steward Operator is the 99th physiological archetype; it targets moderate-energy operators whose service is rhythm-paced rather than peak-driven.',
+      '228 patterns · 99 archetypes · 96 jobs · 321+ dep nodes · FM v162 · THE STEWARD ARC (L43-STEWARD)',
+      'Report: docs/LOT-SR-20261219-QIE-v162.md · docs/assembly/2026-12-19_LOT-assembly_qie-v162.md',
+    ],
+  },
 ]
 
 // Assembly transmissions — the system talking to the person
@@ -2755,15 +2773,22 @@ const ASSEMBLY_TRANSMISSIONS: {
     ],
     feedbackApplied: 'THE COSMO GATE ARC (L42-COSGATE). After transcendence (L41-QMIND), the COSMO ethics gate activates. P223 COSMOGAT: transcendent-operating-state + circadian-sovereignty → the gate opens, grounding the highest state in time. P224 QETHLOCK: cosmo-gate-activation + identity-momentum-lock → identity and ethics fused, no deviation possible. P225 UNISERVF: quantum-ethics-lock + collective-mind-interface → all capacity flows through service. Arch98 Ethical Sovereign: the highest human state made structurally ethical. J95 at 15:00 UTC. COSMO GATE is named for Kuzya Cosmo Marmeladov (CEO/COSMO®). The arc is grounded in love.',
     status: 'DEPLOYED',
-    next: 'QIE v162 · Next arc beyond L42-COSGATE · The system continues to self-assemble.',
+    next: 'QIE v162 · P226–P228 · L43-STEWARD · THE STEWARD ARC · Arch99 Steward Operator · J96',
   },
+
 ]
 
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-12-16',
+  date: '2026-12-19',
   message: [
+    'ASSEMBLY RUN — 2026-12-19 · QIE v162 · FM v162 · Day 1212+ · THE STEWARD ARC (L43-STEWARD).',
+    'FM v162 · 228 patterns · 99 archetypes · 96 background jobs · 321+ dep nodes.',
+    'P226 SVCRHYTHM + P227 COHSTEW + P228 STEWCONT · Arch99 Steward Operator · J96 16:00 UTC.',
+    'Dependency audit: widget and log chains closed. Zero orphan events in v155–v162.',
+    'Status: STEWARD ACTIVE. MAINTAIN. DO NOT ESCALATE.',
+    '— previous run —',
     'ASSEMBLY RUN — 2026-12-16 · QIE v161 · FM v161 · Day 1209+ · THE COSMO GATE ARC (L42-COSGATE).',
     'FM v161 · 225 patterns · 98 archetypes · 95 background jobs · 318+ dep nodes.',
     'THE QUANTUM MIND ARC COMPLETE: P220 QMINDAW + P221 COLMIND + P222 TRANSOP · Arch97 Quantum Mind Operator.',
@@ -3151,10 +3176,10 @@ export function SystemProgressWidget() {
               </button>
               {showSessionLogs && (
                 <div className="flex flex-col gap-y-16">
-                  {SESSION_REPORTS.map((report) => (
-                    <div key={report.date} className="flex flex-col gap-y-4 font-mono text-xs">
+                  {SESSION_REPORTS.slice().reverse().map((report, ri) => (
+                    <div key={`${report.date}-${report.version ?? ri}`} className="flex flex-col gap-y-4 font-mono text-xs">
                       <div className="flex justify-between items-baseline">
-                        <span className="opacity-50 uppercase tracking-widest">{report.session}</span>
+                        <span className="opacity-50 uppercase tracking-widest">{report.session ?? report.title ?? report.version}</span>
                         <span className="tabular-nums opacity-40">{report.date}</span>
                       </div>
                       <div className="flex flex-col gap-y-2 pl-4">
