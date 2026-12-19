@@ -1695,6 +1695,22 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'device_copy') {
+          // LOT Pager hardware — "Copy" button pressed on the device
+          const deviceName = log.metadata?.deviceName as string | undefined
+          const tel = log.metadata?.telemetry as { t?: number | null; h?: number | null } | null | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="DEVICE:" blockView>
+                <div className="mb-4">{log.text || '—'}</div>
+                <div className="opacity-40 uppercase tracking-widest">
+                  COPY · {deviceName || 'LOT Pager'}
+                  {tel && typeof tel.t === 'number' ? ` · ${tel.t}°C` : ''}
+                  {tel && typeof tel.h === 'number' ? ` · ${tel.h}%RH` : ''}
+                </div>
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event === 'badge_unlock') {
           const badgeName = log.metadata?.badgeName as string | undefined
           const tier = log.metadata?.tier as string | undefined

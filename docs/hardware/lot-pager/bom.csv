@@ -1,0 +1,29 @@
+ref,category,part,manufacturer_pn,qty_per_unit,unit_usd_est_100,source_link,notes
+U1,Compute,ESP32-S3 SoC (4MB flash + 2MB PSRAM in-package; Wi-Fi 4 + BLE 5; DVP camera IF),Espressif ESP32-S3FH4R2,1,3.20,https://www.lcsc.com/search?q=ESP32-S3FH4R2,Chip-down for 5 mm height; needs own FCC ID (see 03-ROADMAP risk R-02)
+Y1,Compute,40 MHz crystal 2016 10ppm,Epson/TXC 40MHz 2016,1,0.25,https://www.lcsc.com/search?q=40MHz%202016%20crystal,
+ANT1,RF,2.4 GHz ceramic chip antenna,Johanson 2450AT18A100,1,0.40,https://www.digikey.com/en/products/result?keywords=2450AT18A100,Placed under glass window edge — never under steel
+U2,Power,Qi wireless receiver + integrated Li-ion charger (WCSP),Texas Instruments BQ51050B,1,3.50,https://www.ti.com/product/BQ51050B,Wireless charging (req 12 + 19)
+L1,Power,Qi Rx ring coil flex (ID 27 / OD 36 mm; ~10 uH) + ferrite sheet,Custom (Würth / Sunlord / TDK),1,2.50,https://www.we-online.com/en/components/products/WIRELESS_CHARGING,Custom ring to surround display; EVT gate G-2
+U3,Power,Li-ion fuel gauge (ModelGauge; 1-cell),Analog Devices MAX17048G+T10,1,1.80,https://www.digikey.com/en/products/result?keywords=MAX17048G%2BT10,
+U4,Power,3.3 V buck 750 mA 60 nA Iq,Texas Instruments TPS62840DLCR,1,1.10,https://www.ti.com/product/TPS62840,Handles ESP32-S3 Wi-Fi TX peaks
+L2,Power,2.2 uH 0806 inductor,Murata DFE201610E-2R2M,1,0.20,https://www.digikey.com/en/products/result?keywords=DFE201610E-2R2M,
+BT1,Power,LiPo 3.7 V ~100 mAh 1.6x28x30 mm with PCM + NTC,Custom pouch (e.g. Grepow / EEMB),1,3.50,https://www.grepow.com/,UN38.3 + MSDS required for shipping
+U5,Sensor,AI gas + temperature + humidity + pressure sensor (BSEC2 / BME AI-Studio),Bosch BME688,1,9.00,https://www.bosch-sensortec.com/products/environmental-sensors/gas-sensors/bme688/,Weather sensor (req 14) + AI-grade (req 15)
+VENT1,Sensor,ePTFE vent membrane disc 3 mm adhesive,Gore / Saati protective vent,1,0.60,https://www.gore.com/products/categories/venting,Lets BME688 read ambient air through the frame
+U6,Sensor,6-axis IMU with on-chip AI gesture / wrist-wake,Bosch BMI270,1,2.80,https://www.bosch-sensortec.com/products/motion-sensors/imus/bmi270/,Wake on lift/tap; optional (DNP-able)
+CAM1,Camera,AI-oriented ultra-low-power VGA mono camera module (DVP; on-chip motion detect),Himax HM0360 module (FPC),1,10.00,https://www.himax.com.tw/products/cmos-image-sensor/always-on-vision-sensors/,Camera (req 5). Alt colour: GalaxyCore GC0308 DVP module
+DSP1,Display,1.28in 128x128 Sharp Memory LCD (reflective; always-on; ~10 uW),Sharp LS013B7DH03,1,11.00,https://www.digikey.com/en/products/result?keywords=LS013B7DH03,Simple pager screen (req 18); silver-grey look
+SW1,UI,Ultra-thin tactile switch 3x2x0.6 mm,C&K KXT3 series,1,0.35,https://www.ckswitches.com/,"Copy" button under steel actuator (req 16)
+M1,UI,Coin ERM vibration motor dia 7-8 x <=2.0 mm,Vybronics / Jinlong coin ERM,1,0.90,https://www.vybronics.com/coin-vibration-motors,Pager buzz
+Q1,UI,N-MOSFET SOT-723 + flyback diode for ERM,Nexperia PMZB290UNE + BAT54,1,0.15,https://www.lcsc.com/search?q=PMZB290UNE,
+PASS,Passives,Resistors / capacitors / ESD (0201/0402; ~60 pcs),Various,1,1.50,https://www.lcsc.com/,
+PCB,PCB,4-layer HDI 0.6 mm FR-4 36x36 mm ENIG + display/camera FPC tails,PCBWay HDI,1,6.00,https://www.pcbway.com/orderonline.aspx,Rigid-flex option quoted at EVT
+PCBA,PCB,Turnkey SMT assembly (both sides) + stencil amortised + AOI/X-ray (QFN/WCSP),PCBWay Assembly,1,8.00,https://www.pcbway.com/,PCBWay → PCB Assembly → Turnkey
+MECH1,Body,Front plate 316L stainless 40x40 mm; #8 mirror polish; internal pocket,PCBWay CNC Machining,1,14.00,https://www.pcbway.com/,Polished side (req 17); part 1 of 2 (req 3)
+MECH2,Body,Back frame 316L stainless 40x40x5 mm shell; bead-blast; window + button + vent apertures,PCBWay CNC Machining,1,18.00,https://www.pcbway.com/,Camera/screen/button side (req 18); part 2 of 2 (req 3)
+GLASS1,Body,Cover glass 0.4 mm chemically strengthened (or sapphire) 34x34 mm; AR; black print; camera aperture,Custom (Lens Technology / local glass shop),1,4.00,https://www.pcbway.com/,Sapphire upgrade ~ +$12
+ADH1,Body,OCA + perimeter gasket + battery PSA kit,3M / Tesa die-cut,1,0.80,https://www.3m.com/,
+SCR1,Body,M1.0 x 2.5 Torx T3 stainless screws,Generic,4,0.10,https://www.mcmaster.com/,
+MARK,Body,Laser marking (LOT mark + serial + FCC ID) on back frame,PCBWay finishing,1,1.00,https://www.pcbway.com/,
+DOCK,Charger,LOT Dock: 5 W Qi Tx module in CNC aluminium puck with 40x40 recess + USB-C cable,Qi Tx module (e.g. NXP/ConvenientPower reference) + CNC,1,9.00,https://www.pcbway.com/,Charger (req 12); also works on any Qi pad
+PKG,Packaging,Box + printed quick-start + warranty card,Local print,1,4.00,,PDF manuals ship digitally (req 7)
