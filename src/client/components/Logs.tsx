@@ -36,6 +36,10 @@ import { getEarnedBadges, BADGES } from '#client/utils/badges'
 import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration } from '#client/queries'
 import { useBreathe } from '#client/utils/breathe'
 import { getFastingState } from '#client/utils/fasting'
+import { LotMailComposer, LotMailReceipt } from '#client/components/LotMail'
+import { $lotMailPrefill } from '#client/stores/lotMail'
+import { parseLotMailCommand } from '#shared/utils/lot-mail'
+import type { LotMailRecord } from '#client/queries'
 
 const localStore = {
   logById: map<Record<string, Log>>({}),
@@ -3713,6 +3717,50 @@ const NoteEditor = ({
   const [freezeResult, setFreezeResult] = React.useState<string | null>(null)
   const [fastResult, setFastResult] = React.useState<string | null>(null)
   const [physResult, setPhysResult] = React.useState<string | null>(null)
+  // LOT® Mail — "/email to Hitomi." composes a message (primary log only)
+  const [mailReceipt, setMailReceipt] = React.useState<LotMailRecord | null>(null)
+  const mailDraft = React.useMemo(
+    () => (primary ? parseLotMailCommand(value) : null),
+    [primary, value]
+  )
+  const onLotMailSent = React.useCallback((mail: LotMailRecord) => {
+    setMailReceipt(mail)
+    // Mark the command as sent ("/email" → "✉") so it can never send twice
+    const updated = valueRef.current.replace(
+      /(^|\n)([ \t]*)\/e?mail(?=[ \t]+to[ \t])/i,
+      '$1$2✉'
+    )
+    // Persisted by the debounced autosave (an immediate save here races
+    // the stale debounced value and can blank the log)
+    setValue(updated)
+    valueRef.current = updated
+  }, [])
+  // Prefill from Sync "Reply in Log" / Cohort Connect "Email"
+  // (Logs stays mounted across tabs, so subscribe rather than read on mount)
+  const lotMailPrefill = useStore($lotMailPrefill)
+  React.useEffect(() => {
+    if (!primary) return
+    const name = lotMailPrefill
+    if (!name) return
+    // Defer one tick: on a fresh mount the server-sync effect below runs in
+    // the same commit and would otherwise reset the value to log.text.
+    const t = setTimeout(() => {
+      $lotMailPrefill.set(null)
+      const current = valueRef.current
+      const separator = current.trim() ? (current.endsWith('\n') ? '' : '\n') : ''
+      const updated = current + separator + `/email to ${name}.\n`
+      setValue(updated)
+      valueRef.current = updated
+      setMailReceipt(null)
+      // Focus the editor at the end so the body can be typed right away
+      const ta = containerRef.current?.querySelector('textarea')
+      if (ta) {
+        ta.focus()
+        requestAnimationFrame(() => { ta.selectionStart = ta.selectionEnd = 9e6 })
+      }
+    }, 0)
+    return () => clearTimeout(t)
+  }, [primary, lotMailPrefill])
   const { mutate: submitPrayer } = usePrayerScripture({
     onSuccess: (data) => {
       setPrayerResponse(data.scripture)
@@ -3793,6 +3841,10 @@ const NoteEditor = ({
   // Timeline: finish typing > wait 7s > save > opacity fades to 20% > push
   React.useEffect(() => {
     if (log.text === debouncedValue) return
+    // Stale debounce: the editor moved on (e.g. an immediate save from
+    // /prayer, /story or LOT® Mail changed log.text) — wait until the
+    // debounced value catches up instead of saving an outdated text.
+    if (debouncedValue !== valueRef.current) return
 
     // Save the log
     onChange(debouncedValue)
@@ -4128,6 +4180,7 @@ const NoteEditor = ({
           '/story        Generate a personal story from recent data',
           '/scan         System status overview',
           '/qi [query]   Ask the Quantum Intelligence engine',
+          '/email to X   LOT® Mail — body on next line, lands in Sync',
           '/assembly     Self-assembly module status',
           '/phys         Physiological cohort report',
           '/qos          Quantum OS state analysis',
@@ -4387,6 +4440,10 @@ const NoteEditor = ({
             </Block>
           </div>
         )}
+        {mailDraft && (
+          <LotMailComposer draft={mailDraft} onSent={onLotMailSent} />
+        )}
+        {!mailDraft && mailReceipt && <LotMailReceipt mail={mailReceipt} />}
         {systemHelp && (
           <div className="mt-8">
             <Block label="SYSTEM:" blockView>
