@@ -35,19 +35,24 @@ function useQuantumNumber() {
   const [countdown, setCountdown] = React.useState(() => pickCountdown())
   const [remaining, setRemaining] = React.useState(countdown)
 
+  // Side effects (new number, QIE signal) run in the interval body, not inside
+  // the setState updater — updaters must be pure (StrictMode double-invokes them,
+  // which double-recorded the quantum_random signal).
+  const remainingRef = React.useRef(remaining)
   React.useEffect(() => {
     const iv = setInterval(() => {
-      setRemaining((prev) => {
-        if (prev <= 1) {
-          const next = quantumRandom(0, 99)
-          const nextCountdown = pickCountdown()
-          setNumber(next)
-          setCountdown(nextCountdown)
-          recordSignal('calculator', 'quantum_random', { value: next, interval: nextCountdown })
-          return nextCountdown
-        }
-        return prev - 1
-      })
+      if (remainingRef.current <= 1) {
+        const next = quantumRandom(0, 99)
+        const nextCountdown = pickCountdown()
+        remainingRef.current = nextCountdown
+        setNumber(next)
+        setCountdown(nextCountdown)
+        setRemaining(nextCountdown)
+        recordSignal('calculator', 'quantum_random', { value: next, interval: nextCountdown })
+      } else {
+        remainingRef.current -= 1
+        setRemaining(remainingRef.current)
+      }
     }, 1000)
 
     return () => clearInterval(iv)

@@ -45,7 +45,11 @@ import { EnergyCapacitor } from './EnergyCapacitor'
 import { NarrativeWidget } from './NarrativeWidget'
 import { InterventionsWidget } from './InterventionsWidget'
 import { ChatCatalystWidget } from './ChatCatalystWidget'
-import { SystemProgressWidget } from './SystemProgressWidget'
+// SystemProgressWidget carries ~180 KB of assembly-log strings. Code-split it so
+// the System tab paints without it; it loads when the Dashboard stack nears view.
+const SystemProgressWidget = React.lazy(() =>
+  import('./SystemProgressWidget').then((m) => ({ default: m.SystemProgressWidget }))
+)
 import { SystemPulseWidget } from './SystemPulseWidget'
 import { EvolutionWidget } from './EvolutionWidget'
 import { CohortConnectWidget } from './CohortConnectWidget'
@@ -375,6 +379,27 @@ export const System = React.memo(function SystemInner() {
   }, [weather])
 
   const optimalWidget = React.useMemo(() => getOptimalWidget(), [logs])
+
+  // Intentions visibility is latched once per mount. Previously the 2–3 day
+  // cooldown was re-rolled (Math.random) and 'intentions-last-shown' re-stamped
+  // on every render, so the next System re-render (clock, weather, users online)
+  // saw a fresh stamp and unmounted the widget seconds after it appeared.
+  const intentionsLatch = React.useRef(false)
+  if (!intentionsLatch.current) {
+    const hasIntention = !!localStorage.getItem('current-intention')
+    const lastShown = localStorage.getItem('intentions-last-shown')
+    const twoDaysMs = 2 * 24 * 60 * 60 * 1000
+    const threeDaysMs = 3 * 24 * 60 * 60 * 1000
+    const cooldownPeriod = twoDaysMs + Math.random() * (threeDaysMs - twoDaysMs)
+    const cooldownPassed = !lastShown || (Date.now() - parseInt(lastShown)) >= cooldownPeriod
+    const suggested = optimalWidget?.widget === 'intentions'
+    if (hasIntention || suggested || cooldownPassed) {
+      intentionsLatch.current = true
+      if (!lastShown || cooldownPassed || suggested) {
+        localStorage.setItem('intentions-last-shown', Date.now().toString())
+      }
+    }
+  }
 
   // Community pulse — atmosphere layer
   const convergence = React.useMemo(() => getConvergenceSignal(), [])
@@ -880,40 +905,14 @@ export const System = React.memo(function SystemInner() {
       {/* Intentions - Show if user has intention OR when intention engine detects seeking-direction pattern */}
       <WidgetErrorBoundary name="Intentions">
         {(() => {
-          const hasIntention = !!localStorage.getItem('current-intention')
-
-          // Check cooldown (2-3 days since last shown)
-          const lastShown = localStorage.getItem('intentions-last-shown')
-          const twoDaysMs = 2 * 24 * 60 * 60 * 1000
-          const threeDaysMs = 3 * 24 * 60 * 60 * 1000
-
-          // Random cooldown between 2-3 days
-          const cooldownPeriod = twoDaysMs + Math.random() * (threeDaysMs - twoDaysMs)
-          const cooldownPassed = !lastShown || (Date.now() - parseInt(lastShown)) >= cooldownPeriod
-
-          const intentionSuggestsIntentions = optimalWidget?.widget === 'intentions'
-
-          // Show if:
-          // 1. User has an existing intention to display, OR
-          // 2. Intention engine detects seeking-direction or morning-clarity patterns, OR
-          // 3. Cooldown passed (fallback for periodic prompting)
-          if (hasIntention || intentionSuggestsIntentions || cooldownPassed) {
-            // Update last shown time
-            if (!lastShown || cooldownPassed || intentionSuggestsIntentions) {
-              localStorage.setItem('intentions-last-shown', Date.now().toString())
-            }
-
-            // Store quantum reasoning for widget to display
-            if (intentionSuggestsIntentions && optimalWidget?.reason) {
-              localStorage.setItem('intentions-quantum-reason', optimalWidget.reason)
-            } else {
-              localStorage.removeItem('intentions-quantum-reason')
-            }
-
-            return <div><IntentionsWidget /></div>
+          if (!intentionsLatch.current) return null
+          // Store quantum reasoning for widget to display
+          if (optimalWidget?.widget === 'intentions' && optimalWidget?.reason) {
+            localStorage.setItem('intentions-quantum-reason', optimalWidget.reason)
+          } else {
+            localStorage.removeItem('intentions-quantum-reason')
           }
-
-          return null
+          return <div><IntentionsWidget /></div>
         })()}
       </WidgetErrorBoundary>
 
@@ -1028,7 +1027,11 @@ export const System = React.memo(function SystemInner() {
           <CorrelatedIndexesWidget />
 
           {/* System Progress - Deployment info with feedback */}
-          <SystemProgressWidget />
+          <LazyMount>
+            <React.Suspense fallback={null}>
+              <SystemProgressWidget />
+            </React.Suspense>
+          </LazyMount>
 
           {/* System Pulse - Real-time system metrics */}
           <SystemPulseWidget />
