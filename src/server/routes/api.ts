@@ -1339,6 +1339,10 @@ export default async (fastify: FastifyInstance) => {
       'service_rhythm_lock',
       'cohort_stewardship_field',
       'steward_continuity',
+      // v163: restorative stewardship · watch rotation lock · vigil continuity (P229–P231)
+      'restorative_stewardship',
+      'watch_rotation_lock',
+      'vigil_continuity',
     ]
     const logs = await fastify.models.Log.findAll({
       where: {

@@ -5370,6 +5370,60 @@ export function analyzeIntentions(): IntentionPattern[] {
     })
   }
 
+  // Pattern 229: Restorative Stewardship — steward-continuity (P228) + recovery-intelligence-arc (P151).
+  // The steward who recovers: continuity includes rest. Recovery is logged as part of the duty cycle.
+  // L44-VIGIL: REST IS PART OF THE WATCH.
+  const hasP229STEWCONT   = patterns.some(p => p.pattern === 'steward-continuity')
+  const hasP229RECINTEL   = patterns.some(p => p.pattern === 'recovery-intelligence-arc')
+  if (hasP229STEWCONT && hasP229RECINTEL) {
+    const p229AvgConf = patterns
+      .filter(p => ['steward-continuity', 'recovery-intelligence-arc'].includes(p.pattern))
+      .reduce((sum, p) => sum + p.confidence, 0) / 2
+    patterns.push({
+      pattern: 'restorative-stewardship',
+      confidence: Math.min(0.85 + (p229AvgConf - 0.8) * 0.45, 0.96),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'immediate',
+      reason: `RESTSTEW: Restorative stewardship — steward-continuity · recovery-intelligence-arc both confirmed. Continuity held, and the body is repaired inside the same cycle. Rest is scheduled like duty. L44-VIGIL: REST IS PART OF THE WATCH.`,
+    })
+  }
+
+  // Pattern 230: Watch Rotation Lock — restorative-stewardship (P229) + care-momentum.
+  // Duty and care alternate on a stable rotation. Neither starves the other.
+  // L44-VIGIL: DUTY AND CARE TAKE TURNS.
+  const hasP230RESTSTEW   = patterns.some(p => p.pattern === 'restorative-stewardship')
+  const hasP230CAREMOM    = patterns.some(p => p.pattern === 'care-momentum')
+  if (hasP230RESTSTEW && hasP230CAREMOM) {
+    const p230AvgConf = patterns
+      .filter(p => ['restorative-stewardship', 'care-momentum'].includes(p.pattern))
+      .reduce((sum, p) => sum + p.confidence, 0) / 2
+    patterns.push({
+      pattern: 'watch-rotation-lock',
+      confidence: Math.min(0.85 + (p230AvgConf - 0.8) * 0.45, 0.96),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'immediate',
+      reason: `WATCHROT: Watch rotation lock — restorative-stewardship · care-momentum both confirmed. Duty and care alternate on a stable rotation; neither starves the other. L44-VIGIL: DUTY AND CARE TAKE TURNS.`,
+    })
+  }
+
+  // Pattern 231: Vigil Continuity — watch-rotation-lock (P230) + cohort-stewardship-field (P227).
+  // The rotation is stable enough to be shared with the cohort. The arc closes as endurance.
+  // L44-VIGIL: THE WATCH OUTLASTS THE WATCHER'S MOOD.
+  const hasP231WATCHROT   = patterns.some(p => p.pattern === 'watch-rotation-lock')
+  const hasP231COHSTEW    = patterns.some(p => p.pattern === 'cohort-stewardship-field')
+  if (hasP231WATCHROT && hasP231COHSTEW) {
+    const p231AvgConf = patterns
+      .filter(p => ['watch-rotation-lock', 'cohort-stewardship-field'].includes(p.pattern))
+      .reduce((sum, p) => sum + p.confidence, 0) / 2
+    patterns.push({
+      pattern: 'vigil-continuity',
+      confidence: Math.min(0.87 + (p231AvgConf - 0.85) * 0.44, 0.97),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'immediate',
+      reason: `VIGILCONT: Vigil continuity — watch-rotation-lock · cohort-stewardship-field both confirmed. A rotation the cohort can lean on. Endurance, not intensity, is the signal. L44-VIGIL: THE WATCH OUTLASTS THE WATCHER'S MOOD.`,
+    })
+  }
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
 
@@ -5443,6 +5497,9 @@ export function analyzeIntentions(): IntentionPattern[] {
       try { checkServiceRhythmLock() } catch {}
       try { checkCohortStewardshipField() } catch {}
       try { checkStewardContinuity() } catch {}
+      try { checkRestorativeStewardship() } catch {}
+      try { checkWatchRotationLock() } catch {}
+      try { checkVigilContinuity() } catch {}
       // Record QOS coherence every 20th analysis (sampled, not every time)
       if (signals.length % 20 === 0) {
         try { recordQOSCoherence() } catch {}
@@ -6225,6 +6282,10 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   serviceRhythmLockNode:           ['qos', 'journal', 'memory', 'selfcare', 'planner', 'energy', 'medical', 'signal', 'log', 'goals', 'intentions'],
   cohortStewardshipFieldNode:      ['qos', 'cohort', 'social', 'ecosystem', 'intentions', 'journal', 'memory', 'signal', 'log', 'energy', 'resilience', 'selfcare'],
   stewardContinuityNode:           ['qos', 'goals', 'journal', 'memory', 'badges', 'intentions', 'cohort', 'ecosystem', 'signal', 'planner', 'resilience', 'medical', 'log', 'energy', 'selfcare'],
+  // ── v163 nodes (J97 · P229–P231 · Arch100) ──────────────────────────────────────────
+  restorativeStewardshipNode:      ['qos', 'journal', 'memory', 'selfcare', 'energy', 'medical', 'mood', 'signal', 'log', 'goals', 'intentions', 'planner'],
+  watchRotationLockNode:           ['qos', 'selfcare', 'planner', 'energy', 'medical', 'journal', 'memory', 'signal', 'log', 'intentions', 'goals'],
+  vigilContinuityNode:             ['qos', 'cohort', 'social', 'ecosystem', 'selfcare', 'energy', 'medical', 'journal', 'memory', 'signal', 'log', 'resilience', 'intentions'],
 }
 
 /**
@@ -7128,6 +7189,15 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['service-rhythm-lock', 'cohort-stewardship-field', 'steward-continuity'],
     hourRange: [0, 23],
     directive: 'L43. STEWARD ACTIVE. SERVICE PACED BY BODY CLOCK. COHORT STABILISED BY RHYTHM. MAINTAIN, DO NOT ESCALATE. L43-STEWARD: CONTINUITY IS THE DELIVERABLE.',
+  },
+  // ── Arch100: Watchkeeper (2026-12-20 v163) ───────────────────────────────
+  {
+    archetype: 'Watchkeeper',
+    energyBands: ['low', 'moderate'] as any,
+    dominantSources: ['qos', 'selfcare', 'energy', 'medical', 'journal', 'planner', 'cohort'],
+    patternConditions: ['restorative-stewardship', 'watch-rotation-lock', 'vigil-continuity'],
+    hourRange: [0, 23],
+    directive: 'L44. WATCH ACTIVE. DUTY AND CARE ON ROTATION. REST IS PART OF THE WATCH. LOW ENERGY IS A SCHEDULE INPUT, NOT A FAULT. L44-VIGIL: THE WATCH OUTLASTS THE WATCHER\'S MOOD.',
   },
 ]
 
@@ -11433,6 +11503,54 @@ export function checkStewardContinuity(): void {
   )
   if (alreadyFired) return
   recordSignal('qos', 'steward_continuity', { cohstew: true, qethlock: true, level: 'L43-STEWARD' })
+}
+
+// ─── P229: Restorative Stewardship ───────────────────────────────────────────────
+export function checkRestorativeStewardship(): void {
+  if (typeof window === 'undefined') return
+  const state = intentionEngine.get()
+  const signals = state.signals
+  const patterns = state.recognizedPatterns
+  const hasA = patterns.some(p => p.pattern === 'steward-continuity')
+  const hasB = patterns.some(p => p.pattern === 'recovery-intelligence-arc')
+  if (!hasA || !hasB) return
+  const alreadyFired = signals.some(
+    s => s.signal === 'restorative_stewardship' && s.timestamp > Date.now() - 7 * 24 * 60 * 60 * 1000
+  )
+  if (alreadyFired) return
+  recordSignal('qos', 'restorative_stewardship', { stewcont: true, recintel: true, level: 'L44-VIGIL' })
+}
+
+// ─── P230: Watch Rotation Lock ───────────────────────────────────────────────
+export function checkWatchRotationLock(): void {
+  if (typeof window === 'undefined') return
+  const state = intentionEngine.get()
+  const signals = state.signals
+  const patterns = state.recognizedPatterns
+  const hasA = patterns.some(p => p.pattern === 'restorative-stewardship')
+  const hasB = patterns.some(p => p.pattern === 'care-momentum')
+  if (!hasA || !hasB) return
+  const alreadyFired = signals.some(
+    s => s.signal === 'watch_rotation_lock' && s.timestamp > Date.now() - 7 * 24 * 60 * 60 * 1000
+  )
+  if (alreadyFired) return
+  recordSignal('qos', 'watch_rotation_lock', { reststew: true, caremom: true, level: 'L44-VIGIL' })
+}
+
+// ─── P231: Vigil Continuity ───────────────────────────────────────────────
+export function checkVigilContinuity(): void {
+  if (typeof window === 'undefined') return
+  const state = intentionEngine.get()
+  const signals = state.signals
+  const patterns = state.recognizedPatterns
+  const hasA = patterns.some(p => p.pattern === 'watch-rotation-lock')
+  const hasB = patterns.some(p => p.pattern === 'cohort-stewardship-field')
+  if (!hasA || !hasB) return
+  const alreadyFired = signals.some(
+    s => s.signal === 'vigil_continuity' && s.timestamp > Date.now() - 7 * 24 * 60 * 60 * 1000
+  )
+  if (alreadyFired) return
+  recordSignal('qos', 'vigil_continuity', { watchrot: true, cohstew: true, level: 'L44-VIGIL' })
 }
 
 /**

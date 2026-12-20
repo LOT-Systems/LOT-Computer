@@ -1979,6 +1979,10 @@ export async function checkAndRunScheduledJobs(): Promise<void> {
   if (shouldRunDailyStewardPulse()) {
     await executeDailyStewardPulse()
   }
+  // Check daily vigil rotation pulse (17:00 UTC every day) — J97
+  if (shouldRunDailyVigilPulse()) {
+    await executeDailyVigilPulse()
+  }
 }
 
 // ─── Daily Morning Coherence Check (Job 38 — 06:00 UTC every day) ────────────
@@ -9221,6 +9225,95 @@ async function executeDailyStewardPulse(): Promise<JobResult> {
   }
 }
 
+// ─── J97: Daily Vigil Rotation Pulse (17:00 UTC every day) ───────────────────
+// Finds users who have both steward_continuity + recovery_intelligence_arc in the
+// last 48h. Writes restorative_stewardship to confirm the Vigil arc is live.
+// Continuity held and recovery logged in the same cycle. L44-VIGIL.
+
+let isDailyVigilPulseRunning = false
+let lastDailyVigilPulseRun: Date | null = null
+
+function shouldRunDailyVigilPulse(): boolean {
+  const now = dayjs()
+  if (isDailyVigilPulseRunning) return false
+  if (lastDailyVigilPulseRun) {
+    const lastRun = dayjs(lastDailyVigilPulseRun)
+    if (lastRun.isSame(now, 'day')) return false
+  }
+  return now.hour() === 17 // 17:00 UTC daily
+}
+
+async function executeDailyVigilPulse(): Promise<JobResult> {
+  const jobName = 'daily-vigil-rotation-pulse'
+  const executedAt = new Date().toISOString()
+  console.log('')
+  console.log('─'.repeat(60))
+  console.log('SCHEDULED JOB: Daily Vigil Rotation Pulse (J97)')
+  console.log(`   Started: ${executedAt}`)
+  console.log('─'.repeat(60))
+  console.log('')
+  isDailyVigilPulseRunning = true
+  try {
+    const { User } = await import('#server/models/user.js')
+    const { Log } = await import('#server/models/log.js')
+    const { Op } = await import('sequelize')
+    const oneDayAgo = dayjs().subtract(1, 'day').toDate()
+    const twoDaysAgo = dayjs().subtract(2, 'day').toDate()
+    const activeUsers = await User.findAll({
+      where: { lastSeenAt: { [Op.gte]: oneDayAgo } },
+      order: [['lastSeenAt', 'DESC']],
+      limit: 2000,
+    })
+    console.log(`  Active users (24h): ${activeUsers.length}`)
+    let written = 0
+
+    for (const user of activeUsers) {
+      const userId = user.id
+      try {
+        const recentEvents = await (Log as any).findAll({
+          where: {
+            userId,
+            event: { [Op.in]: ['steward_continuity', 'recovery_intelligence_arc'] },
+            createdAt: { [Op.gte]: twoDaysAgo },
+          },
+        })
+
+        const hasStewcont = recentEvents.some((e: any) => e.event === 'steward_continuity')
+        const hasRecintel = recentEvents.some((e: any) => e.event === 'recovery_intelligence_arc')
+        if (!hasStewcont || !hasRecintel) continue
+
+        const alreadyWritten = await (Log as any).findOne({
+          where: { userId, event: 'restorative_stewardship', createdAt: { [Op.gte]: twoDaysAgo } },
+        })
+        if (alreadyWritten) continue
+
+        await (Log as any).create({
+          userId,
+          event: 'restorative_stewardship',
+          text: `Restorative stewardship confirmed: steward continuity · recovery intelligence arc both confirmed · rest is part of the watch. L44-VIGIL.`,
+          metadata: {
+            stewcont: true,
+            recintel: true,
+            level: 'L44-VIGIL',
+            hour: 17,
+            source: 'J97-vigil-rotation-pulse',
+          },
+        })
+        written++
+      } catch {}
+    }
+
+    console.log(`J97 complete: ${written} restorative stewardship events written`)
+    lastDailyVigilPulseRun = new Date()
+    isDailyVigilPulseRunning = false
+    return { jobName, executedAt, success: true, signalsCreated: written }
+  } catch (error: any) {
+    console.error('J97 daily vigil rotation pulse failed:', error.message)
+    isDailyVigilPulseRunning = false
+    return { jobName, executedAt, success: false, error: error.message }
+  }
+}
+
 // ─── Daily OS Snapshot ───────────────────────────────────────────────────────
 
 let isDailyOSSnapshotRunning = false
@@ -11334,6 +11427,7 @@ export function initializeScheduledJobs(): void {
   console.log('   - Daily quantum mind pulse: 2:00 PM UTC every day (J94)')
   console.log('   - Daily cosmo gate pulse: 3:00 PM UTC every day (J95)')
   console.log('   - Daily steward continuity pulse: 4:00 PM UTC every day (J96)')
+  console.log('   - Daily vigil rotation pulse: 5:00 PM UTC every day (J97)')
   console.log('')
 
   // Check every hour for scheduled jobs

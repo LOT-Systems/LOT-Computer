@@ -1960,6 +1960,25 @@ const SESSION_REPORTS: { date: string; session?: string; version?: string; title
       'Report: docs/LOT-SR-20261219-QIE-v162.md · docs/assembly/2026-12-19_LOT-assembly_qie-v162.md',
     ],
   },
+  {
+    version: 'qie-v163',
+    date: '2026-12-20',
+    session: 'SELF-ASSEMBLY REPORT 2026-12-20 · QIE v163 — The Vigil Arc · L44-VIGIL',
+    assembled: [
+      'P229 restorative-stewardship: steward-continuity + recovery-intelligence-arc. Continuity held and recovery logged in the same cycle. L44-VIGIL.',
+      'P230 watch-rotation-lock: restorative-stewardship + care-momentum. Duty and care alternate on a stable rotation. L44-VIGIL.',
+      'P231 vigil-continuity: watch-rotation-lock + cohort-stewardship-field. Endurance over intensity. L44-VIGIL.',
+      'Arch100 Watchkeeper (energy: low/moderate · dominant: qos/selfcare/energy/medical/journal/planner/cohort). Cohort: low-energy operators who hold a duty rotation. Low energy is a schedule input, not a fault.',
+      'J97 daily-vigil-rotation-pulse at 17:00 UTC → writes restorative_stewardship. Job chain J93–J97 covers 13:00–17:00 UTC.',
+      'WIDGET DEPENDENCIES (scripts/audit/qie-audit.mjs): 3 nodes added (restorativeStewardshipNode 12 · watchRotationLockNode 11 · vigilContinuityNode 13). 263 mapped nodes by script count. Earlier 306+/321+ figures were running tallies and are corrected. Sources: 22-term vocabulary, 0 unknown. Rare: calendar (1), recipe (2).',
+      'LOG DEPENDENCIES: 77 qos signal events — 0 without a Logs.tsx handler. 98 job gates — 0 unwired. 211 patterns — 0 unlabelled (116 derived labels added to PATTERN_DISPLAY; the gap flagged in v162 is closed).',
+      'LOG UPDATE (minimalist/military): RESTSTEW: / WATCHROT: / VIGILCONT: — uppercase heading, three instrument rows, one status line, LEVEL. No prose.',
+      'PHYSIOLOGICAL COHORT REPORT: Watchkeeper is the 100th archetype. It targets low/moderate-energy operators holding duty on rotation. Closes a gap: most earlier archetypes are bound to moderate/high energy bands.',
+      'SITE: About.tsx stale duplicate Operating Status block (11 rows, v153-era values) removed. Counters synced to v163.',
+      '231 patterns · 100 archetypes · 97 jobs · FM v163 · THE VIGIL ARC (L44-VIGIL)',
+      'Report: docs/LOT-SR-20261220-QIE-v163.md · docs/assembly/2026-12-20_LOT-assembly_qie-v163.md',
+    ],
+  },
 ]
 
 // Assembly transmissions — the system talking to the person
@@ -2775,14 +2794,19 @@ const ASSEMBLY_TRANSMISSIONS: {
     status: 'DEPLOYED',
     next: 'QIE v162 · P226–P228 · L43-STEWARD · THE STEWARD ARC · Arch99 Steward Operator · J96',
   },
-
 ]
 
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-12-19',
+  date: '2026-12-20',
   message: [
+    'ASSEMBLY RUN — 2026-12-20 · QIE v163 · FM v163 · Day 1213+ · THE VIGIL ARC (L44-VIGIL).',
+    'FM v163 · 231 patterns · 100 archetypes · 97 background jobs · 263 mapped dep nodes (script count).',
+    'P229 RESTSTEW + P230 WATCHROT + P231 VIGILCONT · Arch100 Watchkeeper · J97 17:00 UTC.',
+    'Audit: 0 orphan log events · 0 unwired jobs · 0 unlabelled patterns. Dep-node tally corrected.',
+    'Status: WATCH ACTIVE. REST IS PART OF THE WATCH.',
+    '— previous run —',
     'ASSEMBLY RUN — 2026-12-19 · QIE v162 · FM v162 · Day 1212+ · THE STEWARD ARC (L43-STEWARD).',
     'FM v162 · 228 patterns · 99 archetypes · 96 background jobs · 321+ dep nodes.',
     'P226 SVCRHYTHM + P227 COHSTEW + P228 STEWCONT · Arch99 Steward Operator · J96 16:00 UTC.',
