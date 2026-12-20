@@ -115,3 +115,70 @@ export function detectNewTriggers(
   current.forEach(t => { if (!prior.has(t)) fresh.push(t) })
   return fresh
 }
+
+// ---------------------------------------------------------------------------
+// LOG COMMAND REGISTRY (LCR)
+//
+// Single source of truth for the `/system` help screen. Every slash
+// command the Log understands is declared here with its group, usage and
+// one-line description. `/system` renders this table — it can no longer
+// drift from what the detector actually handles (see the registry-parity
+// check in scripts/tests/test-log-commands.ts).
+// Doc: docs/technical/LOG_COMMAND_SYSTEM.md
+// ---------------------------------------------------------------------------
+
+export type LogCommandGroup = 'NARRATIVE' | 'INTELLIGENCE' | 'SELF-CARE' | 'ENVIRONMENT' | 'SYSTEM'
+
+export interface LogCommand {
+  usage: string
+  trigger: LogTrigger
+  group: LogCommandGroup
+  description: string
+  emoji?: string
+}
+
+export const LOG_COMMANDS: LogCommand[] = [
+  { usage: '/story [day|week|month|year]', trigger: 'story-mode', group: 'NARRATIVE', emoji: '📖', description: 'Compressed story of your period (default: week)' },
+  { usage: '/prayer', trigger: 'prayer-mode', group: 'NARRATIVE', emoji: '🕯️', description: 'Contextual scripture for this moment' },
+  { usage: '/how', trigger: 'how-checkin', group: 'NARRATIVE', description: 'Open LOT AI check-in (System tab)' },
+  { usage: '/qi [query]', trigger: 'qi-rfi', group: 'INTELLIGENCE', description: 'Ask the Quantum Intelligence engine' },
+  { usage: '/scan', trigger: 'ai-scan', group: 'INTELLIGENCE', description: 'System status overview' },
+  { usage: '/qos', trigger: 'qos-report', group: 'INTELLIGENCE', description: 'Quantum OS state analysis' },
+  { usage: '/assembly', trigger: 'assembly-check', group: 'INTELLIGENCE', description: 'Self-assembly module status' },
+  { usage: '/phys', trigger: 'phys-report', group: 'INTELLIGENCE', description: 'Physiological cohort report' },
+  { usage: '/breathe', trigger: 'breathe', group: 'SELF-CARE', description: '4-2-6 breathing exercise' },
+  { usage: '/freeze', trigger: 'freeze-widgets', group: 'SELF-CARE', emoji: '🧊', description: 'Pause and reflect protocol' },
+  { usage: '/silent', trigger: 'silent-mode', group: 'SELF-CARE', description: 'Signal silence check' },
+  { usage: '/fast', trigger: 'force-fast', group: 'SELF-CARE', description: 'Orthodox fasting calendar' },
+  { usage: '/sil', trigger: 'sil-check', group: 'SELF-CARE', description: 'Silence-pattern check' },
+  { usage: '/synth', trigger: 'toggle-synth', group: 'ENVIRONMENT', emoji: '🎹', description: 'Toggle keyboard sound' },
+  { usage: '/radio', trigger: 'radio-toggle', group: 'ENVIRONMENT', emoji: '🎧', description: 'Toggle radio' },
+  { usage: '/night', trigger: 'night-mode', group: 'ENVIRONMENT', emoji: '🌙', description: 'Night mode' },
+  { usage: '/system', trigger: 'system-help', group: 'SYSTEM', description: 'This command index' },
+]
+
+const GROUP_ORDER: LogCommandGroup[] = ['NARRATIVE', 'INTELLIGENCE', 'SELF-CARE', 'ENVIRONMENT', 'SYSTEM']
+
+/**
+ * Builds the `/system` screen as plain lines. Lines starting with "/"
+ * are command rows (usage + 2+ spaces + description); other non-empty
+ * lines are section headers — the renderer in Logs.tsx relies on this.
+ */
+export function buildSystemHelp(extra?: { arcade?: string | null }): string[] {
+  const lines: string[] = ['LOG COMMAND INDEX']
+  for (const group of GROUP_ORDER) {
+    const cmds = LOG_COMMANDS.filter(c => c.group === group)
+    if (!cmds.length) continue
+    lines.push('', group)
+    for (const c of cmds) {
+      lines.push(`${c.usage.padEnd(30)}  ${c.description}${c.emoji ? ` · ${c.emoji}` : ''}`)
+    }
+  }
+  lines.push('', 'SHORTCUTS', 'Ctrl+Enter    Save log immediately')
+  lines.push('', 'Every entry is recorded with its moment: time, weather, place, sky.')
+  if (extra?.arcade) lines.push(extra.arcade)
+  return lines
+}
+
+export type { StoryScope } from '#shared/utils/story-compression'
+export { parseStoryScope } from '#shared/utils/story-compression'
