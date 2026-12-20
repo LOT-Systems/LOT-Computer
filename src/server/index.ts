@@ -10,7 +10,7 @@ import path from 'path'
 import fs from 'fs'
 import crypto from 'crypto'
 import ejs from 'ejs'
-import Fastify, { FastifyInstance, FastifyRequest } from 'fastify'
+import Fastify, { FastifyInstance, FastifyRequest, FastifyError } from 'fastify'
 import fastifyStatic from '@fastify/static'
 import fastifyCookie from '@fastify/cookie'
 import fastifyView from '@fastify/view'
@@ -403,7 +403,7 @@ fastify.register(async (fastify: FastifyInstance) => {
 // ==============================================================================
 // ERROR HANDLING - hardened for production
 // ==============================================================================
-fastify.setErrorHandler((error, req, reply) => {
+fastify.setErrorHandler((error: FastifyError, req, reply) => {
   const initialStatusCode = error.statusCode || reply.statusCode
   const statusCode = initialStatusCode >= 400 ? initialStatusCode : 500
   const defaultMessage = 'Internal error'
