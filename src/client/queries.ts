@@ -141,6 +141,14 @@ export const useCreateLog = createMutation<{ text: string; event?: string; metad
   '/api/logs'
 )
 
+// Calendar feed — calendar_entry / calendar_status / calendar_alert logs.
+// Short staleTime: alerts depend on it, and the payload is small.
+export const useCalendar = createQuery<Log[]>('/api/calendar', {
+  refetchOnWindowFocus: true,
+  staleTime: 60 * 1000,
+  refetchInterval: 5 * 60 * 1000,
+})
+
 export const useUpdateLog = createMutation<{ id: string; text: string }, Log>(
   'put',
   (data) => `/api/logs/${data.id}`

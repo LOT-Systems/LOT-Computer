@@ -1084,7 +1084,7 @@ export default async (fastify: FastifyInstance) => {
     const displayableEvents = [
       'note', 'answer', 'chat_message', 'chat_message_like',
       'emotional_checkin', 'settings_change', 'system_snapshot',
-      'weekly_summary_response', 'calendar_entry', 'qi_rfi',
+      'weekly_summary_response', 'calendar_entry', 'calendar_status', 'calendar_alert', 'qi_rfi',
       'assembly_directive', 'prayer_scripture',
       // Physiological + archetype events (background job outputs)
       'physiological_cohort', 'archetype_shift', 'scheduled_job',
@@ -1250,6 +1250,20 @@ export default async (fastify: FastifyInstance) => {
   })
 
   // Diagnostic endpoint to manually cleanup empty logs
+  // Calendar feed — every calendar event for the user, independent of the
+  // 500-row /logs window so long-lived entries never silently disappear.
+  fastify.get('/calendar', async (req: FastifyRequest) => {
+    return fastify.models.Log.findAll({
+      where: {
+        userId: req.user.id,
+        event: { [Op.in]: ['calendar_entry', 'calendar_status', 'calendar_alert'] },
+      },
+      attributes: ['id', 'event', 'text', 'metadata', 'createdAt'],
+      order: [['createdAt', 'DESC']],
+      limit: 5000,
+    })
+  })
+
   fastify.post('/logs/cleanup', async (req: FastifyRequest, reply) => {
     const allLogs = await fastify.models.Log.findAll({
       where: {

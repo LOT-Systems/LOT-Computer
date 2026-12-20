@@ -2079,11 +2079,50 @@ export const Logs: React.FC = React.memo(function LogsInner() {
         } else if (log.event === 'calendar_entry') {
           const entryType = log.metadata?.entryType as string | undefined
           const date = log.metadata?.date as string | undefined
+          const time = log.metadata?.time as string | null | undefined
+          const text = log.metadata?.text as string | undefined
           return (
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
               <Block label="CAL:" blockView>
                 <div className="uppercase tracking-widest">{entryType || 'ENTRY'}</div>
-                {date && <div className="opacity-40 mt-8">{date}</div>}
+                {text && <div className="mt-8">{text}</div>}
+                {date && <div className="opacity-40 mt-8 tabular-nums">{date}{time ? ` ${time}` : ''}</div>}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'calendar_status') {
+          const status = log.metadata?.status as string | undefined
+          const date = log.metadata?.date as string | undefined
+          const time = log.metadata?.time as string | null | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="CAL:" blockView>
+                <div className="uppercase tracking-widest">{status || 'STATUS'}</div>
+                <div className="mt-8 opacity-60">{(log.text || '').replace(/^\[STATUS\]\s*/, '')}</div>
+                {date && <div className="opacity-40 mt-8 tabular-nums">{date}{time ? ` ${time}` : ''}</div>}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'calendar_alert') {
+          const precedence = log.metadata?.precedence as string | undefined
+          const phase = log.metadata?.phase as string | undefined
+          const dtg = log.metadata?.dtg as string | undefined
+          const entryType = log.metadata?.entryType as string | undefined
+          const text = log.metadata?.text as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="ALERT:" blockView>
+                <div className="flex justify-between items-baseline tracking-widest">
+                  <span>{precedence || 'ALERT'}</span>
+                  <span className="opacity-40 tabular-nums">{phase === 'DAY' ? 'DAY BRIEF' : phase}</span>
+                </div>
+                {text && (
+                  <div className="mt-8">
+                    <span className="opacity-40 uppercase tracking-widest">{entryType || 'entry'} // </span>
+                    {text}
+                  </div>
+                )}
+                {dtg && <div className="opacity-40 mt-8 tabular-nums">DTG {dtg}</div>}
               </Block>
             </LogContainer>
           )
