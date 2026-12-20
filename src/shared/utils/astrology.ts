@@ -80,16 +80,17 @@ export function getHourlyZodiac(date: Date): string {
  * Simplified calculation based on Gregorian calendar
  */
 export function getRokuyo(date: Date): string {
-  // Known starting point: January 1, 2000 was Sensho (index 0)
-  const knownDate = new Date('2000-01-01')
-  const knownRokuyoIndex = 0
-
-  // Calculate days since known date
-  const daysDiff = Math.floor((date.getTime() - knownDate.getTime()) / (1000 * 60 * 60 * 24))
-
-  // Calculate Rokuyo index (6-day cycle)
-  const rokuyoIndex = (knownRokuyoIndex + daysDiff) % 6
-
+  // Known starting point: January 1, 2000 was Sensho (index 0).
+  // Day count is taken from the date's LOCAL calendar fields (normalized to
+  // UTC midnight on both sides) rather than raw timestamps. The previous
+  // timestamp diff against `new Date('2000-01-01')` (UTC midnight) rolled
+  // the reading over at UTC midnight instead of local midnight — e.g. a user
+  // in America/Los_Angeles saw tomorrow's rokuyo from 4 PM onward, and the
+  // client widget disagreed with the server-side Logs snapshot.
+  const knownDay = Date.UTC(2000, 0, 1)
+  const localDay = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())
+  const daysDiff = Math.round((localDay - knownDay) / 86400000)
+  const rokuyoIndex = ((daysDiff % 6) + 6) % 6
   return ROKUYO[rokuyoIndex]
 }
 
@@ -176,4 +177,150 @@ export function getMoonEmoji(phaseName: string): string {
     'Waning Crescent': '🌘',
   }
   return emojiMap[phaseName] || '🌑'
+}
+
+// ---------------------------------------------------------------------------
+// Unified ambient reading + personal resonance (2026-12-20 session)
+// ---------------------------------------------------------------------------
+
+/** Rokuyo guidance — short ambient hint shown beside the day's rokuyo. */
+export const ROKUYO_GUIDANCE: Record<string, string> = {
+  Sensho: 'Morning favored',
+  Tomobiki: 'Shared plans favored',
+  Senpu: 'Afternoon favored',
+  Butsumetsu: 'Rest, avoid starts',
+  Taian: 'Auspicious all day',
+  Shakku: 'Midday only, caution',
+}
+
+export type AstrologyReading = {
+  westernZodiac: string
+  hourlyZodiac: string
+  rokuyo: string
+  rokuyoGuidance: string
+  moonPhase: string
+  moonIllumination: number
+  auspicious: boolean
+  /** Minutes until the hourly zodiac animal changes (2-hour blocks at odd hours). */
+  minutesToNextHour: number
+  nextHourlyZodiac: string
+}
+
+/**
+ * Single source of truth for the ambient reading. Used by the System
+ * dashboard widget and by the server-side Logs context snapshot so both
+ * always agree on field names and math.
+ */
+export function getAstrologyReading(date: Date): AstrologyReading {
+  const moon = getMoonPhase(date)
+  const rokuyo = getRokuyo(date)
+  const hourlyZodiac = getHourlyZodiac(date)
+  // Zodiac hours change at odd hours (1, 3, 5 … 23).
+  const h = date.getHours()
+  const hoursToBoundary = h % 2 === 1 ? 2 : 1
+  const boundary = new Date(date.getFullYear(), date.getMonth(), date.getDate(), h + hoursToBoundary, 0, 0, 0)
+  const minutesToNextHour = Math.max(1, Math.ceil((boundary.getTime() - date.getTime()) / 60000))
+  return {
+    westernZodiac: getWesternZodiac(date),
+    hourlyZodiac,
+    rokuyo,
+    rokuyoGuidance: ROKUYO_GUIDANCE[rokuyo] || '',
+    moonPhase: moon.phase,
+    moonIllumination: moon.illumination,
+    auspicious: rokuyo === 'Taian',
+    minutesToNextHour,
+    nextHourlyZodiac: getHourlyZodiac(boundary),
+  }
+}
+
+/** Minimal log shape needed for resonance — avoids importing client types. */
+export type AstroResonanceLog = {
+  event: string
+  createdAt: Date | string
+  context?: Record<string, any> | null
+  metadata?: Record<string, any> | null
+}
+
+export type AstroResonance = {
+  /** Number of user-authored log entries that contributed. */
+  sampleSize: number
+  topMoonPhase: string | null
+  topRokuyo: string | null
+  topHourlyZodiac: string | null
+  /** Most frequent emotional_checkin state logged under each moon phase. */
+  moodByMoonPhase: Record<string, string>
+}
+
+/** Log events authored by the user (not system/settings noise). */
+export const ASTRO_RESONANCE_EVENTS = ['note', 'answer', 'emotional_checkin'] as const
+
+export const ASTRO_RESONANCE_MIN_SAMPLE = 7
+
+function topKey(counts: Record<string, number>): string | null {
+  let best: string | null = null
+  let bestN = 0
+  for (const [k, n] of Object.entries(counts)) {
+    if (n > bestN) { best = k; bestN = n }
+  }
+  return best
+}
+
+/**
+ * Personal resonance: which ambient conditions the user actually writes
+ * under. Prefers the astro snapshot stored on each log's context (server,
+ * user-timeZone accurate, since 2026-07-27); for older entries without one
+ * it re-derives the reading from createdAt in the viewer's local time, so
+ * the full Logs history counts — the math is deterministic.
+ */
+export function summarizeAstroResonance(logs: AstroResonanceLog[]): AstroResonance {
+  const moon: Record<string, number> = {}
+  const rok: Record<string, number> = {}
+  const hour: Record<string, number> = {}
+  const moods: Record<string, Record<string, number>> = {}
+  let sampleSize = 0
+  const events = ASTRO_RESONANCE_EVENTS as readonly string[]
+
+  for (const log of logs) {
+    if (!events.includes(log.event)) continue
+    const ctx = log.context || {}
+    let moonPhase: string | undefined = ctx.astroMoonPhase || undefined
+    let rokuyo: string | undefined = ctx.astroRokuyo || undefined
+    let hourly: string | undefined = ctx.astroHourlyZodiac || undefined
+    if (!moonPhase || !rokuyo || !hourly) {
+      const d = new Date(log.createdAt)
+      if (isNaN(d.getTime())) continue
+      moonPhase = moonPhase || getMoonPhase(d).phase
+      rokuyo = rokuyo || getRokuyo(d)
+      hourly = hourly || getHourlyZodiac(d)
+    }
+    sampleSize++
+    moon[moonPhase] = (moon[moonPhase] || 0) + 1
+    rok[rokuyo] = (rok[rokuyo] || 0) + 1
+    hour[hourly] = (hour[hourly] || 0) + 1
+    const state = log.event === 'emotional_checkin' ? log.metadata?.emotionalState : undefined
+    if (typeof state === 'string' && state) {
+      moods[moonPhase] = moods[moonPhase] || {}
+      moods[moonPhase][state] = (moods[moonPhase][state] || 0) + 1
+    }
+  }
+
+  const moodByMoonPhase: Record<string, string> = {}
+  for (const [phase, counts] of Object.entries(moods)) {
+    const t = topKey(counts)
+    if (t) moodByMoonPhase[phase] = t
+  }
+
+  return {
+    sampleSize,
+    topMoonPhase: topKey(moon),
+    topRokuyo: topKey(rok),
+    topHourlyZodiac: topKey(hour),
+    moodByMoonPhase,
+  }
+}
+
+/** True when today's reading matches at least one of the user's resonant conditions. */
+export function isInResonance(reading: AstrologyReading, resonance: AstroResonance): boolean {
+  if (resonance.sampleSize < ASTRO_RESONANCE_MIN_SAMPLE) return false
+  return reading.moonPhase === resonance.topMoonPhase || reading.rokuyo === resonance.topRokuyo
 }

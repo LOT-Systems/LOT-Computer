@@ -3797,7 +3797,7 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   log:               [],
   time:              [],
   quantum_random:    [],
-  astrology:         [], // (2026-07-27 audit) ambient rokuyo/moon-phase/zodiac-hour reading, no upstream deps
+  astrology:         ['log'], // (2026-07-27 audit) ambient rokuyo/moon-phase/zodiac-hour reading; (2026-12-20) + 'log' — personal resonance is derived from Logs history
 
   // ── Tier 1: single-source consumers
   selfcare:          ['mood'],
@@ -4880,7 +4880,8 @@ export function recordAstrologySignal(
   moonPhase: string,
   moonIllumination: number,
   hourlyZodiac: string,
-  westernZodiac: string
+  westernZodiac: string,
+  personal?: { resonant: boolean; topMoonPhase: string | null; topRokuyo: string | null; sampleSize: number }
 ) {
   recordSignal('astrology', 'ambient_reading', {
     rokuyo,
@@ -4889,6 +4890,13 @@ export function recordAstrologySignal(
     hourlyZodiac,
     westernZodiac,
     auspicious: rokuyo === 'Taian',
+    // (2026-12-20) personal resonance derived from the user's own Logs
+    // history — lets dependent widgets (cosmic, system) distinguish a
+    // generic ambient day from one the user historically writes under.
+    resonant: personal?.resonant ?? false,
+    resonantMoonPhase: personal?.topMoonPhase ?? null,
+    resonantRokuyo: personal?.topRokuyo ?? null,
+    resonanceSample: personal?.sampleSize ?? 0,
   })
 }
 
