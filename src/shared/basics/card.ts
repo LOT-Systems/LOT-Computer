@@ -37,11 +37,12 @@ export const manifestCard = ({ issue, due, roster, next }: CardInput): string =>
     pad('LINE  NOMENCLATURE', 'SPEC'),
     THIN,
     ...load.map((i) =>
-      pad(`${i.line}    ${i.nomenclature}${held.has(i.line) ? ' [HOLD]' : ''}`, i.spec)
+      pad(`${i.line}   ${i.nomenclature}${held.has(i.line) ? ' [HOLD]' : ''}`, i.spec)
     ),
     THIN,
     pad(`LINES THIS ISSUE ${load.length}/${RATION_COUNT}`, `NEXT ISSUE ${next}`),
     'ISSUED. NOT SOLD. YOU ARE ON STRENGTH.',
+    'RETURN WHEN SPENT. ELIMINATE ONE DISTRACTION.',
     RULE,
   ].join('\n')
 }

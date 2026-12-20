@@ -12,13 +12,13 @@ import {
   MANUAL_REF,
   RATION_COUNT,
   SCHEDULE_HORIZON,
+  RATION_CLASSES,
+  TERMS_LINES,
   cadenceLabel,
   issueLoad,
-  type RationCategory,
 } from '#shared/basics/manifest'
 
-const CATEGORIES: RationCategory[] = ['HYGIENE', 'GROOMING', 'GARMENT', 'SUSTENANCE', 'RECORD']
-const COLS = '28px 1fr auto 96px'
+const COLS = '3ch 1fr auto 16ch'
 
 // Inversion bar: the only hierarchy device.
 export const Bar: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -38,6 +38,10 @@ export const Doctrine: React.FC = () => (
       <p key={l}>{l}</p>
     ))}
     <p className="font-bold">{PRICE_LINE}</p>
+    <div className="pt-4 border-t-2 border-acc uppercase">TERMS</div>
+    {TERMS_LINES.map((l) => (
+      <p key={l}>{l}</p>
+    ))}
   </div>
 )
 
@@ -50,8 +54,8 @@ export const ManifestLedger: React.FC = () => (
       <span className="text-right">SPEC</span>
       <span className="text-right">CADENCE</span>
     </div>
-    {CATEGORIES.map((cat) => {
-      const rows = RATION_MANIFEST.filter((i) => i.category === cat)
+    {RATION_CLASSES.map((cat) => {
+      const rows = RATION_MANIFEST.filter((i) => i.cls === cat)
       return (
         <div key={cat} className="pt-8">
           <div className="uppercase font-bold">{cat} ({rows.length})</div>
@@ -64,7 +68,7 @@ export const ManifestLedger: React.FC = () => (
               <span className="tabular-nums">{i.line}</span>
               <span className="uppercase">{i.nomenclature}</span>
               <span className="text-right whitespace-nowrap">{i.spec}</span>
-              <span className="text-right">{cadenceLabel(i.everyMonths)}</span>
+              <span className="text-right">{cadenceLabel(i)}</span>
             </div>
           ))}
         </div>

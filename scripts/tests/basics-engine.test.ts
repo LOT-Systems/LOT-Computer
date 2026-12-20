@@ -9,10 +9,10 @@ import { RATION_MANIFEST, issueLoad, isIssued } from '../../src/shared/basics/ma
 const now = new Date('2026-10-03T00:00:00Z')
 const good = validateRoster({
   shipping: { name: 'A B', line1: '1 Main', city: 'Austin', region: 'tx', postal: '78701' },
-  holds: ['05', '05', 'xx'], cadenceStart: '2026-11-01',
+  holds: ['005', '005', 'xx'], cadenceStart: '2026-11-01',
 }, now)
 assert(good.ok); const roster = (good as any).roster as Roster
-assert.deepEqual(roster.holds, ['05']); assert.equal(roster.shipping.region, 'TX')
+assert.deepEqual(roster.holds, ['005']); assert.equal(roster.shipping.region, 'TX')
 assert(!validateRoster({ shipping: {}, cadenceStart: '2026-10-01' }, now).ok)
 assert(!validateRoster({ shipping: roster.shipping, cadenceStart: '2026-10-01' }, now).ok) // not future
 
@@ -36,8 +36,15 @@ assert.equal(addMonth('2026-12-01'), '2027-01-01')
 // card + load engine
 const card = manifestCard({ issue: 1, due: '2026-11-01', roster, next: '2026-12-01' })
 assert(card.split('\n').every((l) => l.length <= CARD_COLS), 'card exceeds grid')
-assert(card.includes('TOOTHPASTE') && !card.includes('SUNSCREEN'))
-assert.equal(issueLoad(1).length, 11); assert(issueLoad(6).some((i) => i.line === '11'))
+assert(card.includes('PASTE, TOOTH') && !card.includes('STICK, SUN'))
+// LOT-FM-001 REV A §2.1 register: lines per service month
+const PER_MONTH = [10, 8, 8, 7, 9, 7, 9, 7, 8, 8, 9, 6]
+PER_MONTH.forEach((c, k) => assert.equal(issueLoad(k + 1).length, c, `MO ${k + 1}`))
+assert.deepEqual(issueLoad(1).map((i) => i.line), ['001', '002', '004', '005', '007', '008', '012', '017', '022', '023'])
+assert(issueLoad(6).some((i) => i.line === '019'))
+// cycle repeats; ONLY lines (012, 015, 020) never reissue after cycle 1
+assert.equal(issueLoad(13).length, 9); assert(!issueLoad(13).some((i) => i.line === '012'))
+assert(!issueLoad(19).some((i) => i.line === '020')); assert(issueLoad(18).some((i) => i.line === '019'))
 assert.equal(RATION_MANIFEST.length, 23)
 // every line ships at least once in 12 issues
 for (const i of RATION_MANIFEST) assert(Array.from({ length: 12 }, (_, k) => k + 1).some((n) => isIssued(i, n)), i.line)
@@ -66,16 +73,16 @@ const all: Record<string, Quote> = {}
 for (const i of RATION_MANIFEST) all[i.line] = mk(UNIT_COGS_CENTS[i.line])
 assert.equal(cogsStatus(t0, all), 'QUOTED'); assert(envelope(t0, all).ok)
 assert.equal(envelope(t0, all).worst.margin, envelope(t0, {}).worst.margin) // same unit costs -> same margin
-assert(!isLive(mk(100, '2026-01-01'), t0)); assert.equal(cogsStatus(t0, { ...all, '12': mk(500, '2026-01-01') }), 'ESTIMATE') // expired
-const hot = envelope(t0, { ...all, '12': mk(9000) }) // underwear quoted at 90.00 breaches ceiling
+assert(!isLive(mk(100, '2026-01-01'), t0)); assert.equal(cogsStatus(t0, { ...all, '012': mk(150, '2026-01-01') }), 'ESTIMATE') // expired
+const hot = envelope(t0, { ...all, '012': mk(9000) }) // razor handle quoted at 90.00 breaches ceiling
 assert(!hot.ok && /LANDED|MARGIN/.test(hot.breach!))
 assert(!isLive(mk(0), t0))
 
 // quote CSV intake
 import { parseQuotesCsv, renderQuoteData } from '../../src/server/basics/quotes-csv.ts'
-const ok = parseQuotesCsv('line,supplier,usd,moq,lead,valid,date\n# c\n01,Acme,0.95,500,14,60,2026-10-20\n02,Beta,0.40,1000,7,30,2026-10-21')
-assert.deepEqual(ok.errors, []); assert.equal(ok.quotes['01'].unitCents, 95); assert.equal(ok.quotes['02'].validDays, 30)
+const ok = parseQuotesCsv('line,supplier,usd,moq,lead,valid,date\n# c\n001,Acme,0.95,500,14,60,2026-10-20\n002,Beta,0.40,1000,7,30,2026-10-21')
+assert.deepEqual(ok.errors, []); assert.equal(ok.quotes['001'].unitCents, 95); assert.equal(ok.quotes['002'].validDays, 30)
 assert(renderQuoteData(ok.quotes).includes('"unitCents": 95'))
-const bad = parseQuotesCsv('99,X,1,1,1,1,2026-10-20\n01,,1,1,1,1,2026-10-20\n01,A,-1,1,1,1,2026-10-20\n01,A,1,0,1,1,2026-10-20\n01,A,1,1,1,1,20-10-2026\n01,A,1,1,1,1,2026-10-20\n01,A,1,1,1,1,2026-10-20')
+const bad = parseQuotesCsv('099,X,1,1,1,1,2026-10-20\n001,,1,1,1,1,2026-10-20\n001,A,-1,1,1,1,2026-10-20\n001,A,1,0,1,1,2026-10-20\n001,A,1,1,1,1,20-10-2026\n001,A,1,1,1,1,2026-10-20\n001,A,1,1,1,1,2026-10-20')
 assert.equal(bad.errors.length, 6); assert(bad.errors.some((e) => /DUPLICATE/.test(e)))
 console.log('basics-engine: ALL PASS')

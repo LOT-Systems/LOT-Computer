@@ -7,6 +7,9 @@
  * USERSHIP/AI -> PENDING -> ON STRENGTH -> STEADY STATE
  * STAND DOWN (from any ration state) -> USERSHIP/AI. Drops ration, retains AI.
  */
+import { RATION_MANIFEST } from './manifest'
+
+const RATION_LINES = new Set(RATION_MANIFEST.map((i) => i.line))
 
 export type RationState =
   | 'NONE' // no Usership: BASIC unavailable
@@ -123,7 +126,7 @@ export const validateRoster = (
     ? Array.from(
         new Set(
           input.holds.filter(
-            (h): h is string => typeof h === 'string' && /^\d{2}$/.test(h)
+            (h): h is string => typeof h === 'string' && RATION_LINES.has(h)
           )
         )
       ).sort()

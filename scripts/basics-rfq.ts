@@ -7,7 +7,7 @@ const perYear = (line: string) =>
   Array.from({ length: SCHEDULE_HORIZON }, (_, k) => issueLoad(k + 1).filter((i) => i.line === line).length)
     .reduce((a, b) => a + b, 0)
 const rows = RATION_MANIFEST.map(
-  (i) => `| ${i.line} | ${i.nomenclature} | ${i.spec} | ${cadenceLabel(i.everyMonths)} | ${perYear(i.line)} | ${perYear(i.line) * 100} / ${perYear(i.line) * 500} / ${perYear(i.line) * 1000} |`
+  (i) => `| ${i.line} | ${i.nomenclature} | ${i.spec} | ${cadenceLabel(i)} | ${perYear(i.line)} | ${perYear(i.line) * 100} / ${perYear(i.line) * 500} / ${perYear(i.line) * 1000} |`
 )
 const out = [
   '# LOT-FM-001 / BASIC — REQUEST FOR QUOTE',

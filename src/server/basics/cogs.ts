@@ -2,8 +2,8 @@
  * LOT SYSTEMS CORPORATION
  * LOT-FM-001 / BASIC — COGS (SERVER ONLY, WITHHELD FROM PUBLIC LEDGER)
  *
- * STATUS: ESTIMATE. Unit costs are bulk-wholesale guesses by the build agent,
- * not supplier quotes. Replace each with a quoted value and flip COGS_STATUS to
+ * STATUS: ESTIMATE. Unit costs are the LOT-FM-001 REV A §2.1 conservative
+ * bulk-landed estimates, not supplier quotes. Replace each with a quoted value and flip COGS_STATUS to
  * 'QUOTED' only when all 23 lines are quoted. The envelope gate runs on these.
  * Never import this file from src/client or src/shared.
  */
@@ -22,15 +22,19 @@ export const COGS_STATUS: CogsStatus = cogsStatus()
 export const unquotedLines = (now: Date = new Date(), quotes: Record<string, Quote> = QUOTES): string[] =>
   RATION_MANIFEST.filter((i) => !liveQuote(i.line, now, quotes)).map((i) => i.line)
 
-/** Landed unit cost per line, USD cents (goods delivered to the fulfillment dock). */
+/** LOT-FM-001 REV A §2.1 EST COGS, USD cents (bulk-landed goods at the dock). Estimates until quoted. */
 export const UNIT_COGS_CENTS: Record<string, number> = {
-  '01': 90, '02': 40, '03': 60, '04': 50, '05': 150, '06': 150, '07': 150, '08': 300,
-  '09': 100, '10': 40, '11': 200, '12': 500, '13': 300, '14': 350, '15': 250, '16': 60,
-  '17': 30, '18': 60, '19': 30, '20': 150, '21': 450, '22': 300, '23': 25,
+  '001': 300, '002': 350, '003': 500, '004': 40, '005': 120, '006': 50, '007': 70, '008': 180,
+  '009': 90, '010': 80, '011': 250, '012': 150, '013': 180, '014': 150, '015': 90, '016': 120,
+  '017': 70, '018': 180, '019': 250, '020': 400, '021': 350, '022': 250, '023': 30,
 }
 
-/** Carton + pick/pack + last-mile freight per issue. */
-export const PACK_FREIGHT_CENTS = 750
+/** §1.2 FULFILLMENT ~USD 7.00 / SHIPMENT. */
+export const FULFILLMENT_CENTS = 700
+/** §1.2 PACKAGING ~USD 3.00 / SHIPMENT. */
+export const PACKAGING_CENTS = 300
+/** Fulfillment + packaging per issue (landed = goods + this). */
+export const PACK_FREIGHT_CENTS = FULFILLMENT_CENTS + PACKAGING_CENTS
 /** Payment processing assumption: 2.9% + 30c on USD 100. Counted against the envelope. */
 export const PROCESSING_CENTS = Math.round(BASIC_PRICE_CENTS * 0.029) + 30
 

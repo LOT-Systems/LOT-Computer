@@ -5,74 +5,87 @@
  * SECTION 1 — RATION MANIFEST + DOCTRINE (public data: nomenclature + cadence; COGS withheld)
  */
 
-export type RationCategory = 'HYGIENE' | 'GROOMING' | 'GARMENT' | 'SUSTENANCE' | 'RECORD'
-export type CadenceMonths = 1 | 2 | 3 | 6 | 12
+export type RationClass = 'CONSUMABLE' | 'DURABLE' | 'BRAND'
+export const RATION_CLASSES: readonly RationClass[] = ['CONSUMABLE', 'DURABLE', 'BRAND']
 
 export type RationItem = {
-  /** Line number, "01".."23" */
+  /** Item number, "001".."023" (LOT-FM-001 §2.1) */
   line: string
   nomenclature: string
+  /** Issue quantity per drop */
   spec: string
-  category: RationCategory
-  /** Issued every N months */
-  everyMonths: CadenceMonths
-  /** First issue number (1-based) in which the line ships. Staggers the load. */
-  phase: number
+  /** §2.2 class */
+  cls: RationClass
+  /** §2.1 ISSUE CADENCE, verbatim */
+  cadence: string
+  /** Service months (1..12) in which the line ships. The 12-month cycle repeats. */
+  months: readonly number[]
+  /** "ONLY" lines: issued in the first 12-month cycle, never repeated (durable, §2.2). */
+  once?: true
 }
 
-export const cadenceLabel = (n: CadenceMonths): string =>
-  n === 1 ? 'MONTHLY' : n === 12 ? 'ANNUAL' : `EVERY ${n} MO`
+const ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const
+const ODD = [1, 3, 5, 7, 9, 11] as const
+const EVEN = [2, 4, 6, 8, 10, 12] as const
 
-// 23-line civilian ration load. Provisional until S-2 signs the manifest.
-// Per-line spec, cadence and phase are the load engine's only inputs.
+// LOT-FM-001 REV A §2.1 ITEM REGISTER — 23 lines. Canon. Do not edit without a manual revision.
+// The register (§2.1) governs; the §2.3 load-check table is an estimate and is not encoded.
 export const RATION_MANIFEST: readonly RationItem[] = [
-  { line: '01', nomenclature: 'TOOTHPASTE',               spec: '100 ML',     category: 'HYGIENE',    everyMonths: 1,  phase: 1 },
-  { line: '02', nomenclature: 'TOOTHBRUSH',               spec: '1 EA',       category: 'HYGIENE',    everyMonths: 3,  phase: 1 },
-  { line: '03', nomenclature: 'FLOSS, WAXED',             spec: '2 CT',       category: 'HYGIENE',    everyMonths: 2,  phase: 2 },
-  { line: '04', nomenclature: 'SOAP, BAR',                spec: '1 EA',       category: 'HYGIENE',    everyMonths: 1,  phase: 1 },
-  { line: '05', nomenclature: 'BODY WASH',                spec: '250 ML',     category: 'HYGIENE',    everyMonths: 2,  phase: 1 },
-  { line: '06', nomenclature: 'SHAMPOO',                  spec: '250 ML',     category: 'HYGIENE',    everyMonths: 2,  phase: 2 },
-  { line: '07', nomenclature: 'DEODORANT',                spec: '1 EA',       category: 'HYGIENE',    everyMonths: 1,  phase: 1 },
-  { line: '08', nomenclature: 'RAZOR CARTRIDGES',         spec: '4 PK',       category: 'GROOMING',   everyMonths: 2,  phase: 2 },
-  { line: '09', nomenclature: 'HAND SOAP, REFILL',        spec: '500 ML',     category: 'HYGIENE',    everyMonths: 2,  phase: 1 },
-  { line: '10', nomenclature: 'LIP BALM',                 spec: '1 EA',       category: 'GROOMING',   everyMonths: 3,  phase: 2 },
-  { line: '11', nomenclature: 'SUNSCREEN, SPF 30',        spec: '100 ML',     category: 'GROOMING',   everyMonths: 6,  phase: 6 },
-  { line: '12', nomenclature: 'UNDERWEAR',                spec: '2 PK',       category: 'GARMENT',    everyMonths: 3,  phase: 3 },
-  { line: '13', nomenclature: 'SOCKS',                    spec: '3 PK',       category: 'GARMENT',    everyMonths: 3,  phase: 2 },
-  { line: '14', nomenclature: 'T-SHIRT, PLAIN',           spec: '1 EA',       category: 'GARMENT',    everyMonths: 6,  phase: 4 },
-  { line: '15', nomenclature: 'TOWEL, FACE',              spec: '1 EA',       category: 'GARMENT',    everyMonths: 6,  phase: 5 },
-  { line: '16', nomenclature: 'TISSUE, POCKET',           spec: '6 PK',       category: 'HYGIENE',    everyMonths: 1,  phase: 1 },
-  { line: '17', nomenclature: 'SWABS, COTTON',            spec: '100 CT',     category: 'HYGIENE',    everyMonths: 3,  phase: 3 },
-  { line: '18', nomenclature: 'NAIL CLIPPER',             spec: '1 EA',       category: 'GROOMING',   everyMonths: 12, phase: 9 },
-  { line: '19', nomenclature: 'COMB',                     spec: '1 EA',       category: 'GROOMING',   everyMonths: 12, phase: 8 },
-  { line: '20', nomenclature: 'LAUNDRY SHEETS',           spec: '30 CT',      category: 'HYGIENE',    everyMonths: 1,  phase: 1 },
-  { line: '21', nomenclature: 'FIELD BARS, SHELF-STABLE', spec: '6 CT',       category: 'SUSTENANCE', everyMonths: 1,  phase: 1 },
-  { line: '22', nomenclature: 'ELECTROLYTE STICKS',       spec: '10 CT',      category: 'SUSTENANCE', everyMonths: 1,  phase: 1 },
-  { line: '23', nomenclature: 'MANIFEST CARD, PRINTED',   spec: '1 EA',       category: 'RECORD',     everyMonths: 1,  phase: 1 },
+  { line: '001', nomenclature: 'SOCK, COTTON, CREW',           spec: '2 PR', cls: 'CONSUMABLE', cadence: 'MONTHLY',          months: ALL },
+  { line: '002', nomenclature: 'BRIEF, COTTON',                spec: '1 EA', cls: 'CONSUMABLE', cadence: 'MO 1,3,5,7,9,11',  months: ODD },
+  { line: '003', nomenclature: 'SHIRT, TEE, COTTON, BLACK',    spec: '1 EA', cls: 'DURABLE',    cadence: 'MO 2,6,10',        months: [2, 6, 10] },
+  { line: '004', nomenclature: 'BRUSH, TOOTH',                 spec: '1 EA', cls: 'DURABLE',    cadence: 'MO 1,4,7,10',      months: [1, 4, 7, 10] },
+  { line: '005', nomenclature: 'PASTE, TOOTH, TUBE',           spec: '1 EA', cls: 'CONSUMABLE', cadence: 'MO 1,3,5,7,9,11',  months: ODD },
+  { line: '006', nomenclature: 'FLOSS, DENTAL',                spec: '1 EA', cls: 'CONSUMABLE', cadence: 'MO 2,5,8,11',      months: [2, 5, 8, 11] },
+  { line: '007', nomenclature: 'SOAP, BAR',                    spec: '1 EA', cls: 'CONSUMABLE', cadence: 'MONTHLY',          months: ALL },
+  { line: '008', nomenclature: 'DEODORANT, STICK',             spec: '1 EA', cls: 'CONSUMABLE', cadence: 'MO 1,3,5,7,9,11',  months: ODD },
+  { line: '009', nomenclature: 'PAD, COTTON, PACK',            spec: '1 PK', cls: 'CONSUMABLE', cadence: 'MO 2,4,6,8,10,12', months: EVEN },
+  { line: '010', nomenclature: 'SWAB, COTTON, BOX',            spec: '1 BX', cls: 'CONSUMABLE', cadence: 'MO 3,9',           months: [3, 9] },
+  { line: '011', nomenclature: 'BLADE, RAZOR, HEAD',           spec: '4 PK', cls: 'CONSUMABLE', cadence: 'MO 2,5,8,11',      months: [2, 5, 8, 11] },
+  { line: '012', nomenclature: 'HANDLE, RAZOR',                spec: '1 EA', cls: 'DURABLE',    cadence: 'MO 1 ONLY',        months: [1] , once: true },
+  { line: '013', nomenclature: 'SOAP, SHAVE',                  spec: '1 EA', cls: 'CONSUMABLE', cadence: 'MO 4,10',          months: [4, 10] },
+  { line: '014', nomenclature: 'BAR, SHAMPOO',                 spec: '1 EA', cls: 'CONSUMABLE', cadence: 'MO 2,6,10',        months: [2, 6, 10] },
+  { line: '015', nomenclature: 'CLIPPER, NAIL',                spec: '1 EA', cls: 'DURABLE',    cadence: 'MO 3 ONLY',        months: [3] , once: true },
+  { line: '016', nomenclature: 'HANDKERCHIEF, COTTON, BLACK',  spec: '1 EA', cls: 'DURABLE',    cadence: 'MO 4,8,12',        months: [4, 8, 12] },
+  { line: '017', nomenclature: 'BALM, LIP',                    spec: '1 EA', cls: 'CONSUMABLE', cadence: 'MO 1,7',           months: [1, 7] },
+  { line: '018', nomenclature: 'CREAM, HAND/FACE, TUBE',       spec: '1 EA', cls: 'CONSUMABLE', cadence: 'MO 5,11',          months: [5, 11] },
+  { line: '019', nomenclature: 'STICK, SUN, SPF',              spec: '1 EA', cls: 'CONSUMABLE', cadence: 'MO 6 (SEASONAL)',  months: [6] },
+  { line: '020', nomenclature: 'TOWEL, COTTON/MICROFIBER',     spec: '1 EA', cls: 'DURABLE',    cadence: 'MO 7 ONLY',        months: [7] , once: true },
+  { line: '021', nomenclature: 'CAP, COTTON / BEANIE',         spec: '1 EA', cls: 'DURABLE',    cadence: 'MO 9 (SEASONAL)',  months: [9] },
+  { line: '022', nomenclature: 'BAG, COTTON, REUSABLE',        spec: '1 EA', cls: 'DURABLE',    cadence: 'MO 1,12',          months: [1, 12] },
+  { line: '023', nomenclature: 'CARD, MANIFEST, PRINTED',      spec: '1 EA', cls: 'BRAND',      cadence: 'MONTHLY',          months: ALL },
 ]
 
 export const DOCTRINE_LINES = [
-  'BASIC IS THE PHYSICAL LAYER OF THE LOT® SYSTEM.',
-  'ONE RATION PER OPERATOR PER MONTH. ISSUED. NOT SOLD.',
-  'THE LEDGER IS THE MARKETING. NO LAYER BETWEEN PUBLIC AND MANIFEST.',
-  'LANDED COST CEILING USD 40.00. MARGIN FLOOR 60%. NEVER BREACHED.',
+  'LOT ISSUES. IT DOES NOT SELL. THE SUBSCRIBER IS ON STRENGTH.',
+  'DAILY-ROUTINE CONSUMABLES LEAVE YOUR COGNITIVE LOAD. THE SYSTEM DECIDES.',
+  '23 ITEMS. MONOCHROME. UNBRANDED AT ITEM LEVEL. LABELED AS EQUIPMENT.',
+  'ISSUED ON A FIXED CADENCE. RETURN WHEN SPENT.',
+  'ELIMINATE ONE DISTRACTION.',
 ]
 
-export const PRICE_LINE = 'USD 100.00 / MO. ADDITIVE TO USERSHIP / AI.'
-export const MANUAL_REF = 'LOT-FM-001'
+export const PRICE_LINE = 'BASIC — USD 100.00 / MONTH. ADDITIVE TO USERSHIP (AI).'
+
+// §5.3 TERMS: ISSUE, RETURN-WHEN-SPENT, ON-STRENGTH STATUS.
+export const TERMS_LINES = [
+  'ISSUE: ONE RATION PER MONTH ON THE REGISTER CADENCE. NEXT ISSUE ADVANCES MONTHLY.',
+  'RETURN WHEN SPENT.',
+  'ON STRENGTH: CARRIED ON THE ROSTER AND SUPPLIED. STAND DOWN AT ANY TIME. AI PLAN RETAINED.',
+]
+export const MANUAL_REF = 'LOT-FM-001 REV A'
 export const RATION_COUNT = 23
 export const SCHEDULE_HORIZON = 12
 
+/** Service month (1..12) of ration issue `n` (1-based). The 12-month cycle repeats. */
+export const serviceMonth = (n: number): number => ((n - 1) % SCHEDULE_HORIZON) + 1
+
 /** Is this line issued in ration issue `n` (1-based)? */
 export const isIssued = (item: RationItem, n: number): boolean =>
-  n >= item.phase && (n - item.phase) % item.everyMonths === 0
+  n >= 1 && (!item.once || n <= SCHEDULE_HORIZON) && item.months.includes(serviceMonth(n))
 
 /** Month-by-month load engine: the lines that ship in issue `n`. */
 export const issueLoad = (n: number): RationItem[] =>
   RATION_MANIFEST.filter((i) => isIssued(i, n))
 
-/** First issue number >= `from` in which `item` ships. */
-export const nextIssueOf = (item: RationItem, from: number): number => {
-  if (from <= item.phase) return item.phase
-  return item.phase + Math.ceil((from - item.phase) / item.everyMonths) * item.everyMonths
-}
+/** Back-compat label used by the ledger + RFQ: the §2.1 cadence string. */
+export const cadenceLabel = (item: RationItem): string => item.cadence

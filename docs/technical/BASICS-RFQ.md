@@ -6,29 +6,29 @@ Unit volume tiers assume 100 / 500 / 1000 operators over 12 issues.
 
 | LINE | NOMENCLATURE | SPEC | CADENCE | UNITS/OPERATOR/YR | UNITS/YR @100 / 500 / 1000 |
 |------|--------------|------|---------|-------------------|-----------------------------|
-| 01 | TOOTHPASTE | 100 ML | MONTHLY | 12 | 1200 / 6000 / 12000 |
-| 02 | TOOTHBRUSH | 1 EA | EVERY 3 MO | 4 | 400 / 2000 / 4000 |
-| 03 | FLOSS, WAXED | 2 CT | EVERY 2 MO | 6 | 600 / 3000 / 6000 |
-| 04 | SOAP, BAR | 1 EA | MONTHLY | 12 | 1200 / 6000 / 12000 |
-| 05 | BODY WASH | 250 ML | EVERY 2 MO | 6 | 600 / 3000 / 6000 |
-| 06 | SHAMPOO | 250 ML | EVERY 2 MO | 6 | 600 / 3000 / 6000 |
-| 07 | DEODORANT | 1 EA | MONTHLY | 12 | 1200 / 6000 / 12000 |
-| 08 | RAZOR CARTRIDGES | 4 PK | EVERY 2 MO | 6 | 600 / 3000 / 6000 |
-| 09 | HAND SOAP, REFILL | 500 ML | EVERY 2 MO | 6 | 600 / 3000 / 6000 |
-| 10 | LIP BALM | 1 EA | EVERY 3 MO | 4 | 400 / 2000 / 4000 |
-| 11 | SUNSCREEN, SPF 30 | 100 ML | EVERY 6 MO | 2 | 200 / 1000 / 2000 |
-| 12 | UNDERWEAR | 2 PK | EVERY 3 MO | 4 | 400 / 2000 / 4000 |
-| 13 | SOCKS | 3 PK | EVERY 3 MO | 4 | 400 / 2000 / 4000 |
-| 14 | T-SHIRT, PLAIN | 1 EA | EVERY 6 MO | 2 | 200 / 1000 / 2000 |
-| 15 | TOWEL, FACE | 1 EA | EVERY 6 MO | 2 | 200 / 1000 / 2000 |
-| 16 | TISSUE, POCKET | 6 PK | MONTHLY | 12 | 1200 / 6000 / 12000 |
-| 17 | SWABS, COTTON | 100 CT | EVERY 3 MO | 4 | 400 / 2000 / 4000 |
-| 18 | NAIL CLIPPER | 1 EA | ANNUAL | 1 | 100 / 500 / 1000 |
-| 19 | COMB | 1 EA | ANNUAL | 1 | 100 / 500 / 1000 |
-| 20 | LAUNDRY SHEETS | 30 CT | MONTHLY | 12 | 1200 / 6000 / 12000 |
-| 21 | FIELD BARS, SHELF-STABLE | 6 CT | MONTHLY | 12 | 1200 / 6000 / 12000 |
-| 22 | ELECTROLYTE STICKS | 10 CT | MONTHLY | 12 | 1200 / 6000 / 12000 |
-| 23 | MANIFEST CARD, PRINTED | 1 EA | MONTHLY | 12 | 1200 / 6000 / 12000 |
+| 001 | SOCK, COTTON, CREW | 2 PR | MONTHLY | 12 | 1200 / 6000 / 12000 |
+| 002 | BRIEF, COTTON | 1 EA | MO 1,3,5,7,9,11 | 6 | 600 / 3000 / 6000 |
+| 003 | SHIRT, TEE, COTTON, BLACK | 1 EA | MO 2,6,10 | 3 | 300 / 1500 / 3000 |
+| 004 | BRUSH, TOOTH | 1 EA | MO 1,4,7,10 | 4 | 400 / 2000 / 4000 |
+| 005 | PASTE, TOOTH, TUBE | 1 EA | MO 1,3,5,7,9,11 | 6 | 600 / 3000 / 6000 |
+| 006 | FLOSS, DENTAL | 1 EA | MO 2,5,8,11 | 4 | 400 / 2000 / 4000 |
+| 007 | SOAP, BAR | 1 EA | MONTHLY | 12 | 1200 / 6000 / 12000 |
+| 008 | DEODORANT, STICK | 1 EA | MO 1,3,5,7,9,11 | 6 | 600 / 3000 / 6000 |
+| 009 | PAD, COTTON, PACK | 1 PK | MO 2,4,6,8,10,12 | 6 | 600 / 3000 / 6000 |
+| 010 | SWAB, COTTON, BOX | 1 BX | MO 3,9 | 2 | 200 / 1000 / 2000 |
+| 011 | BLADE, RAZOR, HEAD | 4 PK | MO 2,5,8,11 | 4 | 400 / 2000 / 4000 |
+| 012 | HANDLE, RAZOR | 1 EA | MO 1 ONLY | 1 | 100 / 500 / 1000 |
+| 013 | SOAP, SHAVE | 1 EA | MO 4,10 | 2 | 200 / 1000 / 2000 |
+| 014 | BAR, SHAMPOO | 1 EA | MO 2,6,10 | 3 | 300 / 1500 / 3000 |
+| 015 | CLIPPER, NAIL | 1 EA | MO 3 ONLY | 1 | 100 / 500 / 1000 |
+| 016 | HANDKERCHIEF, COTTON, BLACK | 1 EA | MO 4,8,12 | 3 | 300 / 1500 / 3000 |
+| 017 | BALM, LIP | 1 EA | MO 1,7 | 2 | 200 / 1000 / 2000 |
+| 018 | CREAM, HAND/FACE, TUBE | 1 EA | MO 5,11 | 2 | 200 / 1000 / 2000 |
+| 019 | STICK, SUN, SPF | 1 EA | MO 6 (SEASONAL) | 1 | 100 / 500 / 1000 |
+| 020 | TOWEL, COTTON/MICROFIBER | 1 EA | MO 7 ONLY | 1 | 100 / 500 / 1000 |
+| 021 | CAP, COTTON / BEANIE | 1 EA | MO 9 (SEASONAL) | 1 | 100 / 500 / 1000 |
+| 022 | BAG, COTTON, REUSABLE | 1 EA | MO 1,12 | 2 | 200 / 1000 / 2000 |
+| 023 | CARD, MANIFEST, PRINTED | 1 EA | MONTHLY | 12 | 1200 / 6000 / 12000 |
 
 Return each answer as: line, supplier, unit USD, MOQ, lead time days, valid days, quote date.
 Entry point for answers: CSV in this row order -> `npm run basics:quotes -- sheet.csv [--write]`. Gate: `npm run basics:envelope`.
