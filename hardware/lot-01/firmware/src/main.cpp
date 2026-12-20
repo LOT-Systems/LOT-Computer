@@ -17,6 +17,7 @@
 #include <bme68xLibrary.h>
 #include "config.h"
 #include "lot_api.h"
+#include "rv3028.h"
 
 static Adafruit_SharpMem lcd(PIN_LCD_SCK, PIN_LCD_MOSI, PIN_LCD_CS, LCD_W, LCD_H);
 static Preferences nvs;
@@ -25,6 +26,36 @@ static LotApi api;
 
 RTC_DATA_ATTR static uint32_t bootCount = 0;
 RTC_DATA_ATTR static uint32_t nextPollS = DEFAULT_POLL_S;
+static rv3028::Result rtcState = rv3028::ERR_BUS;
+
+// ---------------------------------------------------------------- RTC → LCD VCOM (FW-03)
+struct WireBus {   // adapter for rv3028.h
+  bool read(uint8_t r, uint8_t& v) {
+    Wire.beginTransmission(rv3028::ADDR); Wire.write(r);
+    if (Wire.endTransmission(false) != 0 || Wire.requestFrom((int)rv3028::ADDR, 1) != 1) return false;
+    v = Wire.read(); return true;
+  }
+  bool write(uint8_t r, uint8_t v) {
+    Wire.beginTransmission(rv3028::ADDR); Wire.write(r); Wire.write(v); return Wire.endTransmission() == 0;
+  }
+  void sleepMs(uint32_t ms) { delay(ms); }
+};
+
+// The RTC CLKOUT drives EXTCOMIN through D1 day and night; GPIO8 (D1.A1) stays LOW so the OR follows the RTC.
+// One register read per wake (≈0.1 ms); the EEPROM is written only on a unit's first boot.
+// Fallback if the RTC does not answer: GPIO8 toggles EXTCOMIN at 1 Hz with LEDC, but only while awake.
+static void lcdVcomSetup() {
+  WireBus bus;
+  rtcState = rv3028::ensureClkout1Hz(bus);
+  if (rtcState <= rv3028::OK_WRITTEN) {
+    pinMode(PIN_LCD_EXTCOMIN, OUTPUT);
+    digitalWrite(PIN_LCD_EXTCOMIN, LOW);
+  } else {
+    ledcSetup(LEDC_VCOM_CH, 1, 14);             // 1 Hz needs ≥ 9-bit resolution (APB 80 MHz, 18-bit divider)
+    ledcAttachPin(PIN_LCD_EXTCOMIN, LEDC_VCOM_CH);
+    ledcWrite(LEDC_VCOM_CH, 8192);              // 50 % duty
+  }
+}
 
 // ---------------------------------------------------------------- display
 static void drawNote(const String& text, const String& footer) {
@@ -54,7 +85,6 @@ static void haptic(uint8_t pulses) {
 // ---------------------------------------------------------------- sensing
 static LotTelemetry sense() {
   LotTelemetry t;
-  Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
   bme.begin(0x76, Wire);
   if (bme.checkStatus() != BME68X_ERROR) {
     bme.setTPH();
@@ -118,7 +148,7 @@ static void serialConsole(uint32_t windowMs) {
       nvs.putString(NVS_TOKEN, line.substring(6));
       Serial.println("OK token");
     } else if (line == "status") {
-      Serial.printf("LOT-01 fw=%s boot=%u ssid=%s token=%s\n", LOT_FW_VERSION, bootCount,
+      Serial.printf("LOT-01 fw=%s boot=%u rtc=%u ssid=%s token=%s\n", LOT_FW_VERSION, bootCount, (unsigned)rtcState,
                     nvs.getString(NVS_SSID, "-").c_str(),
                     nvs.getString(NVS_TOKEN, "").isEmpty() ? "missing" : "set");
     } else if (line == "wipe") {
@@ -141,6 +171,8 @@ void setup() {
   gpio_hold_dis((gpio_num_t)PIN_CHG_CD);
   digitalWrite(PIN_CHG_CD, HIGH);    // BQ25120A active-battery mode: I²C on (charger pulls it low on the dock)
   digitalWrite(PIN_CAM_PWDN, HIGH); // camera stays off unless a feature asks for it
+  Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
+  lcdVcomSetup();                    // FW-03: before the first lcd.refresh()
 
   esp_sleep_wakeup_cause_t cause = esp_sleep_get_wakeup_cause();
   bool buttonWake = cause == ESP_SLEEP_WAKEUP_EXT0;

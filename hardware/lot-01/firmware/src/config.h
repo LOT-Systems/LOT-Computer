@@ -20,7 +20,8 @@
 #define PIN_LCD_MOSI        5
 #define PIN_LCD_CS          6          // Sharp memory LCD SCS is ACTIVE HIGH
 #define PIN_LCD_DISP        7
-#define PIN_LCD_EXTCOMIN    8          // 1 Hz VCOM toggle (LEDC) while awake
+#define PIN_LCD_EXTCOMIN    8          // D1.A1: held LOW; RTC CLKOUT gives 1 Hz (FW-03). LEDC 1 Hz only if the RTC is missing
+#define LEDC_VCOM_CH        0
 #define PIN_I2C_SDA         2          // BME688 + BQ25120A + PTX30W/BQ51003 status
 #define PIN_I2C_SCL         3
 #define PIN_CHG_INT         9          // BQ25120A /INT

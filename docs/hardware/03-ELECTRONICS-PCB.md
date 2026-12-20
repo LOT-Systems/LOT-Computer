@@ -121,7 +121,25 @@ and a rail whose peak load is above 80 % of its regulator. It runs in CI on ever
 **Open warnings (resolve with datasheets at capture):** PTX30W pinout and I²C address (Q6) · HM01B0 IOVDD maximum vs
 3.3 V IO · TPS62840 VSET resistor for 3.3 V · BQ25120A /MR and /RESET tie-off.
 
-## 7. Status
+## 7. KiCad symbol library (Session 05)
 
-Rev A pin map (Session 03) and Rev A netlist + ERC (Session 04) are fixed and checked. Next: KiCad symbols/footprints
-for the 4 custom parts, schematic capture from the netlist, then layout (EVT).
+`python3 hardware/lot-01/tools/gen_kicad_sym.py --check` writes
+[`pcb/lib/lot01.kicad_sym`](../../hardware/lot-01/pcb/lib/lot01.kicad_sym) (KiCad 8 format) from the same part list as the
+netlist: **19 symbols, 150 pins**, one per active part (U1–U8, DS1, CAM1, ANT1/2, M1, BT1, SW1, D1, D2, L1, L2).
+Pin numbers equal the logical pin names in `lot-01-rev-a.net`, so a netlist import resolves every node; footprints map
+those names to pads. The check confirms the file is a balanced S-expression, has no duplicate pins, and that every
+netlist node has a symbol pin. CI also opens the library with the official `kicad/kicad:8.0` image
+(`kicad-cli sym export svg`) and uploads the symbol drawings as the `lot01-symbols-svg` artifact.
+
+Footprints: [`pcb/lib/footprint-status.md`](../../hardware/lot-01/pcb/lib/footprint-status.md) lists every land pattern,
+which can come from the KiCad stock library and which must be drawn from a datasheet. No pad geometry has been guessed.
+
+**Finding (Session 05): EXTCOMIN runs at 32 kHz on a fresh RTC.** The RV-3028-C7 leaves the factory with CLKOUT enabled
+at 32.768 kHz (EEPROM Clkout = 0xC0). Through D1 that reaches the LCD's EXTCOMIN, which expects about 1 Hz. Firmware
+0.1.1 rewrites it to 1 Hz on the first boot (FW-03) and the factory test checks it (doc 08 §2). Rev B option: route
+CLKOUT through a 0 Ω link so the board can be built without the RTC driving the panel before first flash.
+
+## 8. Status
+
+Rev A pin map (S03), netlist + ERC (S04) and symbol library (S05) are generated and checked. Next: footprints for the
+custom parts once the datasheets/EVKs are in hand (Q6), schematic capture from the netlist, then layout (EVT).

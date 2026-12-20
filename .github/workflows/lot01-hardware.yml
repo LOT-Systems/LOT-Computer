@@ -42,6 +42,31 @@ jobs:
             hardware/lot-01/tests/pair_payload_test.cpp -o /tmp/pp && /tmp/pp
       - name: Connector protocol
         run: node hardware/lot-01/tests/connector.test.mjs
+      - name: Partition table (FW-14)
+        run: python3 hardware/lot-01/tools/check_partitions.py
+      - name: RV-3028 CLKOUT driver (FW-03, C++)
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -I hardware/lot-01/firmware/src \
+            hardware/lot-01/tests/rv3028_test.cpp -o /tmp/rv && /tmp/rv
+      - name: KiCad symbol library vs netlist
+        run: python3 hardware/lot-01/tools/gen_kicad_sym.py --check && git diff --exit-code hardware/lot-01/pcb/lib/
+
+  kicad:
+    name: KiCad 8 parses the symbol library
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: kicad-cli sym export svg (official kicad/kicad:8.0 image)
+        run: |
+          mkdir -p sym-svg && chmod 777 sym-svg
+          docker run --rm -e HOME=/tmp -v "$PWD":/w kicad/kicad:8.0 \
+            kicad-cli sym export svg -o /w/sym-svg /w/hardware/lot-01/pcb/lib/lot01.kicad_sym
+          ls sym-svg && test "$(ls sym-svg/*.svg | wc -l)" -ge 19
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lot01-symbols-svg
+          path: sym-svg/
 
   firmware:
     name: Firmware compile (PlatformIO, ESP32-S3)
@@ -66,7 +91,9 @@ jobs:
       - name: Size report
         if: success()
         working-directory: hardware/lot-01/firmware
-        run: pio run -e lot01 -t size | tail -20
+        run: |
+          pio run -e lot01 -t size | tail -20
+          python3 ../tools/check_partitions.py --bin .pio/build/lot01/firmware.bin
       - uses: actions/upload-artifact@v4
         if: always()
         with:

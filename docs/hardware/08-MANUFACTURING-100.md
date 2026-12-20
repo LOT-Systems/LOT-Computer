@@ -20,6 +20,7 @@ PCBWay PCBA (110) ─► flash + functional test (jig) ─► FPC loop + LCD + c
 | LIS2DUX12 WHO_AM_I | OK |
 | Camera frame | Non-blank 320×320 |
 | LCD pattern | Operator eye check, checkerboard |
+| LCD VCOM (Session 05) | 1.00 Hz ± 1 % on the EXTCOMIN net after first boot (RTC CLKOUT rewritten from the 32 kHz factory value); console `status` shows `rtc=0` |
 | Haptic | Microphone threshold |
 | Wi-Fi | RSSI > −60 dBm at 1 m in the jig, `/pull` 200 on staging |
 | Copy | Jig presses the button → `device_copy` appears on the staging test account |

@@ -1,0 +1,10 @@
+# LOT-01 partition table (FW-14, Session 05) · ESP32-S3-PICO-1-N8R8 · 8 MB flash
+# Two 3 MB OTA app slots (A/B with rollback, FW-06) + 1.9 MB LittleFS (fonts, BSEC2 state, snapshots).
+# Checked by tools/check_partitions.py (alignment, overlap, 8 MB fit, app-slot headroom).
+# Name,    Type, SubType,  Offset,   Size
+nvs,       data, nvs,      0x9000,   0x5000
+otadata,   data, ota,      0xE000,   0x2000
+app0,      app,  ota_0,    0x10000,  0x300000
+app1,      app,  ota_1,    0x310000, 0x300000
+spiffs,    data, spiffs,   0x610000, 0x1E0000
+coredump,  data, coredump, 0x7F0000, 0x10000

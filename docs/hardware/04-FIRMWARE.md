@@ -1,6 +1,6 @@
 # 04 · Firmware: LOT-01
 
-Source: `hardware/lot-01/firmware/` (PlatformIO, Arduino-ESP32 on ESP-IDF). Version **0.1.0** (Session 01 skeleton).
+Source: `hardware/lot-01/firmware/` (PlatformIO, Arduino-ESP32 on ESP-IDF). Version **0.1.1** (Session 05: RTC CLKOUT + OTA partition table).
 
 ## 1. Build and flash
 
@@ -25,7 +25,12 @@ host checks (pin map, netlist ERC, QR payload in JS and C++, connector).
 RAM 14.2 % (46,560 of 327,680 B) · Flash 27.9 % (931,645 of 3,342,336 B, default app partition).
 Fixes it took: `Adafruit SHARP Memory Display@1.1.3` does not exist (pinned to the resolved 1.1.4; GFX 1.13.0,
 BME68x 1.3.40408, ArduinoJson 7.4.3); EXT1 uses `ANY_LOW` (the S3 mode; `ALL_LOW` is ESP32-only and deprecated).
-Next: a custom 8 MB partition table with two OTA slots (FW-06) — the default table leaves 4.6 MB unused.
+### Partition table (FW-14, Session 05)
+
+`firmware/partitions_lot01.csv` uses all 8 MB: nvs 20 KB · otadata 8 KB · **app0 + app1 3 MB each** (A/B OTA with rollback,
+FW-06) · LittleFS 1.88 MB (fonts, BSEC2 state, snapshots) · coredump 64 KB. `tools/check_partitions.py` checks alignment,
+overlap, the 8 MB fit and that both slots match; in CI it also fails the build if `firmware.bin` passes 85 % of a slot.
+At 0.1.0 the image was 931,645 B, i.e. 29.6 % of a 3 MB slot.
 
 ## 2. Wake cycle (one session = one wake)
 
@@ -52,6 +57,8 @@ Each wake sends **one** compact telemetry packet and receives **at most one** no
 | `config.h` | Pin map, timing, NVS keys, server host |
 | `lot_api.h/.cpp` | LOT API connector client: `pull()`, `copy()`, `telemetry()` |
 | `main.cpp` | Wake cycle, display, haptic, sensing, provisioning console, sleep |
+| `rv3028.h` | RTC CLKOUT 1 Hz for the LCD VCOM (FW-03), header-only, host-tested |
+| `../partitions_lot01.csv` | 8 MB flash layout, two OTA slots (FW-14) |
 
 ## 4. Provisioning console (USB serial)
 
@@ -69,9 +76,14 @@ The host tool does this for you: `lotctl provision --port /dev/ttyACM0 --ssid �
 
 The Sharp panel needs its VCOM polarity inverted about once a second, or the image fades and the panel slowly degrades.
 
-- **Awake:** the MCU drives EXTCOMIN with LEDC at 1 Hz.
-- **Asleep:** the RV-3028-C7 CLKOUT (1 Hz, 45 nA) drives EXTCOMIN (EXTMODE = H).
-- Firmware 0.1 does not configure the RTC yet. Tracked as **FW-03**.
+- **Always (Session 05, FW-03):** the RV-3028-C7 CLKOUT runs at 1 Hz (≈45 nA) day and night and drives EXTCOMIN through
+  D1 (EXTMODE = H). GPIO8 on the other diode input is held LOW, so the panel follows the RTC alone.
+- `src/rv3028.h` reads the Clkout register on every wake (≈0.1 ms). If it is not 1 Hz (a new RTC ships at 32 kHz), it
+  writes the RAM mirror, copies it to the RTC EEPROM with auto refresh paused, waits for EEbusy and reads it back.
+  The EEPROM is written once per unit. 7 host tests in `tests/rv3028_test.cpp` (fake register file) run in CI.
+- **Fallback:** if the RTC does not answer, GPIO8 toggles EXTCOMIN at 1 Hz with LEDC (14-bit, because 1 Hz is below the
+  8-bit LEDC floor of ≈1.2 Hz) while awake, and `status` on the console shows `rtc=2`.
+- Register addresses are from the RV-3028-C7 application manual and are confirmed on the EVK in P1 (**FW-15**).
 
 ## 6. Backlog
 
@@ -79,7 +91,7 @@ The Sharp panel needs its VCOM polarity inverted about once a second, or the ima
 |----|------|---------|
 | FW-SEC-01 | ✅ **CA pinning done (Session 02)**: `src/ca.h` pins ISRG Root X1/X2 + USERTrust RSA; `setInsecure()` only with `-DLOT_TLS_INSECURE=1`. Still open: flash encryption + secure boot v2 | 0.2 (before any unit leaves the lab) |
 | FW-02 | BSEC2 IAQ (BME688 AI gas classes), trained with BME AI-Studio | 0.2 |
-| FW-03 | RV-3028 CLKOUT 1 Hz → EXTCOMIN; RTC alarm as a backup wake | 0.2 |
+| FW-03 | ✅ **CLKOUT 1 Hz → EXTCOMIN done (Session 05)**: `src/rv3028.h`, 7 host tests. Still open: RTC alarm as a backup wake | 0.1.1 |
 | FW-04 | BQ25120A I²C: charge state, ship mode. 🟡 VBMON battery % and the /CD pin (GPIO 47) handling are in 0.1 since Session 03 | 0.2 |
 | FW-05 | PTX30W NFC WLC listener: charging indicator ("Charging 63 %") | 0.3 |
 | FW-06 | OTA: `GET /api/device/v1/fw` → signed image, A/B partitions, rollback | 0.3 |
@@ -88,5 +100,6 @@ The Sharp panel needs its VCOM polarity inverted about once a second, or the ima
 | FW-09 | LIS2DUX12 ML core: pick-up and tap wake, face-down to "Do not disturb" | 0.4 |
 | FW-12 | Check the BQ25120A VBMON register layout (reg 0x0A) and the /CD timing on the dev kit; compare with a multimeter | 0.2 |
 | FW-13 | Turn on `LOT_TAP_WAKE` once FW-09 sets LIS2DUX12 INT1 to active-low (its default would wake the chip in a loop) | 0.4 |
-| FW-14 | `partitions_lot01.csv`: 8 MB, nvs + otadata + 2 × 3 MB app + 1.9 MB spiffs (fonts, BSEC2 state) | 0.2 |
+| FW-14 | ✅ **Done (Session 05)**: `partitions_lot01.csv`, 2 × 3 MB OTA + 1.88 MB LittleFS, `check_partitions.py` in CI | 0.1.1 |
+| FW-15 | Check the RV-3028 register addresses (0x0E/0x0F/0x27/0x35) and the 1 Hz on TP-EXTCOMIN with a scope on the EVK | 0.2 |
 | FW-10 | Fonts: LOT typeface bitmap at 16 px and 24 px (brand.lot-systems.com) | 0.3 |
