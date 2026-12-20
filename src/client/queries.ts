@@ -120,6 +120,25 @@ export const useSendDirectMessage = createMutation<
   void
 >('post', '/api/direct-messages')
 
+// LOT® Mail
+export type LotMailItem = {
+  id: string
+  incoming: boolean
+  otherUserId: string
+  otherName: string
+  message: string
+  createdAt: string
+}
+
+export const useLotMail = createQuery<{ mail: LotMailItem[] }>('/api/mail', {
+  refetchOnWindowFocus: true,
+})
+
+export const useSendLotMail = createMutation<
+  { to?: string; receiverId?: string; message: string; source?: 'log' | 'cohort' | 'dm' },
+  { id: string; receiverId: string; receiverName: string; createdAt: string }
+>('post', '/api/mail')
+
 export const useWeather = createQuery<WeatherRecord | null>('/api/weather', {
   refetchOnWindowFocus: false,
 })

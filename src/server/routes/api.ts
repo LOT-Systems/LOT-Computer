@@ -380,6 +380,14 @@ export default async (fastify: FastifyInstance) => {
           write({ event, data: { ...payload, isLiked: !!myLike } })
           break
         }
+        case 'lot_mail':
+        case 'direct_message': {
+          // Private: only the two parties ever receive the payload
+          if (data?.receiverId === req.user.id || data?.senderId === req.user.id) {
+            write({ event, data })
+          }
+          break
+        }
         case 'settings_updated': {
           if (data.userId === req.user.id) {
             write({ event, data: {} })
@@ -4041,7 +4049,16 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
         message: message.trim().slice(0, 2000) // Limit message length
       })
 
-      // Emit SSE event to receiver
+      // Emit SSE event to receiver (and refresh Sync › MAIL for both parties)
+      sync.emit('lot_mail', {
+        id: directMessage.id,
+        senderId: req.user.id,
+        receiverId,
+        message: directMessage.message,
+        senderName: `${req.user.firstName} ${req.user.lastName}`.trim(),
+        createdAt: directMessage.createdAt,
+        source: 'dm',
+      })
       sync.emit('direct_message', {
         id: directMessage.id,
         senderId: req.user.id,
@@ -4082,6 +4099,170 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
     } catch (error) {
       console.error('Error sending direct message:', error)
       return reply.status(500).send({ error: 'Failed to send message' })
+    }
+  })
+
+  // ============================================================================
+  // LOT® MAIL — simplest private mail between operators.
+  // Composed in Log with "/email to Hitomi." → stored as a DirectMessage →
+  // delivered privately over SSE ('lot_mail') → listed in Sync › MAIL.
+  // No new table: LOT® Mail is the DirectMessage ledger with a name-addressed
+  // front door, so Cohort Dating "Send message" and /dm threads share one inbox.
+  // ============================================================================
+
+  const isSuspendedUser = (u: any) =>
+    Array.isArray(u?.tags) && u.tags.some((t: string) => String(t).toLowerCase() === 'suspended')
+
+  // Resolve "Hitomi" or "Hitomi Sato" to joined, non-suspended operators.
+  const resolveMailRecipients = async (rawName: string) => {
+    const name = String(rawName || '').replace(/[^\p{L}\p{N}\s'\-]/gu, '').trim().slice(0, 80)
+    if (!name) return []
+    const parts = name.split(/\s+/)
+    const where: any = { joinedAt: { [Op.not]: null } }
+    if (parts.length >= 2) {
+      where.firstName = { [Op.iLike]: parts[0] }
+      where.lastName = { [Op.iLike]: `${parts.slice(1).join(' ')}%` }
+    } else {
+      where.firstName = { [Op.iLike]: parts[0] }
+    }
+    const users = await fastify.models.User.findAll({
+      where,
+      attributes: ['id', 'firstName', 'lastName', 'tags'],
+      limit: 6,
+    })
+    return users.filter((u: any) => !isSuspendedUser(u))
+  }
+
+  const mailName = (u: any) => `${u?.firstName || ''} ${u?.lastName || ''}`.trim() || 'Operator'
+
+  // Look up who "/email to <name>" would reach (for the Log compose block)
+  fastify.get('/mail/recipients', async (req: FastifyRequest<{
+    Querystring: { name?: string }
+  }>, reply) => {
+    try {
+      const users = (await resolveMailRecipients(req.query.name || ''))
+        .filter((u: any) => u.id !== req.user.id)
+      return reply.send({
+        recipients: users.map((u: any) => ({ id: u.id, firstName: u.firstName, lastName: u.lastName })),
+      })
+    } catch (error) {
+      console.error('LOT Mail: recipient lookup failed', error)
+      return reply.status(500).send({ error: 'Lookup failed' })
+    }
+  })
+
+  // Send LOT® Mail — by receiverId (exact) or by name (must resolve to one operator)
+  fastify.post('/mail', async (req: FastifyRequest<{
+    Body: { to?: string; receiverId?: string; message: string; source?: string }
+  }>, reply) => {
+    try {
+      if (isSuspendedUser(req.user)) {
+        return reply.status(403).send({ error: 'Account suspended' })
+      }
+      const { to, receiverId, source } = req.body || ({} as any)
+      const message = String(req.body?.message || '').trim().slice(0, 4000)
+      if (!message) return reply.status(400).send({ error: 'Message is empty' })
+
+      let receiver: any = null
+      if (receiverId) {
+        receiver = await fastify.models.User.findByPk(receiverId)
+        if (receiver && (isSuspendedUser(receiver) || !receiver.joinedAt)) receiver = null
+      } else if (to) {
+        const matches = (await resolveMailRecipients(to)).filter((u: any) => u.id !== req.user.id)
+        if (matches.length > 1) {
+          return reply.status(409).send({
+            error: 'Ambiguous recipient',
+            recipients: matches.map((u: any) => ({ id: u.id, firstName: u.firstName, lastName: u.lastName })),
+          })
+        }
+        receiver = matches[0] || null
+      }
+      if (!receiver) return reply.status(404).send({ error: 'Recipient not found' })
+      if (receiver.id === req.user.id) return reply.status(400).send({ error: 'Cannot mail yourself' })
+
+      // Light flood guard: max 30 mails per sender per hour
+      const recent = await fastify.models.DirectMessage.count({
+        where: { senderId: req.user.id, createdAt: { [Op.gte]: new Date(Date.now() - 3600e3) } },
+      })
+      if (recent >= 30) return reply.status(429).send({ error: 'Mail rate limit — try again later' })
+
+      const dm = await fastify.models.DirectMessage.create({
+        senderId: req.user.id,
+        receiverId: receiver.id,
+        message,
+      })
+
+      const payload = {
+        id: dm.id,
+        senderId: req.user.id,
+        receiverId: receiver.id,
+        message: dm.message,
+        senderName: mailName(req.user),
+        receiverName: mailName(receiver),
+        createdAt: dm.createdAt,
+        source: source === 'cohort' ? 'cohort' : source === 'dm' ? 'dm' : 'log',
+      }
+      sync.emit('lot_mail', payload)
+      sync.emit('direct_message', payload)
+
+      process.nextTick(async () => {
+        try {
+          const context = await getLogContext(req.user)
+          await fastify.models.Log.create({
+            userId: req.user.id,
+            event: 'direct_message_sent',
+            text: '',
+            metadata: { directMessageId: dm.id, receiverId: receiver.id, channel: 'lot_mail', source: payload.source },
+            context,
+          })
+        } catch (logError) {
+          console.error('LOT Mail: log failed', logError)
+        }
+      })
+
+      return reply.send({
+        id: dm.id,
+        receiverId: receiver.id,
+        receiverName: mailName(receiver),
+        createdAt: dm.createdAt,
+      })
+    } catch (error) {
+      console.error('LOT Mail: send failed', error)
+      return reply.status(500).send({ error: 'Failed to send mail' })
+    }
+  })
+
+  // Inbox — latest mail in and out, newest first
+  fastify.get('/mail', async (req, reply) => {
+    try {
+      const rows = await fastify.models.DirectMessage.findAll({
+        where: { [Op.or]: [{ senderId: req.user.id }, { receiverId: req.user.id }] },
+        order: [['createdAt', 'DESC']],
+        limit: 30,
+      })
+      const ids = Array.from(new Set(rows.flatMap((m: any) => [m.senderId, m.receiverId])))
+        .filter((id) => id !== req.user.id)
+      const users = ids.length
+        ? await fastify.models.User.findAll({ where: { id: ids }, attributes: ['id', 'firstName', 'lastName'] })
+        : []
+      const byId = new Map(users.map((u: any) => [u.id, u]))
+      return reply.send({
+        mail: rows.map((m: any) => {
+          const incoming = m.receiverId === req.user.id
+          const other = byId.get(incoming ? m.senderId : m.receiverId)
+          return {
+            id: m.id,
+            incoming,
+            otherUserId: incoming ? m.senderId : m.receiverId,
+            otherName: mailName(other),
+            message: m.message,
+            createdAt: m.createdAt,
+          }
+        }),
+      })
+    } catch (error) {
+      console.error('LOT Mail: inbox failed', error)
+      return reply.status(500).send({ error: 'Failed to load mail' })
     }
   })
 

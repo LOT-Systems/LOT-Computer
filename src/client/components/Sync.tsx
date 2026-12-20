@@ -24,6 +24,7 @@ import {
   useCreateChatMessage,
   useChatMessages,
   useLikeChatMessage,
+  useLotMail,
 } from '#client/queries'
 import { sync } from '../sync'
 import { PublicChatMessage, UserTag } from '#shared/types'
@@ -172,8 +173,11 @@ export const Sync = React.memo(function SyncInner() {
 
   if (!canAccessChat) {
     return (
-      <div className="max-w-[700px] text-acc/40 py-8">
-        Sync is available for Usership, Onyx, Legacy, R&D, and Admin members.
+      <div className="max-w-[700px]">
+        <LotMailInbox isTimeFormat12h={isTimeFormat12h} />
+        <div className="text-acc/40 py-8">
+          Sync chat is available for Usership, Onyx, Legacy, R&D, and Admin members.
+        </div>
       </div>
     )
   }
@@ -213,6 +217,8 @@ export const Sync = React.memo(function SyncInner() {
           </div>
         </form>
       </div>
+
+      <LotMailInbox isTimeFormat12h={isTimeFormat12h} />
 
       <div>
         {messages.map((x, i) => {
@@ -280,6 +286,68 @@ export const Sync = React.memo(function SyncInner() {
     </div>
   )
 })
+
+/**
+ * LOT® Mail inbox — private mail composed in Log ("/email to Hitomi."),
+ * from Cohort Dating ("Send message"), or from /dm threads. Only the two
+ * parties ever see a message. Live via SSE 'lot_mail'.
+ */
+const LOT_MAIL_TO_SHOW = 5
+
+const LotMailInbox: React.FC<{ isTimeFormat12h: boolean }> = ({ isTimeFormat12h }) => {
+  const queryClient = useQueryClient()
+  const { data } = useLotMail()
+  const [expanded, setExpanded] = React.useState(false)
+  const [fresh, setFresh] = React.useState<Set<string>>(new Set())
+
+  React.useEffect(() => {
+    const { dispose } = sync.listen('lot_mail', (payload: any) => {
+      if (payload?.id) setFresh((prev) => new Set(prev).add(payload.id))
+      queryClient.invalidateQueries(['/api/mail'])
+    })
+    return () => dispose()
+  }, [])
+
+  const mail = data?.mail || []
+  if (!mail.length) return null
+  const visible = expanded ? mail : mail.slice(0, LOT_MAIL_TO_SHOW)
+
+  return (
+    <div className="mb-80">
+      <div className="text-acc/40 mb-8 select-none">Mail</div>
+      {visible.map((m) => (
+        <div
+          key={m.id}
+          className={cn(
+            'group flex items-start gap-x-8 cursor-pointer grid-fill-hover -mx-4 px-4 py-2 rounded',
+            !m.incoming && 'text-acc/40'
+          )}
+          onClick={() => stores.goTo('dm', { userId: m.otherUserId })}
+          title={m.incoming ? 'Open thread' : 'Sent — open thread'}
+        >
+          <span className="whitespace-nowrap pr-4">
+            {m.incoming ? '✉' : '→'} {m.otherName}
+            {fresh.has(m.id) && m.incoming && <span className="text-acc/40"> · new</span>}
+          </span>
+          <div
+            className="whitespace-breakspaces flex-1"
+            style={{ wordWrap: 'break-word', wordBreak: 'break-word' }}
+          >
+            {m.message.length > 280 ? `${m.message.slice(0, 280)}…` : m.message}
+          </div>
+          <div className="text-acc/0 transition-opacity select-none pointer-events-none whitespace-nowrap group-hover:text-acc/40">
+            <MessageTimeLabel dateString={m.createdAt} isTimeFormat12h={isTimeFormat12h} />
+          </div>
+        </div>
+      ))}
+      {mail.length > LOT_MAIL_TO_SHOW && (
+        <GhostButton className="text-acc/40 mt-8" onClick={() => setExpanded((v) => !v)}>
+          {expanded ? 'Less' : `All ${mail.length}`}
+        </GhostButton>
+      )}
+    </div>
+  )
+}
 
 const MessageTimeLabel: React.FC<{ dateString: string | Date; isTimeFormat12h: boolean }> = ({ dateString, isTimeFormat12h }) => {
   const date = dayjs(dateString)

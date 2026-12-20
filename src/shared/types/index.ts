@@ -450,4 +450,17 @@ export type SyncEvents = {
   chatMessage: PublicChatMessage;
   chatMessageLike: ChatMessageLikeEventPayload;
   settings_updated: Record<string, never>;
+  lot_mail: LotMailEventPayload;
+};
+
+// LOT® Mail — private SSE payload (only sender + receiver receive it)
+export type LotMailEventPayload = {
+  id: string;
+  senderId: string;
+  receiverId: string;
+  message: string;
+  senderName: string;
+  receiverName?: string;
+  createdAt: string | Date;
+  source?: 'log' | 'cohort' | 'dm';
 };

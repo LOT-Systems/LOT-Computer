@@ -33,7 +33,8 @@ import { runJournalEasterEggs } from '#client/utils/easter-eggs'
 import { recordLogSignal, recordJournalSignal, recordBadgeSignal, analyzeIntentions, getUserState, getUserIndex, intentionEngine } from '#client/stores/intentionEngine'
 import { getAssemblyState } from '#client/stores/selfAssembly'
 import { getEarnedBadges, BADGES } from '#client/utils/badges'
-import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration } from '#client/queries'
+import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration, useSendLotMail } from '#client/queries'
+import { parseEmailCommand, stampMailReceipt } from '#client/utils/lotMail'
 import { useBreathe } from '#client/utils/breathe'
 import { getFastingState } from '#client/utils/fasting'
 
@@ -3713,6 +3714,39 @@ const NoteEditor = ({
   const [freezeResult, setFreezeResult] = React.useState<string | null>(null)
   const [fastResult, setFastResult] = React.useState<string | null>(null)
   const [physResult, setPhysResult] = React.useState<string | null>(null)
+  // LOT® Mail — "/email to Hitomi." composes; Send delivers to Sync › MAIL
+  const mailDraft = React.useMemo(() => parseEmailCommand(value), [value])
+  const [mailStatus, setMailStatus] = React.useState<string | null>(null)
+  const { mutate: sendLotMail, isLoading: mailSending } = useSendLotMail({
+    onSuccess: (data) => {
+      const now = new Date()
+      const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+      const draft = parseEmailCommand(valueRef.current)
+      if (draft) {
+        const updated = stampMailReceipt(valueRef.current, draft, data.receiverName, hhmm)
+        setValue(updated)
+        valueRef.current = updated
+        onChangeRef.current(updated)
+        setIsSaved(true)
+      }
+      setMailStatus(`SENT            ${data.receiverName.toUpperCase()} · ${hhmm}`)
+    },
+    onError: (err: any) => {
+      const status = err?.response?.status
+      const data = err?.response?.data
+      if (status === 409 && Array.isArray(data?.recipients)) {
+        const names = data.recipients.map((r: any) => `${r.firstName || ''} ${r.lastName || ''}`.trim()).join(', ')
+        setMailStatus(`AMBIGUOUS       ${names.toUpperCase()}\nADD LAST NAME   /email to Hitomi S.`)
+      } else if (status === 404) {
+        setMailStatus('NOT FOUND       NO OPERATOR BY THAT NAME')
+      } else if (status === 429) {
+        setMailStatus('HOLD            MAIL RATE LIMIT — TRY LATER')
+      } else {
+        setMailStatus('OFFLINE         MAIL NOT SENT')
+      }
+    },
+  })
+  React.useEffect(() => { if (mailDraft) setMailStatus(null) }, [mailDraft?.to])
   const { mutate: submitPrayer } = usePrayerScripture({
     onSuccess: (data) => {
       setPrayerResponse(data.scripture)
@@ -4138,6 +4172,7 @@ const NoteEditor = ({
           '/synth        Toggle keyboard sound',
           '/radio        Toggle radio',
           '/night        Dark mode',
+          '/email to X   Send this log as LOT® Mail (appears in Sync)',
           '/how          Open LOT AI check-in (System tab)',
           '/system       This help screen',
           '',
@@ -4384,6 +4419,40 @@ const NoteEditor = ({
           <div className="mt-8">
             <Block label="PHYS:" blockView>
               <div className="opacity-60" style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '14px', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>{physResult}</div>
+            </Block>
+          </div>
+        )}
+        {(mailDraft || mailStatus) && (
+          <div className="mt-8">
+            <Block label="MAIL:" blockView>
+              <div style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '14px', lineHeight: '1.6' }}>
+                {mailDraft && (
+                  <>
+                    <div className="opacity-60" style={{ whiteSpace: 'pre-wrap' }}>
+                      {`TO              ${mailDraft.to.toUpperCase()}`}
+                    </div>
+                    <div className="opacity-60" style={{ whiteSpace: 'pre-wrap' }}>
+                      {`LENGTH          ${mailDraft.body.length} CHARS`}
+                    </div>
+                    <div className="mt-8">
+                      <Button
+                        size="small"
+                        disabled={!mailDraft.body || mailSending}
+                        onClick={(e: React.MouseEvent) => {
+                          e.preventDefault()
+                          e.stopPropagation()
+                          sendLotMail({ to: mailDraft.to, message: mailDraft.body, source: 'log' })
+                        }}
+                      >
+                        {mailSending ? 'Sending...' : mailDraft.body ? `Send to ${mailDraft.to}` : 'Write a message first'}
+                      </Button>
+                    </div>
+                  </>
+                )}
+                {mailStatus && (
+                  <div className="opacity-60 mt-8" style={{ whiteSpace: 'pre-wrap' }}>{mailStatus}</div>
+                )}
+              </div>
             </Block>
           </div>
         )}
