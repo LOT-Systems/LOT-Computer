@@ -321,6 +321,21 @@ entry — never editing or removing a prior one.
   presence without spectacle, felt before it is seen, physical before it
   is digital.
 
+  USE CASE 02 — THE ENTANGLED PAIR                          2026-12-20
+  ─────────────────────────────────────────────────────────────────
+  Full text: LOT-CUBIQ-QUANTUM-CUBE-v0-R02.md, Section 11.
+
+  A father (Legacy, Riga) and his daughter (Usership, Lisbon) accept a
+  QUANTUM ENTANGLEMENT on each other's profile and opt in to one
+  contentless signal: "my partner finished their evening self-care."
+  When he completes his cubic, her cube performs THE PAIR — two soft
+  hops, like two heartbeats. She double-taps her cube; his cube answers
+  with THE SETTLE under his hand. No text, no screen, no "missed"
+  alert. On the night he skips, her cube stays still — and the
+  stillness is what makes her call. First CUBIQ™ case where the cube is
+  both output and input (piezo tap sense), connecting two people with
+  v.0 hardware only.
+
 --------------------------------------------------------------------------------
 08 // BRAND
 --------------------------------------------------------------------------------
