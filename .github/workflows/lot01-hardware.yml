@@ -72,8 +72,8 @@ jobs:
           mkdir -p kfp && chmod 777 kfp
           docker run --rm -e HOME=/tmp -v "$PWD":/w kicad/kicad:8.0 sh -c '
             FP=$(dirname $(find / -path "*footprints/Sensor.pretty" -type d 2>/dev/null | head -1)); echo "stock: $FP"
-            for l in Sensor Button_Switch_SMD Package_TO_SOT_SMD Diode_SMD Inductor_SMD TestPoint; do cp -r "$FP/$l.pretty" /w/kfp/; done
-            echo "--- candidates"; cd "$FP"; ls -d */*.kicad_mod | grep -i -E "bme68|bosch_lga|kmr|0806|2016metric|lga-8_3x3" || true'
+            for l in Package_LGA Button_Switch_SMD Package_TO_SOT_SMD Diode_SMD Inductor_SMD TestPoint; do cp -r "$FP/$l.pretty" /w/kfp/; done
+            echo "--- candidates"; cd "$FP"; ls -d */*.kicad_mod | grep -i -E "kmr|dfe20|murata.*20[01][026]|_2016|tdk_vls20" || true'
           python3 hardware/lot-01/tools/build_footprints.py --kicad-fp-dir kfp --check
           git status --short hardware/lot-01/pcb/lib/
       - name: kicad-cli fp export svg (KiCad 8 opens every LOT01 footprint)

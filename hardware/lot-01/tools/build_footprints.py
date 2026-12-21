@@ -21,17 +21,17 @@ SYM = ROOT / "pcb" / "lib" / "lot01.kicad_sym"
 # An empty map keeps the stock pad numbers (they already are the logical names, e.g. "1"/"2").
 FOOTPRINTS = {
     # Bosch BME680/688 LGA-8: 1 GND · 2 CSB · 3 SDI · 4 SCK · 5 SDO · 6 VDDIO · 7 GND · 8 VDD (BME688 datasheet §pinout)
-    "LGA8_3x3": ("Sensor", "Bosch_LGA-8_3x3mm_P0.8mm_ClockwisePinNumbering.kicad_mod",
+    "LGA8_3x3": ("Package_LGA", "Bosch_LGA-8_3x3mm_P0.8mm_ClockwisePinNumbering.kicad_mod",
                  {"1": "GND", "2": "CSB", "3": "SDI", "4": "SCK", "5": "SDO", "6": "VDDIO", "7": "GND", "8": "VDD"},
                  "U2 BME688"),
     # C&K KMR2 tact switch: stock pads 1/2 (each doubled) are the two switch terminals.
-    "KMR2": ("Button_Switch_SMD", "SW_SPST_CK_KMR2*.kicad_mod", {}, "SW1 COPY key"),
+    "KMR2": ("Button_Switch_SMD", "SW_Push_1P1T_NO_CK_KMR2.kicad_mod", {}, "SW1 COPY key"),
     # BAT54C (common cathode): 1 A1 · 2 A2 · 3 K (Nexperia/onsemi SOT-523 pinout)
     "SOT-523": ("Package_TO_SOT_SMD", "SOT-523.kicad_mod", {"1": "A1", "2": "A2", "3": "K"}, "D1 EXTCOMIN diode-OR"),
     # TPD1E10B06 (bidirectional TVS, 0402): pad 1 IO · pad 2 GND (TI DPY package; symmetric part)
     "0402": ("Diode_SMD", "D_0402_1005Metric.kicad_mod", {"1": "IO", "2": "GND"}, "D2 COPY-line ESD"),
-    # 0806 (2016 metric) power inductors, pads stay 1/2.
-    "0806": ("Inductor_SMD", "L_0806_2016Metric.kicad_mod", {}, "L1 TPS62840, L2 BQ25120A"),
+    # 0806 (2016 metric) power inductors L1/L2: KiCad 8 has no stock L_0806_2016Metric (checked in CI, Session 06).
+    # Needs the inductor part chosen first, then its vendor land pattern (footprint-status.md).
     # Test pads TP1–TP10.
     "TP_1.0mm": ("TestPoint", "TestPoint_Pad_D1.0mm.kicad_mod", {}, "TP1–TP10"),
 }
