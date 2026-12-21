@@ -13,7 +13,6 @@ PCBWay PCBA (110) ─► flash + functional test (jig) ─► FPC loop + LCD + c
 
 | Step | Pass criterion |
 |------|----------------|
-| Current in ship mode | < 1 µA |
 | 3V3 rail | 3.30 V ± 2 % |
 | Flash firmware over USB pads | CRC OK |
 | BME688 read | T within 2 °C of reference; RH within 5 % |
@@ -24,7 +23,8 @@ PCBWay PCBA (110) ─► flash + functional test (jig) ─► FPC loop + LCD + c
 | Haptic | Microphone threshold |
 | Wi-Fi | RSSI > −60 dBm at 1 m in the jig, `/pull` 200 on staging |
 | Copy | Jig presses the button → `device_copy` appears on the staging test account |
-| NFC charge | Charge current > 40 mA on the reference dock |
+| NFC charge | Charge current > 40 mA on the reference dock; console `status` shows `chg=CHARGING/0` (Session 06) |
+| Ship mode (last step, Session 06) | Lift off the dock, console `ship` → `OK ship`; current < 1 µA after USB is removed; re-dock wakes the unit and shows the last note |
 
 The jig script reuses `lotctl.py sim` for the server checks. The jig itself is a P4 deliverable.
 

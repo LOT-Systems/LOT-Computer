@@ -12,7 +12,7 @@ needed .pretty folders out and runs this script. Pass --check to also verify the
 Usage
   python3 tools/build_footprints.py --kicad-fp-dir <dir with Sensor.pretty, ...> [--out pcb/lib/LOT01.pretty] [--check]
 """
-import argparse, pathlib, re, sys
+import argparse, difflib, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SYM = ROOT / "pcb" / "lib" / "lot01.kicad_sym"
@@ -88,9 +88,9 @@ def main():
     for name, (lib, pattern, pad_map, note) in FOOTPRINTS.items():
         hits = sorted((a.kicad_fp_dir / f"{lib}.pretty").glob(pattern))
         if not hits:
-            avail = sorted(p.name for p in (a.kicad_fp_dir / f"{lib}.pretty").glob("*"))[:400]
-            errors.append(f"{name}: no stock match for {lib}/{pattern}. Closest: "
-                          + ", ".join(x for x in avail if pattern.split('*')[0][:6].lower() in x.lower())[:600])
+            avail = [p.name for p in (a.kicad_fp_dir / f"{lib}.pretty").glob("*.kicad_mod")]
+            close = difflib.get_close_matches(pattern.replace("*", ""), avail, n=5, cutoff=0.4)
+            errors.append(f"{name}: no stock match for {lib}/{pattern}. Closest: {', '.join(close) or '-'}")
             continue
         src = hits[0]
         try:

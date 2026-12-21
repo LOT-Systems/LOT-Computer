@@ -65,6 +65,7 @@ Ship **100 working LOT-01 units** that:
 | R6: NFC WLC dock availability | Low–medium | No off-the-shelf dock exists | Build the dock ourselves (07), using the same PCBWay order |
 | R10: 3V3 regulator under-sized (found Session 04) | High → **Low** | Brown-out resets on every Wi-Fi TX burst | BQ25120A buck is 300 mA, peak load ≈505 mA. Rev A adds TPS62840 (750 mA). `gen_netlist.py` rail-budget rule gates it |
 | R11: LCD sees 32 kHz VCOM before first flash (found Session 05) | Medium → **Low** | Panel image fade / long-term damage on boards that sit unflashed | RV-3028 ships with CLKOUT at 32 kHz. FW 0.1.1 sets 1 Hz on first boot; factory test checks 1 Hz; keep the time between PCBA and first flash short |
+| R12: dock detect from charger status (found Session 06) | Medium | A unit on battery read as "docked" would refuse ship mode at the jig, or show the wrong charging label | FW-04 rule: VIN present = charging, done, or ready without VIN_UV. Confirm on the BQ25120A EVM (FW-12); fallback is the PTX30W IRQ line (GPIO 42) as a second dock signal |
 | R9: Pin map errors reaching the PCB order | Medium → **Low** | A respin costs ≈ 3 weeks and ≈ $1.5k | Session 03 found 3 (camera on USB pins, no tap-wake pin, no charger /CD pin). `check_pinmap.py` now gates every change |
 | R7: lot-systems.com brand pages not reachable from the build sandbox | Low | Brand alignment is not yet verified against brand.lot-systems.com | Allow those domains in the session's network settings; revisit the docs in Session 02 |
 

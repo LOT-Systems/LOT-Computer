@@ -13,7 +13,7 @@ Press **Copy** to save the note to your Log.
 
 ## First start
 
-1. Place LOT-01 **face-down** on the dock for 30 minutes.
+1. LOT-01 arrives asleep to protect its battery. Place it **face-down** on the dock: that wakes it. Leave it there for 30 minutes.
 2. On lot-systems.com, open **Settings → Devices**, type a name if you like, and press **Pair a device**.
    The page shows a token once. Keep the page open.
 3. Either:
