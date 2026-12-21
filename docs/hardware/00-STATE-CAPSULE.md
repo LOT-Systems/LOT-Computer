@@ -50,7 +50,7 @@ every new run starts with this capsule in its checkout.
 | Rev A netlist + ERC | ✅ S04: 54 parts, 56 nets, 0 errors, 4 open warnings | `tools/gen_netlist.py` |
 | KiCad symbol library | ✅ S05: 19 symbols / 150 pins, opened by `kicad-cli` 8.0 in CI | `pcb/lib/lot01.kicad_sym` |
 | **Footprints** | 🟡 **S06: 7 ✅** (R/C + 6 built from KiCad 8 stock, pads = logical pins, checked vs symbols, opened by `kicad-cli`) · 9 vendor · 2 🔴 Q6 | `pcb/lib/LOT01.pretty/`, `tools/build_footprints.py` |
-| **Firmware 0.1.2** | ✅ **S06 compile green** (+ FW-04). Not yet run on hardware | CI run 50809654476 |
+| **Firmware 0.1.2** | ✅ **S06 compile green** (+ FW-04). Not yet run on hardware | CI run 50810181434 |
 | **FW-04 charger** | ✅ **S06**: charge state, dock detect, VBMON mV/%, ship mode + `ship` command; 19 host tests | `src/bq25120a.h` |
 | **FW-14 partition table** | ✅ **S05** 2 × 3 MB OTA + 1.88 MB LittleFS, size gate 85 % | `partitions_lot01.csv`, `check_partitions.py` |
 | **FW-03 RTC → LCD VCOM** | ✅ **S05** 7 host tests; register map to confirm on EVK (FW-15) | `src/rv3028.h` |
