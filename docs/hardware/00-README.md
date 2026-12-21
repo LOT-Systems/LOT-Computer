@@ -33,7 +33,7 @@ When you press **Copy**, the note is written to the **Log** tab on lot-systems.c
 | 07 | [Wireless charger](07-CHARGER.md) | Why Qi fails through steel; NFC charging dock |
 | 08 | [Manufacturing: 100-unit run](08-MANUFACTURING-100.md) | Test jig, QA, certification, logistics |
 | 09 | [User manual](09-USER-MANUAL.md) | The manual that ships in the box |
-| — | [Session reports](sessions/) | One compressed report after every session (latest: [S05](sessions/LOT-HW-SR-20261220-05.md)) |
+| — | [Session reports](sessions/) | One compressed report after every session (latest: [S06](sessions/LOT-HW-SR-20261221-06.md)) |
 | — | [PDF manuals](pdf/) | PDFs built from these documents |
 
 ## Where things live in the repo

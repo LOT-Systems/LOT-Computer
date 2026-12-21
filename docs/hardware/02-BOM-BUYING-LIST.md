@@ -35,7 +35,7 @@ Quantity for the run = 110 (100 units + 10 % spare/yield).
 | ANT2 | NFC WLC loop: PCB-trace/FPC ring around the display | 13.56 MHz charging and data | FPC 0.12 mm | Custom (PCBWay FPC) | $1.20 | $132 |
 | BT1 | Li-Po **2.0 mm × 18 × 30 mm, 45–60 mAh, ≥ 3C pulse**, PCM + NTC | Battery | custom pouch | Quote: Grepow / UFine / CM Batteries ([example 2 mm cells](https://www.ufinebattery.com/products/3-7-v-30mah-ultra-thin-battery-012323) ✓) | $4.50 | $495 + about $600 tooling |
 | U8 | **TI TPS62840** (Rev A, Session 04) | 3V3 rail buck, 750 mA, 60 nA Iq, from VBAT. Replaces the BQ25120A 300 mA buck as the 3V3 source: Wi-Fi peak is ≈505 mA | DSBGA-6 0.97×1.47 mm | 🔎 [DigiKey](https://www.digikey.com/en/products/result?keywords=TPS62840) | $0.95 | $105 |
-| L1 / L2 | 0.47 µH (U8) / 2.2 µH (U4) power inductors | Buck inductors | 0806 / 0806 | 🔎 LCSC basic | $0.30 | $33 |
+| L1 / L2 | Murata DFE201610P series: 0.47 µH (U8, value open: Q10) / 2.2 µH (U4) | Buck inductors | 0806 (2.0 × 1.6 × 1.0 mm) | 🔎 Murata / LCSC (S06: fixed for the stock footprint) | $0.30 | $33 |
 | D1 | BAT54C dual Schottky | EXTCOMIN diode-OR (GPIO 8 awake, RV-3028 CLKOUT asleep) | SOT-523 | 🔎 LCSC basic | $0.05 | $6 |
 | TP1–TP10 | 10 test pads, 1.0 mm, 1.27 mm pitch (no connector) | Factory flash/test: 3V3, GND, VBAT, EN, IO0, U0TX, U0RX, D−, D+, NFC_TEST | pads | — | $0 | $0 |
 | — | Passives, ESD (TPD1E10B06), crystal-less (PICO has its own), 2 × 100 µF 0805 X5R | Support | 0201/0402/0805 | 🔎 LCSC basic parts | $2.80 | $308 |
