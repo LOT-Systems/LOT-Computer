@@ -14,6 +14,7 @@ import dayjs from '#client/utils/dayjs'
 import { getUserTagByIdCaseInsensitive } from '#shared/constants'
 import { joinWithDots, getLevelSymbol, getBadgeProgressionDisplay } from '#client/utils/badges'
 import { ProfileQRCode } from './ProfileQRCode'
+import { JourneyYear } from './JourneyYear'
 
 export const PublicProfile = () => {
   const [profile, setProfile] = React.useState<PublicProfileType | null>(null)
@@ -352,6 +353,14 @@ export const PublicProfile = () => {
             <Block label="Sound:">{profile.soundDescription}</Block>
           )}
         </div>
+
+        {/* Usership year - demo account only: real chapters stay private */}
+        {profile.journey && (
+          <JourneyYear
+            monthsUnlocked={profile.journey.monthsUnlocked}
+            chapters={profile.journey.chapters}
+          />
+        )}
 
         {/* Memory Story - keep as block view if present */}
         {privacySettings.showMemoryStory && profile.memoryStory && (

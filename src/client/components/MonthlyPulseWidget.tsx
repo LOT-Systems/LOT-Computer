@@ -7,135 +7,116 @@
  */
 
 import * as React from 'react'
-import { useStore } from '@nanostores/react'
-import { me } from '#client/stores'
-import { Block } from '#client/components/ui'
+import { useQueryClient } from 'react-query'
+import { Block, Button } from '#client/components/ui'
+import { JOURNEY_QUERY, useJourney, useReadJourneyChapter } from '#client/queries'
 import { cn } from '#client/utils'
-import { UserTag } from '#shared/types'
-import dayjs from '#client/utils/dayjs'
+import {
+  JOURNEY,
+  JOURNEY_MONTHS,
+  JourneyResponse,
+  QUIET_AFFIRMATION,
+  SEASON_SEALS,
+  getJourneyBar,
+} from '#shared/utils/journey'
+import { JourneyChapterText, JourneyYear } from './JourneyYear'
 
-// One message per milestone month; everything in between gets the generic line.
-const MONTH_MESSAGES: Record<number, string> = {
-  1:  'The first month. The system is beginning to know you.',
-  2:  'Two months in. Patterns are starting to form.',
-  3:  'Three months. You have reached Active User status.',
-  4:  'Four months. The portrait deepens.',
-  5:  'Five months. Consistency is its own reward.',
-  6:  'Six months. The journey is half-declared.',
-  7:  'Seven months in. The system has been listening.',
-  8:  'Eight months. Rare air.',
-  9:  'Nine months. The self-care practice is a habit now.',
-  10: 'Ten months. Almost there.',
-  11: 'Eleven months. One more.',
-  12: 'One year with LOT. The portrait is complete — and still evolving.',
-}
+type Step = 'month' | 'memory'
 
-const DISMISS_PHRASES = [
-  'Onward.',
-  'Noted.',
-  'Acknowledged.',
-  'Continuing.',
-  'The next month begins.',
-  'The system remembers.',
-]
-
-// localStorage key scoped to user — one entry per user per calendar month
-const storageKey = (userId: string) => `lot_pulse_${userId}`
-
-function shouldShowPulse(userId: string, monthNumber: number): boolean {
-  if (monthNumber < 1) return false
-  try {
-    const raw = localStorage.getItem(storageKey(userId))
-    if (!raw) return true
-    const { dismissedMonth } = JSON.parse(raw) as { dismissedMonth: number }
-    return dismissedMonth !== monthNumber
-  } catch {
-    return true
-  }
-}
-
-function markDismissed(userId: string, monthNumber: number) {
-  try {
-    localStorage.setItem(storageKey(userId), JSON.stringify({ dismissedMonth: monthNumber }))
-  } catch {}
-}
-
+/**
+ * The Usership year on the System tab.
+ *
+ * New month:  affirmation -> the month's Memory paragraph -> Keep.
+ * All other days: one line, "Months unlocked: 3/12".
+ */
 export const MonthlyPulseWidget: React.FC = () => {
-  const user = useStore(me)
+  const queryClient = useQueryClient()
+  const { data } = useJourney()
+  const { mutate: readChapter } = useReadJourneyChapter()
 
-  const isUsership = React.useMemo(() => {
-    if (!user) return false
-    return user.tags.some(
-      (t) => t.toLowerCase() === UserTag.Usership.toLowerCase()
-    )
-  }, [user])
-
-  const monthNumber = React.useMemo(() => {
-    if (!user?.joinedAt) return 0
-    const joined = dayjs(user.joinedAt)
-    const now = dayjs()
-    const months = now.diff(joined, 'month')
-    return Math.max(0, months)
-  }, [user?.joinedAt])
-
-  const [visible, setVisible] = React.useState(false)
+  const [step, setStep] = React.useState<Step>('month')
   const [isShown, setIsShown] = React.useState(false)
   const [isFading, setIsFading] = React.useState(false)
-  const [dismissed, setDismissed] = React.useState(false)
-  const [dismissPhrase, setDismissPhrase] = React.useState<string | null>(null)
+
+  const latest = data?.chapters[data.chapters.length - 1]
+  const unreadMonth = latest && !latest.readAt ? latest.month : null
 
   React.useEffect(() => {
-    if (!user?.id || !isUsership || monthNumber < 1) return
-    if (!shouldShowPulse(user.id, monthNumber)) return
-    setVisible(true)
-    setTimeout(() => setIsShown(true), 100)
-  }, [user?.id, isUsership, monthNumber])
+    if (!unreadMonth) return
+    setStep('month')
+    setIsFading(false)
+    const timer = setTimeout(() => setIsShown(true), 100)
+    return () => clearTimeout(timer)
+  }, [unreadMonth])
 
-  const handleDismiss = React.useCallback(() => {
-    if (dismissed || !user?.id) return
-    setDismissed(true)
-    markDismissed(user.id, monthNumber)
-    const phrase = DISMISS_PHRASES[Math.floor(Math.random() * DISMISS_PHRASES.length)]
-    setDismissPhrase(phrase)
-    setTimeout(() => setIsFading(true), 2000)
-    setTimeout(() => setVisible(false), 3400)
-  }, [dismissed, user?.id, monthNumber])
+  const fadeTimer = React.useRef<ReturnType<typeof setTimeout>>()
+  React.useEffect(() => () => clearTimeout(fadeTimer.current), [])
 
-  if (!visible) return null
+  const onKeep = React.useCallback(() => {
+    if (!unreadMonth || isFading) return
+    readChapter({ month: unreadMonth })
+    setIsFading(true)
+    fadeTimer.current = setTimeout(() => {
+      const readAt = new Date().toISOString()
+      queryClient.setQueryData<JourneyResponse | undefined>([JOURNEY_QUERY], (old) =>
+        old && {
+          ...old,
+          chapters: old.chapters.map((c) => (c.month === unreadMonth ? { ...c, readAt } : c)),
+        }
+      )
+    }, 1400)
+  }, [unreadMonth, isFading, readChapter, queryClient])
 
-  const message = MONTH_MESSAGES[Math.min(monthNumber, 12)] ??
-    `Month ${monthNumber}. The journey continues.`
-  const capped = Math.min(monthNumber, 12)
-  const label = `Month ${capped}:`
+  if (!data?.hasUsership) return null
+
+  if (!latest || !unreadMonth) {
+    return (
+      <JourneyYear
+        monthsUnlocked={data.monthsUnlocked}
+        chapters={data.chapters}
+        current={data.current}
+      />
+    )
+  }
+
+  const { title, affirmation } = JOURNEY[unreadMonth - 1]
+  const seal = SEASON_SEALS[unreadMonth]
 
   return (
     <div
       className={cn(
         'transition-opacity duration-[1400ms]',
-        isFading ? 'opacity-0' : 'opacity-100'
+        isShown && !isFading ? 'opacity-100' : 'opacity-0'
       )}
     >
-      <Block label={label} blockView>
-        <div
-          onClick={handleDismiss}
-          className="cursor-pointer select-none"
-        >
-          {dismissPhrase ? (
-            <div>{dismissPhrase}</div>
-          ) : (
-            <div
-              className={cn(
-                'opacity-0 transition-opacity duration-[1400ms]',
-                isShown && 'opacity-100'
-              )}
-            >
-              <div>{message}</div>
-              <div className="opacity-30 mt-4 text-sm">
-                {capped} / 12 months
-              </div>
+      <Block
+        label={step === 'month' ? `Month ${unreadMonth}:` : 'Memory:'}
+        blockView
+        onLabelClick={() => setStep(step === 'month' ? 'memory' : 'month')}
+      >
+        {step === 'month' ? (
+          <div>
+            <div>
+              {title}
+              {seal && ` ${seal}`}
             </div>
-          )}
-        </div>
+            <div className="mb-16">
+              {latest.fill === 'quiet' ? QUIET_AFFIRMATION : affirmation}
+            </div>
+            <div className="mb-16 opacity-60">
+              Months unlocked: {unreadMonth}/{JOURNEY_MONTHS}{' '}
+              <span className="whitespace-nowrap" aria-hidden="true">{getJourneyBar(unreadMonth)}</span>
+            </div>
+            <Button onClick={() => setStep('memory')}>Read</Button>
+          </div>
+        ) : (
+          <div>
+            <div className="mb-16">
+              <JourneyChapterText chapter={latest} />
+            </div>
+            <Button onClick={onKeep}>Keep</Button>
+          </div>
+        )}
       </Block>
     </div>
   )

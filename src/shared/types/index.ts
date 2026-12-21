@@ -6,6 +6,8 @@
  * Made in the USA | brand.lot-systems.com
  */
 
+import type { JourneyChapter } from '../utils/journey.js'
+
 // Enums
 export enum UserTag {
   Admin = 'Admin',
@@ -333,6 +335,8 @@ export type PublicProfile = {
   assemblyPhase?: 'dormant' | 'awakening' | 'forming' | 'assembled' | 'integrated';
   // Demo account flag
   isDemo?: boolean;
+  // Usership year, one chapter per month
+  journey?: { monthsUnlocked: number; chapters: JourneyChapter[] };
   // Legacy level unlock widgets
   weatherStation?: WeatherStation;
   wallet?: Wallet;

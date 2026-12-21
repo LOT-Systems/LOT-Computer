@@ -25,6 +25,7 @@ import {
   UserSettings,
   WeatherRecord,
 } from '#shared/types'
+import type { JourneyResponse } from '#shared/utils/journey'
 import dayjs from '#client/utils/dayjs'
 import { DATE_TIME_FORMAT } from '#shared/constants'
 
@@ -285,6 +286,19 @@ export const useMyMemoryStory = () =>
   }>('/api/memory/story', {
     refetchOnWindowFocus: false,
   })()
+
+// Usership journey: twelve months, twelve chapters
+export const JOURNEY_QUERY = '/api/usership/journey'
+
+export const useJourney = createQuery<JourneyResponse>(JOURNEY_QUERY, {
+  refetchOnWindowFocus: false,
+  staleTime: 1000 * 60 * 60,
+})
+
+export const useReadJourneyChapter = createMutation<{ month: number }, { month: number }>(
+  'post',
+  '/api/usership/journey/read'
+)
 
 // Get user's psychological profile (archetypes, values, patterns)
 export const useProfile = () =>

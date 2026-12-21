@@ -14,6 +14,7 @@ import * as weather from '#server/utils/weather'
 import { extractUserTraits, determineUserCohort, calculateCorrelatedIndexes } from '#server/utils/memory'
 import { generateMemoryStory } from '#server/utils/memory/story-generator'
 import { aiEngineManager } from '#server/utils/ai-engines'
+import { DEMO_CHAPTERS } from '#server/utils/demo-journey'
 import { AI_ENGINE_PREFERENCE } from '#server/utils/memory/constants'
 import config from '#server/config'
 import { toCelsius } from '#shared/utils'
@@ -882,6 +883,7 @@ export default async (fastify: FastifyInstance) => {
           ],
           loyaltyPoints: 28470,
         },
+        journey: { monthsUnlocked: DEMO_CHAPTERS.length, chapters: DEMO_CHAPTERS },
         // Board profile for Citizen Index display
         boardProfile: {
           boardMemberNumber: 0, // Demo account — honorary member

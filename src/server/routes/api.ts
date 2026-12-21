@@ -43,6 +43,7 @@ import { generateUserNarrative } from '#server/utils/rpg-narrative'
 import { generateChatCatalysts, generateConversationStarters, shouldShowChatCatalyst } from '#server/utils/cohort-chat-catalyst'
 import { generateCompassionateInterventions, shouldShowIntervention } from '#server/utils/compassionate-interventions'
 import dayjs from '#server/utils/dayjs'
+import { CHAPTER_EVENT, getJourney, hasUsershipTag as isUsershipMember, markChapterRead } from '#server/utils/usership-journey'
 import { registerOSRoutes } from './os-api.js'
 
 // ============================================================================
@@ -1127,6 +1128,8 @@ export default async (fastify: FastifyInstance) => {
       'vitality_strategy_peak',
       // v73: weekly LOT® AI story (Job 24 output) + archetype directive pulse (Job 25 output)
       'lot_ai_story',
+      // Usership journey: one sealed chapter per month
+      CHAPTER_EVENT,
       'archetype_directive_pulse',
       // v76: quantum learning spiral · accountability arc · full presence arc · pattern health scan
       'quantum_learning_spiral',
@@ -2606,6 +2609,24 @@ export default async (fastify: FastifyInstance) => {
     }
   )
 
+  // Usership journey: twelve months, twelve chapters
+  fastify.get('/usership/journey', async (req, reply) => {
+    if (!isUsershipMember(req.user.tags)) {
+      return { hasUsership: false, monthsUnlocked: 0, chapters: [], current: null }
+    }
+    return await getJourney(req.user, fastify.models.Log)
+  })
+
+  fastify.post(
+    '/usership/journey/read',
+    async (req: FastifyRequest<{ Body: { month: number } }>, reply) => {
+      const month = Number(req.body?.month)
+      const found = await markChapterRead(req.user.id, fastify.models.Log, month)
+      if (!found) return reply.throw.notFound()
+      return { month }
+    }
+  )
+
   // Get user's own Memory story
   fastify.get('/memory/story', async (req, reply) => {
     try {
@@ -2623,8 +2644,13 @@ export default async (fastify: FastifyInstance) => {
         order: [['createdAt', 'DESC']],
         limit: 100,
       })
+      // Counted separately: the fetch above stops at 100, so its length would
+      // freeze the cached story forever once a person passes 100 answers.
+      const answerCount = await fastify.models.Log.count({
+        where: { userId: req.user.id, event: 'answer' },
+      })
 
-      console.log(`Memory Story: User ${req.user.id} has ${logs.length} answers, hasUsership: ${hasUsershipTag}`)
+      console.log(`Memory Story: User ${req.user.id} has ${answerCount} answers, hasUsership: ${hasUsershipTag}`)
 
       // Check if user has any answers
       if (logs.length === 0) {
@@ -2648,19 +2674,19 @@ export default async (fastify: FastifyInstance) => {
         return {
           story: null,
           hasUsership: false,
-          answerCount: logs.length,
+          answerCount,
           message: 'Subscribe to start building your profile and generate your story.'
         }
       }
 
       // Check for cached story in user metadata
       const cachedMetadata = req.user.metadata as any || {}
-      if (cachedMetadata.lastMemoryStory && cachedMetadata.memoryStoryAnswerCount === logs.length) {
+      if (cachedMetadata.lastMemoryStory && cachedMetadata.memoryStoryAnswerCount === answerCount) {
         console.log(`Returning cached Memory Story (v${cachedMetadata.memoryStoryVersion}, ${cachedMetadata.memoryStoryAnswerCount} answers)`)
         return {
           story: cachedMetadata.lastMemoryStory,
           hasUsership: true,
-          answerCount: logs.length
+          answerCount
         }
       }
 
@@ -2680,7 +2706,7 @@ export default async (fastify: FastifyInstance) => {
             lastMemoryStory: story,
             lastMemoryStoryDate: new Date().toISOString(),
             memoryStoryVersion: storyVersion,
-            memoryStoryAnswerCount: logs.length
+            memoryStoryAnswerCount: answerCount
           }
         }).save()
 
@@ -2693,7 +2719,7 @@ export default async (fastify: FastifyInstance) => {
       return {
         story,
         hasUsership: true,
-        answerCount: logs.length
+        answerCount
       }
     } catch (error: any) {
       console.error('Error generating memory story:', {

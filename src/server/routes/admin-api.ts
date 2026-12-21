@@ -13,6 +13,7 @@ import { AdminUsersSort, LogEvent, Paginated, User } from '#shared/types'
 import { blankStrippedSql } from '#shared/constants'
 import { fp } from '#shared/utils'
 import { buildPrompt, completeAndExtractQuestion, generateUserSummary, generateMemoryStory } from '#server/utils/memory'
+import { stampUsershipStart } from '#server/utils/usership-journey'
 import { sync } from '../sync.js'
 import dayjs from '../utils/dayjs.js'
 import { Umzug, SequelizeStorage } from 'umzug'
@@ -368,6 +369,7 @@ export default async (fastify: FastifyInstance) => {
       if (body.tags) {
         body.tags = body.tags.map((tag: string) => tag.toLowerCase())
       }
+      if (body.tags) stampUsershipStart(user, body.tags)
       await user.set(body).save()
       return user
     }

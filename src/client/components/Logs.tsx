@@ -1476,6 +1476,17 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'usership_chapter') {
+          const month = log.metadata?.month as number | undefined
+          const title = log.metadata?.title as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label={`Month ${month}:`} blockView>
+                <div className="mb-8">{title}</div>
+                <div className="opacity-60">{log.text}</div>
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event === 'biofield_coherence_cascade') {
           const moduleCount = log.metadata?.moduleCount as number | undefined
           const confidence = log.metadata?.confidence as number | undefined
