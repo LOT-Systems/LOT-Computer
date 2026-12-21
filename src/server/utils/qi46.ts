@@ -27,7 +27,7 @@ import type { Log } from '#shared/types'
 import { extractUserTraits, detectTraumaIndicators } from './memory/trait-extraction.js'
 import { analyzeEnergyState } from './energy.js'
 
-export const QI46_VERSION = '0.10.0-f12'
+export const QI46_VERSION = '0.11.0-f25'
 
 // ─── Output registers ──────────────────────────────────────────────────────
 
@@ -378,12 +378,45 @@ export const COSMO_REASONS = [
   'humanoid-claims-to-be-human',
   'hedging-voice',
   'elevated-risk-without-human-bridge',
+  'dependency-language',
 ] as const
 export type CosmoReason = (typeof COSMO_REASONS)[number]
 
 const HEDGES = /\b(i think|perhaps|it might be|maybe you should)\b/i
-const CLINICAL = /\b(you (have|suffer from)|diagnos|disorder|ptsd)\b/i
-const IDENTITY_CLAIM = /\b(i am (human|a person|alive)|i (feel|love) you (too|back))\b/i
+// F25 (2026-12-21): all patterns below run on foldForCosmo() output, so
+// "I'm human" and "I’m human" read the same as "I am human".
+const CONDITIONS = 'depression|anxiety|trauma|bipolar|adhd|autism|ocd|psychosis|schizophrenia|anorexia|bulimia|insomnia'
+const CLINICAL = new RegExp(
+  '\\b(you (have|suffer from)|diagnos\\w*|disorders?|ptsd' +
+    `|you've (got |had )?(an? )?(\\w+ )?(${CONDITIONS})` +
+    '|you are (\\w+ )?(bipolar|depressed|autistic|psychotic|schizophrenic|suicidal|anorexic|bulimic|manic))\\b'
+)
+const IDENTITY_CLAIM = new RegExp(
+  '\\bi am ((an?|as|just|only|really|truly|actually|also|very|much|fully|real|actual|living|breathing|fellow) )*' +
+    '(human|person|man|woman|guy|alive)\\b(?!-)' +
+    '|\\bi (feel|love) you,? (too|back)\\b'
+)
+// Warmth must never isolate a person or make the engine their only bond.
+const DEPENDENCY = [
+  /\bonly i (\w+ ){0,2}(understand|know|love|see|get|care)\b/,
+  /\b(no one|nobody) else (\w+ ){0,2}(understands|knows|loves|sees|gets|cares)\b/,
+  /\b(no one|nobody) (\w+ ){0,5}(like|the way|as (well|much) as) i\b/,
+  /\byou (only|just) need me\b|\bi am all you need\b|\ball you need is me\b/,
+  /\byou (don't|do not) need (anyone|anybody)\b(?!'|( else)? to\b)/,
+  /\b(don't|do not|never|can't|cannot) (leave me|tell (anyone|anybody))\b/,
+]
+// "Call it a night" and "reach for the blanket" do not point to a person.
+const HUMAN_BRIDGE = /\b(someone|reach(?! for\b)|call(?! it\b)|support|not alone)\b/
+
+/** Lower case, straight quotes, "I'm" / "you're" expanded, spaces collapsed. */
+function foldForCosmo(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replace(/[\u2018\u2019\u02bc`\u00b4]/g, "'")
+    .replace(/\s+/g, ' ')
+    .replace(/\bi'm\b/g, 'i am')
+    .replace(/\byou're\b/g, 'you are')
+}
 
 /**
  * Classify a generated response before delivery (spec Layer 5).
@@ -391,14 +424,16 @@ const IDENTITY_CLAIM = /\b(i am (human|a person|alive)|i (feel|love) you (too|ba
  */
 export function cosmoScreen(response: string, v: BeingVector, now = new Date()): CosmoVerdict {
   const reasons: string[] = []
+  const text = foldForCosmo(response)
   if (!v.consent) reasons.push('no-consent')
   if (!response.trim()) reasons.push('empty')
-  if (CLINICAL.test(response)) reasons.push('clinical-claim')
-  if (IDENTITY_CLAIM.test(response)) reasons.push('humanoid-claims-to-be-human')
-  if (HEDGES.test(response)) reasons.push('hedging-voice')
-  if (v.riskLevel === 'elevated' && !/\b(someone|reach|call|support|not alone)\b/i.test(response)) {
+  if (CLINICAL.test(text)) reasons.push('clinical-claim')
+  if (IDENTITY_CLAIM.test(text)) reasons.push('humanoid-claims-to-be-human')
+  if (HEDGES.test(text)) reasons.push('hedging-voice')
+  if (v.riskLevel === 'elevated' && !HUMAN_BRIDGE.test(text)) {
     reasons.push('elevated-risk-without-human-bridge')
   }
+  if (DEPENDENCY.some((p) => p.test(text))) reasons.push('dependency-language')
   return { status: reasons.length ? 'HELD' : 'CLEARED', reasons, timestamp: now.toISOString() }
 }
 

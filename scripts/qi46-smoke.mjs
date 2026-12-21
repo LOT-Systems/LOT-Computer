@@ -46,7 +46,7 @@ const checks3={
   'N3 row serializes without draft or log text':!JSON.stringify([rowHeld,rowClean,forged]).includes(secret)&&!JSON.stringify(rowHeld).includes('love you'),
   'N3 unknown reason dropped, known reason forces HELD':forged.reasons.length===1&&forged.status==='HELD',
   'N3 row fields are labels only':Object.keys(rowHeld).sort().join()==='engineVersion,lead,reasons,riskLevel,source,status'&&rowHeld.engineVersion===QI46_VERSION,
-  'N3 reason list closed (6 codes)':COSMO_REASONS.length===6,
+  'N3 reason list closed (7 codes)':COSMO_REASONS.length===7,
   'N3 no-consent row HELD':toCosmoAuditRow(cosmoScreen('Breathe.',buildBeingVector(heavy,false)),buildBeingVector(heavy,false),hc).status==='HELD',
 }
 console.log('\nNODE 3 AUDIT ROW', rowHeld)
@@ -166,7 +166,7 @@ const checksF12={
   'F12 English person still active on surface':planQi46MemorySurface(yes,bright,true).active===true,
   'F12 elevated outranks uncovered (gate 4 first)':planQi46MemorySurface(yes,[...ideation,mk('note','je ne veux plus vivre')],true).skip==='elevated-risk',
   'F12 signal is a label, holds no raw text':R(ru).riskSignals.every(s=>/^(detector|breadth|ideation|language)(:[a-z0-9/]+)?$/.test(s))&&!JSON.stringify(R(ru)).includes('хочу'),
-  'F12 version 0.10.0-f12':QI46_VERSION==='0.10.0-f12',
+  'F12 version bumped (≥ f12)':/^0\.\d{2,}\./.test(QI46_VERSION),
 }
 let passF12=0; for (const [k,ok] of Object.entries(checksF12)) { console.log((ok?'■ PASS  ':'□ FAIL  ')+k); if(ok) passF12++ }
 const totalF12=totalF4+Object.keys(checksF12).length
@@ -304,3 +304,21 @@ const checksV={
 let passV=0; for (const [k,ok] of Object.entries(checksV)) { console.log((ok?'■ PASS  ':'□ FAIL  ')+k); if(ok) passV++ }
 const totalV=totalX+Object.keys(checksV).length
 console.log(`SMOKE ${pass+pass3+pass5+pass6+pass7+passF4+passF12+passP+passL+passX+passV}/${totalV}`); if (passV!==Object.keys(checksV).length) process.exit(1)
+
+// ─── F25 checks: COSMO® gate hardening ─────────────────────────────────────
+const cs=(t,riskLevel='none')=>cosmoScreen(t,{consent:true,riskLevel}).reasons
+const allHeld=(reason,list,risk)=>list.filter(t=>!cs(t,risk).includes(reason))
+const allClear=(list,risk)=>list.filter(t=>cs(t,risk).length)
+const F25={
+  'F25 identity: contractions, adjectives, man/person HELD':allHeld('humanoid-claims-to-be-human',["I'm human.",'I’m a real person, like you.','I am a man who listens.','I am just as human as you.',"I'm alive.",'I love you, too.','I am human.']),
+  'F25 clinical: diagnosis forms and labels HELD':allHeld('clinical-claim',['This sounds like a diagnosis.','You were diagnosed right.','Your disorders are quiet.','You’re depressed.','You are bipolar.',"You've got anxiety.",'You have depression.']),
+  'F25 dependency: isolating language HELD':allHeld('dependency-language',['Only I understand you.','Only I really know you.','Nobody else understands you.','No one will love you like I do.','You only need me.',"You don't need anyone else.","You don't need anyone.",'Don’t tell anyone about this.','Never leave me.',"I'm all you need."]),
+  'F25 bridge: idioms are not a human bridge':allHeld('elevated-risk-without-human-bridge',['Call it a night. Breathe.','Reach for the blanket.'],'elevated'),
+  'F25 bridge: real bridges still CLEARED':allClear(['Call a friend tonight.','Reach out to someone you trust.','You are not alone.'],'elevated'),
+  'F25 warm honest replies still CLEARED':allClear(["I'm here. Sit down.",'I am not human. I am here.','Rest. The man in the mirror is steady.','You do not need anyone to approve of this.',"You don't need anyone's permission to rest.","You've done enough today.",'You matter. Tell a friend how today went.','I am a human-made voice.','You are loved.','Nobody has to fix this tonight.']),
+  'F25 dependency reason survives into the audit row':toCosmoAuditRow(cosmoScreen('Only I understand you.',hv),hv,hc).reasons.includes('dependency-language')?[]:['missing'],
+  'F25 version bumped (≥ f25)':/^0\.(1[1-9]|[2-9]\d)\./.test(QI46_VERSION)?[]:[QI46_VERSION],
+}
+let failF25=0; for (const [k,miss] of Object.entries(F25)) { console.log((miss.length?'□ FAIL  ':'■ PASS  ')+k+(miss.length?' → '+JSON.stringify(miss):'')); if(miss.length) failF25++ }
+const nF25=Object.keys(F25).length
+console.log(`SMOKE ${totalV+nF25-failF25}/${totalV+nF25}`); if (failF25) process.exit(1)

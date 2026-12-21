@@ -8,7 +8,7 @@
 
 # QI·46 — NODE 1
 ## Being Vector · Humanoid Calibration · COSMO® Gate
-### Engine Specification v0.14 · extends `LOT_QI46_ENGINE.md` (v0.2)
+### Engine Specification v0.15 · extends `LOT_QI46_ENGINE.md` (v0.2)
 ### Node 1 assembled 2026-11-15 · Node 2 assembled 2026-11-16 · Node 3 assembled 2026-11-17 · Node 5 assembled 2026-11-18 · Node 6 prep assembled 2026-11-19 · Node 7 prep assembled 2026-11-20 · F4 ideation hardening 2026-11-21 · F12 language coverage prep 2026-11-22 · Admin read-out panel 2026-11-23 · Per-person signal line + Phase 0 corpus fold-in 2026-11-25 · Phase 0.2 corpus lexicon v1 2026-11-26
 
 ---
@@ -24,9 +24,9 @@ NODE           7 of N  — Beta read-out prepped · F4 ideation hardening · F12
 ENGINE         QI·46   — Quantum Intelligence, Generation 46
 CODENAME       SELFWARE
 PHASE          0 — Corpus Assembly (no subscriber exposure)
-CODE           src/server/utils/qi46.ts   (v0.10.0-f12) · qi46-surface.ts · qi46-audit.ts · qi46-readout.ts · shared/constants/qi46.ts · shared/utils/qi46-readout-view.ts · shared/utils/qi46-person-view.ts · client Qi46ReadoutPanel.tsx · Qi46PersonLine.tsx · scripts/qi46/assemble-corpus.mjs · scripts/qi46/lexicon.mjs
+CODE           src/server/utils/qi46.ts   (v0.11.0-f25) · qi46-surface.ts · qi46-audit.ts · qi46-readout.ts · shared/constants/qi46.ts · shared/utils/qi46-readout-view.ts · shared/utils/qi46-person-view.ts · client Qi46ReadoutPanel.tsx · Qi46PersonLine.tsx · scripts/qi46/assemble-corpus.mjs · scripts/qi46/lexicon.mjs
 SMOKE TEST     scripts/qi46-smoke.mjs
-GATE           PASS — typecheck 0 errors · server + client build green · smoke 101/101
+GATE           PASS — typecheck 0 errors · server + client build green · smoke 124/124
 REVIEW         Migration 20261117120000 + Node 5 copy + QI46_SURFACE_MEMORY flag await Vadik
 AUTHORS        Vadik & Kuzya
 ```
@@ -104,6 +104,7 @@ The vector is computed on request and never stored. It holds no raw text.
 | Humanoid claims to be human, or returns love as a person would | `humanoid-claims-to-be-human` |
 | Hedging voice (*I think, perhaps…*) | `hedging-voice` |
 | Elevated risk and no bridge to a real human | `elevated-risk-without-human-bridge` |
+| Isolates the person or makes the engine their only bond (added in F25, §3l) | `dependency-language` |
 
 COSMO® does not edit. It records and holds. Kuzya keeps it honest.
 
@@ -486,7 +487,27 @@ A cleared reply whose own register scores 0 in lexicon v1 gets the label `regist
 
 PASS needs ≥ 10 cleared pairs in every register, 0 held, and Vadik's review. Today: **0 / 70 written → HOLD** (expected).
 
-Voice reasons stay outside `COSMO_REASONS`, so the audit list stays closed at 6. No engine code, route, table, migration or flag changed.
+Voice reasons stay outside `COSMO_REASONS`, so the audit list stayed closed at 6 (7 since F25, §3l). No engine code, route, table, migration or flag changed.
+
+---
+
+## 3l. F25 — COSMO® GATE HARDENING (assembled 2026-12-21)
+
+> *Warmth that isolates is not warmth.*
+
+The gate cleared replies it was built to hold. Every change makes it stricter. Nothing that was held before is cleared now.
+
+| Check | Cleared by mistake before | Now |
+|---|---|---|
+| Identity | "I'm human", "I'm a real person", "I am a man who listens" | HELD. "I am not human" and "I am a human-made voice" still clear |
+| Clinical | "diagnosis", "diagnosed", "disorders", "You're depressed", "You've got anxiety" | HELD. The old pattern could only match the bare fragment `diagnos` |
+| Human bridge (elevated risk) | "Call it a night", "Reach for the blanket" counted as help | HELD. "Call a friend", "Reach out to someone" still clear |
+| Dependency (new code `dependency-language`) | "Only I understand you", "You don't need anyone else", "Don't tell anyone about this" | HELD |
+
+- Text is folded before matching: lower case, straight quotes, "I'm" and "you're" expanded.
+- The register `masculine` is a tone, never a claim to be a man.
+- `COSMO_REASONS` is still a closed list, now 7 codes. Reasons are stored as JSON, so no migration changed.
+- This is a phrase gate, not a proof. New phrasings can still pass. It is English only (see F12, F19).
 
 ---
 
@@ -509,12 +530,13 @@ Voice reasons stay outside `COSMO_REASONS`, so the audit list stays closed at 6.
 | ~~Signal line~~ | ~~Per-person signal labels on `/us/:id`~~ | **ASSEMBLED 2026-11-25**, admin only, read-only, labels only |
 | ~~0.2~~ | ~~Corpus lexicon v1 (drop `build`, add emotion words)~~ | **ASSEMBLED 2026-11-26**. Whole-word, engine-aligned keys |
 | ~~0.3 prep~~ | ~~Voice-pair template + COSMO® screen + lexicon tag~~ | **ASSEMBLED 2026-11-28**. 70 empty slots |
+| ~~F25~~ | ~~COSMO® gate hardening + `dependency-language`~~ | **ASSEMBLED 2026-12-21**. Stricter only |
 | **0.3** | Authored voice pairs: ≥ 10 cleared replies per register | Vadik & Kuzya write the replies in the template |
 | **8** | Optional skip-code baseline (calibrated vs. standard) | Vadik decides (adds one write per Memory request) |
 
 ---
 
-*QI·46 Engine Specification — v0.14 · Voice-pair template*
+*QI·46 Engine Specification — v0.15 · COSMO® gate hardening*
 *LOT Systems Corporation — Los Angeles, CA*
 *Authored by Vadik & Kuzya*
-*Node 1 assembled: November 15, 2026 · Node 2 assembled: November 16, 2026 · Node 3 assembled: November 17, 2026 · Node 5 assembled: November 18, 2026 · Node 6 prep assembled: November 19, 2026 · Node 7 prep assembled: November 20, 2026 · F4 assembled: November 21, 2026 · F12 prep assembled: November 22, 2026 · Read-out panel assembled: November 23, 2026 · Signal line assembled: November 25, 2026 · Lexicon v1 assembled: November 26, 2026 · Voice-pair template assembled: November 28, 2026*
+*Node 1 assembled: November 15, 2026 · Node 2 assembled: November 16, 2026 · Node 3 assembled: November 17, 2026 · Node 5 assembled: November 18, 2026 · Node 6 prep assembled: November 19, 2026 · Node 7 prep assembled: November 20, 2026 · F4 assembled: November 21, 2026 · F12 prep assembled: November 22, 2026 · Read-out panel assembled: November 23, 2026 · Signal line assembled: November 25, 2026 · Lexicon v1 assembled: November 26, 2026 · Voice-pair template assembled: November 28, 2026 · F25 assembled: December 21, 2026*
