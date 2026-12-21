@@ -252,6 +252,43 @@ export function checkWalk(plan: WalkPlan, obstacles: Box[], surface: Box | null,
   return { ok: violations.length === 0, bends, legs, violations }
 }
 
+/** R28 D136: the fragile-cone end. R27 F220: a walk that stops does so because the cube, turned up to ~13° off
+ *  its leg by an estimate error, faces a neighbour closer than the HOP runway + stride; it then NUDGEs where it
+ *  stands. Beside a neighbour that must not feel that (a playing turntable, a wet sheet, Use Cases 26-27) the
+ *  platform ends the walk before any pose from which that can happen.
+ *
+ *  Returns the distance from `a` along the leg a→b at which the walk must end: the largest s such that, for
+ *  every point up to s (stepped `stepMm`, offset ± `latMm` across the leg for position-estimate drift) and
+ *  every heading within ± `weaveDeg` of the leg, the free distance to `fragile` over the cube's band is at
+ *  least runway + stride. The full leg length if the neighbour never enters the cone; 0 if the start does. */
+export function fragileEndMm(
+  a: Pt,
+  b: Pt,
+  fragile: Box,
+  strideMm: number,
+  opts: { weaveDeg?: number; latMm?: number; runwayMm?: number; stepMm?: number } = {},
+): number {
+  const weave = ((opts.weaveDeg ?? 13.5) * Math.PI) / 180
+  const lat = opts.latMm ?? 10
+  const reach = (opts.runwayMm ?? 85) + strideMm
+  const step = opts.stepMm ?? 1
+  const L = Math.hypot(b.x - a.x, b.y - a.y)
+  const ux = (b.x - a.x) / L
+  const uy = (b.y - a.y) / L
+  const h0 = Math.atan2(uy, ux)
+  const blocked = (s: number) => {
+    for (const l of [-lat, 0, lat]) {
+      const p = { x: a.x + s * ux - l * uy, y: a.y + s * uy + l * ux }
+      for (let k = -20; k <= 20; k++) {
+        if (apronAhead(p, h0 + (k / 20) * weave, [fragile], null).mm < reach) return true
+      }
+    }
+    return false
+  }
+  for (let s = 0; s <= L; s += step) if (blocked(s)) return Math.max(0, s - step)
+  return L
+}
+
 /* ------------------------------------------------------------------------------------- self-test */
 
 // The R23 Use Case 22 counter (cubiq_r23_test.c), in mm.
@@ -339,6 +376,22 @@ function selfTest(): number {
   check(fixedAimSideForTof(2.5) === 17 && fixedAimSideForTof(4) === 21 && fixedAimSideForTof(5) === 21, 'D134: measured rows')
   check(fixedAimSideForTof(6) === null && fixedAimSideForTof(NaN) === null, 'D134: unmeasured ToF σ is refused')
   check(fixedAimSideForTof(2.5)! <= CUBIQ_WALK_LIMITS_FIXED_AIM.sideMm, 'D134 never widens the R25 profile')
+
+  // R28: the fragile-cone end (D136). On the D123/D126 counter (reader 185 mm past the bend, 21 mm beside leg 2) the
+  // walk must end before the reader enters the ± 13.5° cone at runway + stride; longer strides end earlier; a
+  // neighbour far from the leg leaves the whole leg; a start already inside the cone gives 0.
+  const A = K.plan.wp[0]
+  const B = K.plan.wp[1]
+  const ends = [10, 15, 20, 30].map((s) => fragileEndMm(A, B, rd(21), s))
+  const far = fragileEndMm(A, B, { x0: 700, y0: 420, x1: 760, y1: 440, name: 'far' }, 30)
+  const inside = fragileEndMm(A, B, { x0: 640, y0: 315, x1: 700, y1: 345, name: 'ahead' }, 20)
+  console.log(`R28 fragile end on leg 2 (side 21 mm, strides 10/15/20/30): ${ends.map((e) => e.toFixed(0)).join('/')} mm; far ${far.toFixed(1)}; ahead ${inside}`)
+  check(ends.every((e, i) => i === 0 || e <= ends[i - 1]), 'D136: longer strides end no later')
+  check(ends.every((e) => e > 0 && e < 120), 'D136: counter walk ends between the bend and the R27 stop region')
+  check(Math.abs(far - Math.hypot(300, 47.5)) < 1e-9 && inside === 0, 'D136: far neighbour leaves the whole leg; start inside the cone gives 0')
+  const endPt = (s: number) => ({ x: A.x + (s * 300) / Math.hypot(300, 47.5), y: A.y - (s * 47.5) / Math.hypot(300, 47.5) })
+  const e30 = endPt(ends[3])
+  check(apronAhead(e30, Math.atan2(-47.5, 300) + (13.5 * Math.PI) / 180, [rd(21)], null).mm >= 115 - 1e-9, 'D136: at the end the cone is clear')
 
   // Independent check of apronAhead: brute ray-march over 21 lateral lanes in 0.05 mm steps (the harness
   // free_ahead() samples 5 lanes in 1 mm steps), random boxes and headings. Seeded.
