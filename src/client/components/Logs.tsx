@@ -28,12 +28,20 @@ import {
   playSynthActivationChime,
   playSynthDeactivationChime,
 } from '#client/utils/sovietKeyboard'
-import { detectNewTriggers, type LogTrigger } from '#client/utils/logTriggers'
+import { detectNewTriggers, detectTriggers, type LogTrigger } from '#client/utils/logTriggers'
+import {
+  getCommandDirectory,
+  isCommandOnly,
+  operatorText,
+  parseQiCommand,
+  parseStoryCommand,
+  type StoryPeriod,
+} from '#shared/utils/log-commands'
 import { runJournalEasterEggs } from '#client/utils/easter-eggs'
 import { recordLogSignal, recordJournalSignal, recordBadgeSignal, analyzeIntentions, getUserState, getUserIndex, intentionEngine } from '#client/stores/intentionEngine'
 import { getAssemblyState } from '#client/stores/selfAssembly'
 import { getEarnedBadges, BADGES } from '#client/utils/badges'
-import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration } from '#client/queries'
+import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration, type StoryArcade } from '#client/queries'
 import { useBreathe } from '#client/utils/breathe'
 import { getFastingState } from '#client/utils/fasting'
 
@@ -55,6 +63,8 @@ export const Logs: React.FC = React.memo(function LogsInner() {
   const pendingPushRef = React.useRef<NodeJS.Timeout | null>(null)
 
   const { data: loadedLogs = [], refetch: refetchLogs } = useLogs()
+
+  const onStoryMissed = React.useCallback(() => { refetchLogs() }, [refetchLogs])
 
   const { mutate: updateLog } = useUpdateLog({
     onSuccess: (log: any) => {
@@ -215,6 +225,7 @@ export const Logs: React.FC = React.memo(function LogsInner() {
             isMouseActive={isMouseActive}
             dateFormat={dateFormat}
             pendingPushRef={pendingPushRef}
+            onStoryMissed={onStoryMissed}
           />
         ) : null}
       </div>
@@ -1978,6 +1989,22 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'generated_story') {
+          // Stories without a period predate the record fix and were already
+          // appended to their journal entry.
+          const period = log.metadata?.period as StoryPeriod | undefined
+          if (!period || !log.text) return null
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <StoryBlock
+                period={period}
+                story={log.text}
+                followUp={log.metadata?.followUp as string | null}
+                signals={log.metadata?.signals as number}
+                arcade={log.metadata?.arcade as StoryArcade | undefined}
+              />
+            </LogContainer>
+          )
         } else if (log.event === 'assembly_directive') {
           const directive = log.metadata?.directive as string | undefined
           const isError = log.metadata?.error as boolean | undefined
@@ -3660,6 +3687,7 @@ const NoteEditor = ({
   isMouseActive,
   dateFormat,
   pendingPushRef,
+  onStoryMissed,
 }: {
   log: Log
   primary?: boolean
@@ -3667,6 +3695,8 @@ const NoteEditor = ({
   isMouseActive: boolean
   dateFormat: string
   pendingPushRef?: React.MutableRefObject<NodeJS.Timeout | null>
+  /** A story arrived after this editor was replaced; it is only in the Log list. */
+  onStoryMissed?: () => void
 }) => {
   const containerRef = React.useRef<HTMLDivElement>(null)
   const valueRef = React.useRef(log.text || '')
@@ -3704,9 +3734,10 @@ const NoteEditor = ({
   })
   const [prayerResponse, setPrayerResponse] = React.useState<string | null>(null)
   const [prayerLoading, setPrayerLoading] = React.useState(false)
-  const [storyResponse, setStoryResponse] = React.useState<string | null>(null)
+  const [storyResponse, setStoryResponse] = React.useState<StoryBlockProps | null>(null)
   const [storyLoading, setStoryLoading] = React.useState(false)
-  const [systemHelp, setSystemHelp] = React.useState<string | null>(null)
+  const [showSystemHelp, setShowSystemHelp] = React.useState(false)
+  const [qosResult, setQosResult] = React.useState<string | null>(null)
   const [breatheEnabled, setBreatheEnabled] = React.useState(false)
   const breatheState = useBreathe(breatheEnabled)
   const [silentResult, setSilentResult] = React.useState<string | null>(null)
@@ -3739,31 +3770,35 @@ const NoteEditor = ({
       setIsSaved(true)
     },
   })
+  // The server stores the story as its own Log event, so it is shown here but
+  // never written into the journal entry — that text belongs to the operator.
+  const isMountedRef = React.useRef(true)
+  React.useEffect(() => {
+    isMountedRef.current = true
+    return () => { isMountedRef.current = false }
+  }, [])
   const { mutate: submitStory } = useStoryGeneration({
     onSuccess: (data) => {
-      setStoryResponse(data.story)
+      if (!isMountedRef.current) {
+        onStoryMissed?.()
+        return
+      }
+      setStoryResponse(data)
       setStoryLoading(false)
-      const current = valueRef.current
-      const separator = current.trim() ? '\n\n' : ''
-      const updated = current + separator + '📖 ' + data.story
-      setValue(updated)
-      valueRef.current = updated
-      onChangeRef.current(updated)
-      setIsSaved(true)
     },
-    onError: () => {
-      const fallback = 'The system holds your data quietly. When the engine returns, your story will be here.'
-      setStoryResponse(fallback)
+    onError: (error) => {
+      const message = (error.response?.data as { story?: string } | undefined)?.story
+      setStoryResponse({
+        story: message || 'The story could not be generated. Type /story again in a minute.',
+      })
       setStoryLoading(false)
-      const current = valueRef.current
-      const separator = current.trim() ? '\n\n' : ''
-      const updated = current + separator + '📖 ' + fallback
-      setValue(updated)
-      valueRef.current = updated
-      onChangeRef.current(updated)
-      setIsSaved(true)
     },
   })
+  // A fresh entry that holds only commands ("/system") is an instruction, not a
+  // journal entry. Saving it would file it in the Log and, on the push-down that
+  // follows, unmount this editor together with the output it just produced.
+  const shouldSave = (text: string) => !(primary && !logTextRef.current && isCommandOnly(text))
+
   const debounceTime = 7000  // 7s for all logs
   const debouncedValue = useDebounce(value, debounceTime)
 
@@ -3793,6 +3828,7 @@ const NoteEditor = ({
   // Timeline: finish typing > wait 7s > save > opacity fades to 20% > push
   React.useEffect(() => {
     if (log.text === debouncedValue) return
+    if (!shouldSave(debouncedValue)) return
 
     // Save the log
     onChange(debouncedValue)
@@ -3871,7 +3907,7 @@ const NoteEditor = ({
   // Using refs to avoid re-subscribing on every log.text/onChange change
   React.useEffect(() => {
     const handleVisibilityChange = () => {
-      if (document.hidden && valueRef.current !== logTextRef.current) {
+      if (document.hidden && valueRef.current !== logTextRef.current && shouldSave(valueRef.current)) {
         onChangeRef.current(valueRef.current)
       }
     }
@@ -3885,7 +3921,7 @@ const NoteEditor = ({
   React.useEffect(() => {
     return () => {
       // Save on unmount if there are unsaved changes
-      if (valueRef.current !== logTextRef.current) {
+      if (valueRef.current !== logTextRef.current && shouldSave(valueRef.current)) {
         onChangeRef.current(valueRef.current)
       }
     }
@@ -3911,7 +3947,7 @@ const NoteEditor = ({
 
       if (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey)) {
         ev.preventDefault()
-        if (valueRef.current !== logTextRef.current) {
+        if (valueRef.current !== logTextRef.current && shouldSave(valueRef.current)) {
           onChangeRef.current(valueRef.current) // Immediate save
           setLastSavedAt(new Date())
           setIsSaved(true)
@@ -3935,6 +3971,9 @@ const NoteEditor = ({
   React.useEffect(() => {
     const fresh = detectNewTriggers(value, lastTriggerScanRef.current)
     lastTriggerScanRef.current = value
+    if (showSystemHelp && !detectTriggers(value).includes('system-help')) {
+      setShowSystemHelp(false)
+    }
     if (fresh.length === 0) return
 
     for (const trigger of fresh as LogTrigger[]) {
@@ -3972,7 +4011,20 @@ const NoteEditor = ({
           }
         }
       } else if (trigger === 'qos-report') {
-        try { analyzeIntentions() } catch {}
+        try {
+          analyzeIntentions()
+          const state = getUserState()
+          const index = getUserIndex()
+          setQosResult([
+            `ENERGY          ${state.energy.toUpperCase()}`,
+            `CLARITY         ${state.clarity.toUpperCase()}`,
+            `ALIGN           ${state.alignment.toUpperCase()}`,
+            `SUPPORT         ${state.needsSupport.toUpperCase()}`,
+            `INDEX           ${index.overall}/100 ${index.trend.toUpperCase()}`,
+          ].join('\n'))
+        } catch {
+          setQosResult('QOS STATE UNAVAILABLE')
+        }
       } else if (trigger === 'assembly-check') {
         if (!asmLoading) {
           setAsmLoading(true)
@@ -4032,24 +4084,6 @@ const NoteEditor = ({
           setScanResult(lines.join('\n'))
         } catch {
           setScanResult('SCAN FAILED — Unable to read system state.')
-        }
-      } else if (trigger === 'qi-rfi') {
-        const qiMatch = value.match(/\/qi\s+(.+)/i)
-        if (qiMatch && qiMatch[1].trim().length >= 2 && !qiLoading) {
-          const query = qiMatch[1].trim()
-          setQiLoading(true)
-          setQiResponse(null)
-          try {
-            const state = getUserState()
-            const index = getUserIndex()
-            submitQi({
-              query,
-              quantumState: state,
-              userIndex: index,
-            })
-          } catch {
-            submitQi({ query })
-          }
         }
       } else if (trigger === 'breathe') {
         setBreatheEnabled(prev => !prev)
@@ -4121,52 +4155,46 @@ const NoteEditor = ({
           setPhysResult('PHYS STATE UNAVAILABLE')
         }
       } else if (trigger === 'system-help') {
-        const lines = [
-          'AVAILABLE COMMANDS',
-          '',
-          '/prayer       Generate contextual scripture',
-          '/story        Generate a personal story from recent data',
-          '/scan         System status overview',
-          '/qi [query]   Ask the Quantum Intelligence engine',
-          '/assembly     Self-assembly module status',
-          '/phys         Physiological cohort report',
-          '/qos          Quantum OS state analysis',
-          '/fast         Orthodox fasting calendar',
-          '/breathe      4-2-6 breathing exercise',
-          '/freeze       Pause and reflect protocol',
-          '/silent       Signal silence check',
-          '/synth        Toggle keyboard sound',
-          '/radio        Toggle radio',
-          '/night        Dark mode',
-          '/how          Open LOT AI check-in (System tab)',
-          '/system       This help screen',
-          '',
-          'SHORTCUTS',
-          'Ctrl+Enter    Save log immediately',
-        ]
-        setSystemHelp(lines.join('\n'))
+        setShowSystemHelp(true)
       } else if (trigger === 'how-checkin') {
         stores.goTo('system')
-      } else if (trigger === 'story-mode') {
-        if (!storyLoading) {
-          setStoryLoading(true)
-          setStoryResponse(null)
-          try {
-            const logText = value.replace(/\/story/i, '').replace(/📖/g, '').trim()
-            const state = getUserState()
-            const index = getUserIndex()
-            submitStory({
-              logText,
-              quantumState: state,
-              userIndex: index,
-            })
-          } catch {
-            submitStory({ logText: value })
-          }
-        }
       }
     }
   }, [value])
+
+  // Commands with an argument (/story month, /qi why am I tired) cannot fire on
+  // the keystroke that completes the keyword: the argument is not typed yet.
+  // They run once typing pauses, and again only if the argument changes.
+  const settledValue = useDebounce(value, 1500)
+  const lastStoryRef = React.useRef(parseStoryCommand(log.text || ''))
+  const lastQiRef = React.useRef(parseQiCommand(log.text || ''))
+  React.useEffect(() => {
+    if (storyLoading) return
+    const period = parseStoryCommand(settledValue)
+    if (period === lastStoryRef.current) return
+    lastStoryRef.current = period
+    if (!period) return
+    setStoryLoading(true)
+    setStoryResponse(null)
+    try { analyzeIntentions() } catch {}
+    submitStory({
+      period,
+      logText: operatorText(settledValue),
+      quantumState: getUserState(),
+      userIndex: getUserIndex(),
+    })
+  }, [settledValue, storyLoading])
+
+  React.useEffect(() => {
+    if (qiLoading) return
+    const query = parseQiCommand(settledValue)
+    if (query === lastQiRef.current) return
+    lastQiRef.current = query
+    if (!query) return
+    setQiLoading(true)
+    setQiResponse(null)
+    submitQi({ query, quantumState: getUserState(), userIndex: getUserIndex() })
+  }, [settledValue, qiLoading])
 
   const contextText = React.useMemo(() => {
     if (!log?.context) return ''
@@ -4387,53 +4415,78 @@ const NoteEditor = ({
             </Block>
           </div>
         )}
-        {systemHelp && (
+        {qosResult && (
           <div className="mt-8">
-            <Block label="SYSTEM:" blockView>
-              <div className="opacity-80" style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}>
-                {systemHelp.split('\n').map((line, idx) => {
-                  if (!line.trim()) return <div key={idx} style={{ height: '0.75rem' }} />
-                  if (line.startsWith('/')) {
-                    const spaceIdx = line.search(/\s{2,}/)
-                    const cmd = spaceIdx > -1 ? line.slice(0, spaceIdx) : line
-                    const desc = spaceIdx > -1 ? line.slice(spaceIdx).trim() : ''
-                    return (
-                      <div key={idx} style={{ display: 'flex', gap: '1.5rem', padding: '3px 0', fontSize: '14px', lineHeight: '1.5' }}>
-                        <span style={{ minWidth: '100px', opacity: 1 }}>{cmd}</span>
-                        <span style={{ opacity: 0.6 }}>{desc}</span>
-                      </div>
-                    )
-                  }
-                  return (
-                    <div key={idx} style={{ fontSize: '11px', letterSpacing: '0.08em', opacity: 0.4, paddingBottom: '4px', paddingTop: idx > 0 ? '12px' : '0' }}>
-                      {line}
-                    </div>
-                  )
-                })}
-              </div>
+            <Block label="QOS:" blockView>
+              <div className="opacity-60" style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '14px', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>{qosResult}</div>
             </Block>
+          </div>
+        )}
+        {showSystemHelp && (
+          <div className="mt-8">
+            <SystemDirectory />
           </div>
         )}
         {(storyLoading || storyResponse) && (
           <div className="mt-8">
-            <Block label="📖" blockView>
-              {storyLoading && !storyResponse && (
-                <div className="opacity-40 tracking-widest">...</div>
-              )}
-              {storyResponse && (
-                <div className="opacity-60">
-                  {storyResponse.split('\n').map((line, idx) => (
-                    <div key={idx}>{line || <br />}</div>
-                  ))}
-                </div>
-              )}
-            </Block>
+            {storyResponse ? (
+              <StoryBlock {...storyResponse} />
+            ) : (
+              <Block label="STORY:" blockView>
+                <div className="opacity-40 uppercase tracking-widest">Compressing record...</div>
+              </Block>
+            )}
           </div>
         )}
       </div>
     </div>
   )
 }
+
+type StoryBlockProps = {
+  story: string
+  period?: StoryPeriod
+  followUp?: string | null
+  signals?: number
+  arcade?: StoryArcade
+}
+
+const StoryBlock: React.FC<StoryBlockProps> = ({ story, period, followUp, signals, arcade }) => (
+  <Block label={period ? `STORY [${period.toUpperCase()}]:` : 'STORY:'} blockView>
+    <div className="whitespace-pre-line">{story}</div>
+    {followUp && <div className="mt-8">{followUp}</div>}
+    {arcade && (
+      <div className="opacity-60 tabular-nums mt-8">
+        LVL {arcade.level} · XP {arcade.xp} · STREAK {arcade.streak}D
+        {signals ? ` · ${signals} SIGNAL${signals === 1 ? '' : 'S'} COMPRESSED` : ''}
+      </div>
+    )}
+  </Block>
+)
+
+const SystemDirectory: React.FC = () => (
+  <Block label="SYSTEM:" blockView>
+    {getCommandDirectory().map(({ group, commands }) => (
+      <div key={group} className="mb-16">
+        <div className="opacity-40">{group}</div>
+        {commands.map(({ usage, aliases, description }) => (
+          <div key={usage} className="sm:flex sm:gap-x-16">
+            <div className="sm:w-[240px] sm:shrink-0">{usage}</div>
+            <div className="opacity-60">
+              {description}
+              {aliases.length > 0 && <span className="opacity-60"> · {aliases.join(' ')}</span>}
+            </div>
+          </div>
+        ))}
+      </div>
+    ))}
+    <div className="opacity-40">SHORTCUT</div>
+    <div className="sm:flex sm:gap-x-16">
+      <div className="sm:w-[240px] sm:shrink-0">Ctrl/Cmd + Enter</div>
+      <div className="opacity-60">Save the entry now</div>
+    </div>
+  </Block>
+)
 
 const LogContainer: React.FC<{
   children: React.ReactNode

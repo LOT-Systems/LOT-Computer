@@ -69,6 +69,15 @@ function calculateLevel(totalActivities: number): number {
 }
 
 /**
+ * Level and XP from a raw activity count. The narrative reads at most 500 logs,
+ * so the count is capped the same way to keep both surfaces on one level.
+ */
+export function getOperatorLevel(activityCount: number): { level: number; xp: number } {
+  const xp = Math.min(activityCount, 500)
+  return { level: calculateLevel(xp), xp }
+}
+
+/**
  * Define all achievements
  */
 function defineAchievements(logs: Log[]): Achievement[] {

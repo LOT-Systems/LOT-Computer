@@ -27,6 +27,7 @@ import {
 } from '#shared/types'
 import dayjs from '#client/utils/dayjs'
 import { DATE_TIME_FORMAT } from '#shared/constants'
+import type { StoryPeriod } from '#shared/utils/log-commands'
 
 const api = axios.create({
   baseURL: '/',
@@ -889,11 +890,27 @@ export const usePrayerScripture = createMutation<
 >('post', '/api/prayer')
 
 // ============================================================================
-// STORY — Contextual AI Story
+// STORY — /story [day|week|month|year]
 // ============================================================================
+
+export interface StoryArcade {
+  level: number
+  xp: number
+  streak: number
+}
+
+export interface StoryResult {
+  story: string
+  period: StoryPeriod
+  followUp: string | null
+  signals: number
+  arcade: StoryArcade
+  logId: string | null
+}
 
 export const useStoryGeneration = createMutation<
   {
+    period: StoryPeriod
     logText: string
     quantumState?: {
       energy?: string
@@ -907,8 +924,5 @@ export const useStoryGeneration = createMutation<
       trend?: string
     }
   },
-  {
-    story: string
-    logId: string | null
-  }
+  StoryResult
 >('post', '/api/story')
