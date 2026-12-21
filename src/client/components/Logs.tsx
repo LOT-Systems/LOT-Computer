@@ -36,6 +36,7 @@ import { getEarnedBadges, BADGES } from '#client/utils/badges'
 import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration } from '#client/queries'
 import { useBreathe } from '#client/utils/breathe'
 import { getFastingState } from '#client/utils/fasting'
+import { LotEmailComposer } from '#client/components/LotEmailComposer'
 
 const localStore = {
   logById: map<Record<string, Log>>({}),
@@ -3764,6 +3765,40 @@ const NoteEditor = ({
       setIsSaved(true)
     },
   })
+  // LOT® Email — consume a draft handed over from Sync (Reply) / Cohort (Email)
+  React.useEffect(() => {
+    if (!primary) return
+    const draft = stores.lotEmailDraft.get()
+    if (!draft) return
+    stores.lotEmailDraft.set(null)
+    // Defer one tick so the mount-time server sync effect doesn't overwrite it
+    const t1 = setTimeout(() => {
+      const prev = valueRef.current || ''
+      const next = prev.trim() ? `${prev.replace(/\s+$/, '')}\n\n${draft}` : draft
+      valueRef.current = next
+      setValue(next)
+    }, 0)
+    const t2 = setTimeout(() => {
+      const ta = containerRef.current?.querySelector('textarea')
+      if (ta) {
+        ta.focus()
+        ta.setSelectionRange(ta.value.length, ta.value.length)
+      }
+    }, 60)
+    return () => {
+      clearTimeout(t1)
+      clearTimeout(t2)
+    }
+  }, [primary])
+
+  // Replace the command with the "✉ Sent" marker locally and let the regular
+  // 7s debounced autosave persist it. Saving immediately here races the
+  // debounce (its stale value would overwrite — and could delete — the log).
+  const onEmailSent = React.useCallback((next: string) => {
+    setValue(next)
+    valueRef.current = next
+  }, [])
+
   const debounceTime = 7000  // 7s for all logs
   const debouncedValue = useDebounce(value, debounceTime)
 
@@ -4139,6 +4174,7 @@ const NoteEditor = ({
           '/radio        Toggle radio',
           '/night        Dark mode',
           '/how          Open LOT AI check-in (System tab)',
+          '/email to X   Email a LOT Community member (message on next lines)',
           '/system       This help screen',
           '',
           'SHORTCUTS',
@@ -4387,6 +4423,7 @@ const NoteEditor = ({
             </Block>
           </div>
         )}
+        <LotEmailComposer text={value} onSent={onEmailSent} />
         {systemHelp && (
           <div className="mt-8">
             <Block label="SYSTEM:" blockView>

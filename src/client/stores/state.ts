@@ -85,3 +85,7 @@ export const lastAnsweredMemoryQuestionId = persistentAtom<string | null>(
 
 // computed
 export const isLoggedIn = computed(me, (m) => !!m)
+
+// LOT® Email — a draft handed to Log from Sync (Reply) or Cohort (Email).
+// Log's primary entry consumes it on mount and clears it.
+export const lotEmailDraft = atom<string | null>(null)

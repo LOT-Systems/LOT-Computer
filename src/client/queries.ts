@@ -20,6 +20,7 @@ import {
   Log,
   Paginated,
   PublicChatMessage,
+  PublicLotEmail,
   User,
   UserProfile,
   UserSettings,
@@ -119,6 +120,29 @@ export const useSendDirectMessage = createMutation<
   { receiverId: string; message: string },
   void
 >('post', '/api/direct-messages')
+
+// LOT® Email — compose in Log, read in Sync
+export const useLotEmails = createQuery<{
+  emails: PublicLotEmail[]
+  unread: number
+}>('/api/emails', { refetchOnWindowFocus: true })
+
+export async function findLotEmailRecipients(q: string) {
+  const { data } = await api.get<{
+    recipients: { id: string; firstName: string | null; lastName: string | null }[]
+  }>('/api/emails/recipients', { params: { q } })
+  return data.recipients
+}
+
+export const useSendLotEmail = createMutation<
+  { receiverId: string; body: string; source?: 'log' | 'sync' | 'cohort' },
+  PublicLotEmail
+>('post', '/api/emails')
+
+export const useMarkLotEmailRead = createMutation<{ id: string }, void>(
+  'post',
+  (data) => `/api/emails/${data.id}/read`
+)
 
 export const useWeather = createQuery<WeatherRecord | null>('/api/weather', {
   refetchOnWindowFocus: false,
