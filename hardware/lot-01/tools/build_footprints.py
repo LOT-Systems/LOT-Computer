@@ -30,8 +30,9 @@ FOOTPRINTS = {
     "SOT-523": ("Package_TO_SOT_SMD", "SOT-523.kicad_mod", {"1": "A1", "2": "A2", "3": "K"}, "D1 EXTCOMIN diode-OR"),
     # TPD1E10B06 (bidirectional TVS, 0402): pad 1 IO · pad 2 GND (TI DPY package; symmetric part)
     "0402": ("Diode_SMD", "D_0402_1005Metric.kicad_mod", {"1": "IO", "2": "GND"}, "D2 COPY-line ESD"),
-    # 0806 (2016 metric) power inductors L1/L2: KiCad 8 has no stock L_0806_2016Metric (checked in CI, Session 06).
-    # Needs the inductor part chosen first, then its vendor land pattern (footprint-status.md).
+    # 0806 (2016 metric) power inductors L1/L2: KiCad 8 has no generic L_0806_2016Metric (CI, Session 06), so the part
+    # is fixed to the Murata DFE201610P series (2.0 × 1.6 × 1.0 mm), which has a stock footprint. Pads stay 1/2.
+    "0806": ("Inductor_SMD", "L_Murata_DFE201610P.kicad_mod", {}, "L1 TPS62840, L2 BQ25120A (Murata DFE201610P)"),
     # Test pads TP1–TP10.
     "TP_1.0mm": ("TestPoint", "TestPoint_Pad_D1.0mm.kicad_mod", {}, "TP1–TP10"),
 }
