@@ -76,6 +76,9 @@ jobs:
             echo "--- candidates"; cd "$FP"; ls -d */*.kicad_mod | grep -i -E "kmr|dfe20|murata.*20[01][026]|_2016|tdk_vls20" || true'
           python3 hardware/lot-01/tools/build_footprints.py --kicad-fp-dir kfp --check
           git status --short hardware/lot-01/pcb/lib/
+          # The routine's sandbox cannot download artifacts (blob storage blocked), so the built library is also
+          # printed here for the session to copy into git. --check above keeps the committed copy honest.
+          echo "LOT01PRETTY_B64_BEGIN"; tar cz -C hardware/lot-01/pcb/lib LOT01.pretty | base64 -w0; echo; echo "LOT01PRETTY_B64_END"
       - name: kicad-cli fp export svg (KiCad 8 opens every LOT01 footprint)
         run: |
           mkdir -p fp-svg && chmod 777 fp-svg
