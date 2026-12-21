@@ -20,6 +20,17 @@ import { toCelsius } from '#shared/utils'
 import fs from 'fs'
 import path from 'path'
 import dayjs from 'dayjs'
+import {
+  BASICS_BILLING,
+  BASICS_DOCTRINE,
+  BASICS_FM,
+  BASICS_MANIFEST,
+  BASICS_MODULE,
+  BASICS_PRICE_USD,
+  BASICS_REVISION,
+  BasicsPublicPayload,
+} from '#shared/basics'
+import { evaluateEnvelope } from '#server/utils/basics-cogs'
 
 // Read package.json to get version
 const packageJson = JSON.parse(
@@ -504,6 +515,26 @@ export default async (fastify: FastifyInstance) => {
 
   // Public status endpoint - no authentication required
   // Cached for 2 minutes to be cost-effective with Digital Ocean
+  // LOT-FM-001 · BASIC — OPEN TAB. Public ration manifest.
+  // Nomenclature + cadence only. Landed cost is withheld; the envelope
+  // verdict (WITHIN/BREACH) is published without figures.
+  fastify.get('/basics', async (req, reply) => {
+    const envelope = evaluateEnvelope().verdict
+    const payload: BasicsPublicPayload = {
+      fm: BASICS_FM,
+      module: BASICS_MODULE,
+      revision: BASICS_REVISION,
+      priceUsd: BASICS_PRICE_USD,
+      billing: BASICS_BILLING,
+      doctrine: BASICS_DOCTRINE,
+      manifest: BASICS_MANIFEST,
+      envelope,
+      phase: 'OPEN TAB',
+    }
+    reply.header('Cache-Control', 'public, max-age=300')
+    return payload
+  })
+
   fastify.get('/status', async (req, reply) => {
     const now = Date.now()
 

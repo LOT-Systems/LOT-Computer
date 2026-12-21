@@ -18,6 +18,7 @@
     "#shared/types": "./dist/server/shared/types/index.js",
     "#shared/types/*": "./dist/server/shared/types/*.js",
     "#shared/constants": "./dist/server/shared/constants/index.js",
+    "#shared/basics": "./dist/server/shared/basics/index.js",
     "#shared/constants/*": "./dist/server/shared/constants/*.js",
     "#shared/*": "./dist/server/shared/*.js",
     "#shared": "./dist/server/shared/index.js"
@@ -38,6 +39,7 @@
     "client:js:build": "NODE_ENV=production npx esr ./scripts/build/client.build.ts -prod",
     "client:js:build:metafile": "npx esr ./scripts/build/client.build.ts -prod -metafile",
     "client:js:watch": "npx esr ./scripts/build/client.build.ts -dev -w",
+    "basics:envelope": "esbuild scripts/basics-envelope.ts --bundle --platform=node --format=esm --log-level=warning --outfile=dist/scripts/basics-envelope.mjs && node dist/scripts/basics-envelope.mjs",
     "client:css:build": "postcss ./src/client/index.css -o ./dist/client/css/index.css --no-map",
     "client:css:watch": "postcss ./src/client/index.css -o ./dist/client/css/index.css -w",
     "client:watch": "npx run-p client:js:watch client:css:watch",
