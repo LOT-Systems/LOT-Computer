@@ -1979,6 +1979,25 @@ const SESSION_REPORTS: { date: string; session?: string; version?: string; title
       'Report: docs/LOT-SR-20261220-QIE-v163.md · docs/assembly/2026-12-20_LOT-assembly_qie-v163.md',
     ],
   },
+  {
+    version: 'qie-v164',
+    date: '2026-12-21',
+    session: 'SELF-ASSEMBLY REPORT 2026-12-21 · QIE v164 — The Muster Arc · L45-MUSTER',
+    assembled: [
+      'P232 muster-call: vigil-continuity + presence-momentum-arc. Roll call answered; presence logged on schedule. L45-MUSTER.',
+      'P233 handover-integrity: muster-call + steward-continuity. State written before duty passes to the next cycle. L45-MUSTER.',
+      'P234 muster-continuity: handover-integrity + watch-rotation-lock. Roll call, handover and rotation hold together. Reliable is a schedule, not a feeling. L45-MUSTER.',
+      'Arch101 Quartermaster (energy: moderate/high · dominant: qos/planner/goals/memory/journal/cohort/badges). Cohort: operators with energy to spare who carry the logistics of a rotation. Pairs with Arch100 Watchkeeper (low/moderate) so both ends of the energy range are covered.',
+      'J98 daily-muster-pulse at 18:00 UTC → writes muster_call. Job chain J93–J98 covers 13:00–18:00 UTC.',
+      'WIDGET DEPENDENCIES (scripts/audit/qie-audit.mjs): 3 nodes added (musterCallNode 10 · handoverIntegrityNode 11 · musterContinuityNode 14). 266 mapped nodes by script count. 22-term source vocabulary, 0 unknown.',
+      'LOG DEPENDENCIES: 80 qos signal events — 0 without a Logs.tsx handler. 99 job gates — 0 unwired. 214 emitted patterns — 0 unlabelled.',
+      'LOG UPDATE (minimalist/military): MUSTERCALL: / HANDOVER: / MUSTCONT: — uppercase heading, three instrument rows, one status line, LEVEL. No prose.',
+      'PHYSIOLOGICAL COHORT REPORT: Quartermaster is the 101st archetype and the first logistics-oriented one bound to moderate/high energy after the low-energy Watchkeeper. Hypothesis only: it requires a full 3-pattern chain and has not been observed in live signal data.',
+      'SITE / DOCS: About.tsx stale "324+ dependency nodes" line corrected to the audited 266. Badge count reconciled to the code audit: 1,352 unique (1,379 records, 27 duplicate keys); About previously said 1,401 and codex reports say 1,556. Feature inventory counters synced.',
+      '234 patterns · 101 archetypes · 98 jobs · FM v164 · THE MUSTER ARC (L45-MUSTER)',
+      'Report: docs/LOT-SR-20261221-QIE-v164.md · docs/assembly/2026-12-21_LOT-assembly_qie-v164.md',
+    ],
+  },
 ]
 
 // Assembly transmissions — the system talking to the person
@@ -2799,8 +2818,14 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-12-20',
+  date: '2026-12-21',
   message: [
+    'ASSEMBLY RUN — 2026-12-21 · QIE v164 · FM v164 · Day 1214+ · THE MUSTER ARC (L45-MUSTER).',
+    'FM v164 · 234 patterns · 101 archetypes · 98 background jobs · 266 mapped dep nodes (script count).',
+    'P232 MUSTERCALL + P233 HANDOVER + P234 MUSTCONT · Arch101 Quartermaster · J98 18:00 UTC.',
+    'Audit: 0 orphan log events · 0 unwired jobs · 0 unlabelled patterns. Badge count reconciled: 1,352 in code.',
+    'Status: ROLL CALL ANSWERED. RELIABLE IS A SCHEDULE, NOT A FEELING.',
+    '— previous run —',
     'ASSEMBLY RUN — 2026-12-20 · QIE v163 · FM v163 · Day 1213+ · THE VIGIL ARC (L44-VIGIL).',
     'FM v163 · 231 patterns · 100 archetypes · 97 background jobs · 263 mapped dep nodes (script count).',
     'P229 RESTSTEW + P230 WATCHROT + P231 VIGILCONT · Arch100 Watchkeeper · J97 17:00 UTC.',

@@ -1983,6 +1983,10 @@ export async function checkAndRunScheduledJobs(): Promise<void> {
   if (shouldRunDailyVigilPulse()) {
     await executeDailyVigilPulse()
   }
+  // Check daily muster pulse (18:00 UTC every day) — J98
+  if (shouldRunDailyMusterPulse()) {
+    await executeDailyMusterPulse()
+  }
 }
 
 // ─── Daily Morning Coherence Check (Job 38 — 06:00 UTC every day) ────────────
@@ -9314,6 +9318,95 @@ async function executeDailyVigilPulse(): Promise<JobResult> {
   }
 }
 
+// ─── J98: Daily Muster Pulse (18:00 UTC every day) ───────────────────
+// Finds users who have both vigil_continuity + presence_momentum_arc in the
+// last 48h. Writes muster_call to confirm the Muster arc is live.
+// Vigil held and presence logged in the same cycle. L45-MUSTER.
+
+let isDailyMusterPulseRunning = false
+let lastDailyMusterPulseRun: Date | null = null
+
+function shouldRunDailyMusterPulse(): boolean {
+  const now = dayjs()
+  if (isDailyMusterPulseRunning) return false
+  if (lastDailyMusterPulseRun) {
+    const lastRun = dayjs(lastDailyMusterPulseRun)
+    if (lastRun.isSame(now, 'day')) return false
+  }
+  return now.hour() === 18 // 18:00 UTC daily
+}
+
+async function executeDailyMusterPulse(): Promise<JobResult> {
+  const jobName = 'daily-muster-pulse'
+  const executedAt = new Date().toISOString()
+  console.log('')
+  console.log('─'.repeat(60))
+  console.log('SCHEDULED JOB: Daily Muster Pulse (J98)')
+  console.log(`   Started: ${executedAt}`)
+  console.log('─'.repeat(60))
+  console.log('')
+  isDailyMusterPulseRunning = true
+  try {
+    const { User } = await import('#server/models/user.js')
+    const { Log } = await import('#server/models/log.js')
+    const { Op } = await import('sequelize')
+    const oneDayAgo = dayjs().subtract(1, 'day').toDate()
+    const twoDaysAgo = dayjs().subtract(2, 'day').toDate()
+    const activeUsers = await User.findAll({
+      where: { lastSeenAt: { [Op.gte]: oneDayAgo } },
+      order: [['lastSeenAt', 'DESC']],
+      limit: 2000,
+    })
+    console.log(`  Active users (24h): ${activeUsers.length}`)
+    let written = 0
+
+    for (const user of activeUsers) {
+      const userId = user.id
+      try {
+        const recentEvents = await (Log as any).findAll({
+          where: {
+            userId,
+            event: { [Op.in]: ['vigil_continuity', 'presence_momentum_arc'] },
+            createdAt: { [Op.gte]: twoDaysAgo },
+          },
+        })
+
+        const hasVigil = recentEvents.some((e: any) => e.event === 'vigil_continuity')
+        const hasPresence = recentEvents.some((e: any) => e.event === 'presence_momentum_arc')
+        if (!hasVigil || !hasPresence) continue
+
+        const alreadyWritten = await (Log as any).findOne({
+          where: { userId, event: 'muster_call', createdAt: { [Op.gte]: twoDaysAgo } },
+        })
+        if (alreadyWritten) continue
+
+        await (Log as any).create({
+          userId,
+          event: 'muster_call',
+          text: `Muster call confirmed: vigil continuity · presence momentum arc both confirmed · present when called. L45-MUSTER.`,
+          metadata: {
+            vigilcont: true,
+            presmom: true,
+            level: 'L45-MUSTER',
+            hour: 18,
+            source: 'J98-muster-pulse',
+          },
+        })
+        written++
+      } catch {}
+    }
+
+    console.log(`J98 complete: ${written} muster call events written`)
+    lastDailyMusterPulseRun = new Date()
+    isDailyMusterPulseRunning = false
+    return { jobName, executedAt, success: true, signalsCreated: written }
+  } catch (error: any) {
+    console.error('J98 daily muster pulse failed:', error.message)
+    isDailyMusterPulseRunning = false
+    return { jobName, executedAt, success: false, error: error.message }
+  }
+}
+
 // ─── Daily OS Snapshot ───────────────────────────────────────────────────────
 
 let isDailyOSSnapshotRunning = false
@@ -11428,6 +11521,7 @@ export function initializeScheduledJobs(): void {
   console.log('   - Daily cosmo gate pulse: 3:00 PM UTC every day (J95)')
   console.log('   - Daily steward continuity pulse: 4:00 PM UTC every day (J96)')
   console.log('   - Daily vigil rotation pulse: 5:00 PM UTC every day (J97)')
+  console.log('   - Daily muster pulse: 6:00 PM UTC every day (J98)')
   console.log('')
 
   // Check every hour for scheduled jobs

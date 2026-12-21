@@ -4228,6 +4228,81 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'muster_call') {
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="MUSTERCALL:" blockView>
+                <div className="uppercase tracking-widest mb-4">MUSTER CALL</div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">ROLL CALL</span>
+                  <span className="tabular-nums">ANSWERED</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">VIGILCONT</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">PRESMOM</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="opacity-40 tabular-nums">PRESENT WHEN CALLED · L45-MUSTER</div>
+                {level && (
+                  <div className="opacity-30 tabular-nums">LEVEL: {level}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'handover_integrity') {
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="HANDOVER:" blockView>
+                <div className="uppercase tracking-widest mb-4">HANDOVER INTEGRITY</div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">HANDOVER</span>
+                  <span className="tabular-nums">RECORDED</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">MUSTERCALL</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">STEWCONT</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="opacity-40 tabular-nums">WRITE IT DOWN BEFORE YOU HAND IT OVER · L45-MUSTER</div>
+                {level && (
+                  <div className="opacity-30 tabular-nums">LEVEL: {level}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'muster_continuity') {
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="MUSTCONT:" blockView>
+                <div className="uppercase tracking-widest mb-4">MUSTER CONTINUITY</div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">MUSTER</span>
+                  <span className="tabular-nums">HELD</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">HANDOVER</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">WATCHROT</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="opacity-40 tabular-nums">RELIABLE IS A SCHEDULE, NOT A FEELING · L45-MUSTER</div>
+                {level && (
+                  <div className="opacity-30 tabular-nums">LEVEL: {level}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event === 'presence_momentum_arc') {
           const dayCount = log.metadata?.dayCount as number | undefined
           const streak = log.metadata?.streak as number | undefined

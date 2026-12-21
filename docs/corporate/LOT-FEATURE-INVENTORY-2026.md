@@ -20,10 +20,10 @@ DEPLOYED    8 November 2025 (v0.0.2)
 4       core engines
 40+     widgets
 99      API endpoints
-97      background jobs  (2026-12-20)
-149     badges (121 hidden / 28 visible)
-231     QIE patterns  (2026-12-20)
-100     physiological archetypes  (2026-12-20)
+98      background jobs  (2026-12-21)
+1352    badges in code (audit 2026-12-21; June baseline was 149)
+234     QIE patterns  (2026-12-21)
+101     physiological archetypes  (2026-12-21)
 10      soul archetypes
 18      self-assembly modules
 111+    dependency nodes
@@ -48,8 +48,8 @@ Memory Engine                       AI question generation (Together AI / Llama 
                                     detection, trauma-informed, eating recovery.
                                     70 backup questions when AI unavailable.
 
-Quantum Intent Engine (QIE)         100% client-side pattern recognition. 231 patterns, LIVE
-                                    100 archetypes, 7 signal sources, 6D User Index,
+Quantum Intent Engine (QIE)         100% client-side pattern recognition. 234 patterns, LIVE
+                                    101 archetypes, 7 signal sources, 6D User Index,
                                     7-day signal retention, 0.50 confidence threshold.
 
 Self-Assembly Engine                18 modules assemble from user activity. 5 phases:   LIVE

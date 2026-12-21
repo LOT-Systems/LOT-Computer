@@ -193,6 +193,9 @@ const PATTERN_DISPLAY: Record<string, string> = {
   'restorative-stewardship':      'RESTSTEW',
   'watch-rotation-lock':          'WATCHROT',
   'vigil-continuity':             'VIGILCONT',
+  'muster-call':                  'MUSTERCALL',
+  'handover-integrity':           'HANDOVER',
+  'muster-continuity':            'MUSTCONT',
   // ── derived labels (audit 2026-12-20): first letters of each word, uppercased; fills fallback gap ──
   'anxiety-pattern': 'ANXPAT',
   'lack-of-structure': 'LACOFSTR',

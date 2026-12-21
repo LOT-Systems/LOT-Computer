@@ -5424,6 +5424,60 @@ export function analyzeIntentions(): IntentionPattern[] {
     })
   }
 
+  // Pattern 232: Muster Call — vigil-continuity (P231) + presence-momentum-arc.
+  // The watch answers roll call: presence is logged on schedule, not on mood.
+  // L45-MUSTER: PRESENT WHEN CALLED.
+  const hasP232VIGIL      = patterns.some(p => p.pattern === 'vigil-continuity')
+  const hasP232PRESENCE   = patterns.some(p => p.pattern === 'presence-momentum-arc')
+  if (hasP232VIGIL && hasP232PRESENCE) {
+    const p232AvgConf = patterns
+      .filter(p => ['vigil-continuity', 'presence-momentum-arc'].includes(p.pattern))
+      .reduce((sum, p) => sum + p.confidence, 0) / 2
+    patterns.push({
+      pattern: 'muster-call',
+      confidence: Math.min(0.85 + (p232AvgConf - 0.8) * 0.45, 0.96),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'immediate',
+      reason: `MUSTERCALL: Muster call — vigil-continuity · presence-momentum-arc both confirmed. The vigil is held and presence is logged on schedule. Roll call answered. L45-MUSTER: PRESENT WHEN CALLED.`,
+    })
+  }
+
+  // Pattern 233: Handover Integrity — muster-call (P232) + steward-continuity (P228).
+  // Duty passes between days without loss: state is written down before it is released.
+  // L45-MUSTER: WRITE IT DOWN BEFORE YOU HAND IT OVER.
+  const hasP233MUSTER     = patterns.some(p => p.pattern === 'muster-call')
+  const hasP233STEWCONT   = patterns.some(p => p.pattern === 'steward-continuity')
+  if (hasP233MUSTER && hasP233STEWCONT) {
+    const p233AvgConf = patterns
+      .filter(p => ['muster-call', 'steward-continuity'].includes(p.pattern))
+      .reduce((sum, p) => sum + p.confidence, 0) / 2
+    patterns.push({
+      pattern: 'handover-integrity',
+      confidence: Math.min(0.85 + (p233AvgConf - 0.8) * 0.45, 0.96),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'immediate',
+      reason: `HANDOVER: Handover integrity — muster-call · steward-continuity both confirmed. Duty passes from one cycle to the next with state recorded. L45-MUSTER: WRITE IT DOWN BEFORE YOU HAND IT OVER.`,
+    })
+  }
+
+  // Pattern 234: Muster Continuity — handover-integrity (P233) + watch-rotation-lock (P230).
+  // Roll call, handover and rotation hold together. The arc closes as reliability.
+  // L45-MUSTER: RELIABLE IS A SCHEDULE, NOT A FEELING.
+  const hasP234HANDOVER   = patterns.some(p => p.pattern === 'handover-integrity')
+  const hasP234WATCHROT   = patterns.some(p => p.pattern === 'watch-rotation-lock')
+  if (hasP234HANDOVER && hasP234WATCHROT) {
+    const p234AvgConf = patterns
+      .filter(p => ['handover-integrity', 'watch-rotation-lock'].includes(p.pattern))
+      .reduce((sum, p) => sum + p.confidence, 0) / 2
+    patterns.push({
+      pattern: 'muster-continuity',
+      confidence: Math.min(0.87 + (p234AvgConf - 0.85) * 0.44, 0.97),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'immediate',
+      reason: `MUSTCONT: Muster continuity — handover-integrity · watch-rotation-lock both confirmed. Roll call, handover and rotation hold together across cycles. L45-MUSTER: RELIABLE IS A SCHEDULE, NOT A FEELING.`,
+    })
+  }
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
 
@@ -5500,6 +5554,9 @@ export function analyzeIntentions(): IntentionPattern[] {
       try { checkRestorativeStewardship() } catch {}
       try { checkWatchRotationLock() } catch {}
       try { checkVigilContinuity() } catch {}
+      try { checkMusterCall() } catch {}
+      try { checkHandoverIntegrity() } catch {}
+      try { checkMusterContinuity() } catch {}
       // Record QOS coherence every 20th analysis (sampled, not every time)
       if (signals.length % 20 === 0) {
         try { recordQOSCoherence() } catch {}
@@ -6286,6 +6343,10 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   restorativeStewardshipNode:      ['qos', 'journal', 'memory', 'selfcare', 'energy', 'medical', 'mood', 'signal', 'log', 'goals', 'intentions', 'planner'],
   watchRotationLockNode:           ['qos', 'selfcare', 'planner', 'energy', 'medical', 'journal', 'memory', 'signal', 'log', 'intentions', 'goals'],
   vigilContinuityNode:             ['qos', 'cohort', 'social', 'ecosystem', 'selfcare', 'energy', 'medical', 'journal', 'memory', 'signal', 'log', 'resilience', 'intentions'],
+  // ── v164 nodes (J98 · P232–P234 · Arch101) ──────────────────────────────────────────
+  musterCallNode:                  ['qos', 'journal', 'memory', 'planner', 'goals', 'intentions', 'signal', 'log', 'cohort', 'energy'],
+  handoverIntegrityNode:           ['qos', 'journal', 'memory', 'planner', 'goals', 'badges', 'intentions', 'signal', 'log', 'cohort', 'resilience'],
+  musterContinuityNode:            ['qos', 'journal', 'memory', 'planner', 'goals', 'badges', 'cohort', 'social', 'ecosystem', 'intentions', 'signal', 'log', 'selfcare', 'energy'],
 }
 
 /**
@@ -7198,6 +7259,15 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['restorative-stewardship', 'watch-rotation-lock', 'vigil-continuity'],
     hourRange: [0, 23],
     directive: 'L44. WATCH ACTIVE. DUTY AND CARE ON ROTATION. REST IS PART OF THE WATCH. LOW ENERGY IS A SCHEDULE INPUT, NOT A FAULT. L44-VIGIL: THE WATCH OUTLASTS THE WATCHER\'S MOOD.',
+  },
+  // ── Arch101: Quartermaster (2026-12-21 v164) ─────────────────────────────
+  {
+    archetype: 'Quartermaster',
+    energyBands: ['moderate', 'high'] as any,
+    dominantSources: ['qos', 'planner', 'goals', 'memory', 'journal', 'cohort', 'badges'],
+    patternConditions: ['muster-call', 'handover-integrity', 'muster-continuity'],
+    hourRange: [0, 23],
+    directive: 'L45. MUSTER ACTIVE. ROLL CALL ANSWERED. STATE WRITTEN BEFORE HANDOVER. RELIABILITY IS A SCHEDULE, NOT A FEELING. L45-MUSTER: PRESENT WHEN CALLED.',
   },
 ]
 
@@ -11551,6 +11621,54 @@ export function checkVigilContinuity(): void {
   )
   if (alreadyFired) return
   recordSignal('qos', 'vigil_continuity', { watchrot: true, cohstew: true, level: 'L44-VIGIL' })
+}
+
+// ─── P232: Muster Call ───────────────────────────────────────────────
+export function checkMusterCall(): void {
+  if (typeof window === 'undefined') return
+  const state = intentionEngine.get()
+  const signals = state.signals
+  const patterns = state.recognizedPatterns
+  const hasA = patterns.some(p => p.pattern === 'vigil-continuity')
+  const hasB = patterns.some(p => p.pattern === 'presence-momentum-arc')
+  if (!hasA || !hasB) return
+  const alreadyFired = signals.some(
+    s => s.signal === 'muster_call' && s.timestamp > Date.now() - 7 * 24 * 60 * 60 * 1000
+  )
+  if (alreadyFired) return
+  recordSignal('qos', 'muster_call', { vigilcont: true, presmom: true, level: 'L45-MUSTER' })
+}
+
+// ─── P233: Handover Integrity ───────────────────────────────────────────────
+export function checkHandoverIntegrity(): void {
+  if (typeof window === 'undefined') return
+  const state = intentionEngine.get()
+  const signals = state.signals
+  const patterns = state.recognizedPatterns
+  const hasA = patterns.some(p => p.pattern === 'muster-call')
+  const hasB = patterns.some(p => p.pattern === 'steward-continuity')
+  if (!hasA || !hasB) return
+  const alreadyFired = signals.some(
+    s => s.signal === 'handover_integrity' && s.timestamp > Date.now() - 7 * 24 * 60 * 60 * 1000
+  )
+  if (alreadyFired) return
+  recordSignal('qos', 'handover_integrity', { mustercall: true, stewcont: true, level: 'L45-MUSTER' })
+}
+
+// ─── P234: Muster Continuity ───────────────────────────────────────────────
+export function checkMusterContinuity(): void {
+  if (typeof window === 'undefined') return
+  const state = intentionEngine.get()
+  const signals = state.signals
+  const patterns = state.recognizedPatterns
+  const hasA = patterns.some(p => p.pattern === 'handover-integrity')
+  const hasB = patterns.some(p => p.pattern === 'watch-rotation-lock')
+  if (!hasA || !hasB) return
+  const alreadyFired = signals.some(
+    s => s.signal === 'muster_continuity' && s.timestamp > Date.now() - 7 * 24 * 60 * 60 * 1000
+  )
+  if (alreadyFired) return
+  recordSignal('qos', 'muster_continuity', { handover: true, watchrot: true, level: 'L45-MUSTER' })
 }
 
 /**

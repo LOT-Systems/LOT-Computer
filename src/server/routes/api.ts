@@ -1343,6 +1343,10 @@ export default async (fastify: FastifyInstance) => {
       'restorative_stewardship',
       'watch_rotation_lock',
       'vigil_continuity',
+      // v164: muster call · handover integrity · muster continuity (P232–P234)
+      'muster_call',
+      'handover_integrity',
+      'muster_continuity',
     ]
     const logs = await fastify.models.Log.findAll({
       where: {
