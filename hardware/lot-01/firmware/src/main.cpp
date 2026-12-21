@@ -5,7 +5,7 @@
 // Provisioning (USB-C CDC serial, 115200):
 //   wifi <ssid> <password>
 //   token lot1_<48 hex>          (from POST /api/devices/pair, or tools/lotctl.py pair)
-//   status | reboot | wipe
+//   status | reboot | wipe | ship   (ship: arm BQ25120A ship mode off the dock; wakes on next dock, FW-04)
 
 #include <Arduino.h>
 #include <WiFi.h>
@@ -18,6 +18,7 @@
 #include "config.h"
 #include "lot_api.h"
 #include "rv3028.h"
+#include "bq25120a.h"
 
 static Adafruit_SharpMem lcd(PIN_LCD_SCK, PIN_LCD_MOSI, PIN_LCD_CS, LCD_W, LCD_H);
 static Preferences nvs;
@@ -27,16 +28,19 @@ static LotApi api;
 RTC_DATA_ATTR static uint32_t bootCount = 0;
 RTC_DATA_ATTR static uint32_t nextPollS = DEFAULT_POLL_S;
 static rv3028::Result rtcState = rv3028::ERR_BUS;
+static bq25120a::Status chg = {bq25120a::READY, false, false, 0};
+static bq25120a::Result chgState = bq25120a::ERR_BUS;
 
 // ---------------------------------------------------------------- RTC → LCD VCOM (FW-03)
-struct WireBus {   // adapter for rv3028.h
+template <uint8_t A>
+struct WireBus {   // adapter for rv3028.h / bq25120a.h (one I²C device each)
   bool read(uint8_t r, uint8_t& v) {
-    Wire.beginTransmission(rv3028::ADDR); Wire.write(r);
-    if (Wire.endTransmission(false) != 0 || Wire.requestFrom((int)rv3028::ADDR, 1) != 1) return false;
+    Wire.beginTransmission(A); Wire.write(r);
+    if (Wire.endTransmission(false) != 0 || Wire.requestFrom((int)A, 1) != 1) return false;
     v = Wire.read(); return true;
   }
   bool write(uint8_t r, uint8_t v) {
-    Wire.beginTransmission(rv3028::ADDR); Wire.write(r); Wire.write(v); return Wire.endTransmission() == 0;
+    Wire.beginTransmission(A); Wire.write(r); Wire.write(v); return Wire.endTransmission() == 0;
   }
   void sleepMs(uint32_t ms) { delay(ms); }
 };
@@ -45,7 +49,7 @@ struct WireBus {   // adapter for rv3028.h
 // One register read per wake (≈0.1 ms); the EEPROM is written only on a unit's first boot.
 // Fallback if the RTC does not answer: GPIO8 toggles EXTCOMIN at 1 Hz with LEDC, but only while awake.
 static void lcdVcomSetup() {
-  WireBus bus;
+  WireBus<rv3028::ADDR> bus;
   rtcState = rv3028::ensureClkout1Hz(bus);
   if (rtcState <= rv3028::OK_WRITTEN) {
     pinMode(PIN_LCD_EXTCOMIN, OUTPUT);
@@ -98,21 +102,12 @@ static LotTelemetry sense() {
       t.p = d.pressure / 100.0f;
     }
   }
-  // Battery: BQ25120A VBMON (reg 0x0A). Write VBMON_READ, wait ≥2 ms, read range (bits 6:5)
-  // and threshold (bits 4:2) as a % of VBATREG (4.20 V). Coarse (2 % steps) but no divider leakage.
-  // Needs CHG_CD high on battery so the I²C block is on. Verify bit layout on the dev kit (FW-12).
-  Wire.beginTransmission(0x6A); Wire.write(0x0A); Wire.write(0x80);
-  if (Wire.endTransmission() == 0) {
-    delay(3);
-    Wire.beginTransmission(0x6A); Wire.write(0x0A); Wire.endTransmission(false);
-    if (Wire.requestFrom(0x6A, 1) == 1) {
-      uint8_t r = Wire.read();
-      static const uint8_t th[8] = {0, 0, 2, 4, 0, 0, 6, 8};   // VBMON_TH code → +%
-      float pct = 60 + 10 * ((r >> 5) & 0x3) + th[(r >> 2) & 0x7]; // % of VBATREG
-      float v = 4.20f * pct / 100.0f;
-      t.battery = constrain((v - 3.30f) / (4.20f - 3.30f) * 100.0f, 0.0f, 100.0f);
-    }
-  }
+  // Battery + charge state: BQ25120A over I²C (FW-04, src/bq25120a.h). Needs /CD HIGH (set in setup()).
+  // VBMON is coarse (2 % of 4.20 V steps) but costs no divider leakage. Bit layout confirmed on the dev kit (FW-12).
+  WireBus<bq25120a::ADDR> cb;
+  chgState = bq25120a::readStatus(cb, chg);
+  uint16_t mv;
+  if (bq25120a::readBatteryMv(cb, mv) == bq25120a::OK) t.battery = bq25120a::batteryPercent(mv);
   return t;
 }
 
@@ -148,9 +143,16 @@ static void serialConsole(uint32_t windowMs) {
       nvs.putString(NVS_TOKEN, line.substring(6));
       Serial.println("OK token");
     } else if (line == "status") {
-      Serial.printf("LOT-01 fw=%s boot=%u rtc=%u ssid=%s token=%s\n", LOT_FW_VERSION, bootCount, (unsigned)rtcState,
+      { WireBus<bq25120a::ADDR> cb; chgState = bq25120a::readStatus(cb, chg); }
+      Serial.printf("LOT-01 fw=%s boot=%u rtc=%u chg=%s/%u ssid=%s token=%s\n", LOT_FW_VERSION, bootCount, (unsigned)rtcState,
+                    bq25120a::label(chg.charge), (unsigned)chgState,
                     nvs.getString(NVS_SSID, "-").c_str(),
                     nvs.getString(NVS_TOKEN, "").isEmpty() ? "missing" : "set");
+    } else if (line == "ship") {
+      WireBus<bq25120a::ADDR> cb;
+      bq25120a::Result r = bq25120a::armShipMode(cb);
+      Serial.println(r == bq25120a::OK ? "OK ship (lift off the dock; dock to wake)"
+                     : r == bq25120a::ERR_ON_DOCK ? "ERR ship: on dock" : "ERR ship: charger");
     } else if (line == "wipe") {
       nvs.clear(); Serial.println("OK wipe");
     } else if (line == "reboot") {
