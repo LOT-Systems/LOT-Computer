@@ -6,7 +6,7 @@
  * Made in the USA | brand.lot-systems.com
  */
 
-import { Op, Sequelize } from 'sequelize'
+import { Op, Sequelize, UniqueConstraintError } from 'sequelize'
 import { FastifyInstance, FastifyRequest } from 'fastify'
 import seedrandom from 'seedrandom'
 import {
@@ -34,6 +34,7 @@ import {
 import { sync } from '../sync.js'
 import * as weather from '#server/utils/weather'
 import { getLogContext } from '#server/utils/logs'
+import { calendarAlertLogId } from '#server/utils/calendar-alert-id'
 import { defaultQuestions, defaultReplies } from '#server/utils/questions'
 import { buildPrompt, completeAndExtractQuestion, generateMemoryStory, generateRecipeSuggestion, extractUserTraits, determineUserCohort, calculateIntelligentPacing } from '#server/utils/memory'
 import { analyzeUserPatterns, findCohortMatches, type PatternInsight } from '#server/utils/patterns'
@@ -1573,30 +1574,55 @@ export default async (fastify: FastifyInstance) => {
       const text = (req.body.text || '').trim().slice(0, MAX_LOG_TEXT_LENGTH)
       if (!text) return reply.throw.badParams('Log text is required')
 
+      // Calendar alerts are idempotent: retries and other devices get the existing row back.
+      const alertId =
+        req.body.event === 'calendar_alert'
+          ? calendarAlertLogId(req.user.id, req.body.metadata)
+          : null
+      if (alertId) {
+        const existing = await fastify.models.Log.findByPk(alertId)
+        if (existing) return existing
+      }
+
       // Get context before creating log to ensure consistency
       const context = await getLogContext(req.user)
 
-      const log = await fastify.models.Log.create({
-        userId: req.user.id,
-        text,
-        event: req.body.event || 'note',
-        metadata: req.body.metadata || {},
-        context,
-      })
-
-      return log
+      try {
+        const log = await fastify.models.Log.create({
+          ...(alertId ? { id: alertId } : {}),
+          userId: req.user.id,
+          text,
+          event: req.body.event || 'note',
+          metadata: req.body.metadata || {},
+          context,
+        })
+        return log
+      } catch (error) {
+        // Two devices raced past the lookup above — the primary key settled it.
+        if (alertId && error instanceof UniqueConstraintError) {
+          const existing = await fastify.models.Log.findByPk(alertId)
+          if (existing) return existing
+        }
+        throw error
+      }
     }
   )
 
   // Calendar — dedicated read so entries never fall out of the 500-row /logs window.
-  // Returns entries, edits, status changes and fired alerts (oldest first).
+  // Returns entries, edits, status changes and recent fired alerts (oldest first).
+  // Alerts only matter for dedup inside the 7-day MISSED window, so older ones are left
+  // out here (they stay in the Log) and cannot crowd entries out of the row limit.
   fastify.get('/calendar', async (req: FastifyRequest) => {
     const logs = await fastify.models.Log.findAll({
       where: {
         userId: req.user.id,
-        event: {
-          [Op.in]: ['calendar_entry', 'calendar_status', 'calendar_alert', 'calendar_edit'],
-        },
+        [Op.or]: [
+          { event: { [Op.in]: ['calendar_entry', 'calendar_status', 'calendar_edit'] } },
+          {
+            event: 'calendar_alert',
+            createdAt: { [Op.gte]: dayjs().subtract(14, 'days').toDate() },
+          },
+        ],
       },
       attributes: ['id', 'event', 'text', 'metadata', 'createdAt'],
       order: [['createdAt', 'DESC']],

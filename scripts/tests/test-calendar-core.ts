@@ -17,6 +17,7 @@ import {
   getUpcoming,
   parseLocal,
 } from '../../src/client/utils/calendar'
+import { calendarAlertLogId } from '../../src/server/utils/calendar-alert-id'
 
 let n = 0
 const ok = (name: string, fn: () => void) => {
@@ -152,6 +153,25 @@ ok('overdue readout', () => {
   ]).sort((a, b) => (a.at === null ? 1 : -1))
   assert.equal(formatOverdue(c, L(2026, 12, 12, 16, 13)), 'T+02:13')
   assert.equal(formatOverdue(t, L(2026, 12, 12, 16, 13)), 'T+2D')
+})
+
+// ── v5: one Log row per alert ───────────────────────────────────
+ok('alert id: valid UUID, stable, unique per user / entry / rev / stage', () => {
+  const id = calendarAlertLogId('u', { entryId: 'e', stage: 't0' })
+  assert.match(id!, /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+  assert.equal(id, calendarAlertLogId('u', { entryId: 'e', stage: 't0', text: 'renamed' }))
+  const ids = [
+    id,
+    calendarAlertLogId('v', { entryId: 'e', stage: 't0' }),
+    calendarAlertLogId('u', { entryId: 'f', stage: 't0' }),
+    calendarAlertLogId('u', { entryId: 'e', stage: 't15' }),
+    calendarAlertLogId('u', { entryId: 'e', stage: 't0', rev: 'x' }),
+  ]
+  assert.equal(new Set(ids).size, ids.length)
+})
+ok('alert id: null for incomplete metadata', () => {
+  for (const m of [undefined, null, {}, { entryId: 'e' }, { stage: 't0' }, { entryId: 1, stage: 't0' }])
+    assert.equal(calendarAlertLogId('u', m as any), null)
 })
 
 console.log(`\n${n}/${n} PASS`)

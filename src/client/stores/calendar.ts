@@ -100,3 +100,94 @@ export function withFireLock(fn: () => void): void {
     if (!ran) fn()
   }
 }
+
+// ── Alert outbox ────────────────────────────────────────────────────────────
+
+export type AlertLogPayload = { text: string; event: string; metadata: Record<string, any> }
+export type OutboxRow = { key: string; queuedAt: number; payload: AlertLogPayload }
+
+const OUTBOX_KEY = 'lot_calendar_alert_outbox'
+const OUTBOX_MAX = 100
+const OUTBOX_TTL_MS = 7 * 24 * 3600 * 1000
+
+/** Holds rows only when localStorage is unavailable or full. */
+const memoryOutbox = new Map<string, OutboxRow>()
+
+function readStoredOutbox(): OutboxRow[] {
+  try {
+    const arr = JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]')
+    return Array.isArray(arr)
+      ? arr.filter((r) => typeof r?.key === 'string' && r.payload?.metadata?.entryId)
+      : []
+  } catch {
+    return []
+  }
+}
+
+/**
+ * Alerts shown but not yet confirmed in the Log. A row leaves only once the
+ * server accepts it, so a dropped connection or a reload never loses the record.
+ * Re-sending is safe: the server keeps one row per alert.
+ */
+export function readOutbox(now = Date.now()): OutboxRow[] {
+  return [...readStoredOutbox(), ...memoryOutbox.values()].filter(
+    (r) => now - r.queuedAt < OUTBOX_TTL_MS
+  )
+}
+
+export function queueAlertLog(row: OutboxRow): void {
+  try {
+    const rows = readStoredOutbox().filter(
+      (r) => r.key !== row.key && row.queuedAt - r.queuedAt < OUTBOX_TTL_MS
+    )
+    localStorage.setItem(OUTBOX_KEY, JSON.stringify([...rows, row].slice(-OUTBOX_MAX)))
+  } catch {
+    memoryOutbox.set(row.key, row)
+  }
+}
+
+export function clearAlertLog(key: string): void {
+  memoryOutbox.delete(key)
+  try {
+    localStorage.setItem(
+      OUTBOX_KEY,
+      JSON.stringify(readStoredOutbox().filter((r) => r.key !== key))
+    )
+  } catch {}
+}
+
+// ── Unacknowledged alerts ───────────────────────────────────────────────────
+
+export type OpenAlert = { key: string; firedAt: number }
+
+export const OPEN_ALERTS_KEY = 'lot_calendar_open_alerts'
+
+/**
+ * FLASH / MISSED alerts still waiting for ACK. Persisted because the app reloads
+ * itself after every deploy, and a fired alert never fires twice — without this
+ * the reload would silently swallow it.
+ */
+export function readOpenAlerts(now = Date.now()): OpenAlert[] {
+  try {
+    const arr = JSON.parse(localStorage.getItem(OPEN_ALERTS_KEY) || '[]')
+    return Array.isArray(arr)
+      ? arr.filter((r) => typeof r?.key === 'string' && now - r.firedAt < OUTBOX_TTL_MS)
+      : []
+  } catch {
+    return []
+  }
+}
+
+function writeOpenAlerts(rows: OpenAlert[]): void {
+  try {
+    localStorage.setItem(OPEN_ALERTS_KEY, JSON.stringify(rows.slice(-OUTBOX_MAX)))
+  } catch {}
+}
+
+export function holdOpenAlert(row: OpenAlert): void {
+  writeOpenAlerts([...readOpenAlerts().filter((r) => r.key !== row.key), row])
+}
+
+export function releaseOpenAlert(key: string): void {
+  writeOpenAlerts(readOpenAlerts().filter((r) => r.key !== key))
+}

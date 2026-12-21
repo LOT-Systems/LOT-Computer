@@ -23,6 +23,11 @@
  * reported once on the next open, and stays on screen until acknowledged.
  * The fire step runs under a cross-tab Web Lock so two open tabs can never
  * both log the same alert.
+ *
+ * v5: alert Log rows go through a persisted outbox and are re-sent until the
+ * server confirms them. The server keeps one row per alert, so re-sends and
+ * second devices never duplicate it. FLASH / MISSED alerts survive a reload
+ * until acknowledged, and close themselves once the entry is done or moved.
  */
 
 import * as React from 'react'
@@ -33,12 +38,21 @@ import { cn } from '#client/utils'
 import { isSoundOn } from '#client/stores/state'
 import {
   $calendarSystemAlerts,
+  AlertLogPayload,
+  OPEN_ALERTS_KEY,
+  clearAlertLog,
+  holdOpenAlert,
   notificationsSupported,
+  queueAlertLog,
   readLocalFired,
+  readOpenAlerts,
+  readOutbox,
+  releaseOpenAlert,
   withFireLock,
   writeLocalFired,
 } from '#client/stores/calendar'
 import {
+  ALERT_STAGES,
   AlertStage,
   CalendarEntry,
   EditReason,
@@ -63,45 +77,78 @@ import {
 const TICK_MS = 15_000
 const ROUTINE_AUTOHIDE_MS = 30_000
 const PRIORITY_AUTOHIDE_MS = 120_000
+const OUTBOX_RETRY_MS = 60_000
+const MAX_VISIBLE = 4
 /** Stages that stay on screen until ACK. */
 const STICKY: AlertStage[] = ['t0', 'missed']
+
+/**
+ * Reconcile what is on screen with the entries: drop alerts whose entry was closed
+ * or rescheduled, and bring back unacknowledged ones lost to a reload.
+ */
+function reconcile(prev: Dispatch[], entries: CalendarEntry[]): Dispatch[] {
+  const live = new Map<string, { entry: CalendarEntry; stage: AlertStage }>()
+  for (const entry of entries) {
+    if (entry.status !== 'open') continue
+    for (const stage of ALERT_STAGES) live.set(alertKey(entry.id, stage, entry.rev), { entry, stage })
+  }
+  const next = prev.filter((d) => live.has(d.key))
+  for (const { key, firedAt } of readOpenAlerts()) {
+    if (next.length >= MAX_VISIBLE) break
+    const hit = live.get(key)
+    if (hit && !next.some((d) => d.key === key)) next.push({ key, firedAt, ...hit })
+  }
+  const same = next.length === prev.length && next.every((d, i) => d === prev[i])
+  return same ? prev : next
+}
 
 type Dispatch = {
   key: string
   entry: CalendarEntry
   stage: AlertStage
   firedAt: number
+  /** Last action (Done / Snooze) did not reach the server. */
+  unsaved?: boolean
 }
 
-/** Shared status mutation (Done / Cancel / Reopen) — logs a calendar_status row. */
-export function useSetEntryStatus() {
+/**
+ * Save a calendar log row and refresh the feeds. Resolves once the server has it.
+ * Uses mutateAsync: with plain mutate(), react-query only runs the callbacks of the
+ * latest call, so two quick saves would drop the first one's result.
+ */
+function useSaveCalendarLog() {
   const queryClient = useQueryClient()
-  const { mutate: createLog } = useCreateLog()
+  const { mutateAsync } = useCreateLog()
   return React.useCallback(
-    (entry: CalendarEntry, status: EntryStatus) => {
-      const verb = status === 'done' ? 'DONE' : status === 'cancelled' ? 'SCRUBBED' : 'REOPENED'
-      createLog(
-        {
-          text: `[${verb}] ${TYPE_CODE[entry.type]}: ${entry.text}${entry.time ? ` · ${entry.time}` : ''} · ${entry.date}`,
-          event: 'calendar_status',
-          metadata: {
-            entryId: entry.id,
-            status,
-            text: entry.text,
-            entryType: entry.type,
-            date: entry.date,
-            time: entry.time,
-          },
-        },
-        {
-          onSuccess: () => {
-            queryClient.invalidateQueries(['/api/calendar'])
-            queryClient.invalidateQueries(['/api/logs'])
-          },
-        }
-      )
+    async (payload: AlertLogPayload) => {
+      await mutateAsync(payload)
+      queryClient.invalidateQueries(['/api/calendar'])
+      queryClient.invalidateQueries(['/api/logs'])
     },
-    [createLog, queryClient]
+    [mutateAsync, queryClient]
+  )
+}
+
+/** Shared status mutation (Done / Cancel / Reopen) — logs a calendar_status row. Rejects on failure. */
+export function useSetEntryStatus() {
+  const save = useSaveCalendarLog()
+  return React.useCallback(
+    (entry: CalendarEntry, status: EntryStatus): Promise<void> => {
+      const verb = status === 'done' ? 'DONE' : status === 'cancelled' ? 'SCRUBBED' : 'REOPENED'
+      return save({
+        text: `[${verb}] ${TYPE_CODE[entry.type]}: ${entry.text}${entry.time ? ` · ${entry.time}` : ''} · ${entry.date}`,
+        event: 'calendar_status',
+        metadata: {
+          entryId: entry.id,
+          status,
+          text: entry.text,
+          entryType: entry.type,
+          date: entry.date,
+          time: entry.time,
+        },
+      })
+    },
+    [save]
   )
 }
 
@@ -109,43 +156,31 @@ export type EntryPatch = { text: string; date: string; time: string | null }
 
 /**
  * Shared edit mutation — logs a calendar_edit row (event-sourced; original entry untouched).
- * Returns a promise so the caller can keep the form open on failure.
+ * Rejects on failure so the caller can keep the form open.
  */
 export function useEditEntry() {
-  const queryClient = useQueryClient()
-  const { mutate: createLog } = useCreateLog()
+  const save = useSaveCalendarLog()
   return React.useCallback(
-    (entry: CalendarEntry, patch: EntryPatch, reason: EditReason = 'edit') =>
-      new Promise<void>((resolve, reject) => {
-        const at = patch.time ? parseLocal(patch.date, patch.time) : null
-        if (patch.time && !at) return reject(new Error('Invalid date'))
-        createLog(
-          {
-            text: editLogText(entry, patch, reason, new Date()),
-            event: 'calendar_edit',
-            metadata: {
-              entryId: entry.id,
-              reason,
-              entryType: entry.type,
-              text: patch.text,
-              date: patch.date,
-              time: patch.time,
-              at: at ? at.toISOString() : null,
-              tzOffset: at ? at.getTimezoneOffset() : null,
-              from: { date: entry.date, time: entry.time, text: entry.text },
-            },
-          },
-          {
-            onSuccess: () => {
-              queryClient.invalidateQueries(['/api/calendar'])
-              queryClient.invalidateQueries(['/api/logs'])
-              resolve()
-            },
-            onError: (err: any) => reject(err),
-          }
-        )
-      }),
-    [createLog, queryClient]
+    async (entry: CalendarEntry, patch: EntryPatch, reason: EditReason = 'edit'): Promise<void> => {
+      const at = patch.time ? parseLocal(patch.date, patch.time) : null
+      if (patch.time && !at) throw new Error('Invalid date')
+      await save({
+        text: editLogText(entry, patch, reason, new Date()),
+        event: 'calendar_edit',
+        metadata: {
+          entryId: entry.id,
+          reason,
+          entryType: entry.type,
+          text: patch.text,
+          date: patch.date,
+          time: patch.time,
+          at: at ? at.toISOString() : null,
+          tzOffset: at ? at.getTimezoneOffset() : null,
+          from: { date: entry.date, time: entry.time, text: entry.text },
+        },
+      })
+    },
+    [save]
   )
 }
 
@@ -190,9 +225,8 @@ function raiseSystemNotification(d: Dispatch) {
 }
 
 export function CalendarAlerts() {
-  const queryClient = useQueryClient()
   const { data: calendarLogs } = useCalendar()
-  const { mutate: createLog } = useCreateLog()
+  const saveLog = useSaveCalendarLog()
   const soundOn = useStore(isSoundOn)
   const systemAlerts = useStore($calendarSystemAlerts)
   const setStatus = useSetEntryStatus()
@@ -211,10 +245,28 @@ export function CalendarAlerts() {
   const dataRef = React.useRef({ entries, serverFired })
   dataRef.current = { entries, serverFired }
 
+  // Send unconfirmed alert rows. Each is retried at most once a minute until accepted.
+  const attemptsRef = React.useRef(new Map<string, number>())
+  const flushOutbox = React.useCallback(() => {
+    const now = Date.now()
+    // Only rows for entries this account owns — the browser may be shared.
+    const own = new Set(dataRef.current.entries.map((e) => e.id))
+    for (const { key, payload } of readOutbox(now)) {
+      if (!own.has(payload.metadata.entryId)) continue
+      if (now - (attemptsRef.current.get(key) ?? 0) < OUTBOX_RETRY_MS) continue
+      attemptsRef.current.set(key, now)
+      saveLog(payload).then(
+        () => clearAlertLog(key),
+        () => {} // stays queued
+      )
+    }
+  }, [saveLog])
+
   const fire = React.useCallback(() => {
     const { entries, serverFired } = dataRef.current
     const nowDate = new Date()
     setNow(nowDate.getTime())
+    setDispatches((prev) => reconcile(prev, entries))
     // Ledger is re-read inside the lock, so another tab's fire is always visible here.
     const fired = new Set<string>([...serverFired, ...firedRef.current, ...readLocalFired()])
     const due = getDueAlerts(entries, nowDate, fired)
@@ -227,9 +279,12 @@ export function CalendarAlerts() {
       writeLocalFired(key)
       const d: Dispatch = { key, entry, stage, firedAt: nowDate.getTime() }
       fresh.push(d)
+      if (STICKY.includes(stage)) holdOpenAlert({ key, firedAt: d.firedAt })
 
-      createLog(
-        {
+      queueAlertLog({
+        key,
+        queuedAt: nowDate.getTime(),
+        payload: {
           text: alertLogText(entry, stage, nowDate),
           event: 'calendar_alert',
           metadata: {
@@ -244,13 +299,7 @@ export function CalendarAlerts() {
             dtg: formatDTG(nowDate),
           },
         },
-        {
-          onSuccess: () => {
-            queryClient.invalidateQueries(['/api/calendar'])
-            queryClient.invalidateQueries(['/api/logs'])
-          },
-        }
-      )
+      })
 
       if (optsRef.current.systemAlerts) raiseSystemNotification(d)
     }
@@ -266,14 +315,17 @@ export function CalendarAlerts() {
 
     setDispatches((prev) => {
       const ids = new Set(prev.map((p) => p.key))
-      return [...prev, ...fresh.filter((f) => !ids.has(f.key))].slice(-4)
+      return [...prev, ...fresh.filter((f) => !ids.has(f.key))].slice(-MAX_VISIBLE)
     })
-  }, [createLog, queryClient])
+  }, [])
 
   const check = React.useCallback(() => {
     if (!calendarLogs) return // wait for first load — never fire against an empty ledger
-    withFireLock(fire)
-  }, [calendarLogs, fire])
+    withFireLock(() => {
+      fire()
+      flushOutbox()
+    })
+  }, [calendarLogs, fire, flushOutbox])
 
   React.useEffect(() => {
     check()
@@ -281,9 +333,15 @@ export function CalendarAlerts() {
     const onVis = () => {
       if (!document.hidden) check()
     }
+    const onOnline = () => {
+      attemptsRef.current.clear()
+      check()
+    }
     document.addEventListener('visibilitychange', onVis)
+    window.addEventListener('online', onOnline)
     return () => {
       clearInterval(id)
+      window.removeEventListener('online', onOnline)
       document.removeEventListener('visibilitychange', onVis)
     }
   }, [check])
@@ -292,7 +350,7 @@ export function CalendarAlerts() {
   React.useEffect(() => {
     setDispatches((prev) => {
       const next = prev.filter((d) => {
-        if (STICKY.includes(d.stage)) return true
+        if (STICKY.includes(d.stage) || d.unsaved) return true
         const ttl = d.stage === 'day' ? ROUTINE_AUTOHIDE_MS : PRIORITY_AUTOHIDE_MS
         return now - d.firedAt < ttl
       })
@@ -307,7 +365,32 @@ export function CalendarAlerts() {
     return () => clearInterval(id)
   }, [dispatches.length])
 
-  const ack = (key: string) => setDispatches((prev) => prev.filter((d) => d.key !== key))
+  // ACK in one tab closes the alert in the others.
+  React.useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== OPEN_ALERTS_KEY) return
+      const held = new Set(readOpenAlerts().map((r) => r.key))
+      setDispatches((prev) => prev.filter((d) => !STICKY.includes(d.stage) || held.has(d.key)))
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
+
+  const ack = (key: string) => {
+    releaseOpenAlert(key)
+    setDispatches((prev) => prev.filter((d) => d.key !== key))
+  }
+
+  /** Bring a dispatch back when its action did not save, so it can be retried. */
+  const restore = (d: Dispatch) => {
+    if (STICKY.includes(d.stage)) holdOpenAlert({ key: d.key, firedAt: d.firedAt })
+    setDispatches((prev) => [...prev.filter((p) => p.key !== d.key), { ...d, unsaved: true }])
+  }
+
+  const done = (d: Dispatch) => {
+    ack(d.key)
+    setStatus(d.entry, 'done').catch(() => restore(d))
+  }
 
   const snooze = (d: Dispatch) => {
     const target = snoozeTarget(d.entry, new Date())
@@ -316,10 +399,7 @@ export function CalendarAlerts() {
       d.entry,
       { text: d.entry.text, date: toDateKey(target), time: toTimeKey(target) },
       'snooze'
-    ).catch(() => {
-      // Keep the operator informed — restore the dispatch so it can be retried.
-      setDispatches((prev) => (prev.some((p) => p.key === d.key) ? prev : [...prev, d]))
-    })
+    ).catch(() => restore(d))
   }
 
   if (!dispatches.length) return null
@@ -337,10 +417,9 @@ export function CalendarAlerts() {
           <div
             key={d.key}
             className={cn(
-              'pointer-events-auto bg-[var(--base-color)] text-acc border px-16 py-12 grid-fill-light',
+              'lot-cal-in pointer-events-auto bg-[var(--base-color)] text-acc border p-16 grid-fill-light',
               isSticky ? 'border-acc' : 'border-acc/30'
             )}
-            style={{ animation: 'lotCalIn 0.25s ease-out' }}
           >
             <div className="flex justify-between gap-16 uppercase tracking-widest">
               <span className={cn(isFlash && 'lot-cal-blink')}>
@@ -365,10 +444,7 @@ export function CalendarAlerts() {
               {d.entry.type !== 'note' && (
                 <button
                   className="text-acc/40 hover:text-acc transition-opacity"
-                  onClick={() => {
-                    setStatus(d.entry, 'done')
-                    ack(d.key)
-                  }}
+                  onClick={() => done(d)}
                 >
                   DONE
                 </button>
@@ -382,22 +458,11 @@ export function CalendarAlerts() {
                   {d.stage === 'missed' ? 'RE-ARM +10' : 'SNOOZE +10'}
                 </button>
               )}
+              {d.unsaved && <span className="text-acc/60 ml-auto">Not saved — retry</span>}
             </div>
           </div>
         )
       })}
     </div>
   )
-}
-
-if (typeof document !== 'undefined' && !document.getElementById('lot-cal-alert-style')) {
-  const style = document.createElement('style')
-  style.id = 'lot-cal-alert-style'
-  style.textContent = `
-    @keyframes lotCalIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
-    @keyframes lotCalBlink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.25; } }
-    .lot-cal-blink { animation: lotCalBlink 1s steps(1) infinite; }
-    @media (prefers-reduced-motion: reduce) { .lot-cal-blink { animation: none; } }
-  `
-  document.head.appendChild(style)
 }

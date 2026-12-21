@@ -150,24 +150,43 @@ function EntryRow({
   overdueSince?: string
   isOpen: boolean
   onToggle: () => void
-  onStatus: (s: 'done' | 'cancelled' | 'open') => void
+  onStatus: (s: 'done' | 'cancelled' | 'open') => Promise<void>
   onEdit: (patch: EntryPatch) => Promise<void>
 }) {
   const [editing, setEditing] = React.useState(false)
+  const [saveState, setSaveState] = React.useState<'idle' | 'saving' | 'failed'>('idle')
   React.useEffect(() => {
-    if (!isOpen) setEditing(false)
+    if (isOpen) return
+    setEditing(false)
+    setSaveState((s) => (s === 'failed' ? 'idle' : s))
   }, [isOpen])
+  const changeStatus = (s: 'done' | 'cancelled' | 'open') => {
+    if (saveState === 'saving') return
+    setSaveState('saving')
+    onStatus(s).then(
+      () => setSaveState('idle'),
+      () => setSaveState('failed')
+    )
+  }
   const closed = entry.status !== 'open'
-  const when = overdueSince
-    ? `${dayjs(entry.date).format('ddd, MMM D')}${entry.time ? ` · ${entry.time}` : ''} · ${overdueSince}`
-    : showDate
-      ? `${dayjs(entry.date).format('dddd, MMMM D, YYYY')}${entry.time ? ` · ${entry.time}` : ''}`
-      : entry.time || 'All day'
+  const time = entry.time ? ` · ${entry.time}` : ''
+  const shortDate = dayjs(entry.date).format('ddd, MMM D')
+  const when = overdueSince ? (
+    `${shortDate}${time} · ${overdueSince}`
+  ) : showDate ? (
+    <>
+      <span className="phone:hidden">{shortDate}</span>
+      <span className="hidden phone:inline">{dayjs(entry.date).format('dddd, MMMM D, YYYY')}</span>
+      {time}
+    </>
+  ) : (
+    entry.time || 'All day'
+  )
   return (
     <div>
       <button
         className={cn(
-          'flex justify-between gap-16 w-full text-left transition-opacity',
+          'flex flex-col phone:flex-row justify-between phone:gap-16 w-full text-left transition-opacity',
           entry.status === 'done' && 'text-acc/40 line-through',
           entry.status === 'cancelled' && 'text-acc/20 line-through',
           !closed && !overdueSince && 'text-acc hover:opacity-60',
@@ -176,7 +195,7 @@ function EntryRow({
         onClick={onToggle}
       >
         <span className="whitespace-nowrap tabular-nums">{when}</span>
-        <span className="text-right break-words min-w-0">{entry.text}</span>
+        <span className="phone:text-right break-words min-w-0 max-w-full">{entry.text}</span>
       </button>
       {isOpen && editing && (
         <EditForm entry={entry} onSave={onEdit} onClose={() => setEditing(false)} />
@@ -193,20 +212,21 @@ function EntryRow({
             </button>
           )}
           {!closed && entry.type !== 'note' && (
-            <button className="hover:text-acc transition-opacity" onClick={() => onStatus('done')}>
+            <button className="hover:text-acc transition-opacity" onClick={() => changeStatus('done')}>
               Done
             </button>
           )}
           {!closed && (
-            <button className="hover:text-acc transition-opacity" onClick={() => onStatus('cancelled')}>
+            <button className="hover:text-acc transition-opacity" onClick={() => changeStatus('cancelled')}>
               Cancel
             </button>
           )}
           {closed && (
-            <button className="hover:text-acc transition-opacity" onClick={() => onStatus('open')}>
+            <button className="hover:text-acc transition-opacity" onClick={() => changeStatus('open')}>
               Restore
             </button>
           )}
+          {saveState === 'failed' && <span className="text-acc/60">Not saved — retry</span>}
         </div>
       )}
     </div>
@@ -343,11 +363,11 @@ export function CalendarWidget() {
         </div>
 
         {nextEvent && (
-          <div className="flex justify-between gap-16 mb-16 tabular-nums">
+          <div className="flex flex-col phone:flex-row justify-between phone:gap-16 mb-16 tabular-nums">
             <span className="text-acc/40 uppercase tracking-widest whitespace-nowrap">
               Next {formatTMinus(nextEvent.at as number, now.getTime())}
             </span>
-            <span className="text-acc text-right break-words min-w-0">
+            <span className="text-acc phone:text-right break-words min-w-0">
               {nextEvent.text}
             </span>
           </div>
@@ -372,6 +392,14 @@ export function CalendarWidget() {
             </div>
 
             <div className="space-y-1">
+              {/* Phones: letters move to a header row so seven days fit the column */}
+              <div className="flex phone:hidden text-acc/20" aria-hidden="true">
+                {DAY_LETTERS.map((l, i) => (
+                  <span key={i} className="flex-1 min-w-0 px-0.5">
+                    {l}
+                  </span>
+                ))}
+              </div>
               {weeks.map((week, wi) => (
                 <div key={wi} className="flex gap-0">
                   {week.map((d, di) => {
@@ -387,7 +415,7 @@ export function CalendarWidget() {
                         onClick={() => handleDateClick(key)}
                         className={cn(
                           'py-0.5 px-0.5 transition-opacity whitespace-nowrap',
-                          'min-w-[2.5em] text-left',
+                          'flex-1 min-w-0 phone:flex-none phone:min-w-[2.5em] text-left',
                           isToday && 'font-bold',
                           isSelected && 'underline',
                           !isCurrentMonth && 'text-acc/20',
@@ -396,14 +424,14 @@ export function CalendarWidget() {
                           hasEntry && isCurrentMonth && !isToday && 'text-acc/80'
                         )}
                       >
-                        {DAY_LETTERS[di]}
+                        <span className="hidden phone:inline">{DAY_LETTERS[di]}</span>
                         {d.getDate()}
                       </button>
                     )
                   })}
 
                   {wi === 0 && (
-                    <div className="text-acc/30 flex items-center ml-4 whitespace-nowrap">
+                    <div className="text-acc/30 hidden phone:flex items-center ml-4 whitespace-nowrap">
                       {selectedDate && !isAddingEntry && (
                         <button
                           className="text-acc/30 hover:text-acc/60 transition-opacity"
@@ -418,9 +446,18 @@ export function CalendarWidget() {
               ))}
             </div>
 
+            {selectedDate && !isAddingEntry && (
+              <button
+                className="phone:hidden mt-8 text-acc/40 hover:text-acc/60 transition-opacity"
+                onClick={() => setIsAddingEntry(true)}
+              >
+                Note / Task / Call
+              </button>
+            )}
+
             {isAddingEntry && selectedDate && (
               <div className="mt-8">
-                <div className="flex gap-8 mb-8">
+                <div className="flex flex-wrap gap-8 mb-8">
                   {ENTRY_TYPES.map((t) => (
                     <button
                       key={t}
@@ -443,7 +480,7 @@ export function CalendarWidget() {
                     Cancel
                   </button>
                 </div>
-                <div className="flex gap-8 items-center">
+                <div className="flex flex-wrap phone:flex-nowrap gap-8 items-center">
                   <input
                     type="text"
                     value={entryText}
@@ -453,7 +490,7 @@ export function CalendarWidget() {
                     }}
                     placeholder={`Add ${entryType}...`}
                     maxLength={280}
-                    className="bg-transparent border border-acc/20 text-acc px-4 py-2 flex-1 min-w-0 outline-none focus:border-acc/40"
+                    className="bg-transparent border border-acc/20 text-acc px-4 py-2 w-full phone:w-auto phone:flex-1 min-w-0 outline-none focus:border-acc/40"
                     autoFocus
                   />
                   <input
