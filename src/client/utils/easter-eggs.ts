@@ -2344,6 +2344,9 @@ export function runCheckInEasterEggs(
   const morningMover = checkMorningMover()
   if (morningMover) awarded.push(morningMover)
 
+  // v46 Observatory: calendar, eagle_landed (8:17), pi_minute (3:14), streak/age masteries, arcs
+  awarded.push(...runObservatoryCheckIn())
+
   // Record activity after all checks (so gap detection works next time)
   recordActivity()
 
@@ -5123,10 +5126,151 @@ export function runEngineWordTurns(text: string): BadgeType[] {
   award(checkTarotSecrets(text))
   award(checkLabEngine(text))
   award(checkLabSecrets(text))
+  award(checkObservatoryEngine(text))
+  award(checkObservatorySecrets(text))
+  award(checkObservatoryProgress())
   for (const session of [checkDreamSession, checkEmotionSession, checkPhilosophySession,
-    checkPhysSession, checkCyberSession, checkTarotSession, checkLabSession]) {
+    checkPhysSession, checkCyberSession, checkTarotSession, checkLabSession, checkObservatorySession]) {
     const b = session(text)
     if (b) awarded.push(b)
   }
   return awarded
 }
+
+// ── Badge Engine v46 — THE OBSERVATORY ─────────────────────────────────
+
+const OBS_WORD_MAP: { regex: RegExp; badge: BadgeType }[] = [
+  { regex: /\b(star.?gaz(e|ed|ing)|look(ed|ing)? up at|night sky|stars tonight|under the stars)\b/i, badge: 'star_gaze' },
+  { regex: /\b(telescopes?|zoom(ed|ing)? out|long view|big picture|aim high)\b/i, badge: 'telescope_aim' },
+  { regex: /\b(orbit(s|ed|ing)?|my routine|circling|in orbit)\b/i, badge: 'orbit_locked' },
+  { regex: /\b(eclipse|totality|shadow passed|dark moment|sun came back)\b/i, badge: 'eclipse_pass' },
+  { regex: /\b(nebula|nursery of stars|brain fog|foggy|something is forming|something forming)\b/i, badge: 'nebula_cloud' },
+  { regex: /\b(light.?years?|far away|long time ago|old light|ancient light)\b/i, badge: 'light_year' },
+  { regex: /\b(waxing|waning|full moon|new moon|moon phase)\b/i, badge: 'moon_phase' },
+  { regex: /\b(zenith|highest point|top of the arc|at my best|at my peak)\b/i, badge: 'zenith_reach' },
+  { regex: /\b(comets?|once in a lifetime|rare visitor|shooting star|make a wish)\b/i, badge: 'comet_pass' },
+  { regex: /\b(supernova|stardust|burned so bright|burned bright|collapsed and bloomed|born of fire)\b/i, badge: 'supernova_burst' },
+  { regex: /\b(dark matter|invisible force|what holds me together|hidden mass)\b/i, badge: 'dark_matter' },
+  { regex: /\b(radio telescope|anyone out there|listening for|\bseti\b|signal from)\b/i, badge: 'signal_received' },
+]
+
+const OBS_SECRET_WORDS: { regex: RegExp; badge: BadgeType }[] = [
+  { regex: /\b(pale blue dot|mote of dust|suspended in a sunbeam|carl sagan|billions and billions)\b/i, badge: 'pale_blue_dot' },
+  { regex: /\b(golden record|voyager|message to the stars|sounds of earth|interstellar)\b/i, badge: 'golden_record' },
+  { regex: /\b(event horizon|black hole|singularity|point of no return|spaghettification)\b/i, badge: 'event_horizon' },
+]
+
+const OBS_WORDS_V46 = OBS_WORD_MAP.map(e => e.regex)
+
+
+/** Check all Observatory (v46) word turns. */
+export function checkObservatoryEngine(journalText: string): BadgeType[] {
+  return OBS_WORD_MAP.filter(({ regex }) => regex.test(journalText)).map(({ badge }) => badge)
+}
+
+/** Check Observatory (v46) secret boss words. */
+export function checkObservatorySecrets(journalText: string): BadgeType[] {
+  return OBS_SECRET_WORDS.filter(({ regex }) => regex.test(journalText)).map(({ badge }) => badge)
+}
+
+/** Award observatory_session if 3+ Observatory words appear in one entry. */
+export function checkObservatorySession(journalText: string): BadgeType | null {
+  if (hasBadge('observatory_session')) return null
+  const hits = OBS_WORDS_V46.filter(rx => rx.test(journalText)).length
+  if (hits >= 3) {
+    awardBadge('observatory_session')
+    return 'observatory_session'
+  }
+  return null
+}
+
+/** Award eagle_landed on an 8:17 check-in (AM or PM). */
+export function checkEagleLanded(now: Date = new Date()): BadgeType | null {
+  if (hasBadge('eagle_landed')) return null
+  if (now.getHours() % 12 === 8 && now.getMinutes() === 17) {
+    awardBadge('eagle_landed')
+    return 'eagle_landed'
+  }
+  return null
+}
+
+/** Calendar EE v44 — Galileo (Feb 15), Sagan (Nov 9), Hubble (Nov 20). */
+export function checkObservatoryCalendar(now: Date = new Date()): BadgeType[] {
+  const month = now.getMonth() + 1, day = now.getDate()
+  const table: [BadgeType, number, number][] = [
+    ['galileo_day', 2, 15], ['sagan_day', 11, 9], ['hubble_day', 11, 20],
+  ]
+  const out: BadgeType[] = []
+  for (const [badge, m, d] of table) {
+    if (month === m && day === d && !hasBadge(badge) && awardBadge(badge)) out.push(badge)
+  }
+  return out
+}
+
+// ── Observatory progress ledger (device-local; streak + age are per browser) ──
+const OBS_DAYS_KEY = 'lot_obs_checkin_days'
+const OBS_FIRST_KEY = 'lot_obs_first_seen'
+const dayKey = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+/** Record today's check-in; returns { streak, ageDays } computed from the local ledger. */
+export function recordObservatoryCheckIn(now: Date = new Date()): { streak: number; ageDays: number } {
+  if (typeof window === 'undefined') return { streak: 0, ageDays: 0 }
+  try {
+    const days = new Set<string>(JSON.parse(localStorage.getItem(OBS_DAYS_KEY) || '[]'))
+    days.add(dayKey(now))
+    const trimmed = Array.from(days).sort().slice(-400)
+    localStorage.setItem(OBS_DAYS_KEY, JSON.stringify(trimmed))
+    let first = localStorage.getItem(OBS_FIRST_KEY)
+    if (!first) { first = now.toISOString(); localStorage.setItem(OBS_FIRST_KEY, first) }
+    let streak = 0
+    const cur = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    while (days.has(dayKey(cur))) { streak++; cur.setDate(cur.getDate() - 1) }
+    const ageDays = Math.floor((now.getTime() - new Date(first).getTime()) / 86400000)
+    return { streak, ageDays }
+  } catch {
+    return { streak: 0, ageDays: 0 }
+  }
+}
+
+const OBS_WORD_IDS: BadgeType[] = [
+
+  'star_gaze', 'telescope_aim', 'orbit_locked', 'eclipse_pass', 'nebula_cloud', 'light_year', 'moon_phase', 'zenith_reach', 'comet_pass', 'supernova_burst', 'dark_matter', 'signal_received'
+]
+const OBS_CAL_IDS: BadgeType[] = ['galileo_day', 'sagan_day', 'hubble_day']
+
+/**
+ * Award Observatory streak / age masteries and the v46 achievement arcs.
+ * Safe to call repeatedly; each badge is awarded once.
+ */
+export function checkObservatoryProgress(
+  progress: { streak?: number; ageDays?: number; journalEntries?: number } = {},
+): BadgeType[] {
+  const out: BadgeType[] = []
+  const give = (b: BadgeType) => { if (!hasBadge(b) && awardBadge(b)) out.push(b) }
+  const { streak = 0, ageDays = 0, journalEntries = 0 } = progress
+  if (streak >= 30) give('lunar_month')
+  if (streak >= 88) give('mercury_orbit')
+  if (ageDays >= 225) give('venus_year')
+  if (ageDays >= 1826) give('halley_return')
+  const owned = OBS_WORD_IDS.filter(b => hasBadge(b)).length
+  if (owned >= 1) give('observatory_entry')
+  if (owned >= 10) give('observatory_class')
+  if (owned >= 12) give('observatory_complete')
+  if (hasBadge('observatory_complete') && OBS_CAL_IDS.every(b => hasBadge(b))) give('cosmic_survey_arc')
+  if (hasBadge('observatory_complete') && hasBadge('observatory_session') && journalEntries >= 600) give('observatory_opus')
+  return out
+}
+
+/** Check-in hook: calendar + eagle_landed + ledger-driven progress. */
+export function runObservatoryCheckIn(): BadgeType[] {
+  const out: BadgeType[] = [...checkObservatoryCalendar()]
+  const eagle = checkEagleLanded()
+  if (eagle) out.push(eagle)
+  const p = recordObservatoryCheckIn()
+  out.push(...checkObservatoryProgress(p))
+  const pi = checkPiMinute()
+  if (pi) out.push(pi)
+  return out
+}
+

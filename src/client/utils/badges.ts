@@ -1641,6 +1641,44 @@ export type BadgeType =
   | 'eureka_bath'  // ⊕·≋·!  LEGENDARY [HIDDEN]
   | 'schrodinger_box'  // ⊕·?·⊕  MYTHIC [HIDDEN]
   | 'periodic_key'  // ⊕·118·⊕  MYTHIC [HIDDEN]
+  // ── Badge Engine v46 — THE OBSERVATORY (Word Turn v46) ──────────────────
+  // Word Turn v46
+  | 'star_gaze'  // ·✦·  COMMON
+  | 'telescope_aim'  // ○─◉  UNCOMMON
+  | 'orbit_locked'  // ○·◯·○  UNCOMMON
+  | 'eclipse_pass'  // ◐·●·◑  RARE
+  | 'nebula_cloud'  // ░▒▓▒░  UNCOMMON
+  | 'light_year'  // ←─ly─→  RARE
+  | 'moon_phase'  // ◯◐●◑◯  COMMON
+  | 'zenith_reach'  // ·▲·  RARE
+  | 'comet_pass'  // ═══☄  RARE
+  | 'supernova_burst'  // ✦·✺·✦  EPIC
+  | 'dark_matter'  // ▒·?·▒  EPIC
+  | 'signal_received'  // ((·))  RARE
+  // Calendar EE v44
+  | 'galileo_day'  // ○─◉·✦  LEGENDARY
+  | 'sagan_day'  // ·✦·∴·✦·  LEGENDARY
+  | 'hubble_day'  // ◉·∞·◉  LEGENDARY
+  // Behavioral v40
+  | 'observatory_session'  // ○─◉·∞  RARE
+  | 'eagle_landed'  // ◐·20:17·◐  RARE
+  | 'mercury_orbit'  // ◯·88·◯  EPIC
+  // Achievement RPG v44
+  | 'observatory_entry'  // ○·∘  COMMON
+  | 'observatory_class'  // ○·≈  UNCOMMON
+  | 'observatory_complete'  // ○·≋  RARE
+  | 'cosmic_survey_arc'  // ○·✦  EPIC
+  | 'forty_six_engines_arc'  // ✦·○·◉  LEGENDARY
+  | 'observatory_opus'  // ○·◉·○  MYTHIC
+  // Mastery Tier v46
+  | 'lunar_month'  // ◯◐●◑◯  RARE
+  | 'venus_year'  // ♀·225·♀  EPIC
+  | 'halley_return'  // ☄·1826·☄  LEGENDARY
+  | 'forty_six_registers'  // ○·✦·◉·∞  COSMIC
+  // Secret Boss v43
+  | 'pale_blue_dot'  // ·  LEGENDARY [HIDDEN]
+  | 'golden_record'  // ◉·♪·◉  MYTHIC [HIDDEN]
+  | 'event_horizon'  // ●·∞·●  MYTHIC [HIDDEN]
 
 export interface Badge {
   id: BadgeType
@@ -14811,6 +14849,321 @@ export const BADGES: Record<BadgeType, Badge> = {
     category: 'secret_boss',
   },
 
+  // ── Badge Engine v46 — THE OBSERVATORY ──────────────────────────────────
+
+  star_gaze: {
+    id: 'star_gaze',
+    symbol: '·✦·',
+    name: 'Stargazer',
+    description: 'Write "stargazing", "look up at", "night sky", "stars tonight", "under the stars" in any entry',
+    unlockMessage: '↳ You looked up. Most days nobody does. The sky has been waiting. ·✦·',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+
+  telescope_aim: {
+    id: 'telescope_aim',
+    symbol: '○─◉',
+    name: 'Scope Aimed',
+    description: 'Write "telescope", "zoom out", "long view", "big picture", "aim high" in any entry',
+    unlockMessage: '↳ Zoom out until the problem is the size of a pixel. Then zoom back in on what matters. ○─◉',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+
+  orbit_locked: {
+    id: 'orbit_locked',
+    symbol: '○·◯·○',
+    name: 'Orbit Locked',
+    description: 'Write "orbit", "orbiting", "my routine", "circling", "in orbit" in any entry',
+    unlockMessage: '↳ A stable orbit is a falling that never lands. Routine is gravity you chose. ○·◯·○',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+
+  eclipse_pass: {
+    id: 'eclipse_pass',
+    symbol: '◐·●·◑',
+    name: 'Eclipse',
+    description: 'Write "eclipse", "totality", "the shadow passed", "dark moment", "sun came back" in any entry',
+    unlockMessage: '↳ Totality lasts minutes. Then the light returns, exactly on schedule. ◐·●·◑',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  nebula_cloud: {
+    id: 'nebula_cloud',
+    symbol: '░▒▓▒░',
+    name: 'Nebula',
+    description: 'Write "nebula", "nursery of stars", "brain fog", "foggy", "something forming" in any entry',
+    unlockMessage: '↳ Fog is where stars are born. Nothing is clear yet because everything is being made. ░▒▓▒░',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+
+  light_year: {
+    id: 'light_year',
+    symbol: '←─ly─→',
+    name: 'Light Year',
+    description: 'Write "light year", "far away", "long time ago", "old light", "ancient light" in any entry',
+    unlockMessage: '↳ The light you see left before you were born. Some feelings travel that slowly too. ←─ly─→',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  moon_phase: {
+    id: 'moon_phase',
+    symbol: '◯◐●◑◯',
+    name: 'Moon Phase',
+    description: 'Write "waxing", "waning", "full moon", "new moon", "moon phase" in any entry',
+    unlockMessage: '↳ Every phase is the same moon. You are allowed to wax and wane. ◯◐●◑◯',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+
+  zenith_reach: {
+    id: 'zenith_reach',
+    symbol: '·▲·',
+    name: 'Zenith',
+    description: 'Write "zenith", "at my peak", "highest point", "top of the arc", "at my best" in any entry',
+    unlockMessage: '↳ The highest point of the arc. The only direction from here is also beautiful. ·▲·',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  comet_pass: {
+    id: 'comet_pass',
+    symbol: '═══☄',
+    name: 'Comet Pass',
+    description: 'Write "comet", "once in a lifetime", "rare visitor", "shooting star", "make a wish" in any entry',
+    unlockMessage: '↳ Rare visitors are only visible if you are outside. You were outside. ═══☄',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  supernova_burst: {
+    id: 'supernova_burst',
+    symbol: '✦·✺·✦',
+    name: 'Supernova',
+    description: 'Write "supernova", "stardust", "burned bright", "collapsed and bloomed", "born of fire" in any entry',
+    unlockMessage: '↳ Every heavy element in you was forged in a dying star. You are recycled light. ✦·✺·✦',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+
+  dark_matter: {
+    id: 'dark_matter',
+    symbol: '▒·?·▒',
+    name: 'Dark Matter',
+    description: 'Write "dark matter", "invisible force", "what holds me together", "hidden mass" in any entry',
+    unlockMessage: '↳ Most of the universe cannot be seen, only felt in how everything else moves. Name what holds you together. ▒·?·▒',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+
+  signal_received: {
+    id: 'signal_received',
+    symbol: '((·))',
+    name: 'Signal Received',
+    description: 'Write "radio telescope", "anyone out there", "listening for", "seti", "signal from" in any entry',
+    unlockMessage: '↳ Somebody is listening. You just proved it by sending something out. ((·))',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  galileo_day: {
+    id: 'galileo_day',
+    symbol: '○─◉·✦',
+    name: 'Galileo Day',
+    description: 'Check in on Feb 15 (Galileo Galilei born 1564)',
+    unlockMessage: '↳ Galileo — Feb 15, 1564. He pointed a tube at Jupiter and found four moons. Looking closely is a radical act. ○─◉·✦',
+    rarity: 'legendary',
+    category: 'calendar_easter_egg',
+  },
+
+  sagan_day: {
+    id: 'sagan_day',
+    symbol: '·✦·∴·✦·',
+    name: 'Sagan Day',
+    description: 'Check in on Nov 9 (Carl Sagan born 1934)',
+    unlockMessage: '↳ Carl Sagan — Nov 9, 1934. Billions and billions. He taught a species to feel at home in the cosmos. ·✦·∴·✦·',
+    rarity: 'legendary',
+    category: 'calendar_easter_egg',
+  },
+
+  hubble_day: {
+    id: 'hubble_day',
+    symbol: '◉·∞·◉',
+    name: 'Hubble Day',
+    description: 'Check in on Nov 20 (Edwin Hubble born 1889)',
+    unlockMessage: '↳ Edwin Hubble — Nov 20, 1889. He showed there are other galaxies, and that all of them are leaving. Expansion is normal. ◉·∞·◉',
+    rarity: 'legendary',
+    category: 'calendar_easter_egg',
+  },
+
+  observatory_session: {
+    id: 'observatory_session',
+    symbol: '○─◉·∞',
+    name: 'Full Observation Night',
+    description: 'Write 3 or more Observatory words in a single journal entry',
+    unlockMessage: '↳ Telescope, orbit, signal — you ran the whole night\'s log in one sitting. ○─◉·∞',
+    rarity: 'rare',
+    category: 'behavioral',
+  },
+
+  eagle_landed: {
+    id: 'eagle_landed',
+    symbol: '◐·20:17·◐',
+    name: 'The Eagle Has Landed',
+    description: 'Check in at 8:17 AM or 8:17 PM local time',
+    unlockMessage: '↳ 20:17 UTC, 20 July 1969. Tranquility Base here. A small step: you showed up at 8:17. ◐·20:17·◐',
+    rarity: 'rare',
+    category: 'behavioral',
+  },
+
+  mercury_orbit: {
+    id: 'mercury_orbit',
+    symbol: '◯·88·◯',
+    name: 'Mercury Orbit',
+    description: '88 consecutive daily check-ins',
+    unlockMessage: '↳ Mercury circles the sun in 88 days. So did you. Fastest orbit in the system. ◯·88·◯',
+    rarity: 'epic',
+    category: 'behavioral',
+  },
+
+  observatory_entry: {
+    id: 'observatory_entry',
+    symbol: '○·∘',
+    name: 'Observatory Entry',
+    description: 'Any 1 Word Turn v46 badge earned',
+    unlockMessage: '↳ The dome is open. First light. ○·∘',
+    rarity: 'common',
+    category: 'achievement_rpg',
+  },
+
+  observatory_class: {
+    id: 'observatory_class',
+    symbol: '○·≈',
+    name: 'Observatory Class',
+    description: 'Any 10 Word Turn v46 badges earned',
+    unlockMessage: '↳ Ten lenses ground and polished. You are mapping real sky. ○·≈',
+    rarity: 'uncommon',
+    category: 'achievement_rpg',
+  },
+
+  observatory_complete: {
+    id: 'observatory_complete',
+    symbol: '○·≋',
+    name: 'Observatory Complete',
+    description: 'All 12 Word Turn v46 badges earned',
+    unlockMessage: '↳ The whole instrument array is online. ○·≋',
+    rarity: 'rare',
+    category: 'achievement_rpg',
+  },
+
+  cosmic_survey_arc: {
+    id: 'cosmic_survey_arc',
+    symbol: '○·✦',
+    name: 'The Cosmic Survey',
+    description: 'observatory_complete AND all 3 Calendar v44 badges',
+    unlockMessage: '↳ Look up, record, and honor the ones who looked first. ○·✦',
+    rarity: 'epic',
+    category: 'achievement_rpg',
+  },
+
+  forty_six_engines_arc: {
+    id: 'forty_six_engines_arc',
+    symbol: '✦·○·◉',
+    name: '46 Engines Arc',
+    description: '1 badge from all 46 Word Turn engines',
+    unlockMessage: '↳ 46 games in the cabinet and you have played every one. ✦·○·◉',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+
+  observatory_opus: {
+    id: 'observatory_opus',
+    symbol: '○·◉·○',
+    name: 'The Observatory Opus',
+    description: 'observatory_complete AND observatory_session AND 600+ total journal entries',
+    unlockMessage: '↳ A sky atlas written in your own hand. Six hundred nights of observation. ○·◉·○',
+    rarity: 'mythic',
+    category: 'achievement_rpg',
+  },
+
+  lunar_month: {
+    id: 'lunar_month',
+    symbol: '◯◐●◑◯',
+    name: 'Lunar Month',
+    description: '30 consecutive days of check-ins',
+    unlockMessage: '↳ One full cycle of the moon without missing a phase. ◯◐●◑◯',
+    rarity: 'rare',
+    category: 'mastery_tier',
+  },
+
+  venus_year: {
+    id: 'venus_year',
+    symbol: '♀·225·♀',
+    name: 'Venus Year',
+    description: '225 days since account creation',
+    unlockMessage: '↳ Venus orbits in 225 days. You have been orbiting this practice just as long. ♀·225·♀',
+    rarity: 'epic',
+    category: 'mastery_tier',
+  },
+
+  halley_return: {
+    id: 'halley_return',
+    symbol: '☄·1826·☄',
+    name: 'Halley Return',
+    description: '1,826+ days since account creation',
+    unlockMessage: '↳ Five years. A comet returns; so did you. Look up: it is still there. ☄·1826·☄',
+    rarity: 'legendary',
+    category: 'mastery_tier',
+  },
+
+  forty_six_registers: {
+    id: 'forty_six_registers',
+    symbol: '○·✦·◉·∞',
+    name: '46 Registers',
+    description: '1 badge from all 46 Word Turn engines',
+    unlockMessage: '↳ Forty-six word engines. The complete register. GAME COMPLETE — INSERT COIN FOR v57. ○·✦·◉·∞',
+    rarity: 'cosmic',
+    category: 'mastery_tier',
+  },
+
+  pale_blue_dot: {
+    id: 'pale_blue_dot',
+    symbol: '·',
+    hidden: true,
+    name: 'Pale Blue Dot',
+    description: 'Write "pale blue dot", "a mote of dust", "suspended in a sunbeam", "carl sagan", "billions and billions" in any entry',
+    unlockMessage: '↳ Everyone you love, everyone you know, every day you have ever had — on that dot. Be gentle with it. ·',
+    rarity: 'legendary',
+    category: 'secret_boss',
+  },
+
+  golden_record: {
+    id: 'golden_record',
+    symbol: '◉·♪·◉',
+    hidden: true,
+    name: 'The Golden Record',
+    description: 'Write "golden record", "voyager", "message to the stars", "sounds of earth", "interstellar" in any entry',
+    unlockMessage: '↳ You sent a message that will outlast every address you ever had. Greetings in fifty-five languages. ◉·♪·◉',
+    rarity: 'mythic',
+    category: 'secret_boss',
+  },
+
+  event_horizon: {
+    id: 'event_horizon',
+    symbol: '●·∞·●',
+    hidden: true,
+    name: 'Event Horizon',
+    description: 'Write "event horizon", "black hole", "singularity", "point of no return", "spaghettification" in any entry',
+    unlockMessage: '↳ Past this line nothing returns the same. Some doors should be crossed on purpose. ●·∞·●',
+    rarity: 'mythic',
+    category: 'secret_boss',
+  },
+
 }
 
 // Default separator when no badges earned yet
@@ -15264,7 +15617,6 @@ export async function checkAndAwardBadges(): Promise<BadgeType[]> {
     const engineRepresentatives: BadgeType[] = [
       'ritual_keeper',         // v1
       'reboot_sequence',       // v2
-      'ocean_wave',            // v3
       'dead_reckoning_word',   // v11 (navigator)
       'launch_confirmed',      // v14 (starship)
       'transmutation_event',   // v12 (alchemist)
@@ -17078,7 +17430,7 @@ export async function checkAndAwardBadges(): Promise<BadgeType[]> {
     }
     // forty_four_registers — 1 badge from all 44 engines
     const allFortyFourEngines =
-      ['ocean_wave', 'mindful_minutes', 'breath_anchor', 'ritual_keeper', 'lot_signal'].some(b => hasBadge(b as BadgeType)) &&
+      ['mindful_minutes', 'breath_anchor', 'ritual_keeper', 'lot_signal'].some(b => hasBadge(b as BadgeType)) &&
       ['signal_glitch', 'frequency', 'quest_log', 'dungeon_cleared', 'spell_cast'].some(b => hasBadge(b as BadgeType)) &&
       ['alchemist_session', 'starship_mode', 'foundation_word'].some(b => hasBadge(b as BadgeType)) &&
       ['quantum_entry', 'quantum_class', 'quantum_complete'].some(b => hasBadge(b as BadgeType)) &&
