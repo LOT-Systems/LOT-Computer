@@ -117,40 +117,22 @@ export function getWesternZodiac(date: Date): string {
  * Returns phase name and illumination percentage
  */
 export function getMoonPhase(date: Date): { phase: string; illumination: number } {
-  // Known new moon: January 6, 2000, 18:14 UTC
-  const knownNewMoon = new Date('2000-01-06T18:14:00Z').getTime()
-  const secondsInDay = 86400000
-  const lunarCycle = 29.53058770576 // days in lunar cycle
-
-  // Calculate days since known new moon
-  const daysSinceNewMoon = (date.getTime() - knownNewMoon) / secondsInDay
-  const phase = daysSinceNewMoon % lunarCycle
-
-  // Calculate illumination (0-100%)
-  const illumination = Math.round(50 * (1 - Math.cos((phase / lunarCycle) * 2 * Math.PI)))
-
-  // Determine phase name
+  // v5 (2026-12-21): measured against the true (Meeus) new moons that
+  // bracket the instant instead of a mean 29.53-day cycle from one epoch,
+  // which drifted up to ~14h around phase boundaries. Same eight names.
+  const { age, length } = getMoonAge(date)
+  const f = age / length
+  const illumination = Math.round(50 * (1 - Math.cos(f * 2 * Math.PI)))
   let phaseName: string
-  if (phase < 1.84566) {
-    phaseName = 'New Moon'
-  } else if (phase < 7.38264) {
-    phaseName = 'Waxing Crescent'
-  } else if (phase < 8.84566) {
-    phaseName = 'First Quarter'
-  } else if (phase < 14.76529) {
-    phaseName = 'Waxing Gibbous'
-  } else if (phase < 16.22892) {
-    phaseName = 'Full Moon'
-  } else if (phase < 22.14855) {
-    phaseName = 'Waning Gibbous'
-  } else if (phase < 23.61224) {
-    phaseName = 'Last Quarter'
-  } else if (phase < 29.53059) {
-    phaseName = 'Waning Crescent'
-  } else {
-    phaseName = 'New Moon'
-  }
-
+  if (f < 0.0625) phaseName = 'New Moon'
+  else if (f < 0.225) phaseName = 'Waxing Crescent'
+  else if (f < 0.275) phaseName = 'First Quarter'
+  else if (f < 0.475) phaseName = 'Waxing Gibbous'
+  else if (f < 0.525) phaseName = 'Full Moon'
+  else if (f < 0.725) phaseName = 'Waning Gibbous'
+  else if (f < 0.775) phaseName = 'Last Quarter'
+  else if (f < 0.9375) phaseName = 'Waning Crescent'
+  else phaseName = 'New Moon'
   return { phase: phaseName, illumination }
 }
 
@@ -204,15 +186,38 @@ export function getWallClock(instant: Date, timeZone?: string | null): WallClock
 }
 
 /**
- * Rokuyo keyed on the *calendar date* (not the absolute instant). The legacy
- * getRokuyo() diffs against a UTC-midnight anchor, so for anyone west of UTC
- * the evening reading flipped to tomorrow's rokuyo hours early, and client
- * vs. server could disagree. Same anchor (2000-01-01 = Sensho), same cycle.
+ * Rokuyo keyed on the *calendar date* (not the absolute instant).
+ *
+ * v5 (2026-12-21): true lunisolar rokuyo. Real rokuyo is defined on the
+ * Japanese lunisolar calendar (旧暦): index = (lunar month + lunar day) % 6,
+ * so it resets at every new moon. v2–v4 counted a flat 6-day cycle from
+ * 2000-01-01, which drifts away from printed Japanese calendars after the
+ * first month boundary. The lunar date comes from getLunarDate() below
+ * (Meeus true new moons + solar terms, evaluated in JST like printed
+ * calendars). The flat cycle is kept as getFlatRokuyoForCalendarDate().
  */
 export function getRokuyoForCalendarDate(year: number, month: number, day: number): RokuyoName {
+  const key = civilDayNumber(year, month, day)
+  const hit = rokuyoCache.get(key)
+  if (hit) return hit
+  const lunar = getLunarDate(year, month, day)
+  const rokuyo = ROKUYO_BY_MOD[(lunar.month + lunar.day) % 6]
+  if (rokuyoCache.size > 2000) rokuyoCache.clear()
+  rokuyoCache.set(key, rokuyo)
+  return rokuyo
+}
+
+/** Legacy v2–v4 flat 6-day cycle (2000-01-01 = Sensho). Kept for comparing old log stamps. */
+export function getFlatRokuyoForCalendarDate(year: number, month: number, day: number): RokuyoName {
   const days = Math.floor((Date.UTC(year, month - 1, day) - Date.UTC(2000, 0, 1)) / 86400000)
   return ROKUYO[((days % 6) + 6) % 6]
 }
+
+// (lunar month + lunar day) % 6 → rokuyo. Lunar 1/1 is always Sensho.
+const ROKUYO_BY_MOD: readonly RokuyoName[] = ['Taian', 'Shakku', 'Sensho', 'Tomobiki', 'Senpu', 'Butsumetsu']
+// Rokuyo is a pure function of the civil date, so memoize (bounded) to keep
+// the forecast walk and Logs back-reads cheap.
+const rokuyoCache = new Map<number, RokuyoName>()
 
 export type RokuyoWindow = 'favored' | 'neutral' | 'caution'
 
@@ -257,6 +262,10 @@ export type AmbientReading = {
   /** YYYY-MM-DD in the reading's timeZone — the day key widgets sync on */
   dayKey: string
   timeZone: string | null
+  /** v5: lunisolar (旧暦) date for dayKey, e.g. "11/13" — the date rokuyo derives from */
+  lunarDate: string
+  lunarMonth: number
+  lunarDay: number
 }
 
 /**
@@ -270,6 +279,7 @@ export function getAmbientReading(instant: Date = new Date(), timeZone?: string 
   const moon = getMoonPhase(instant)
   const rokuyo = getRokuyoForCalendarDate(wc.year, wc.month, wc.day)
   const { window, hint } = getRokuyoWindow(rokuyo, wc.hour)
+  const lunar = getLunarDate(wc.year, wc.month, wc.day)
   const pad = (n: number) => String(n).padStart(2, '0')
   return {
     westernZodiac: getWesternZodiac(wall),
@@ -281,7 +291,23 @@ export function getAmbientReading(instant: Date = new Date(), timeZone?: string 
     moonIllumination: moon.illumination,
     dayKey: `${wc.year}-${pad(wc.month)}-${pad(wc.day)}`,
     timeZone: timeZone || null,
+    lunarDate: formatLunarDate(lunar),
+    lunarMonth: lunar.month,
+    lunarDay: lunar.day,
   }
+}
+
+/**
+ * v5 (2026-12-21): the rokuyo a log stamp *should* carry under the
+ * lunisolar model. v2–v4 stamps (no astroRokuyoModel) used the flat 6-day
+ * cycle; when they carry an astroDayKey the true rokuyo is re-derived from
+ * it, so personal affinity is not split across two calendars. v1 stamps
+ * with no dayKey keep what they recorded.
+ */
+export function rokuyoOfStamp(c: Record<string, any>): string {
+  if (c.astroRokuyoModel === 'lunisolar' || typeof c.astroDayKey !== 'string') return c.astroRokuyo
+  const p = parseDayKey(c.astroDayKey)
+  return p ? getRokuyoForCalendarDate(p.y, p.m, p.d) : c.astroRokuyo
 }
 
 export type AstroLogAffinity = {
@@ -313,7 +339,8 @@ export function getAstroLogAffinity(
     const c = l?.context
     if (!c?.astroRokuyo) continue
     sampled++
-    rok[c.astroRokuyo] = (rok[c.astroRokuyo] || 0) + 1
+    const r = rokuyoOfStamp(c)
+    rok[r] = (rok[r] || 0) + 1
     if (c.astroMoonPhase) moon[c.astroMoonPhase] = (moon[c.astroMoonPhase] || 0) + 1
   }
   const top = (m: Record<string, number>) =>
@@ -346,12 +373,13 @@ function parseDayKey(dayKey: string): { y: number; m: number; d: number } | null
 /**
  * Days from `dayKey` until the next calendar day carrying `target` rokuyo.
  * 0 = today is that rokuyo. Returns null for an unknown rokuyo / bad key.
- * The cycle is 6 days, so the answer is always 0–5.
+ * v5: rokuyo resets at each lunar month, so a target can be skipped at the
+ * boundary. The walk covers 14 days, which always finds it.
  */
 export function getDaysUntilRokuyo(dayKey: string, target: string): number | null {
   const p = parseDayKey(dayKey)
   if (!p || !(ROKUYO as readonly string[]).includes(target)) return null
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 14; i++) {
     const dt = new Date(Date.UTC(p.y, p.m - 1, p.d + i))
     if (getRokuyoForCalendarDate(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate()) === target) return i
   }
@@ -426,9 +454,6 @@ export function getLunarEcho(
 // Still no birth data. Nothing here is a natal chart.
 // ─────────────────────────────────────────────────────────────────────────
 
-const LUNAR_CYCLE_DAYS = 29.53058770576
-const KNOWN_NEW_MOON_MS = new Date('2000-01-06T18:14:00Z').getTime()
-
 export type LunarCountdown = {
   /** days since the last new moon (0 to 29.5), one decimal */
   moonAgeDays: number
@@ -442,19 +467,22 @@ export type LunarCountdown = {
 
 /**
  * Where we are in the lunar month and how far the next threshold is.
- * Uses the same epoch and cycle length as getMoonPhase(), so it always
- * agrees with the phase name. The full moon peak is half a cycle in.
+ * v5 (2026-12-21): uses the true new and full moon instants (Meeus), the
+ * same lunation getMoonPhase() measures against, so "full today" is no
+ * longer up to ~14h off.
  */
 export function getLunarCountdown(instant: Date = new Date()): LunarCountdown {
-  const raw = (instant.getTime() - KNOWN_NEW_MOON_MS) / 86400000
-  const age = ((raw % LUNAR_CYCLE_DAYS) + LUNAR_CYCLE_DAYS) % LUNAR_CYCLE_DAYS
-  const half = LUNAR_CYCLE_DAYS / 2
-  const waxing = age < half
-  const toFull = waxing ? half - age : LUNAR_CYCLE_DAYS - age + half
-  const toNew = LUNAR_CYCLE_DAYS - age
+  const jd = toJD(instant.getTime())
+  const k = lunationAtOrBefore(jd)
+  const newJD = truePhaseJD(k, false)
+  const fullJD = truePhaseJD(k, true)
+  const nextNewJD = truePhaseJD(k + 1, false)
+  const waxing = jd < fullJD
+  const toFull = waxing ? fullJD - jd : truePhaseJD(k + 1, true) - jd
+  const toNew = nextNewJD - jd
   const nextEvent: LunarCountdown['nextEvent'] = toFull <= toNew ? 'Full Moon' : 'New Moon'
   return {
-    moonAgeDays: Math.round(age * 10) / 10,
+    moonAgeDays: Math.round((jd - newJD) * 10) / 10,
     waxing,
     nextEvent,
     daysToEvent: Math.floor(Math.min(toFull, toNew)),
@@ -530,5 +558,190 @@ export function getLunarMoodProfile(
     overallPositiveShare: overallShare,
     delta: phaseShare !== null && overallShare !== null ? phaseShare - overallShare : null,
     sampled,
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Ambient reading v5 (2026-12-21): "True Sky". Isomorphic astronomical core
+// (Meeus ch. 25 + 49, dependency-free) behind the moon phase, the lunar
+// countdown and the lunisolar (旧暦) calendar that real rokuyo is defined on.
+// Plus Lunation Journey: how many lunar months the user has logged across.
+// Still ambient only. No birth data, nothing here is a natal chart.
+// ─────────────────────────────────────────────────────────────────────────
+
+const DEG = Math.PI / 180
+const DAY_MS = 86400000
+const JD_UNIX_EPOCH = 2440587.5
+const JST_OFFSET_DAYS = 9 / 24
+// ΔT (TT − UT) is about 69s in the 2020s; Meeus returns TT.
+const DELTA_T_DAYS = 69 / 86400
+
+const toJD = (ms: number) => ms / DAY_MS + JD_UNIX_EPOCH
+const norm360 = (x: number) => ((x % 360) + 360) % 360
+
+/**
+ * Julian Day (UT) of the true new moon (full = false) or full moon
+ * (full = true) of lunation k. k = 0 is the 2000-01-06 new moon. Meeus ch. 49,
+ * periodic terms only (the planetary terms are under a minute).
+ */
+function truePhaseJD(k: number, full: boolean): number {
+  const kk = full ? k + 0.5 : k
+  const T = kk / 1236.85
+  const T2 = T * T, T3 = T2 * T, T4 = T3 * T
+  let jde = 2451550.09766 + 29.530588861 * kk + 0.00015437 * T2 - 0.00000015 * T3 + 0.00000000073 * T4
+  const E = 1 - 0.002516 * T - 0.0000074 * T2
+  const M = (2.5534 + 29.1053567 * kk - 0.0000014 * T2 - 0.00000011 * T3) * DEG
+  const Mp = (201.5643 + 385.81693528 * kk + 0.0107582 * T2 + 0.00001238 * T3 - 0.000000058 * T4) * DEG
+  const F = (160.7108 + 390.67050284 * kk - 0.0016118 * T2 - 0.00000227 * T3 + 0.000000011 * T4) * DEG
+  const O = (124.7746 - 1.56375588 * kk + 0.0020672 * T2 + 0.00000215 * T3) * DEG
+  const sin = Math.sin
+  // The first 15 coefficients differ between new and full moon.
+  const c = full
+    ? [-0.40614, 0.17302, 0.01614, 0.01043, 0.00734, -0.00515, 0.00209, -0.00111, -0.00057, 0.00056, -0.00042, 0.00042, 0.00038, -0.00024, -0.00017]
+    : [-0.40720, 0.17241, 0.01608, 0.01039, 0.00739, -0.00514, 0.00208, -0.00111, -0.00057, 0.00056, -0.00042, 0.00042, 0.00038, -0.00024, -0.00017]
+  jde +=
+    c[0] * sin(Mp) + c[1] * E * sin(M) + c[2] * sin(2 * Mp) + c[3] * sin(2 * F) +
+    c[4] * E * sin(Mp - M) + c[5] * E * sin(Mp + M) + c[6] * E * E * sin(2 * M) +
+    c[7] * sin(Mp - 2 * F) + c[8] * sin(Mp + 2 * F) + c[9] * E * sin(2 * Mp + M) +
+    c[10] * sin(3 * Mp) + c[11] * E * sin(M + 2 * F) + c[12] * E * sin(M - 2 * F) +
+    c[13] * E * sin(2 * Mp - M) + c[14] * sin(O) -
+    0.00007 * sin(Mp + 2 * M) + 0.00004 * sin(2 * Mp - 2 * F) + 0.00004 * sin(3 * M) +
+    0.00003 * sin(Mp + M - 2 * F) + 0.00003 * sin(2 * Mp + 2 * F) - 0.00003 * sin(Mp + M + 2 * F) +
+    0.00003 * sin(Mp - M + 2 * F) - 0.00002 * sin(Mp - M - 2 * F) - 0.00002 * sin(3 * Mp + M) +
+    0.00002 * sin(4 * Mp)
+  return jde - DELTA_T_DAYS
+}
+
+/** Apparent solar longitude in degrees at Julian Day (UT). Meeus ch. 25, low precision. */
+function solarLongitude(jd: number): number {
+  const T = (jd - 2451545) / 36525
+  const L0 = 280.46646 + 36000.76983 * T + 0.0003032 * T * T
+  const M = (357.52911 + 35999.05029 * T - 0.0001537 * T * T) * DEG
+  const C = (1.914602 - 0.004817 * T - 0.000014 * T * T) * Math.sin(M) +
+    (0.019993 - 0.000101 * T) * Math.sin(2 * M) + 0.000289 * Math.sin(3 * M)
+  const omega = (125.04 - 1934.136 * T) * DEG
+  return norm360(L0 + C - 0.00569 - 0.00478 * Math.sin(omega))
+}
+
+/** Lunation index k whose true new moon is the latest at or before `jd`. */
+function lunationAtOrBefore(jd: number): number {
+  let k = Math.floor((jd - 2451550.09766) / 29.530588861)
+  while (truePhaseJD(k + 1, false) <= jd) k++
+  while (truePhaseJD(k, false) > jd) k--
+  return k
+}
+
+/** JST civil day number (whole days since 1970-01-01 JST) for a JD. */
+const jstDayNumber = (jd: number) => Math.floor(jd - JD_UNIX_EPOCH + JST_OFFSET_DAYS)
+/** JD of 00:00 JST on a JST civil day number. */
+const jstMidnightJD = (dayNum: number) => dayNum + JD_UNIX_EPOCH - JST_OFFSET_DAYS
+/** Days since epoch for a civil Y-M-D (calendar arithmetic only, zone-free). */
+const civilDayNumber = (y: number, m: number, d: number) => Math.floor(Date.UTC(y, m - 1, d) / DAY_MS)
+
+/** Lunation k that contains the civil date (new moons dated in JST, as printed calendars do). */
+function lunationForCivilDay(dayNum: number): number {
+  return lunationAtOrBefore(jstMidnightJD(dayNum + 1) - 1e-9)
+}
+
+/** Month number (1–12) of the lunation starting on JST day `startDay`, or null for a leap month. */
+function lunarMonthNumber(startDay: number, nextStartDay: number): number | null {
+  const s0 = Math.floor(solarLongitude(jstMidnightJD(startDay)) / 30)
+  const s1 = Math.floor(solarLongitude(jstMidnightJD(nextStartDay)) / 30)
+  if (s0 === s1) return null // no principal term (中気) inside → leap month
+  const crossed = (s0 + 1) % 12 // principal term crossed at crossed*30°
+  // 330° (雨水) → month 1, 0° (春分) → 2, … 270° (冬至) → 11
+  return ((crossed + 1) % 12) + 1
+}
+
+export type LunarDate = { month: number; day: number; isLeapMonth: boolean }
+
+/**
+ * Japanese lunisolar (旧暦, Tenpō rule) date for a civil Y-M-D. Rare edge
+ * cases (a new moon or solar term within minutes of JST midnight) can
+ * differ from printed calendars by a day.
+ */
+export function getLunarDate(year: number, month: number, day: number): LunarDate {
+  const dayNum = civilDayNumber(year, month, day)
+  const k = lunationForCivilDay(dayNum)
+  const startDay = jstDayNumber(truePhaseJD(k, false))
+  const nextStartDay = jstDayNumber(truePhaseJD(k + 1, false))
+  let monthNum = lunarMonthNumber(startDay, nextStartDay)
+  let isLeapMonth = false
+  if (monthNum === null) {
+    isLeapMonth = true
+    monthNum = lunarMonthNumber(jstDayNumber(truePhaseJD(k - 1, false)), startDay) ?? 1
+  }
+  return { month: monthNum, day: dayNum - startDay + 1, isLeapMonth }
+}
+
+/** "11/13", or "leap 4/2" in a leap month. */
+export function formatLunarDate(l: LunarDate): string {
+  return `${l.isLeapMonth ? 'leap ' : ''}${l.month}/${l.day}`
+}
+
+/** Moon age in days since the last true new moon, plus that lunation's length. */
+export function getMoonAge(date: Date): { age: number; length: number } {
+  const jd = toJD(date.getTime())
+  const k = lunationAtOrBefore(jd)
+  const start = truePhaseJD(k, false)
+  return { age: jd - start, length: truePhaseJD(k + 1, false) - start }
+}
+
+/** Lunar date for the reading's dayKey ("YYYY-MM-DD"), or null if malformed. */
+export function getLunarDateForDayKey(dayKey: string): LunarDate | null {
+  const p = parseDayKey(dayKey)
+  return p ? getLunarDate(p.y, p.m, p.d) : null
+}
+
+export type LunationJourney = {
+  /** distinct lunar months (new moon to new moon) that hold at least one entry */
+  lunationsLogged: number
+  /** entries in the current lunar month */
+  thisMoonEntries: number
+  /** entries in the previous lunar month */
+  lastMoonEntries: number
+  /** consecutive lunar months with entries, ending at the current or previous one */
+  moonStreak: number
+}
+
+/**
+ * Lunation Journey: the user's Logs counted by lunar month. Each entry is
+ * dated by its astroDayKey stamp (v2+) or, for older entries, the calendar
+ * date of createdAt. Pure. Works on the whole history, not only stamped logs.
+ */
+export function getLunationJourney(
+  logs: Array<{ createdAt?: string | Date | null; context?: Record<string, any> | null }>,
+  todayKey: string
+): LunationJourney {
+  const today = parseDayKey(todayKey)
+  const empty = { lunationsLogged: 0, thisMoonEntries: 0, lastMoonEntries: 0, moonStreak: 0 }
+  if (!today) return empty
+  const kNow = lunationForCivilDay(civilDayNumber(today.y, today.m, today.d))
+  const byDay = new Map<string, number>()
+  const perLunation = new Map<number, number>()
+  for (const l of logs) {
+    let key: string | null = typeof l?.context?.astroDayKey === 'string' ? l.context.astroDayKey : null
+    if (!key && l?.createdAt) {
+      const d = new Date(l.createdAt as any)
+      if (!isNaN(d.getTime())) key = d.toISOString().slice(0, 10)
+    }
+    const p = key ? parseDayKey(key) : null
+    if (!p || !key) continue
+    let k = byDay.get(key)
+    if (k === undefined) {
+      k = lunationForCivilDay(civilDayNumber(p.y, p.m, p.d))
+      byDay.set(key, k)
+    }
+    if (k > kNow) continue
+    perLunation.set(k, (perLunation.get(k) || 0) + 1)
+  }
+  let streak = 0
+  let k = perLunation.has(kNow) ? kNow : kNow - 1
+  while (perLunation.has(k)) { streak++; k-- }
+  return {
+    lunationsLogged: perLunation.size,
+    thisMoonEntries: perLunation.get(kNow) || 0,
+    lastMoonEntries: perLunation.get(kNow - 1) || 0,
+    moonStreak: streak,
   }
 }

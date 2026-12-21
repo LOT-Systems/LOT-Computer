@@ -4963,6 +4963,13 @@ export function recordAstrologySignal(
     moonAgeDays?: number
     lunarMoodTopState?: string | null
     lunarMoodDelta?: number | null
+    // v5 (2026-12-21): lunisolar date + Lunation Journey from Logs
+    lunarDate?: string
+    lunarMonth?: number
+    lunarDay?: number
+    lunationsLogged?: number
+    moonStreak?: number
+    thisMoonEntries?: number
   }
 ) {
   recordSignal('astrology', 'ambient_reading', {

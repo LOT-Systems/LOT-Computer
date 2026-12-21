@@ -39,6 +39,10 @@ export async function getLogContext(user: User): Promise<LogContext> {
     astroWesternZodiac: astro.westernZodiac,
     astroDayKey: astro.dayKey,
     astroMoonAge: lunar.moonAgeDays,
+    // v5 (2026-12-21): lunisolar date the rokuyo derives from, and the
+    // rokuyo model, so readers can tell v5 stamps from the flat v2–v4 cycle.
+    astroLunarDate: astro.lunarDate,
+    astroRokuyoModel: 'lunisolar',
   }
   if (user.country && user.city) {
     const cachedWeather = await models.WeatherResponse.findOne({

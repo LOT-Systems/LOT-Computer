@@ -22,7 +22,7 @@ import { cn, formatNumberWithCommas } from '#client/utils'
 import dayjs from '#client/utils/dayjs'
 import { getUserTagByIdCaseInsensitive } from '#shared/constants'
 import { toCelsius, toFahrenheit } from '#shared/utils'
-import { getAmbientReading, getAstroLogAffinity, getDaysUntilRokuyo, getLunarEcho, getLunarCountdown, formatLunarCountdown, getLunarMoodProfile } from '#shared/utils/astrology'
+import { getAmbientReading, getAstroLogAffinity, getDaysUntilRokuyo, getLunarEcho, getLunarCountdown, formatLunarCountdown, getLunarMoodProfile, getLunationJourney } from '#shared/utils/astrology'
 import { useBreathe } from '#client/utils/breathe'
 import { useProfile, useLogs, useCommunityEmotion } from '#client/queries'
 import { useEvolutionSync } from '#client/hooks/useEvolutionSync'
@@ -259,6 +259,18 @@ export const System = React.memo(function SystemInner() {
     () => getLunarMoodProfile(logs as any[], astrology.moonPhase),
     [logs, astrology.moonPhase]
   )
+  // v5 (2026-12-21): Lunation Journey — the user's Logs counted by lunar
+  // month (new moon to new moon). Feeds the My Journey face and the QIE.
+  const lunationJourney = React.useMemo(
+    () => getLunationJourney(logs as any[], astrology.dayKey),
+    [logs, astrology.dayKey]
+  )
+  // v5: the Psychology face reads the same ambient reading, so the cycling
+  // block stays in sync: Lunar Mood when there is enough history, otherwise
+  // the rokuyo hint for right now.
+  const psychologyAmbientLine = lunarMood.phaseTopState
+    ? `Under ${astrology.moonPhase}: mostly ${lunarMood.phaseTopState}`
+    : `${astrology.rokuyo}: ${astrology.rokuyoHint}`
   const astroEchoLine = React.useMemo(() => {
     const parts: string[] = []
     if (lunarEcho.todayCount > 0) {
@@ -312,6 +324,12 @@ export const System = React.memo(function SystemInner() {
         moonAgeDays: lunarCountdown.moonAgeDays,
         lunarMoodTopState: lunarMood.phaseTopState,
         lunarMoodDelta: lunarMood.delta,
+        lunarDate: astrology.lunarDate,
+        lunarMonth: astrology.lunarMonth,
+        lunarDay: astrology.lunarDay,
+        lunationsLogged: lunationJourney.lunationsLogged,
+        moonStreak: lunationJourney.moonStreak,
+        thisMoonEntries: lunationJourney.thisMoonEntries,
       }
     )
     try { localStorage.setItem(lastRecordedKey, astrology.dayKey) } catch { /* ignore */ }
@@ -544,7 +562,7 @@ export const System = React.memo(function SystemInner() {
         <div>
           <Block label="Astrology:">
             <div>
-              {astrology.westernZodiac} • {astrology.hourlyZodiac} • {astrology.rokuyo} • {astrology.moonPhase} ({astrology.moonIllumination}%, {lunarCountdownLabel})
+              {astrology.westernZodiac} • {astrology.hourlyZodiac} • {astrology.rokuyo} ({astrology.lunarDate}) • {astrology.moonPhase} ({astrology.moonIllumination}%, {lunarCountdownLabel})
             </div>
             <div className="opacity-60">{astroPersonalLine}</div>
             {astroEchoLine && <div className="opacity-60">{astroEchoLine}</div>}
@@ -752,18 +770,26 @@ export const System = React.memo(function SystemInner() {
         >
           {astrologyView === 'astrology' ? (
             <div>
-              <div>{astrology.westernZodiac} • {astrology.hourlyZodiac} • {astrology.rokuyo} • {astrology.moonPhase} ({astrology.moonIllumination}%, {lunarCountdownLabel})</div>
+              <div>{astrology.westernZodiac} • {astrology.hourlyZodiac} • {astrology.rokuyo} ({astrology.lunarDate}) • {astrology.moonPhase} ({astrology.moonIllumination}%, {lunarCountdownLabel})</div>
               <div className="opacity-60">{astroPersonalLine}</div>
               {astroEchoLine && <div className="opacity-60">{astroEchoLine}</div>}
             </div>
           ) : astrologyView === 'psychology' ? (
             <div>
-              {profile?.archetype || 'The Explorer'} • {profile?.coreValues?.slice(0, 2).join(' • ') || 'Growing'}
+              <div>{profile?.archetype || 'The Explorer'} • {profile?.coreValues?.slice(0, 2).join(' • ') || 'Growing'}</div>
+              <div className="opacity-60">{psychologyAmbientLine}</div>
             </div>
           ) : astrologyView === 'journey' ? (
             <div>
               <div>Day {journeyData.daysSinceStart} • {journeyData.answerCount} memories • Awareness {awarenessIndex}%</div>
               <div>{profile?.behavioralCohort || 'Growing'} • {profile?.emotionalPatterns?.[0] || 'Exploring patterns'}</div>
+              {lunationJourney.lunationsLogged > 0 && (
+                <div className="opacity-60">
+                  {lunationJourney.lunationsLogged} {lunationJourney.lunationsLogged === 1 ? 'moon' : 'moons'} logged
+                  {lunationJourney.moonStreak > 1 && ` • ${lunationJourney.moonStreak} in a row`}
+                  {` • ${lunationJourney.thisMoonEntries} this moon`}
+                </div>
+              )}
               {userIndex.overall > 0 && (
                 <div className="mt-4">
                   Index {userIndex.overall}% {userIndex.trend === 'rising' ? '↑' : userIndex.trend === 'declining' ? '↓' : '—'}

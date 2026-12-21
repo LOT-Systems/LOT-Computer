@@ -173,6 +173,8 @@ export type LogContext = {
   astroRokuyoWindow?: 'favored' | 'neutral' | 'caution' | null; // v2 2026-12-15
   astroDayKey?: string | null; // YYYY-MM-DD in user's timeZone
   astroMoonAge?: number | null; // v4 2026-12-17: days since new moon, 1 decimal
+  astroLunarDate?: string | null; // v5 2026-12-21: lunisolar (旧暦) date, e.g. "11/13"
+  astroRokuyoModel?: 'lunisolar' | null; // v5: absent = legacy flat 6-day cycle
   [key: string]: any;
 };
 
