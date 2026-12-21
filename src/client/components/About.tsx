@@ -871,8 +871,8 @@ Privacy: localStorage only, auto-purged, never synced`}</CodeBlock>
             {' '}Transmission:. Navigation cycle: deployment → assembly → feedback → report → transmission → deployment.
           </P>
           <P>
-            Renders ASSEMBLY_TRANSMISSIONS — a typed array of structured run
-            records. Each transmission record contains:
+            Renders USERSHIP_TRANSMISSION — the latest assembly run message, shown to
+            the Usership tier only. Each transmission carries:
           </P>
           <ul className="list-none pl-16 mb-16">
             <Li>date — ISO date of the run (YYYY-MM-DD)</Li>
@@ -882,10 +882,9 @@ Privacy: localStorage only, auto-purged, never synced`}</CodeBlock>
             <Li>next — one-line next-priority directive</Li>
           </ul>
           <P>
-            Display: reverse-chronological order. Most recent run at full opacity.
-            All prior runs at 40% opacity. Military-log aesthetic: ASSEMBLY RUN
-            header, ASCII-bordered entries, font-mono text-xs. The Usership tier
-            receives these transmissions. The system reports on its own construction.
+            Display: newest run first. Header line uppercase at 80% opacity, body
+            lines at 50%. Military-log aesthetic, font-mono text-xs. The Usership
+            tier receives these transmissions. The system reports on its own construction.
           </P>
           <P>
             The transmission view is not a status page. It is a field report.
@@ -3391,7 +3390,7 @@ Ecosystem Synchrony signal: ecosystem_full_sync (all 5 nodes)`}</CodeBlock>
             />
             <Row
               label="Assembly Transmission Layer"
-              value="Fifth cycle point in the System Progress widget. View label: Transmission:. Renders ASSEMBLY_TRANSMISSIONS — a typed array of structured run records, each containing: date, built components, feedbackApplied (verbatim operator phrase that drove the run), status (DEPLOYED or HELD), and next priority. Entries display in reverse-chronological order. Most recent run at full opacity. Prior runs at 40% opacity. Military-log aesthetic: ASCII-bordered entries, font-mono text-xs. Introduced v38 of loving-goldberg session. Documented as formal system component in v39."
+              value="Fifth cycle point in the System Progress widget. View label: Transmission:. Renders USERSHIP_TRANSMISSION — the latest assembly run message (date, built, feedback applied as a verbatim operator phrase, status DEPLOYED or HELD, next priority), Usership tier only. Newest run first; header line at 80% opacity, body lines at 50%. Military-log aesthetic: ASCII-bordered entries, font-mono text-xs. Introduced v38 of loving-goldberg session. Documented as formal system component in v39."
             />
             <Row
               label="SESSION_REPORTS"
