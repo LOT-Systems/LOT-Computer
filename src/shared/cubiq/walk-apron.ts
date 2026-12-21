@@ -1,5 +1,5 @@
 /**
- * CUBIQ(tm) Quantum Cube — platform walk check (R23 D123, R24 D126, R25 D130, R26 D132/D133, R27 D134). Plain TypeScript, no deps; runs
+ * CUBIQ(tm) Quantum Cube — platform walk check (R23 D123, R24 D126, R25 D130, R26 D132/D133, R27/R28 D134, R28 D136). Plain TypeScript, no deps; runs
  * under Node 22 type stripping:   node src/shared/cubiq/walk-apron.ts   (self-test, exit 0 = pass)
  * Spec: docs/corporate/LOT-CUBIQ-QUANTUM-CUBE-v0-R24.md §03-§04.
  *
@@ -72,9 +72,13 @@ export function sideGapForStride(strideMm: number, fixedAim: boolean): number | 
 export const CUBIQ_FIXED_AIM_SIDE_BY_TOF_MM: ReadonlyArray<{ tofSigmaMm: number; sideMm: number }> = [
   { tofSigmaMm: 2.5, sideMm: 17 },
   { tofSigmaMm: 5, sideMm: 21 },
+  // R28 F227: the line at five points (2.5 / 3.5 / 5 / 6 / 7 mm × gaps 17-29, 240 cells × 100,000). 3.5 mm already
+  // needs 21 (17 mm: 4 stuck at 10 mm σ 2°); 6 and 7 mm need 25 (21 mm: 14 / 38 pooled, up to 10 in a cell).
+  // Above 7 nothing measured: refused. At 6-7 mm ~0.03-0.36 % of walks also stop at the start (corridor, R28 F229).
+  { tofSigmaMm: 7, sideMm: 25 },
 ]
 
-/** R27 D134: fixed-aim side gap for a cube whose ToF position σ has been measured (B73). `undefined` σ means
+/** R27 D134 (R28: rows to 7 mm): fixed-aim side gap for a cube whose ToF position σ has been measured (B73). `undefined` σ means
  *  "not reported": the platform keeps the 5 mm EST assumption (21 mm), as R25/R26. */
 export function fixedAimSideForTof(tofSigmaMm?: number): number | null {
   if (tofSigmaMm === undefined) return CUBIQ_WALK_LIMITS_FIXED_AIM.sideMm
@@ -370,11 +374,14 @@ function selfTest(): number {
   // R27: the side gap by ToF position σ. Unreported = the R25 profile (21); 2.5 mm measured → 17; above 5 → refuse.
   console.log(
     `R27 fixed-aim side by ToF σ: none ${fixedAimSideForTof()}, 2.0 ${fixedAimSideForTof(2)}, 2.5 ${fixedAimSideForTof(2.5)}, ` +
-      `4.0 ${fixedAimSideForTof(4)}, 5.0 ${fixedAimSideForTof(5)}, 6.0 ${fixedAimSideForTof(6)}`,
+      `4.0 ${fixedAimSideForTof(4)}, 5.0 ${fixedAimSideForTof(5)}, 6.0 ${fixedAimSideForTof(6)}, 7.0 ${fixedAimSideForTof(7)}, ` +
+      `7.5 ${fixedAimSideForTof(7.5)}`,
   )
   check(fixedAimSideForTof() === CUBIQ_WALK_LIMITS_FIXED_AIM.sideMm, 'D134: unreported ToF σ keeps the R25 profile (21)')
   check(fixedAimSideForTof(2.5) === 17 && fixedAimSideForTof(4) === 21 && fixedAimSideForTof(5) === 21, 'D134: measured rows')
-  check(fixedAimSideForTof(6) === null && fixedAimSideForTof(NaN) === null, 'D134: unmeasured ToF σ is refused')
+  check(fixedAimSideForTof(6) === 25 && fixedAimSideForTof(7) === 25, 'D134 (R28): 5-7 mm measured → 25')
+  check(fixedAimSideForTof(7.5) === null && fixedAimSideForTof(NaN) === null, 'D134: unmeasured ToF σ is refused')
+  check(fixedAimSideForTof(3.5) === 21, 'R28: 3.5 mm is above the 17 mm row')
   check(fixedAimSideForTof(2.5)! <= CUBIQ_WALK_LIMITS_FIXED_AIM.sideMm, 'D134 never widens the R25 profile')
 
   // R28: the fragile-cone end (D136). On the D123/D126 counter (reader 185 mm past the bend, 21 mm beside leg 2) the

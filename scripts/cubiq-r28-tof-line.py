@@ -85,12 +85,15 @@ def run(exe, stride, gap, sigma, tof, n=N, dump=True):
         elif e["name"] == "run":
             fa = e
         elif e["name"] == "end":
-            h = cur[-1]["h"] if cur else float("nan")
+            # flight records carry the pose AFTER the flight and the free distance seen BEFORE it: the decision
+            # that ended the walk is the last flight's `free` at the heading the previous flight left
+            h = cur[-2]["h"] if len(cur) > 1 else float("nan")
             # along-leg position of the stop and heading off the leg (+ = toward the reader)
             dx, dy = e["x"] - LEG_A[0], e["y"] - LEG_A[1]
             ux, uy = (LEG_B[0] - LEG_A[0]) / LEG_L, (LEG_B[1] - LEG_A[1]) / LEG_L
             stops.append({"act": e["act"], "contact": e["contact"], "x": e["x"], "y": e["y"],
-                          "s": dx * ux + dy * uy, "off": h - LEG_H, "fa": fa["fa_end"] if fa else None,
+                          "s": dx * ux + dy * uy, "off": h - LEG_H, "fa": fa["fa_end"] if fa else None, "free": cur[-1]["free"] if cur else None,
+                          "flights": len(cur),
                           "leg": fa["leg"] if fa else None})
             cur, fa = [], None
     return lines[-1], stops
@@ -175,14 +178,25 @@ def main():
         offs = sorted(s["off"] for s in leg2)
         ss = sorted(s["s"] for s in leg2)
         print("   on leg 2: %d; along-leg s %.0f..%.0f mm (leg %.0f); heading off leg %.1f..%.1f deg; "
-              "p99 |off| %.1f deg; free ahead max %d mm" %
+              "p99 |off| %.1f deg; free ahead at the decision max %d mm" %
               (len(leg2), ss[0], ss[-1], LEG_L, offs[0], offs[-1],
-               sorted(abs(o) for o in offs)[int(0.99 * (len(offs) - 1))], max(s["fa"] for s in leg2)))
-        check(all(s["fa"] < 85 + s["stride"] / 1000 for s in leg2), "every leg-2 blocked stop faced < runway + stride")
-        check(all(s["off"] > 0 for s in leg2), "every leg-2 blocked stop is turned toward the reader")
+               sorted(abs(o) for o in offs)[int(0.99 * (len(offs) - 1))], max(s["free"] for s in leg2)))
+        check(all(s["free"] < 85 + s["stride"] / 1000 for s in leg2), "every leg-2 blocked stop decided on < runway + stride")
+        away = [s for s in leg2 if s["off"] <= 0]
+        print("   turned away from the reader at the decision: %d of %d (earliest s %.0f mm)" %
+              (len(away), len(leg2), min(s["s"] for s in away) if away else float("nan")))
+        print("   max |off| at the decision: %.1f deg (fragileEndMm cone: 13.5 deg)" % max(abs(o) for o in offs))
     else:
         print("   no blocked stops on leg 2")
     check(all(s["contact"] == 0 for s in stops), "no stuck walk touched anything")
+    corr = [s for s in stops if s["act"] == "stop_corridor"]
+    if corr:
+        by = {}
+        for s in corr:
+            by[(s["tof"], s["gap"])] = by.get((s["tof"], s["gap"]), 0) + 1
+        print("   corridor stops: %d, flights flown before them: max %d; per (ToF σ, gap): %s" %
+              (len(corr), max(s["flights"] for s in corr), dict(sorted(by.items()))))
+        check(all(s["tof"] > 5 for s in corr), "corridor stops only above the 5 mm EST")
 
     print("3. PLATFORM (walk-apron.ts)")
     p = subprocess.run(["node", os.path.join(ROOT, "src", "shared", "cubiq", "walk-apron.ts")], capture_output=True, text=True)

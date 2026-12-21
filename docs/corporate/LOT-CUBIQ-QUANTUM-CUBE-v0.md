@@ -805,6 +805,23 @@ entry — never editing or removing a prior one.
   short of fragile neighbours, not beside them.
   Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R27.md, Section 11.
 
+  USE CASE 28 — THE GLAZE BENCH                             2026-12-21
+  A studio potter and glaze mixer, 44, Usership tier, at a black epoxy
+  lab bench with a 0.01 g scale under a draft shield at one end; wet,
+  powdered hands, phone in a drawer. A knock on the bench makes the last
+  digit wander and the weighing starts again. R28 measured the side gap
+  against the ToF position-fix σ at five points: 2.5 → 17, 3.5 → 21,
+  5 → 21, 6-7 → 25 mm, refuse above 7 (D134 extended); above 5 mm about
+  1 walk in 2,800 (at 7 mm) also never starts, because one noisy fix puts
+  the cube outside its corridor (F229, D137 proposes averaging fixes at
+  rest). The scale is marked fragile, so walks toward it end at
+  fragileEndMm(), before any pose from which a refused stride could
+  leave the cube tapping beside it (D136; every one of 1,470 blocked
+  stops in 24 M simulated walks lies beyond that end). Proves that
+  "fragile" includes instruments that measure, and that a surface can
+  move the rule from walk, to walk wider, to do not walk.
+  Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R28.md, Section 11.
+
 --------------------------------------------------------------------------------
 08 // BRAND
 --------------------------------------------------------------------------------
