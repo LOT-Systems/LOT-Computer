@@ -209,7 +209,14 @@ PROCESS NOTE — CONTINUITY, S-2 (twenty-sixth time)
   blocked stops (the pooled numbers above), 1,843 are corridor stops
   (§04), 0 touched anything.
 
-  STOP_MAP_PLACEHOLDER
+    blocked stops            1,470, all on leg 2 (the leg beside the reader)
+    where along leg 2        s = 91 … 175 mm past the bend (leg 304 mm)
+    free ahead at decision   ≤ 94 mm in every one (< runway + stride)
+      < 85 mm (NUDGE mode)   1,421
+      85 … 85 + stride (HOP) 49
+    heading off the leg      +2.2 … +14.7° at the decision, all toward
+                             the reader; p99 13.4°; 15 of 1,470 > 13.5°
+                             (3 at 5 mm, 2 at 6 mm, 10 at 7 mm)
 
   Two ways a stride is refused beside the reader (cubiq_walk.c, unchanged
   since R23):
@@ -302,10 +309,12 @@ PROCESS NOTE — CONTINUITY, S-2 (twenty-sixth time)
     short of the goal. That is the point: the cube stops where a stop is
     harmless and the person reaches for it, or it is placed on another
     route (checkWalk() already gives the platform both tools).
-  · Weakness, stated: 13.5° and 10 mm are chosen, not fitted. The
-    widest decision heading seen in the sweep was within 13.5° except in
-    the ToF 7 mm cells (see §03); a cube on a noisier surface than 7 mm
-    is refused anyway (D134).
+  · Weakness, stated: 13.5° and 10 mm are chosen, not fitted. 15 of the
+    1,470 decisions were taken at 13.5-14.7° off the leg (§03), at 5, 6
+    and 7 mm. The fragile end still came before every one of them, because
+    the ±10 mm lateral offset adds margin; the smallest margin (5.3 mm)
+    is the number to watch. A cube on a surface noisier than 7 mm is
+    refused anyway (D134).
 
 --------------------------------------------------------------------------------
 06 // THE PLATFORM (F231)
@@ -359,12 +368,13 @@ PROCESS NOTE — CONTINUITY, S-2 (twenty-sixth time)
                  5 mm.
   3. PLATFORM    walk-apron.ts self-test (R24-R28); fragileEndMm() before
                  every blocked stop at every gap × stride.
-  RESULT: VERIFY_PLACEHOLDER
+  RESULT: PASS (run 2, full, 2026-12-21; --quick also PASS).
 
   NOTES ON THE RUNS
     · Run 1 (full): parts 0, 1 and 3 passed; part 2 failed 2 checks
       (§03 correction). The tables in §02, §04, §05 are from run 1 and
-      are deterministic; run 2 re-ran everything after the fix.
+      are deterministic; run 2 re-ran everything after the fix and
+      printed every part-1 row identical to run 1 (diffed).
     · The D134 table edit (7 mm row) was made between the runs; run 2's
       part 3 tests it.
     · --quick shows the line at 10 % of N and passes, but resolves the
