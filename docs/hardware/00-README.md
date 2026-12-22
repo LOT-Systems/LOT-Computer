@@ -13,9 +13,9 @@ When you press **Copy**, the note is written to the **Log** tab on lot-systems.c
   ┌──────────────┐               ┌──────────────┐
   │              │               │ ┌──────────┐ │
   │   (mirror)   │               │ │ Coffee   │ │
-  │              │               │ │ time!    │ │ ◉ camera
+  │              │               │ │ time!    │ │
   │              │               │ └──────────┘ │
-  └──────────────┘               │   [ COPY ]   │
+  └──────────────┘               │   (COPY)  ◉  │ camera
        40 mm                     └──────────────┘
 ```
 
@@ -33,7 +33,7 @@ When you press **Copy**, the note is written to the **Log** tab on lot-systems.c
 | 07 | [Wireless charger](07-CHARGER.md) | Why Qi fails through steel; NFC charging dock |
 | 08 | [Manufacturing: 100-unit run](08-MANUFACTURING-100.md) | Test jig, QA, certification, logistics |
 | 09 | [User manual](09-USER-MANUAL.md) | The manual that ships in the box |
-| — | [Session reports](sessions/) | One compressed report after every session (latest: [S06](sessions/LOT-HW-SR-20261221-06.md)) |
+| — | [Session reports](sessions/) | One compressed report after every session (latest: [S07](sessions/LOT-HW-SR-20261222-07.md)) |
 | — | [PDF manuals](pdf/) | PDFs built from these documents |
 
 ## Where things live in the repo
@@ -56,6 +56,7 @@ When you press **Copy**, the note is written to the **Log** tab on lot-systems.c
 | `hardware/lot-01/tools/check_partitions.py` | 8 MB partition table + firmware size check (Session 05) |
 | `hardware/lot-01/pcb/lib/` | `lot01.kicad_sym` symbols, `footprint-status.md` land-pattern sources |
 | `hardware/lot-01/pcb/lot-01-rev-a.net` · `lot-01-rev-a-nets.md` | Generated KiCad netlist and readable net list / ERC report |
+| `hardware/lot-01/mech/` | Enclosure CAD: `enclosure.py`, STEP files, fit report, renders (Session 07) |
 | `.github/workflows/lot01-hardware.yml` | CI: firmware compile (PlatformIO) + all host checks on every push to `hardware/lot-01/**` |
 
 ## How the 19 brief items map to the documents
@@ -65,7 +66,7 @@ When you press **Copy**, the note is written to the **Log** tab on lot-systems.c
 | 1 | PCBWay | 03 §5 (PCB and assembly order), 06 §6 (CNC stainless), 08 |
 | 2 | Pager-like notification from the site | 05 `/pull`; 04 wake cycle; haptic in 03 |
 | 3 | Two-part stainless body | 06 |
-| 4 | 40 × 40 × 5 mm flat silver square | 06 §3: feasible, with a 4.80 mm stack and 0.20 mm margin |
+| 4 | 40 × 40 × 5 mm flat silver square | 06 §1: fits on nominal dimensions in CAD, 0.30 mm spare above the cell |
 | 5 | Camera | 03 (HM01B0, 8-bit DVP, Rev A pins); 04 §6 (QR pairing parser done, photo to Log); 05 §7 (QR on the site) |
 | 6 | LOT API connector | 05, plus `device-api.ts` |
 | 7 | PDF manuals | `pdf/`, `build-pdfs.sh` |

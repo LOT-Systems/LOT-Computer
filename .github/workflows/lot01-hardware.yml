@@ -94,6 +94,22 @@ jobs:
             fp-svg/
             hardware/lot-01/pcb/lib/LOT01.pretty/
 
+  enclosure:
+    name: Enclosure CAD fit check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CadQuery
+        run: pip install cadquery==2.8.0
+      - name: Fit check, and fit-report.md matches the CAD
+        run: python3 hardware/lot-01/mech/enclosure.py --check
+      - name: The checker rejects dimensions that do not fit
+        run: python3 hardware/lot-01/mech/test_fit.py
+
   firmware:
     name: Firmware compile (PlatformIO, ESP32-S3)
     runs-on: ubuntu-latest

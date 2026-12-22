@@ -72,10 +72,11 @@ Peak current is 300–350 mA during Wi-Fi TX calibration. See risk R1. Mitigatio
 ## 4. PCB stack and rules
 
 - 4 layers, **0.60 mm finished**, 1 oz outer / 0.5 oz inner, ENIG.
-- 40.0 × 40.0 mm outline with 2.0 mm corner radius (matches the shell's internal pocket minus 0.15 mm).
+- **38.1 × 38.1 mm** outline, 5.05 mm corner radius (the shell's internal pocket minus 0.15 mm per side; corrected in Session 07, see 06 §2).
+- Notches Ø3.1 mm at the two screw bosses; Ø8.4 mm cut-out for the vibration motor.
 - Rectangular camera cut-out so the module sinks into the board (saves 0.6 mm of Z).
-- Components on the **bottom side only**, except the LCD FPC connector and the button. The bottom side faces the battery zone (see 06 §3).
-- Antenna keep-out: 4 × 8 mm corner with no copper on any layer, sitting under the glass window, ≥ 3 mm from steel.
+- Components on the **bottom side only**, except the Copy dome contact and the Wi-Fi antenna. The bottom side faces the battery zone (see 06 §3).
+- Antenna keep-out: 4 × 8 mm corner with no copper on any layer, sitting under the glass window. The body allows 1.95 mm to the nearest steel, not 3 mm (06 §2, risk R3).
 - 10 test pads at 1.27 mm pitch: 3V3, GND, VBAT, EN, IO0, U0TX, U0RX, D−, D+, NFC_TEST.
 
 ## 5. PCBWay order spec (EVT, 10 boards)
