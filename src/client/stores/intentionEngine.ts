@@ -26,7 +26,7 @@ import { atom } from 'nanostores'
 // Intention signals collected from all widgets and background monitors
 export type IntentionSignal = {
   timestamp: number
-  source: 'mood' | 'memory' | 'planner' | 'intentions' | 'selfcare' | 'journal' | 'calculator' | 'log' | 'energy' | 'cohort' | 'recipe' | 'goals' | 'qos' | 'medical' | 'resilience' | 'badges' | 'astrology'
+  source: 'mood' | 'memory' | 'planner' | 'intentions' | 'selfcare' | 'journal' | 'calculator' | 'log' | 'energy' | 'cohort' | 'recipe' | 'goals' | 'qos' | 'medical' | 'resilience' | 'badges' | 'astrology' | 'micro_game'
   signal: string
   metadata?: Record<string, any>
 }
@@ -108,11 +108,29 @@ export const intentionEngine = atom<IntentionEngineState>({
   lastSyncedTimestamp: 0
 })
 
+// Sync watermark, persisted: without it every page load reset it to 0 and the first
+// sync re-uploaded up to 7 days of signals as duplicate Log rows.
+const LAST_SYNC_KEY = 'intention-last-sync'
+
+// Storage access can throw (blocked site data); that must not kill the module.
+function safeGetItem(key: string): string | null {
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
 // Load signals and user index from localStorage on init
 if (typeof window !== 'undefined') {
-  const stored = localStorage.getItem('intention-signals')
-  const storedIndex = localStorage.getItem('user-index')
+  const stored = safeGetItem('intention-signals')
+  const storedIndex = safeGetItem('user-index')
+  const storedLastSync = Number(safeGetItem(LAST_SYNC_KEY)) || 0
   let loadedIndex = DEFAULT_USER_INDEX
+
+  if (storedLastSync > 0) {
+    intentionEngine.set({ ...intentionEngine.get(), lastSyncedTimestamp: storedLastSync })
+  }
 
   if (storedIndex) {
     try {
@@ -3329,7 +3347,10 @@ export function analyzeIntentions(): IntentionPattern[] {
   // active OS dimension contributing signal at the same time. The field is not building — it is saturated.
   const hasPresenceP142 = patterns.some(p => p.pattern === 'adaptive-signal-web')
   const hasPresenceP137 = patterns.some(p => p.pattern === 'quantum-coherence-peak')
-  const daySignals147 = signals.filter(s => now - s.timestamp < dayMs)
+  // dayMs is not in scope inside analyzeIntentions — referencing it threw a
+  // ReferenceError on every analysis pass (QIE v112 regression). Use a local.
+  const dayMs147 = 24 * 60 * 60 * 1000
+  const daySignals147 = signals.filter(s => now - s.timestamp < dayMs147)
   const uniqueSources147 = new Set(daySignals147.map(s => s.source)).size
   if (hasPresenceP142 && hasPresenceP137 && uniqueSources147 >= 7) {
     const presenceBonus = Math.min((uniqueSources147 - 7) * 0.02, 0.14)
@@ -3706,11 +3727,16 @@ export function getUserState(): UserState {
   return intentionEngine.get().userState
 }
 
+// One upload at a time: at the 1000-signal cap every recordSignal hits the sync
+// interval, so signals recorded mid-request each re-sent the whole batch.
+let syncInFlight = false
+
 /**
  * Sync signals to server for persistence and cross-device continuity
  */
 export async function syncToServer(): Promise<boolean> {
   if (typeof window === 'undefined') return false
+  if (syncInFlight) return false
 
   const state = intentionEngine.get()
   const now = Date.now()
@@ -3729,6 +3755,7 @@ export async function syncToServer(): Promise<boolean> {
     return false
   }
 
+  syncInFlight = true
   try {
     console.log(`Syncing ${unsyncedSignals.length} Quantum Intent signals to server...`)
 
@@ -3752,17 +3779,23 @@ export async function syncToServer(): Promise<boolean> {
 
     const result = await response.json()
 
-    // Update last synced timestamp
+    // Re-read the store after the await: spreading the pre-fetch `state` dropped
+    // every signal recorded while the request was in flight. The watermark only
+    // advances to the newest signal actually sent.
+    const syncedUpTo = Math.max(...unsyncedSignals.map(s => s.timestamp))
     intentionEngine.set({
-      ...state,
-      lastSyncedTimestamp: now
+      ...intentionEngine.get(),
+      lastSyncedTimestamp: syncedUpTo
     })
+    try { localStorage.setItem(LAST_SYNC_KEY, String(syncedUpTo)) } catch { /* non-critical */ }
 
     console.log(`Synced ${result.savedSignals}/${result.totalSignals} signals successfully`)
     return true
   } catch (error: any) {
     console.error('Failed to sync Quantum Intent signals:', error.message)
     return false
+  } finally {
+    syncInFlight = false
   }
 }
 

@@ -22,6 +22,22 @@ function toWallClockDate(moment: dayjs.Dayjs): Date {
   return new Date(moment.year(), moment.month(), moment.date(), moment.hour(), moment.minute(), moment.second())
 }
 
+// Users-online count stamped into every log. Cached briefly so a burst of widget
+// writes costs one COUNT query; a failure never blocks the log itself.
+const ONLINE_CACHE_MS = 30_000
+let onlineCache: { value: number; at: number } | null = null
+
+async function getUsersOnline(): Promise<number | null> {
+  if (onlineCache && Date.now() - onlineCache.at < ONLINE_CACHE_MS) return onlineCache.value
+  try {
+    const value = await models.User.countOnline()
+    onlineCache = { value, at: Date.now() }
+    return value
+  } catch {
+    return null
+  }
+}
+
 export async function getLogContext(user: User): Promise<LogContext> {
   const localMoment = user.timeZone ? dayjs().tz(user.timeZone) : dayjs()
   const localDate = toWallClockDate(localMoment)
@@ -42,6 +58,7 @@ export async function getLogContext(user: User): Promise<LogContext> {
     astroMoonIllumination: moonPhase.illumination,
     astroHourlyZodiac: getHourlyZodiac(localDate),
     astroWesternZodiac: getWesternZodiac(localDate),
+    usersOnline: await getUsersOnline(),
   }
   if (user.country && user.city) {
     const cachedWeather = await models.WeatherResponse.findOne({

@@ -827,6 +827,10 @@ export function MicroGameWidget() {
     const handler = (e: KeyboardEvent) => {
       // Only handle when widget area is likely in view
       if (e.metaKey || e.ctrlKey || e.altKey) return
+      // Never hijack keys while the user is typing (Log, Memory, chat fields)
+      const t = e.target as HTMLElement | null
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return
+      if (!inViewport) return
 
       if (gameId === 'tetris') {
         if (e.key === 'ArrowLeft') { tetrisRef.current = moveTetris(tetrisRef.current, 'left'); playMoveSound() }
@@ -846,7 +850,7 @@ export function MicroGameWidget() {
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [gameId])
+  }, [gameId, inViewport])
 
   // Touch controls for mobile
   const touchRef = React.useRef<{ x: number; y: number } | null>(null)

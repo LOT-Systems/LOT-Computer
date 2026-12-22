@@ -27,6 +27,10 @@ import {
 } from '#shared/types'
 import dayjs from '#client/utils/dayjs'
 import { DATE_TIME_FORMAT } from '#shared/constants'
+// Static import: intentionEngine is already in the entry bundle, so a dynamic
+// import() saved nothing, and its lowered form threw and silently dropped the
+// quantum params from every /api/memory request.
+import { getUserState } from '#client/stores/intentionEngine'
 
 const api = axios.create({
   baseURL: '/',
@@ -156,7 +160,6 @@ export const useMemory = () => {
       let quantumParams = {}
       if (typeof window !== 'undefined') {
         try {
-          const { getUserState } = await import('#client/stores/intentionEngine')
           const state = getUserState()
           if (state && state.energy !== 'unknown') {
             quantumParams = {
@@ -215,7 +218,8 @@ export const useCreateMemory = createMutation<
     question?: string
     options?: string[]
   },
-  { response: string }
+  // { ok, duplicate } (no response) when the same answer is re-posted within 30s
+  { response?: string; insight?: string | null; ok?: boolean; duplicate?: boolean }
 >('post', '/api/memory/answer')
 
 // Admin API
@@ -600,6 +604,7 @@ export const useCollectiveStats = () =>
   }>('/api/stats/collective', {
     refetchInterval: 120000, // Refetch every 2 minutes
     refetchIntervalInBackground: false,
+    staleTime: 60000, // System remounts on every tab visit; don't refire 7 stats calls each time
   })()
 
 export const useGrowthStats = () =>
@@ -620,6 +625,7 @@ export const useGrowthStats = () =>
   }>('/api/stats/growth', {
     refetchInterval: 120000, // Refetch every 2 minutes
     refetchIntervalInBackground: false,
+    staleTime: 60000, // System remounts on every tab visit; don't refire 7 stats calls each time
   })()
 
 export const usePatternStats = () =>
@@ -630,6 +636,7 @@ export const usePatternStats = () =>
   }>('/api/stats/patterns', {
     refetchInterval: 120000, // Refetch every 2 minutes
     refetchIntervalInBackground: false,
+    staleTime: 60000, // System remounts on every tab visit; don't refire 7 stats calls each time
   })()
 
 export const useWellnessStats = () =>
@@ -644,6 +651,7 @@ export const useWellnessStats = () =>
   }>('/api/stats/wellness', {
     refetchInterval: 120000, // Refetch every 2 minutes
     refetchIntervalInBackground: false,
+    staleTime: 60000, // System remounts on every tab visit; don't refire 7 stats calls each time
   })()
 
 export const useBadgeStats = () =>
@@ -658,6 +666,7 @@ export const useBadgeStats = () =>
   }>('/api/stats/badges', {
     refetchInterval: 120000, // Refetch every 2 minutes
     refetchIntervalInBackground: false,
+    staleTime: 60000, // System remounts on every tab visit; don't refire 7 stats calls each time
   })()
 
 export const useMemoryEngineStats = () =>
@@ -671,6 +680,7 @@ export const useMemoryEngineStats = () =>
   }>('/api/stats/memory-engine', {
     refetchInterval: 120000, // Refetch every 2 minutes
     refetchIntervalInBackground: false,
+    staleTime: 60000, // System remounts on every tab visit; don't refire 7 stats calls each time
     retry: false, // Don't retry if user doesn't have access
   })()
 
@@ -692,6 +702,7 @@ export const useAIUsageStats = () =>
   }>('/api/stats/ai-usage', {
     refetchInterval: 120000, // Refetch every 2 minutes
     refetchIntervalInBackground: false,
+    staleTime: 60000, // System remounts on every tab visit; don't refire 7 stats calls each time
     retry: false,
   })()
 

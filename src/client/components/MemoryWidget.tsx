@@ -32,6 +32,7 @@ export const MemoryWidget = React.memo(function MemoryWidget() {
   const [response, setResponse] = React.useState<string | null>(null)
   const [showErrorDetails, setShowErrorDetails] = React.useState(false)
   const [clickedButtonIndex, setClickedButtonIndex] = React.useState<number | null>(null)
+  const answeredIdRef = React.useRef<string | null>(null)
 
   // Session-local ref to prevent re-showing the same question during this mount
   const shownQuestionId = React.useRef<string | null>(null)
@@ -62,7 +63,10 @@ export const MemoryWidget = React.memo(function MemoryWidget() {
   const { data: loadedQuestion = null, error, isLoading, refetch } = useMemory()
 
   const { mutate: createMemory } = useCreateMemory({
-    onSuccess: ({ response, insight }) => {
+    onSuccess: ({ response, insight, duplicate }) => {
+      // Double-tap guard: server dedupes answers within 30s and returns
+      // { ok, duplicate } with no response — the first call already rendered.
+      if (duplicate || !response) return
       // Mark question as answered before hiding it
       if (question?.id) {
         markQuestionAnswered(question.id)
@@ -105,6 +109,11 @@ export const MemoryWidget = React.memo(function MemoryWidget() {
         }, 100)
       }, 1500)
     },
+    onError: () => {
+      // Release the double-tap lock so the user can retry a failed answer
+      answeredIdRef.current = null
+      setClickedButtonIndex(null)
+    },
   })
 
   // Cascade delay for button fade-out (matches Mood widget pattern)
@@ -117,6 +126,10 @@ export const MemoryWidget = React.memo(function MemoryWidget() {
   const onAnswer = React.useCallback(
     (option: string, buttonIndex: number) => (ev: React.MouseEvent) => {
       if (!question || !question.id) return
+      // Double-tap guard: buttons fade out but stay clickable until onSuccess,
+      // so a second tap used to post a duplicate answer.
+      if (answeredIdRef.current === question.id) return
+      answeredIdRef.current = question.id
 
       setClickedButtonIndex(buttonIndex)
 

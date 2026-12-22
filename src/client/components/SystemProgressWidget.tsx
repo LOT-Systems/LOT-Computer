@@ -1644,8 +1644,15 @@ export function SystemProgressWidget() {
   // Load latest deployment info
   React.useEffect(() => {
     fetch('/api/system/deployment-status')
-      .then(res => res.json())
-      .then(data => setDeployment(data))
+      .then(res => {
+        // A 429/5xx body ({ statusCode, message }) used to be stored as the
+        // deployment and crash the whole Dashboard group on `features.length`.
+        if (!res.ok) throw new Error(`deployment-status ${res.status}`)
+        return res.json()
+      })
+      .then(data => {
+        if (data && Array.isArray(data.features)) setDeployment(data)
+      })
       .catch(err => console.error('Failed to load deployment status:', err))
   }, [])
 

@@ -122,6 +122,12 @@ export function updatePunctuationFromLogs(
     .slice(0, 20) // analyze the last 20 texted entries — enough signal, bounded cost
 
   if (withText.length === 0) {
+    // No-op when already at the default snapshot — avoids a fresh object
+    // (and a re-render of every subscriber) on each call.
+    const current = punctuationContext.get()
+    if (current.latest === DEFAULT_STATE.latest && current.aggregate === DEFAULT_STATE.aggregate) {
+      return current
+    }
     const next: PunctuationContextState = {
       ...DEFAULT_STATE,
       lastUpdated: Date.now(),

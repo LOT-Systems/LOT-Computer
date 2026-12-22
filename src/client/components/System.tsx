@@ -27,6 +27,7 @@ import { useBreathe } from '#client/utils/breathe'
 import { useProfile, useLogs, useCommunityEmotion } from '#client/queries'
 import { useEvolutionSync } from '#client/hooks/useEvolutionSync'
 import { UserTag } from '#shared/types'
+import type { Log } from '#shared/types'
 import { TimeWidget } from './TimeWidget'
 import { QuantumRandomWidget } from './QuantumRandomWidget'
 import { MemoryWidget } from './MemoryWidget'
@@ -45,7 +46,6 @@ import { EnergyCapacitor } from './EnergyCapacitor'
 import { NarrativeWidget } from './NarrativeWidget'
 import { InterventionsWidget } from './InterventionsWidget'
 import { ChatCatalystWidget } from './ChatCatalystWidget'
-import { SystemProgressWidget } from './SystemProgressWidget'
 import { SystemPulseWidget } from './SystemPulseWidget'
 import { EvolutionWidget } from './EvolutionWidget'
 import { CohortConnectWidget } from './CohortConnectWidget'
@@ -77,11 +77,21 @@ import { QuantumEngineWidgets } from './QuantumEngineWidgets'
 import { ChakraErgonomicsWidget } from './ChakraErgonomicsWidget'
 import { CalendarWidget } from './CalendarWidget'
 import { BenchmarkWidget } from './BenchmarkWidget'
-import { ArchitectWidget } from './ArchitectWidget'
 import { IntegrityWidget } from './IntegrityWidget'
 import { recomputeAssembly } from '#client/stores/selfAssembly'
 import { $layoutDensity } from '#client/stores/evolution'
 import { useInViewport } from '#client/hooks/useInViewport'
+
+// Code-split: SystemProgressWidget carries ~180 KB of assembly changelog text, and
+// ArchitectWidget imports USERSHIP_TRANSMISSION from it. Both load when they near
+// the viewport. Depends on `supported['dynamic-import']` in build.config.ts —
+// without it esbuild lowers import() to a require() shim that throws in browsers.
+const SystemProgressWidget = React.lazy(() =>
+  import('./SystemProgressWidget').then((m) => ({ default: m.SystemProgressWidget }))
+)
+const ArchitectWidget = React.lazy(() =>
+  import('./ArchitectWidget').then((m) => ({ default: m.ArchitectWidget }))
+)
 
 // Defers mount of children until element first enters the viewport.
 // Once mounted, stays mounted — no unmount on scroll away.
@@ -90,6 +100,24 @@ function LazyMount({ children }: { children: React.ReactNode }) {
   const ref = React.useRef<HTMLDivElement>(null)
   const inViewport = useInViewport(ref)
   return <div ref={ref}>{inViewport ? children : null}</div>
+}
+
+// Stable fallback: a fresh `[]` each render would re-fire every [logs] effect
+// (analyzeIntentions + setQuantumState) while logs are loading or errored.
+const EMPTY_LOGS: Log[] = []
+
+// Breathe lives in its own component: useBreathe ticks every 100ms, and when
+// that state lived in SystemInner it re-rendered the entire System tab (~45
+// widgets, none memoized) 10x/second while Breathe was on — the main source of
+// input lag on the System tab. Isolated here, a tick re-renders one Block.
+function BreatheBlock() {
+  const [isBreatheOn, setIsBreatheOn] = React.useState(false)
+  const breatheState = useBreathe(isBreatheOn)
+  return (
+    <Block label="Breathe:" onClick={() => setIsBreatheOn(on => !on)}>
+      {isBreatheOn ? breatheState.display : 'Off'}
+    </Block>
+  )
 }
 
 function LoadingDots() {
@@ -113,7 +141,7 @@ export const System = React.memo(function SystemInner() {
   const myProfileVisits: number = (me as any)?.metadata?.profileVisits ?? 0
 
   const { data: profile } = useProfile()
-  const { data: logs = [] } = useLogs()
+  const { data: logs = EMPTY_LOGS } = useLogs()
   const { data: communityEmotion } = useCommunityEmotion()
 
 
@@ -128,8 +156,13 @@ export const System = React.memo(function SystemInner() {
   // Layout density — progressive condensation from breathable to instrument
   const density = useStore($layoutDensity)
 
-  const [isBreatheOn, setIsBreatheOn] = React.useState(false)
-  const breatheState = useBreathe(isBreatheOn)
+  // Gating rolls are drawn once per mount, not on every render — re-rolling in
+  // render made Subscribe/Intentions flicker in and out on unrelated updates.
+  const [subscribeRoll] = React.useState(() => Math.random())
+  const [intentionsCooldownJitter] = React.useState(() => Math.random())
+  // Once shown, Intentions stays for this mount: showing it stamps
+  // 'intentions-last-shown', so the next render saw a fresh cooldown and hid it.
+  const intentionsShownRef = React.useRef(false)
   const [showRadio, setShowRadio] = React.useState(false)
   const [astrologyView, setAstrologyView] = React.useState<'astrology' | 'psychology' | 'journey' | 'quantum'>('astrology')
   const [showWeatherSuggestion, setShowWeatherSuggestion] = React.useState(false)
@@ -265,7 +298,7 @@ export const System = React.memo(function SystemInner() {
   // before the browser can paint, causing visible UI lag on every logs change.
   const [quantumState, setQuantumState] = React.useState(() => getUserState())
   React.useEffect(() => {
-    analyzeIntentions()
+    try { analyzeIntentions() } catch (e) { console.warn('[QIE] analyzeIntentions failed:', e) }
     recomputeAssembly()
     setQuantumState(getUserState())
   }, [logs])
@@ -374,7 +407,10 @@ export const System = React.memo(function SystemInner() {
     return options[index]
   }, [weather])
 
-  const optimalWidget = React.useMemo(() => getOptimalWidget(), [logs])
+  // Guarded: a single faulty QIE pattern must never take down the System tab.
+  const optimalWidget = React.useMemo(() => {
+    try { return getOptimalWidget() } catch (e) { console.warn('[QIE] getOptimalWidget failed:', e); return null }
+  }, [logs])
 
   // Community pulse — atmosphere layer
   const convergence = React.useMemo(() => getConvergenceSignal(), [])
@@ -506,9 +542,7 @@ export const System = React.memo(function SystemInner() {
               : (isSoundOn ? (soundDescription ? `On (${soundDescription})` : 'On') : 'Off')
             }
           </Block>
-          <Block label="Breathe:" onClick={() => setIsBreatheOn(!isBreatheOn)}>
-            {isBreatheOn ? breatheState.display : 'Off'}
-          </Block>
+          <BreatheBlock />
         </div>
 
         {!!liveMessage && (
@@ -621,10 +655,10 @@ export const System = React.memo(function SystemInner() {
             <Block label="Humidity:">
               <span
                 className={cn(
-                  !isMirrorOn && !isCustomThemeEnabled && weather?.humidity >= 50 && 'text-blue-500'
+                  !isMirrorOn && !isCustomThemeEnabled && (weather?.humidity ?? 0) >= 50 && 'text-blue-500'
                 )}
               >
-                {weather?.humidity}%
+                {weather?.humidity != null ? `${weather.humidity}%` : '—'}
               </span>
             </Block>
             <Block
@@ -810,9 +844,7 @@ export const System = React.memo(function SystemInner() {
             : (isSoundOn ? (soundDescription ? `On (${soundDescription})` : 'On') : 'Off')
           }
         </Block>
-        <Block label="Breathe:" onClick={() => setIsBreatheOn(!isBreatheOn)}>
-          {isBreatheOn ? breatheState.display : 'Off'}
-        </Block>
+        <BreatheBlock />
       </div>
 
       {!!liveMessage && (
@@ -888,7 +920,7 @@ export const System = React.memo(function SystemInner() {
           const threeDaysMs = 3 * 24 * 60 * 60 * 1000
 
           // Random cooldown between 2-3 days
-          const cooldownPeriod = twoDaysMs + Math.random() * (threeDaysMs - twoDaysMs)
+          const cooldownPeriod = twoDaysMs + intentionsCooldownJitter * (threeDaysMs - twoDaysMs)
           const cooldownPassed = !lastShown || (Date.now() - parseInt(lastShown)) >= cooldownPeriod
 
           const intentionSuggestsIntentions = optimalWidget?.widget === 'intentions'
@@ -897,7 +929,8 @@ export const System = React.memo(function SystemInner() {
           // 1. User has an existing intention to display, OR
           // 2. Intention engine detects seeking-direction or morning-clarity patterns, OR
           // 3. Cooldown passed (fallback for periodic prompting)
-          if (hasIntention || intentionSuggestsIntentions || cooldownPassed) {
+          if (intentionsShownRef.current || hasIntention || intentionSuggestsIntentions || cooldownPassed) {
+            intentionsShownRef.current = true
             // Update last shown time
             if (!lastShown || cooldownPassed || intentionSuggestsIntentions) {
               localStorage.setItem('intentions-last-shown', Date.now().toString())
@@ -937,7 +970,7 @@ export const System = React.memo(function SystemInner() {
           }
 
           // Random 20% chance to show when all conditions met
-          const shouldShow = Math.random() < 0.2
+          const shouldShow = subscribeRoll < 0.2
           return shouldShow && <div><SubscribeWidget /></div>
         })()}
       </WidgetErrorBoundary>
@@ -1028,7 +1061,14 @@ export const System = React.memo(function SystemInner() {
           <CorrelatedIndexesWidget />
 
           {/* System Progress - Deployment info with feedback */}
-          <SystemProgressWidget />
+          {/* Own boundary: a failed chunk fetch must not take the Dashboard group down */}
+          <WidgetErrorBoundary name="System Progress">
+            <LazyMount>
+              <React.Suspense fallback={null}>
+                <SystemProgressWidget />
+              </React.Suspense>
+            </LazyMount>
+          </WidgetErrorBoundary>
 
           {/* System Pulse - Real-time system metrics */}
           <SystemPulseWidget />
@@ -1037,7 +1077,11 @@ export const System = React.memo(function SystemInner() {
 
       {/* Architect — executive self-assembly telemetry, paid users only */}
       <WidgetErrorBoundary name="Architect">
-        <ArchitectWidget />
+        <LazyMount>
+          <React.Suspense fallback={null}>
+            <ArchitectWidget />
+          </React.Suspense>
+        </LazyMount>
       </WidgetErrorBoundary>
 
       {/* Stats stack */}

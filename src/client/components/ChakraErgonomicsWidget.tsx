@@ -58,18 +58,21 @@ export function ChakraErgonomicsWidget() {
     return () => clearInterval(interval)
   }, [])
 
-  // Record signal once per mount
-  if (!hasInitRef.current) {
-    const weakest = [...state.chakras].sort((a, b) => a.charge - b.charge)[0]
+  // Record signal once per mount — in an effect, not the render body, so the
+  // intentionEngine atom write does not re-render other subscribers mid-render.
+  React.useEffect(() => {
+    if (hasInitRef.current) return
+    hasInitRef.current = true
+    const snap = chakraErgonomics.get()
+    const weakest = [...snap.chakras].sort((a, b) => a.charge - b.charge)[0]
     if (weakest) {
       recordSignal('selfcare', `chakra_scan_${weakest.id}`, {
         weakestCharge: weakest.charge,
-        coherence: state.session.coherence,
-        durationMinutes: state.session.durationMinutes,
+        coherence: snap.session.coherence,
+        durationMinutes: snap.session.durationMinutes,
       })
     }
-    hasInitRef.current = true
-  }
+  }, [])
 
   const cycleView = () => {
     setView(prev =>

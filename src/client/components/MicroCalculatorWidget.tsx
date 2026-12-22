@@ -10,6 +10,7 @@ import React from 'react'
 import { Block } from '#client/components/ui'
 import { cn } from '#client/utils'
 import { recordSignal } from '#client/stores/intentionEngine'
+import { isRouteActive } from '#client/stores/router'
 
 /**
  * MicroCalculatorWidget - ASCII calculator that surfaces at magical number times.
@@ -68,7 +69,11 @@ export function MicroCalculatorWidget() {
       }
     }
     check()
-    const iv = setInterval(check, 10000)
+    // background-work-off-tab doctrine
+    const iv = setInterval(() => {
+      if (document.hidden || !isRouteActive('system')) return
+      check()
+    }, 10000)
     return () => clearInterval(iv)
   }, [magicTime, fading])
 

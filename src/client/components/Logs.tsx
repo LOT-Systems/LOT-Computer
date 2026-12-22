@@ -362,6 +362,9 @@ export const Logs: React.FC = React.memo(function LogsInner() {
                 {log.context?.humidity && (
                   <div>HUM: {log.context.humidity}%</div>
                 )}
+                {typeof log.context?.usersOnline === 'number' && (
+                  <div>NET: {log.context.usersOnline} ONLINE</div>
+                )}
                 {log.context?.astroRokuyo && (
                   <div>ASTRO: {log.context.astroRokuyo} · {log.context.astroMoonPhase}</div>
                 )}
