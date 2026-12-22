@@ -7,9 +7,12 @@
 import * as React from 'react'
 import { cn } from '#client/utils'
 import {
+  SIZE_KEYS,
+  SIZE_OPTIONS,
   STATE_LABEL,
   nextFirstOfMonth,
   type BasicRecord,
+  type Sizing,
 } from '#shared/basics/engine'
 
 const Cmd: React.FC<
@@ -18,9 +21,9 @@ const Cmd: React.FC<
   <button
     {...p}
     className={cn(
-      'font-mono text-[12px] uppercase px-16 py-8 border-2 border-acc',
+      'font-mono font-bold text-[12px] uppercase px-16 py-8 border-2 border-acc',
       solid ? 'bg-acc text-bac' : 'bg-bac text-acc',
-      'disabled:opacity-100 disabled:line-through disabled:cursor-not-allowed',
+      'hover:underline focus-visible:underline disabled:opacity-100 disabled:line-through disabled:cursor-not-allowed',
       className
     )}
   />
@@ -37,7 +40,7 @@ const Field: React.FC<{
     <input
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="font-mono text-[12px] uppercase bg-bac text-acc border-2 border-acc px-8 py-4 rounded-none outline-none focus:bg-acc focus:text-bac"
+      className="font-mono font-bold text-[12px] uppercase bg-bac text-acc border-2 border-acc px-8 py-4 rounded-none outline-none focus:bg-acc focus:text-bac"
     />
   </label>
 )
@@ -54,6 +57,7 @@ export const Enroll: React.FC<{
     name: '', line1: '', line2: '', city: '', region: '', postal: '',
   })
   const [start, setStart] = React.useState(() => nextFirstOfMonth(new Date()))
+  const [sizing, setSizing] = React.useState<Partial<Sizing>>({})
   const [confirmDown, setConfirmDown] = React.useState(false)
   const set = (k: keyof typeof f) => (v: string) => setF((s) => ({ ...s, [k]: v }))
   const s = basic.state
@@ -67,8 +71,8 @@ export const Enroll: React.FC<{
       {s === 'USERSHIP' && (
         <div className="flex flex-col gap-y-8">
           <div>ADDITIVE: +{money(10000)} / MO. AI PLAN RETAINED.</div>
-          <Cmd solid disabled={busy} onClick={() => act('/upgrade')}>
-            UPGRADE
+          <Cmd solid={busy} disabled={busy} onClick={() => act('/upgrade')}>
+            {busy ? 'GOING ON STRENGTH…' : 'UPGRADE → BASIC'}
           </Cmd>
         </div>
       )}
@@ -87,12 +91,33 @@ export const Enroll: React.FC<{
             <Field label="ZIP" value={f.postal} onChange={set('postal')} />
             <Field label="FIRST ISSUE (YYYY-MM-01)" value={start} onChange={setStart} />
           </div>
-          <div>SIZING: STD / 1 OPERATOR. HOLDS BY LINE NO. VIA SUPPORT. PRICE UNCHANGED.</div>
+          <div className="flex flex-col gap-y-8">
+            {SIZE_KEYS.map((k) => (
+              <div key={k} role="group" aria-label={`SIZE ${k.toUpperCase()}`} className="flex flex-wrap items-center gap-4">
+                <span className="w-[96px] uppercase">SIZE {k}</span>
+                {SIZE_OPTIONS[k].map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    aria-pressed={sizing[k] === v}
+                    onClick={() => setSizing((z) => ({ ...z, [k]: v }))}
+                    className={cn(
+                      'font-mono font-bold text-[12px] w-[44px] py-4 border-2 border-acc text-center hover:underline focus-visible:underline',
+                      sizing[k] === v ? 'bg-acc text-bac' : 'bg-bac text-acc'
+                    )}
+                  >
+                    {v}
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
+          <div>1 OPERATOR. HOLDS BY LINE NO. VIA SUPPORT. PRICE UNCHANGED.</div>
           <div className="flex gap-x-8">
             <Cmd
               solid
               disabled={busy}
-              onClick={() => act('/roster', { shipping: f, cadenceStart: start })}
+              onClick={() => act('/roster', { shipping: f, sizing, cadenceStart: start })}
             >
               CONFIRM — ON STRENGTH
             </Cmd>
@@ -113,6 +138,12 @@ export const Enroll: React.FC<{
             </span>
             <span>NEXT ISSUE</span>
             <span>{basic.nextIssue ?? '—'}</span>
+            <span>SIZING</span>
+            <span className="uppercase">
+              {basic.roster?.sizing
+                ? SIZE_KEYS.map((k) => `${k} ${basic.roster!.sizing![k]}`).join(' / ')
+                : 'NOT ON ROSTER'}
+            </span>
             <span>SHIP TO</span>
             <span className="uppercase">
               {basic.roster &&
@@ -126,7 +157,7 @@ export const Enroll: React.FC<{
           ) : (
             <div className="flex flex-col gap-y-8">
               <div className="bg-acc text-bac px-8 py-4">
-                DROPS RATION. RETAINS {STATE_LABEL.USERSHIP}. CONFIRM?
+                OFF STRENGTH. AI PLAN RETAINED. CONFIRM?
               </div>
               <div className="flex gap-x-8">
                 <Cmd solid disabled={busy} onClick={() => act('/stand-down').then(() => setConfirmDown(false))}>

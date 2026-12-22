@@ -15,11 +15,19 @@ import { useStore } from '@nanostores/react'
 import * as stores from '#client/stores'
 import { cn } from '#client/utils'
 import { UserTag } from '#shared/types'
-import { STATE_LABEL, baselineState } from '#shared/basics/engine'
+import { baselineState, type RationState } from '#shared/basics/engine'
 import { useBasic } from './basics/useBasic'
 import { Enroll } from './basics/Enroll'
 import { AdminQueue } from './basics/AdminQueue'
-import { Bar, Doctrine, IssueSchedule, LedgerHead, ManifestLedger } from './basics/Ledger'
+import { Bar, Doctrine, IssueSchedule, LedgerHead, ManifestLedger, StatusLine } from './basics/Ledger'
+
+const STATUS: Record<RationState, string> = {
+  NONE: 'NOT ON STRENGTH',
+  USERSHIP: 'NOT ON STRENGTH',
+  PENDING: 'PENDING — ROSTER INTAKE REQUIRED',
+  ON_STRENGTH: 'ON STRENGTH — FIRST ISSUE PENDING',
+  STEADY_STATE: 'ON STRENGTH — STEADY STATE',
+}
 
 export const Basics: React.FC = () => {
   const me = useStore(stores.me)
@@ -34,34 +42,17 @@ export const Basics: React.FC = () => {
   return (
     <div
       className={cn(
-        'flex flex-col font-mono text-[12px] phone:text-[13px] text-acc gap-y-16',
+        'flex flex-col font-mono font-bold text-[12px] phone:text-[13px] text-acc gap-y-16',
         isMirrorOn && 'text-white'
       )}
     >
       <LedgerHead />
+      <StatusLine
+        status={STATUS[state]}
+        nextIssue={basic?.nextIssue}
+        tier={state === 'ON_STRENGTH' || state === 'STEADY_STATE' ? 'USERSHIP / AI + BASIC' : state === 'NONE' ? 'NONE' : 'USERSHIP / AI'}
+      />
       <Doctrine />
-
-      <div>
-        <Bar>STATUS</Bar>
-        <div className="grid gap-x-16 pt-4" style={{ gridTemplateColumns: '120px 1fr' }}>
-          <span>PLAN</span>
-          <span className="uppercase">
-            {state === 'ON_STRENGTH' || state === 'STEADY_STATE'
-              ? `USERSHIP / AI + BASIC`
-              : STATE_LABEL[state]}
-          </span>
-          <span>RATION</span>
-          <span className="uppercase">
-            {state === 'STEADY_STATE'
-              ? 'STEADY STATE'
-              : state === 'ON_STRENGTH'
-              ? 'ON STRENGTH — FIRST ISSUE PENDING'
-              : state === 'PENDING'
-              ? 'PENDING — ROSTER INTAKE REQUIRED'
-              : 'NOT ON STRENGTH'}
-          </span>
-        </div>
-      </div>
 
       {basic?.nextIssue && (
         <div>

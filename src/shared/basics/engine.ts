@@ -83,8 +83,23 @@ export type Shipping = {
   country: 'US'
 }
 
+// LOT-FM-001 §6.2: PENDING collects shipping, SIZING, cadence start.
+// Keyed by the garment it sizes; SIZED_LINES maps register lines to a key.
+export const SIZE_OPTIONS = {
+  tee: ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
+  brief: ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
+  sock: ['S', 'M', 'L', 'XL'],
+} as const
+
+export type SizeKey = keyof typeof SIZE_OPTIONS
+export type Sizing = Record<SizeKey, string>
+export const SIZE_KEYS = Object.keys(SIZE_OPTIONS) as SizeKey[]
+export const SIZED_LINES: Record<string, SizeKey> = { '001': 'sock', '002': 'brief', '003': 'tee' }
+
 export type Roster = {
   shipping: Shipping
+  /** Absent only on rosters stored before sizing intake existed. */
+  sizing?: Sizing
   /** Operators on strength at this address. Ration is per operator. */
   operators: 1
   /** Ledger line numbers the operator asks to have reviewed (allergen/substitution). Never alters price. */
@@ -95,6 +110,7 @@ export type Roster = {
 
 export type RosterInput = {
   shipping?: Partial<Shipping>
+  sizing?: Partial<Record<SizeKey, unknown>>
   holds?: unknown
   cadenceStart?: unknown
 }
@@ -122,6 +138,13 @@ export const validateRoster = (
   if (!/^[A-Z]{2}$/.test(shipping.region)) errors.push('REGION: 2-LETTER US CODE')
   if (!/^\d{5}(-\d{4})?$/.test(shipping.postal)) errors.push('POSTAL: US ZIP')
 
+  const sizing = {} as Sizing
+  for (const k of SIZE_KEYS) {
+    const v = clean(input.sizing?.[k], 4).toUpperCase()
+    if ((SIZE_OPTIONS[k] as readonly string[]).includes(v)) sizing[k] = v
+    else errors.push(`SIZE ${k.toUpperCase()}: ${SIZE_OPTIONS[k].join(' ')}`)
+  }
+
   const holds = Array.isArray(input.holds)
     ? Array.from(
         new Set(
@@ -141,7 +164,7 @@ export const validateRoster = (
   if (errors.length) return { ok: false, errors }
   return {
     ok: true,
-    roster: { shipping, operators: 1, holds, cadenceStart: start },
+    roster: { shipping, sizing, operators: 1, holds, cadenceStart: start },
   }
 }
 

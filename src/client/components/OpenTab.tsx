@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { PRICE_LINE } from '#shared/basics/manifest'
-import { Bar, Doctrine, IssueSchedule, LedgerHead, ManifestLedger } from './basics/Ledger'
+import { Bar, Doctrine, IssueSchedule, LedgerHead, ManifestLedger, StatusLine } from './basics/Ledger'
 
 export const OpenTab: React.FC = () => {
   React.useEffect(() => {
@@ -14,8 +14,9 @@ export const OpenTab: React.FC = () => {
   }, [])
 
   return (
-    <div className="w-full max-w-[720px] mx-auto p-16 phone:p-32 flex flex-col font-mono text-[12px] phone:text-[13px] text-acc gap-y-16 leading-[1.5rem]">
+    <div className="w-full max-w-[720px] mx-auto p-16 phone:p-32 flex flex-col font-mono font-bold text-[12px] phone:text-[13px] text-acc gap-y-16 leading-[1.5rem]">
       <LedgerHead title="OPEN TAB" />
+      <StatusLine status="TAB OPEN / READ-ONLY" tier="PUBLIC" />
       <Doctrine />
       <ManifestLedger />
       <IssueSchedule />

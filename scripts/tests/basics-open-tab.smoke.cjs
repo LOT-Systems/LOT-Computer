@@ -48,6 +48,7 @@ srv.listen(0, async () => {
       if (!text.includes('RATION MANIFEST — 23 LINES')) fail(`${name}: manifest header`)
       if (lines.size !== 23) fail(`${name}: ${lines.size}/23 manifest rows`)
       if (!text.includes('USD 100.00 / MO')) fail(`${name}: price line`)
+      if (!text.includes('NEXT ISSUE: -- | TIER: PUBLIC')) fail(`${name}: status line (§4.3)`)
       if (!text.includes('RETURN WHEN SPENT')) fail(`${name}: terms (§5.3)`)
       if (!text.includes('SOCK, COTTON, CREW') || !text.includes('CARD, MANIFEST, PRINTED')) fail(`${name}: REV A register`)
       if (/COGS|LANDED \d|UNIT COST/i.test(text)) fail(`${name}: COGS leak`)

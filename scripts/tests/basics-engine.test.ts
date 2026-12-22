@@ -9,12 +9,17 @@ import { RATION_MANIFEST, issueLoad, isIssued } from '../../src/shared/basics/ma
 const now = new Date('2026-10-03T00:00:00Z')
 const good = validateRoster({
   shipping: { name: 'A B', line1: '1 Main', city: 'Austin', region: 'tx', postal: '78701' },
-  holds: ['005', '005', 'xx'], cadenceStart: '2026-11-01',
+  sizing: { tee: 'xl', brief: 'M', sock: 'L' }, holds: ['005', '005', 'xx'], cadenceStart: '2026-11-01',
 }, now)
 assert(good.ok); const roster = (good as any).roster as Roster
 assert.deepEqual(roster.holds, ['005']); assert.equal(roster.shipping.region, 'TX')
+// §6.2 sizing: required, normalised, checked against the list
+assert.deepEqual(roster.sizing, { tee: 'XL', brief: 'M', sock: 'L' })
+const unsized = validateRoster({ shipping: roster.shipping, cadenceStart: '2026-11-01' }, now)
+assert(!unsized.ok && (unsized as any).errors.length === 3)
+assert(!validateRoster({ shipping: roster.shipping, sizing: { tee: 'XL', brief: 'M', sock: 'XXL' }, cadenceStart: '2026-11-01' }, now).ok)
 assert(!validateRoster({ shipping: {}, cadenceStart: '2026-10-01' }, now).ok)
-assert(!validateRoster({ shipping: roster.shipping, cadenceStart: '2026-10-01' }, now).ok) // not future
+assert.deepEqual((validateRoster({ shipping: roster.shipping, sizing: roster.sizing, cadenceStart: '2026-10-01' }, now) as any).errors, ['CADENCE START: MUST BE FUTURE'])
 
 // full path: USERSHIP -> PENDING -> ON_STRENGTH -> STEADY -> STAND DOWN -> USERSHIP
 let r = emptyRecord('USERSHIP')
@@ -37,6 +42,11 @@ assert.equal(addMonth('2026-12-01'), '2027-01-01')
 const card = manifestCard({ issue: 1, due: '2026-11-01', roster, next: '2026-12-01' })
 assert(card.split('\n').every((l) => l.length <= CARD_COLS), 'card exceeds grid')
 assert(card.includes('PASTE, TOOTH') && !card.includes('STICK, SUN'))
+assert(card.includes('2 PR L') && card.includes('1 EA M'), card)
+// widest sized line, held, still fits the grid; a pre-sizing roster prints SIZE?, never a guess
+const wide = manifestCard({ issue: 2, due: '2026-12-01', roster: { ...roster, sizing: { tee: 'XXL', brief: 'M', sock: 'L' }, holds: ['003'] }, next: '2027-01-01' })
+assert(wide.includes('1 EA XXL') && wide.split('\n').every((l) => l.length <= CARD_COLS), wide)
+assert(manifestCard({ issue: 2, due: '2026-12-01', roster: { ...roster, sizing: undefined }, next: '2027-01-01' }).includes('1 EA SIZE?'))
 // LOT-FM-001 REV A §2.1 register: lines per service month
 const PER_MONTH = [10, 8, 8, 7, 9, 7, 9, 7, 8, 8, 9, 6]
 PER_MONTH.forEach((c, k) => assert.equal(issueLoad(k + 1).length, c, `MO ${k + 1}`))

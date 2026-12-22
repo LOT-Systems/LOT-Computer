@@ -25,6 +25,17 @@ export const Bar: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="bg-acc text-bac font-mono text-[12px] uppercase px-8 py-4">{children}</div>
 )
 
+// §4.3 STATUS LINE: ON STRENGTH | NEXT ISSUE: DD-MM | TIER
+export const StatusLine: React.FC<{ status: string; nextIssue?: string | null; tier: string }> = ({
+  status,
+  nextIssue,
+  tier,
+}) => (
+  <div role="status" className="bg-acc text-bac font-mono text-[12px] uppercase px-8 py-4">
+    {status} | NEXT ISSUE: {nextIssue ? `${nextIssue.slice(8, 10)}-${nextIssue.slice(5, 7)}` : '--'} | TIER: {tier}
+  </div>
+)
+
 export const LedgerHead: React.FC<{ title?: string }> = ({ title = 'BASICS' }) => (
   <div className="flex justify-between items-baseline pb-4 border-b-2 border-acc">
     <span className="uppercase font-bold">{title}</span>

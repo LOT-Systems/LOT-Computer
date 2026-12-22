@@ -960,8 +960,8 @@ export default async (fastify: FastifyInstance) => {
         id: user.id,
         firstName: user.firstName,
         lastName: user.lastName,
+        // Never log metadata itself: it holds member data, including the BASIC record.
         hasMetadata: !!user.metadata,
-        metadata: user.metadata
       })
 
       // Get privacy settings from metadata (with defaults)

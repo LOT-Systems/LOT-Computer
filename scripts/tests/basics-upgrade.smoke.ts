@@ -139,11 +139,11 @@ srv.listen(0, async () => {
 
     // 1. baseline
     await expectText(page, 'NOT ON STRENGTH', '1 USERSHIP baseline: NOT ON STRENGTH')
-    try { await btn(page, 'UPGRADE').waitFor({ timeout: 5000 }); step('1 UPGRADE control offered') }
+    try { await btn(page, 'UPGRADE → BASIC').waitFor({ timeout: 5000 }); step('1 UPGRADE control offered') }
     catch { fail('1 UPGRADE control missing') }
 
     // 2. upgrade
-    await btn(page, 'UPGRADE').click()
+    await btn(page, 'UPGRADE → BASIC').click()
     await expectText(page, 'ROSTER INTAKE', '2 UPGRADE -> PENDING, roster intake shown')
 
     // 3. empty roster rejected
@@ -159,10 +159,15 @@ srv.listen(0, async () => {
     await page.getByLabel('CITY', { exact: true }).fill('Austin')
     await page.getByLabel('STATE (US)', { exact: true }).fill('TX')
     await page.getByLabel('ZIP', { exact: true }).fill('78701')
+    for (const [k, v] of [['TEE', 'L'], ['BRIEF', 'M'], ['SOCK', 'XL']])
+      await page.getByRole('group', { name: `SIZE ${k}` }).getByRole('button', { name: v, exact: true }).click()
+    await page.screenshot({ path: path.resolve(import.meta.dirname, '../../dist/basics-roster.png'), fullPage: true })
     await btn(page, 'CONFIRM — ON STRENGTH').click()
     await expectText(page, 'ON STRENGTH — FIRST ISSUE PENDING', '4 roster -> ON STRENGTH')
     const t4 = await body(page)
     if (!t4.includes('USD 100.00 / MO — LEDGERED')) fail('4 billing line not LEDGERED USD 100.00')
+    if (!t4.includes('2 PR XL') || !t4.includes('1 EA M')) fail('4 sizes missing from the manifest card')
+    else step('4 sizes on roster and card')
     const first = load().nextIssue
     if (!first || !t4.includes(first)) fail(`4 NEXT ISSUE ${first} not shown`)
     else step(`4 billing LEDGERED USD 100.00, NEXT ISSUE ${first}`)
@@ -187,14 +192,14 @@ srv.listen(0, async () => {
 
     // 7. stand down
     await btn(page, 'STAND DOWN').click()
-    await expectText(page, 'DROPS RATION', '7a STAND DOWN asks for confirmation')
+    await expectText(page, 'OFF STRENGTH. AI PLAN RETAINED.', '7a STAND DOWN asks for confirmation')
     await btn(page, 'CONFIRM').click()
     await expectText(page, 'NOT ON STRENGTH', '7b STAND DOWN -> USERSHIP / AI')
     const rec = load()
     if (rec.state !== 'USERSHIP' || rec.billing.status !== 'CANCELLED' || rec.roster !== null)
       fail(`7 record after STAND DOWN: ${rec.state} / ${rec.billing.status} / roster ${rec.roster ? 'kept' : 'dropped'}`)
     else step('7c ration dropped, billing CANCELLED, AI plan retained')
-    try { await btn(page, 'UPGRADE').waitFor({ timeout: 5000 }); step('7d UPGRADE offered again') }
+    try { await btn(page, 'UPGRADE → BASIC').waitFor({ timeout: 5000 }); step('7d UPGRADE offered again') }
     catch { fail('7 UPGRADE not offered again after STAND DOWN') }
     // No reload: S-2 queue must drop the stood-down operator (F1, SR-20261201).
     await expectText(page, 'NO OPERATORS ON STRENGTH', '7e S-2 queue cleared without reload')

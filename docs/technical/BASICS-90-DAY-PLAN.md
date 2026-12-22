@@ -2,10 +2,10 @@
 
 Envelope: USD 100/MO · margin ≥ 60% · landed ≤ USD 40 · 23-line load.
 
-| MONTH | BUILD | EXIT | STATE (2026-12-20) |
+| MONTH | BUILD | EXIT | STATE (2026-12-22) |
 |-------|-------|------|--------------------|
 | 1 | OPEN TAB: 23-line ledger, doctrine, price, status line, public JSON `GET /api/public/basics` | stranger reads what LOT issues, on what terms | DONE in-app + public page `/open-tab` (2026-10-06). `/basics` direct-load route restored + browser smoke `npm run basics:smoke` (2026-11-29) |
-| 2 | UPGRADE state machine, roster intake, additive billing record, STAND DOWN, issue log | Usership member goes ON STRENGTH and back OFF | DONE (billing LEDGERED only — no processor). EXIT browser-verified 2026-12-01: `npm run basics:upgrade-smoke`. Queue + operator view re-read without reload 2026-12-02 |
+| 2 | UPGRADE state machine, roster intake, additive billing record, STAND DOWN, issue log | Usership member goes ON STRENGTH and back OFF | DONE (billing LEDGERED only — no processor). EXIT browser-verified 2026-12-01: `npm run basics:upgrade-smoke`. Queue + operator view re-read without reload 2026-12-02. Sizing intake (TEE/BRIEF/SOCK) and live Postgres test 2026-12-22 |
 | 3 | load engine (monthly + quarterly), supplier quotes vs ceiling, printed manifest card, first dispatch, NEXT ISSUE advance | first real ration ships; margin verified ≥ 60% | ENGINE BUILT (card, load, dispatch queue, quote intake). Dispatch envelope-gated 2026-11-25. No real shipment — blockers below |
 
 ## Modules
@@ -18,6 +18,7 @@ Envelope: USD 100/MO · margin ≥ 60% · landed ≤ USD 40 · 23-line load.
 - `src/server/basics/cogs.ts` — REV A §2.1 EST COGS + §1.2 fulfillment 7.00 / packaging 3.00 (server-only) + envelope; `npm run basics:envelope` exits 1 on breach.
 - Admin: `GET /api/basics/admin/queue`, `POST /api/basics/admin/dispatch {userId,tracking}`, `GET /api/basics/admin/envelope`.
 - `src/server/basics/quotes.ts` + `quotes-csv.ts` + `quotes.data.ts` — supplier quote intake (data empty), CSV parser/validator; live quotes override estimates; QUOTED only at 23/23. `npm run basics:rfq` writes `docs/technical/BASICS-RFQ.md`.
+- `scripts/tests/basics-live.test.ts` — `npm run basics:live` (after `build`): real server + throwaway Postgres; gates, full path, restart, 12 concurrent dispatches ship once, no metadata in logs.
 - `scripts/tests/basics-engine.test.ts` — `npm run basics:test`.
 - `scripts/tests/basics-upgrade.smoke.ts` — `npm run basics:upgrade-smoke` (after `client:build`): real app bundle at `/basics`, API answered by the shared engine; clicks UPGRADE → roster (reject empty, accept valid) → ON STRENGTH → reload → S-2 DISPATCH → STEADY STATE → STAND DOWN → USERSHIP; phone 390px no h-scroll; zero page errors.
 - `scripts/tests/basics-open-tab.smoke.cjs` — `npm run basics:smoke` (after `client:build`): headless Chromium, desktop + phone, 23 rows, price line, no COGS leak, no h-scroll, no errors, `/basics` in KNOWN_CLIENT_ROUTES.

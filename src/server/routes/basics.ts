@@ -12,24 +12,27 @@
  * processor is connected, nothing is charged.
  */
 import type { FastifyInstance, FastifyRequest } from 'fastify'
+import type { Transaction } from 'sequelize'
 import {
   applyEvent, baselineState, normalizeRecord, validateRoster,
-  type BasicRecord, type RationEvent,
+  type BasicRecord, type RationEvent, type Roster,
 } from '#shared/basics/engine'
 import { nextIssueCard } from '#shared/basics/card'
 import { envelope } from '#server/basics/cogs'
 
-const hasUsership = (req: FastifyRequest) =>
-  req.user.tags.some((t) => t.toLowerCase() === 'usership')
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+
+const hasUsership = (user: FastifyRequest['user']) =>
+  user.tags.some((t) => t.toLowerCase() === 'usership')
 
 const load = (user: FastifyRequest['user']): BasicRecord =>
   normalizeRecord(
     (user.metadata as any)?.basics,
-    baselineState(user.tags.some((t) => t.toLowerCase() === 'usership'))
+    baselineState(hasUsership(user))
   )
 
-const save = async (user: FastifyRequest['user'], record: BasicRecord) => {
-  await user.set({ metadata: { ...(user.metadata || {}), basics: record } }).save()
+const save = async (user: FastifyRequest['user'], record: BasicRecord, transaction: Transaction) => {
+  await user.set({ metadata: { ...(user.metadata || {}), basics: record } }).save({ transaction })
 }
 
 const nextCard = nextIssueCard
@@ -37,20 +40,34 @@ const nextCard = nextIssueCard
 const view = (r: BasicRecord) => ({ basic: r, card: nextCard(r) })
 
 export default async (fastify: FastifyInstance) => {
+  // Read-check-write under a row lock: simultaneous clicks must not apply an event twice.
+  const applyLocked = (
+    userId: string,
+    event: RationEvent,
+    ctx: (user: FastifyRequest['user']) => Parameters<typeof applyEvent>[2]
+  ) =>
+    fastify.sequelize.transaction(async (transaction) => {
+      const user: any = await fastify.models.User.findByPk(userId, { transaction, lock: transaction.LOCK.UPDATE })
+      if (!user) return { ok: false as const, status: 404, error: 'OPERATOR NOT FOUND', record: null }
+      const rec = load(user)
+      const r = applyEvent(rec, event, ctx(user))
+      if (!r.ok) return { ok: false as const, status: 409, error: r.error, record: rec }
+      await save(user, r.record, transaction)
+      return { ok: true as const, record: r.record }
+    })
+
   fastify.get('/basics', async (req) => view(load(req.user)))
 
   const event = (path: string, ev: RationEvent) =>
     fastify.post(`/basics/${path}`, async (req: FastifyRequest<{ Body: any }>, reply) => {
-      const rec = load(req.user)
-      let roster
+      let roster: Roster | undefined
       if (ev === 'ROSTER_COMPLETE') {
         const v = validateRoster(req.body ?? {})
         if (!v.ok) return reply.status(400).send({ ok: false, errors: v.errors })
         roster = v.roster
       }
-      const r = applyEvent(rec, ev, { now: new Date(), hasUsership: hasUsership(req), roster })
-      if (!r.ok) return reply.status(409).send({ ok: false, error: r.error, ...view(rec) })
-      await save(req.user, r.record)
+      const r = await applyLocked(req.user.id, ev, (user) => ({ now: new Date(), hasUsership: hasUsership(user), roster }))
+      if (!r.ok) return reply.status(r.status).send({ ok: false, error: r.error, ...(r.record ? view(r.record) : {}) })
       return { ok: true, ...view(r.record) }
     })
 
@@ -84,18 +101,14 @@ export default async (fastify: FastifyInstance) => {
     { preHandler: adminOnly },
     async (req, reply) => {
       const { userId, tracking } = req.body ?? {}
-      const user = userId ? await fastify.models.User.findByPk(userId) : null
-      if (!user) return reply.status(404).send({ ok: false, error: 'OPERATOR NOT FOUND' })
+      if (typeof userId !== 'string' || !UUID.test(userId))
+        return reply.status(404).send({ ok: false, error: 'OPERATOR NOT FOUND' })
       // Never breach the ceiling: no box leaves while any scheduled issue breaks
       // the USD 40 landed ceiling or the 60% margin floor.
       const env = envelope()
       if (!env.ok) return reply.status(409).send({ ok: false, error: `ENVELOPE BREACH: ${env.breach}` })
-      const rec = load(user as any)
-      const r = applyEvent(rec, 'ISSUE_DISPATCHED', {
-        now: new Date(), hasUsership: true, tracking,
-      })
-      if (!r.ok) return reply.status(409).send({ ok: false, error: r.error })
-      await save(user as any, r.record)
+      const r = await applyLocked(userId, 'ISSUE_DISPATCHED', () => ({ now: new Date(), hasUsership: true, tracking }))
+      if (!r.ok) return reply.status(r.status).send({ ok: false, error: r.error })
       return { ok: true, basic: r.record, cogs: env.status }
     }
   )

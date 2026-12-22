@@ -1,0 +1,181 @@
+/**
+ * LOT-FM-001 / BASIC — LIVE test: the real built server on a real Postgres.
+ *
+ * Starts a throwaway Postgres cluster in a temp dir, runs migrations/*.cjs,
+ * seeds two operators with sessions, starts dist/server, then drives the HTTP
+ * API: public ledger, auth gates, UPGRADE -> roster -> dispatch -> STAND DOWN,
+ * persistence across a server restart, and that no member metadata reaches the log.
+ * Never touches a configured database: every DB_* value is set here.
+ *
+ * Run after `npm run build`:  npm run basics:live
+ * Needs Postgres server binaries (PG_BIN, default /usr/lib/postgresql/16/bin).
+ */
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { randomUUID } from 'node:crypto'
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
+import { Sequelize } from 'sequelize'
+import { Umzug, SequelizeStorage } from 'umzug'
+
+const ROOT = path.resolve(import.meta.dirname, '../..')
+const BIN = process.env.PG_BIN || '/usr/lib/postgresql/16/bin'
+const PG_PORT = 20000 + (process.pid % 20000)
+const PORT = PG_PORT + 1
+const BASE = `http://127.0.0.1:${PORT}`
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lot-basics-pg-'))
+const step = (m: string) => console.log('  ok  ' + m)
+
+// Postgres refuses to run as root; drop to the postgres user when we are root.
+const root = process.getuid?.() === 0
+const pg = (cmd: string, args: string[]) =>
+  root
+    ? execFileSync('runuser', ['-u', 'postgres', '--', path.join(BIN, cmd), ...args], { cwd: '/', stdio: 'ignore' })
+    : execFileSync(path.join(BIN, cmd), args, { stdio: 'ignore' })
+
+let server: ChildProcess | null = null
+let serverLog = ''
+const startServer = async () => {
+  server = spawn('node', ['dist/server/server/index.js'], {
+    cwd: ROOT,
+    // Explicit env only: no real credentials or API keys reach this process.
+    env: {
+      PATH: process.env.PATH, HOME: process.env.HOME, NODE_ENV: 'production', PORT: String(PORT), APP_HOST: BASE,
+      DB_HOST: '127.0.0.1', DB_PORT: String(PG_PORT), DB_NAME: 'postgres', DB_USER: 'postgres',
+      DB_PASSWORD: 'local-only', DB_SSL: 'false', JWT_SECRET: 'local-test-only-local-test-only-0000',
+      ADMIN_EMAILS: 's2@example.invalid',
+    },
+  })
+  server.stdout!.on('data', (d) => (serverLog += d))
+  server.stderr!.on('data', (d) => (serverLog += d))
+  for (let i = 0; i < 100; i++) {
+    if (await fetch(BASE + '/health').then((r) => r.ok, () => false)) return
+    await new Promise((r) => setTimeout(r, 200))
+  }
+  throw new Error('server did not start:\n' + serverLog.slice(-3000))
+}
+const stopServer = async () => {
+  if (!server || server.exitCode !== null) return
+  const gone = new Promise((r) => server!.once('exit', r))
+  server.kill('SIGKILL')
+  await gone
+}
+
+const call = async (method: string, url: string, token?: string, body?: unknown) => {
+  const res = await fetch(BASE + url, {
+    method,
+    redirect: 'manual',
+    headers: {
+      ...(token ? { cookie: `auth_token=${token}` } : {}),
+      ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
+    },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  })
+  const text = await res.text()
+  let json: any = null
+  try { json = JSON.parse(text) } catch {}
+  return { status: res.status, text, json }
+}
+
+let db: Sequelize | null = null
+try {
+  if (root) execFileSync('chown', ['postgres', dir])
+  pg('initdb', ['-D', dir + '/data', '-U', 'postgres', '-A', 'trust'])
+  pg('pg_ctl', ['-D', dir + '/data', '-w', '-l', dir + '/pg.log', '-o', `-p ${PG_PORT} -k ${dir} -c listen_addresses=127.0.0.1`, 'start'])
+  db = new Sequelize(`postgres://postgres@127.0.0.1:${PG_PORT}/postgres`, { logging: false })
+  await new Umzug({
+    migrations: { glob: path.join(ROOT, 'migrations/*.cjs') },
+    context: db.getQueryInterface(),
+    storage: new SequelizeStorage({ sequelize: db }),
+    logger: undefined,
+  }).up()
+  step('migrations applied to an empty Postgres')
+
+  const seed = async (email: string, tags: string[], metadata: object) => {
+    const id = randomUUID(), token = randomUUID()
+    await db!.query(
+      `INSERT INTO users (id, email, "firstName", tags, metadata, "createdAt", "updatedAt", "joinedAt")
+       VALUES (:id, :email, 'TEST', ARRAY[:tags]::varchar[], :meta, now(), now(), now())`,
+      { replacements: { id, email, tags, meta: JSON.stringify(metadata) } })
+    await db!.query(
+      `INSERT INTO sessions (token, "userId", "createdAt", "expiresAt") VALUES (:token, :id, now(), now() + interval '1 day')`,
+      { replacements: { token, id } })
+    return { id, token }
+  }
+  const op = await seed('op@example.invalid', ['Usership'], { theme: 'keep-me', privacy: { isPublicProfile: true } })
+  const free = await seed('free@example.invalid', ['none'], {})
+  const s2 = await seed('s2@example.invalid', ['none'], {})
+  await startServer()
+
+  // Month 1 EXIT: a stranger reads the ledger
+  const open = await call('GET', '/api/public/basics')
+  assert.equal(open.status, 200); assert.equal(open.json.manifest.length, 23)
+  assert(!/cogs|cents|margin|supplier/i.test(open.text), 'COGS leak')
+  assert((await call('GET', '/open-tab')).text.includes('/js/open-tab.js'))
+  assert.equal((await call('GET', '/basics', op.token)).status, 200)
+  step('OPEN TAB: public JSON + page, no session, no COGS')
+
+  // gates
+  assert.equal((await call('GET', '/api/basics')).status, 401)
+  assert.equal((await call('POST', '/api/basics/upgrade', free.token, {})).status, 409)
+  for (const u of ['queue', 'envelope']) assert.equal((await call('GET', '/api/basics/admin/' + u, op.token)).status, 403)
+  assert.equal((await call('POST', '/api/basics/admin/dispatch', op.token, { userId: op.id, tracking: 'X' })).status, 403)
+  step('gates: stranger 401, no Usership 409, non-admin 403')
+
+  // Month 2 EXIT: ON STRENGTH and back OFF
+  assert.equal((await call('POST', '/api/basics/upgrade', op.token, {})).json.basic.state, 'PENDING')
+  const shipping = { name: 'Test Operator', line1: '77 Leakcheck Road', city: 'Austin', region: 'TX', postal: '78701' }
+  const d = new Date()
+  const start = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)).toISOString().slice(0, 10)
+  const unsized = await call('POST', '/api/basics/roster', op.token, { shipping, cadenceStart: start })
+  assert.equal(unsized.status, 400); assert.equal(unsized.json.errors.length, 3)
+  const on = await call('POST', '/api/basics/roster', op.token,
+    { shipping, sizing: { tee: 'L', brief: 'M', sock: 'XL' }, cadenceStart: start })
+  assert.equal(on.json.basic.state, 'ON_STRENGTH'); assert(on.json.card.includes('2 PR XL'))
+  step('UPGRADE -> roster (unsized rejected) -> ON STRENGTH')
+
+  await stopServer(); await startServer()
+  const back = await call('GET', '/api/basics', op.token)
+  assert.equal(back.json.basic.state, 'ON_STRENGTH'); assert.deepEqual(back.json.basic.roster.sizing, { tee: 'L', brief: 'M', sock: 'XL' })
+  step('record survives a server restart')
+
+  // Month 3 engine
+  const dispatch = (userId: string, tracking = 'TRK1') => call('POST', '/api/basics/admin/dispatch', s2.token, { userId, tracking })
+  assert.equal((await dispatch('not-a-uuid')).status, 404)
+  assert.equal((await dispatch(op.id)).status, 409) // not due
+  await db.query(`UPDATE users SET metadata = jsonb_set(metadata, '{basics,nextIssue}', to_jsonb(to_char(date_trunc('month', now() at time zone 'utc'), 'YYYY-MM-DD'))) WHERE id = :id`, { replacements: { id: op.id } })
+  const q = await call('GET', '/api/basics/admin/queue', s2.token)
+  assert.equal(q.json.length, 1); assert.equal(q.json[0].due, true)
+  // Many clicks at once must ship one box.
+  const burst = await Promise.all(Array.from({ length: 12 }, (_, i) => dispatch(op.id, 'T' + i)))
+  assert.equal(burst.filter((r) => r.status === 200).length, 1, 'double dispatch: ' + burst.map((r) => r.status))
+  const after = (await call('GET', '/api/basics', op.token)).json.basic
+  assert.equal(after.state, 'STEADY_STATE'); assert.equal(after.issuesDispatched, 1); assert.equal(after.nextIssue, start)
+  step('dispatch: bad id 404, early 409, 12 concurrent ship once, NEXT ISSUE advances')
+
+  // The profile view reads metadata; the roster must reach neither the page nor the log.
+  const prof = await call('GET', '/api/public/profile/' + op.id)
+  assert.equal(prof.status, 200)
+  assert(!/Leakcheck/i.test(prof.text), 'address in public profile')
+  assert(!/Leakcheck/i.test(serverLog), 'address in server log')
+  // console.log truncates nested objects, so also check a shallow metadata value.
+  assert(!/keep-me|STEADY_STATE/.test(serverLog), 'user metadata in server log')
+  step('public profile view: no address in the response, no metadata in the server log')
+
+  const down = await call('POST', '/api/basics/stand-down', op.token, {})
+  assert.equal(down.json.basic.state, 'USERSHIP'); assert.equal(down.json.basic.roster, null)
+  const [[u]] = (await db.query('SELECT tags, metadata FROM users WHERE id = :id', { replacements: { id: op.id } })) as any
+  assert.deepEqual(u.tags, ['Usership']); assert.equal(u.metadata.theme, 'keep-me')
+  assert.equal(JSON.stringify(u.metadata).includes('Leakcheck'), false)
+  step('STAND DOWN: Usership kept, other metadata kept, address deleted')
+  console.log('basics-live: ALL PASS')
+} catch (e) {
+  console.error('basics-live: FAIL', e)
+  process.exitCode = 1
+} finally {
+  await stopServer()
+  await db?.close().catch(() => {})
+  try { pg('pg_ctl', ['-D', dir + '/data', '-m', 'immediate', 'stop']) } catch {}
+  fs.rmSync(dir, { recursive: true, force: true })
+}
