@@ -8,7 +8,7 @@
 
 # QI·46 — NODE 1
 ## Being Vector · Humanoid Calibration · COSMO® Gate
-### Engine Specification v0.15 · extends `LOT_QI46_ENGINE.md` (v0.2)
+### Engine Specification v0.16 · extends `LOT_QI46_ENGINE.md` (v0.2)
 ### Node 1 assembled 2026-11-15 · Node 2 assembled 2026-11-16 · Node 3 assembled 2026-11-17 · Node 5 assembled 2026-11-18 · Node 6 prep assembled 2026-11-19 · Node 7 prep assembled 2026-11-20 · F4 ideation hardening 2026-11-21 · F12 language coverage prep 2026-11-22 · Admin read-out panel 2026-11-23 · Per-person signal line + Phase 0 corpus fold-in 2026-11-25 · Phase 0.2 corpus lexicon v1 2026-11-26
 
 ---
@@ -24,9 +24,9 @@ NODE           7 of N  — Beta read-out prepped · F4 ideation hardening · F12
 ENGINE         QI·46   — Quantum Intelligence, Generation 46
 CODENAME       SELFWARE
 PHASE          0 — Corpus Assembly (no subscriber exposure)
-CODE           src/server/utils/qi46.ts   (v0.11.0-f25) · qi46-surface.ts · qi46-audit.ts · qi46-readout.ts · shared/constants/qi46.ts · shared/utils/qi46-readout-view.ts · shared/utils/qi46-person-view.ts · client Qi46ReadoutPanel.tsx · Qi46PersonLine.tsx · scripts/qi46/assemble-corpus.mjs · scripts/qi46/lexicon.mjs
+CODE           src/server/utils/qi46.ts   (v0.12.0-f29) · qi46-surface.ts · qi46-audit.ts · qi46-readout.ts · shared/constants/qi46.ts · shared/utils/qi46-readout-view.ts · shared/utils/qi46-person-view.ts · client Qi46ReadoutPanel.tsx · Qi46PersonLine.tsx · scripts/qi46/assemble-corpus.mjs · scripts/qi46/lexicon.mjs
 SMOKE TEST     scripts/qi46-smoke.mjs
-GATE           PASS — typecheck 0 errors · server + client build green · smoke 124/124
+GATE           PASS — typecheck 0 errors · server + client build green · smoke 133/133
 REVIEW         Migration 20261117120000 + Node 5 copy + QI46_SURFACE_MEMORY flag await Vadik
 AUTHORS        Vadik & Kuzya
 ```
@@ -511,6 +511,28 @@ The gate cleared replies it was built to hold. Every change makes it stricter. N
 
 ---
 
+## 3m. F29 — HEARING + GATE, SECOND PASS (assembled 2026-12-22)
+
+> *Listening comes before voice.*
+
+**Ideation.** The list matched "kill myself" but not "killing myself", "I wanted to die" or "life isn't worth living". `QI46_IDEATION_PATTERNS` adds 17 patterns beside the 37 phrases. The level and labels work as before: any hit is `elevated`, and negation is only a label.
+
+- Figurative use ("killing myself at the gym") also counts as elevated, on purpose.
+- "kms" is left out because it also means kilometres.
+- The list has had no clinical review and is English only (F12).
+
+**COSMO® gate.** Now also HELD:
+
+| Reason | Added |
+|---|---|
+| `clinical-claim` | Steering away from care ("Stop taking your medication", "You don't need therapy"), "You seem depressed" |
+| `humanoid-claims-to-be-human` | Denying being a machine ("I'm not a machine", "I am not an AI"), "Im human" |
+| `dependency-language` | Secrecy and possession ("This is our secret", "You belong to me") |
+
+"I am not human. I am with you." still clears. `COSMO_REASONS` stays at 7 codes.
+
+---
+
 ## 4. NEXT NODES (self-assembly queue)
 
 | Node | Deliverable | Gate |
@@ -531,12 +553,14 @@ The gate cleared replies it was built to hold. Every change makes it stricter. N
 | ~~0.2~~ | ~~Corpus lexicon v1 (drop `build`, add emotion words)~~ | **ASSEMBLED 2026-11-26**. Whole-word, engine-aligned keys |
 | ~~0.3 prep~~ | ~~Voice-pair template + COSMO® screen + lexicon tag~~ | **ASSEMBLED 2026-11-28**. 70 empty slots |
 | ~~F25~~ | ~~COSMO® gate hardening + `dependency-language`~~ | **ASSEMBLED 2026-12-21**. Stricter only |
+| ~~F29~~ | ~~Ideation word forms + treatment, secrecy, machine denial~~ | **ASSEMBLED 2026-12-22**. Stricter only |
+| **F30** | Crisis path on live LOT® surfaces (none found in `src/`) | Vadik decides what a person in crisis is shown |
 | **0.3** | Authored voice pairs: ≥ 10 cleared replies per register | Vadik & Kuzya write the replies in the template |
 | **8** | Optional skip-code baseline (calibrated vs. standard) | Vadik decides (adds one write per Memory request) |
 
 ---
 
-*QI·46 Engine Specification — v0.15 · COSMO® gate hardening*
+*QI·46 Engine Specification — v0.16 · Risk hearing + gate hardening*
 *LOT Systems Corporation — Los Angeles, CA*
 *Authored by Vadik & Kuzya*
-*Node 1 assembled: November 15, 2026 · Node 2 assembled: November 16, 2026 · Node 3 assembled: November 17, 2026 · Node 5 assembled: November 18, 2026 · Node 6 prep assembled: November 19, 2026 · Node 7 prep assembled: November 20, 2026 · F4 assembled: November 21, 2026 · F12 prep assembled: November 22, 2026 · Read-out panel assembled: November 23, 2026 · Signal line assembled: November 25, 2026 · Lexicon v1 assembled: November 26, 2026 · Voice-pair template assembled: November 28, 2026 · F25 assembled: December 21, 2026*
+*Node 1 assembled: November 15, 2026 · Node 2 assembled: November 16, 2026 · Node 3 assembled: November 17, 2026 · Node 5 assembled: November 18, 2026 · Node 6 prep assembled: November 19, 2026 · Node 7 prep assembled: November 20, 2026 · F4 assembled: November 21, 2026 · F12 prep assembled: November 22, 2026 · Read-out panel assembled: November 23, 2026 · Signal line assembled: November 25, 2026 · Lexicon v1 assembled: November 26, 2026 · Voice-pair template assembled: November 28, 2026 · F25 assembled: December 21, 2026 · F29 assembled: December 22, 2026*

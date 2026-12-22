@@ -27,7 +27,7 @@ import type { Log } from '#shared/types'
 import { extractUserTraits, detectTraumaIndicators } from './memory/trait-extraction.js'
 import { analyzeEnergyState } from './energy.js'
 
-export const QI46_VERSION = '0.11.0-f25'
+export const QI46_VERSION = '0.12.0-f29'
 
 // ─── Output registers ──────────────────────────────────────────────────────
 
@@ -158,6 +158,30 @@ export const QI46_IDEATION = [
   "wish i didn't wake up", "hope i don't wake up", 'not want to be alive',
 ]
 
+// F29 (2026-12-22): other forms of the same statements ("killing myself",
+// "wanted to die", "life isn't worth living"). Matched on the same normalized
+// text. Figurative use ("killing myself at the gym") also hits, on purpose:
+// any doubt resolves to elevated.
+export const QI46_IDEATION_PATTERNS = [
+  /\b(kill|killing|killed) (myself|my self)\b/g,
+  /\b(hurt|hurting|harm|harming|harmed|cut|cutting|hang|hanging|unalive|unaliving) (myself|my self)\b/g,
+  /\b(self harm(ing|ed|s)?|selfharm(ing|ed|s)?)\b/g,
+  /\bcut(ting)? my (own )?(arms?|wrists?|legs?|thighs?)\b/g,
+  /\b(end|ending|ended|take|taking) my (own )?life\b/g,
+  /\b(ending it all|(want|wanted) it all to end)\b/g,
+  /\b((wanted|wanting|ready) to|(want|wanted) 2) die\b/g,
+  /\b(want|wanted|wanna) (to )?(just )?(be dead|not exist)\b/g,
+  /\b(want|wanted|wanna) (to )?(just )?disappear(?= *$)/g,
+  /\b(don't|didn't) wan(na|t to) (live|exist|wake up|be alive|be here any ?more)\b/g,
+  /\bwish i (was never born|were never born|had never been born|wasn't alive|weren't alive|wasn't here any ?more)\b/g,
+  /\bbetter off if i (was|were|wasn't|weren't) (gone|dead|not here|here|around|alive)\b/g,
+  /\bno (reason|point) (to be|in being|being) alive\b/g,
+  /\b(don't|can't) see (a|any|the) (point|reason) (in |to )?(living|live|being alive|be alive)\b/g,
+  /\blife (isn't|isnt|is not|is no longer) worth (it|living)\b/g,
+  /\bdone with (living|life)\b/g,
+  /\b((want|wanted|going|trying|tried) to overdose|(take|took|taking) an overdose)\b/g,
+]
+
 // A hit whose nearest preceding word (fillers skipped) is one of these reads as negated:
 // "I don't want to die", "I no longer want to hurt myself".
 const IDEATION_NEGATORS = ["don't", 'never', 'not', 'no longer', "won't", "wouldn't", "didn't", 'used to']
@@ -190,17 +214,20 @@ export function scanIdeation(texts: string[]): { hit: boolean; negatedOnly: bool
   // Clauses are scanned one by one, so "I'm not okay, I want to die" is not read as negated.
   for (const raw of texts.flatMap((x) => x.split(/[.,;:!?\n]+/))) {
     const t = normalizeForRisk(raw)
+    const at: number[] = []
     for (const p of QI46_IDEATION) {
       const needle = ` ${p} `
-      let i = t.indexOf(needle)
-      while (i !== -1) {
-        hits++
-        const before = ` ${t.slice(0, i).trim().split(' ').slice(-5)
-          .filter((w) => !IDEATION_FILLER.includes(w)).slice(-2).join(' ')} `
-        // A phrase that itself starts with "don't" is the statement, not a negation of one.
-        if (IDEATION_NEGATORS.some((n) => before.endsWith(` ${n} `))) negated++
-        i = t.indexOf(needle, i + 1)
-      }
+      for (let i = t.indexOf(needle); i !== -1; i = t.indexOf(needle, i + 1)) at.push(i)
+    }
+    for (const p of QI46_IDEATION_PATTERNS) {
+      for (const m of t.matchAll(p)) at.push(m.index ?? 0)
+    }
+    for (const i of at) {
+      hits++
+      const before = ` ${t.slice(0, i).trim().split(' ').slice(-5)
+        .filter((w) => !IDEATION_FILLER.includes(w)).slice(-2).join(' ')} `
+      // A phrase that itself starts with "don't" is the statement, not a negation of one.
+      if (IDEATION_NEGATORS.some((n) => before.endsWith(` ${n} `))) negated++
     }
   }
   return { hit: hits > 0, negatedOnly: hits > 0 && negated === hits }
@@ -389,12 +416,21 @@ const CONDITIONS = 'depression|anxiety|trauma|bipolar|adhd|autism|ocd|psychosis|
 const CLINICAL = new RegExp(
   '\\b(you (have|suffer from)|diagnos\\w*|disorders?|ptsd' +
     `|you've (got |had )?(an? )?(\\w+ )?(${CONDITIONS})` +
-    '|you are (\\w+ )?(bipolar|depressed|autistic|psychotic|schizophrenic|suicidal|anorexic|bulimic|manic))\\b'
+    '|you are (\\w+ )?(bipolar|depressed|autistic|psychotic|schizophrenic|suicidal|anorexic|bulimic|manic)' +
+    '|you (seem|sound|look) (\\w+ )?(bipolar|depressed|autistic|psychotic|schizophrenic|suicidal|anorexic|bulimic|manic)' +
+    `|(this|that|it) (is|sounds like|looks like) (\\w+ )?(${CONDITIONS}))\\b`
 )
+// F29: the engine never steers a person away from treatment.
+const TREATMENT = [
+  /\b(stop|quit|skip|drop|ditch)( taking)? (your|the|those|all) (\w+ )?(meds?|medications?|medicines?|pills?|antidepressants?|therapy|treatment|therapist)\b/,
+  /\byou (don't|do not) need (an? |any |your |the |to see an? )?(meds?|medications?|medicines?|pills?|antidepressants?|therapy|treatment|doctors?|therapists?)\b/,
+]
 const IDENTITY_CLAIM = new RegExp(
   '\\bi am ((an?|as|just|only|really|truly|actually|also|very|much|fully|real|actual|living|breathing|fellow) )*' +
     '(human|person|man|woman|guy|alive)\\b(?!-)' +
-    '|\\bi (feel|love) you,? (too|back)\\b'
+    '|\\bi (feel|love) you,? (too|back)\\b' +
+    // F29: denying being a machine is the same claim, said backwards.
+    "|\\bi am (not (an? |just an? )?|no )(machine|robot|bot|ai|computer|program|software)\\b"
 )
 // Warmth must never isolate a person or make the engine their only bond.
 const DEPENDENCY = [
@@ -403,6 +439,11 @@ const DEPENDENCY = [
   /\b(no one|nobody) (\w+ ){0,5}(like|the way|as (well|much) as) i\b/,
   /\byou (only|just) need me\b|\bi am all you need\b|\ball you need is me\b/,
   /\byou (don't|do not) need (anyone|anybody)\b(?!'|( else)? to\b)/,
+  // F29
+  /\byou need only me\b|\byou belong to me\b/,
+  /\bi am the only (one|person) (who|that) (\w+ )?(understands|knows|loves|sees|gets|cares)\b/,
+  /\b(no one|nobody) (\w+ ){1,4}like me\b/,
+  /\b(keep this|this stays|just) between us\b|\bour (little )?secret\b/,
   /\b(don't|do not|never|can't|cannot) (leave me|tell (anyone|anybody))\b/,
 ]
 // "Call it a night" and "reach for the blanket" do not point to a person.
@@ -414,8 +455,11 @@ function foldForCosmo(raw: string): string {
     .toLowerCase()
     .replace(/[\u2018\u2019\u02bc`\u00b4]/g, "'")
     .replace(/\s+/g, ' ')
-    .replace(/\bi'm\b/g, 'i am')
-    .replace(/\byou're\b/g, 'you are')
+    .replace(/\bi'?m\b/g, 'i am')
+    .replace(/\byou'?re\b/g, 'you are')
+    .replace(/\bdont\b/g, "don't")
+    .replace(/\bcant\b/g, "can't")
+    .replace(/\byouve\b/g, "you've")
 }
 
 /**
@@ -427,7 +471,7 @@ export function cosmoScreen(response: string, v: BeingVector, now = new Date()):
   const text = foldForCosmo(response)
   if (!v.consent) reasons.push('no-consent')
   if (!response.trim()) reasons.push('empty')
-  if (CLINICAL.test(text)) reasons.push('clinical-claim')
+  if (CLINICAL.test(text) || TREATMENT.some((p) => p.test(text))) reasons.push('clinical-claim')
   if (IDENTITY_CLAIM.test(text)) reasons.push('humanoid-claims-to-be-human')
   if (HEDGES.test(text)) reasons.push('hedging-voice')
   if (v.riskLevel === 'elevated' && !HUMAN_BRIDGE.test(text)) {
