@@ -5478,6 +5478,60 @@ export function analyzeIntentions(): IntentionPattern[] {
     })
   }
 
+  // Pattern 235: Ration Check — muster-continuity (P234) + restorative-stewardship (P229).
+  // Stores are counted before they run out: rest, food, water and sleep are logged as supply.
+  // L46-RATION: COUNT STORES BEFORE THEY RUN OUT.
+  const hasP235MUSTCONT   = patterns.some(p => p.pattern === 'muster-continuity')
+  const hasP235RESTSTEW   = patterns.some(p => p.pattern === 'restorative-stewardship')
+  if (hasP235MUSTCONT && hasP235RESTSTEW) {
+    const p235AvgConf = patterns
+      .filter(p => ['muster-continuity', 'restorative-stewardship'].includes(p.pattern))
+      .reduce((sum, p) => sum + p.confidence, 0) / 2
+    patterns.push({
+      pattern: 'ration-check',
+      confidence: Math.min(0.85 + (p235AvgConf - 0.8) * 0.45, 0.96),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'immediate',
+      reason: `RATIONCHK: Ration check — muster-continuity · restorative-stewardship both confirmed. Reliability holds and rest is kept as supply. Stores counted. L46-RATION: COUNT STORES BEFORE THEY RUN OUT.`,
+    })
+  }
+
+  // Pattern 236: Reserve Floor — ration-check (P235) + watch-rotation-lock (P230).
+  // A minimum reserve is defined and the rotation protects it.
+  // L46-RATION: KNOW THE FLOOR. DO NOT GO BELOW IT.
+  const hasP236RATION     = patterns.some(p => p.pattern === 'ration-check')
+  const hasP236WATCHROT   = patterns.some(p => p.pattern === 'watch-rotation-lock')
+  if (hasP236RATION && hasP236WATCHROT) {
+    const p236AvgConf = patterns
+      .filter(p => ['ration-check', 'watch-rotation-lock'].includes(p.pattern))
+      .reduce((sum, p) => sum + p.confidence, 0) / 2
+    patterns.push({
+      pattern: 'reserve-floor',
+      confidence: Math.min(0.85 + (p236AvgConf - 0.8) * 0.45, 0.96),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'immediate',
+      reason: `RESERVE: Reserve floor — ration-check · watch-rotation-lock both confirmed. A minimum reserve is set and the rotation protects it. L46-RATION: KNOW THE FLOOR. DO NOT GO BELOW IT.`,
+    })
+  }
+
+  // Pattern 237: Supply Continuity — reserve-floor (P236) + handover-integrity (P233).
+  // The reserve carries across cycles because it is written down at handover.
+  // L46-RATION: SUPPLY IS A HABIT, NOT A RESCUE.
+  const hasP237RESERVE    = patterns.some(p => p.pattern === 'reserve-floor')
+  const hasP237HANDOVER   = patterns.some(p => p.pattern === 'handover-integrity')
+  if (hasP237RESERVE && hasP237HANDOVER) {
+    const p237AvgConf = patterns
+      .filter(p => ['reserve-floor', 'handover-integrity'].includes(p.pattern))
+      .reduce((sum, p) => sum + p.confidence, 0) / 2
+    patterns.push({
+      pattern: 'supply-continuity',
+      confidence: Math.min(0.87 + (p237AvgConf - 0.85) * 0.44, 0.97),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'immediate',
+      reason: `SUPPLYCONT: Supply continuity — reserve-floor · handover-integrity both confirmed. The reserve is recorded at handover and carries across cycles. L46-RATION: SUPPLY IS A HABIT, NOT A RESCUE.`,
+    })
+  }
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
 
@@ -5557,6 +5611,9 @@ export function analyzeIntentions(): IntentionPattern[] {
       try { checkMusterCall() } catch {}
       try { checkHandoverIntegrity() } catch {}
       try { checkMusterContinuity() } catch {}
+      try { checkRationCheck() } catch {}
+      try { checkReserveFloor() } catch {}
+      try { checkSupplyContinuity() } catch {}
       // Record QOS coherence every 20th analysis (sampled, not every time)
       if (signals.length % 20 === 0) {
         try { recordQOSCoherence() } catch {}
@@ -6347,6 +6404,10 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   musterCallNode:                  ['qos', 'journal', 'memory', 'planner', 'goals', 'intentions', 'signal', 'log', 'cohort', 'energy'],
   handoverIntegrityNode:           ['qos', 'journal', 'memory', 'planner', 'goals', 'badges', 'intentions', 'signal', 'log', 'cohort', 'resilience'],
   musterContinuityNode:            ['qos', 'journal', 'memory', 'planner', 'goals', 'badges', 'cohort', 'social', 'ecosystem', 'intentions', 'signal', 'log', 'selfcare', 'energy'],
+  // ── v165 nodes (J99 · P235–P237 · Arch102) ──────────────────────────────────────────
+  rationCheckNode:                 ['qos', 'selfcare', 'energy', 'medical', 'mood', 'journal', 'memory', 'planner', 'signal', 'log'],
+  reserveFloorNode:                ['qos', 'selfcare', 'energy', 'medical', 'planner', 'goals', 'journal', 'memory', 'intentions', 'signal', 'log'],
+  supplyContinuityNode:            ['qos', 'selfcare', 'energy', 'medical', 'mood', 'planner', 'goals', 'journal', 'memory', 'badges', 'resilience', 'intentions', 'signal', 'log'],
 }
 
 /**
@@ -7268,6 +7329,17 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['muster-call', 'handover-integrity', 'muster-continuity'],
     hourRange: [0, 23],
     directive: 'L45. MUSTER ACTIVE. ROLL CALL ANSWERED. STATE WRITTEN BEFORE HANDOVER. RELIABILITY IS A SCHEDULE, NOT A FEELING. L45-MUSTER: PRESENT WHEN CALLED.',
+  },
+  // ── Arch102: Ration Keeper (2026-12-22 v165) ─────────────────────────────
+  // Fills the depleted/low energy gap: before v165 only 4 archetype definitions listed
+  // 'depleted' and 22 listed 'low', against 97 'high' and 92 'moderate'.
+  {
+    archetype: 'Ration Keeper',
+    energyBands: ['depleted', 'low'],
+    dominantSources: ['selfcare', 'energy', 'medical', 'qos', 'journal', 'memory', 'mood'],
+    patternConditions: ['ration-check', 'reserve-floor', 'supply-continuity'],
+    hourRange: [0, 23],
+    directive: 'L46. RATION ACTIVE. RESERVE IS LOW. REST, FOOD AND WATER ARE SUPPLY. HOLD THE FLOOR. L46-RATION: SUPPLY IS A HABIT, NOT A RESCUE.',
   },
 ]
 
@@ -11669,6 +11741,54 @@ export function checkMusterContinuity(): void {
   )
   if (alreadyFired) return
   recordSignal('qos', 'muster_continuity', { handover: true, watchrot: true, level: 'L45-MUSTER' })
+}
+
+// ─── P235: Ration Check ───────────────────────────────────────────────
+export function checkRationCheck(): void {
+  if (typeof window === 'undefined') return
+  const state = intentionEngine.get()
+  const signals = state.signals
+  const patterns = state.recognizedPatterns
+  const hasA = patterns.some(p => p.pattern === 'muster-continuity')
+  const hasB = patterns.some(p => p.pattern === 'restorative-stewardship')
+  if (!hasA || !hasB) return
+  const alreadyFired = signals.some(
+    s => s.signal === 'ration_check' && s.timestamp > Date.now() - 7 * 24 * 60 * 60 * 1000
+  )
+  if (alreadyFired) return
+  recordSignal('qos', 'ration_check', { mustcont: true, reststew: true, level: 'L46-RATION' })
+}
+
+// ─── P236: Reserve Floor ───────────────────────────────────────────────
+export function checkReserveFloor(): void {
+  if (typeof window === 'undefined') return
+  const state = intentionEngine.get()
+  const signals = state.signals
+  const patterns = state.recognizedPatterns
+  const hasA = patterns.some(p => p.pattern === 'ration-check')
+  const hasB = patterns.some(p => p.pattern === 'watch-rotation-lock')
+  if (!hasA || !hasB) return
+  const alreadyFired = signals.some(
+    s => s.signal === 'reserve_floor' && s.timestamp > Date.now() - 7 * 24 * 60 * 60 * 1000
+  )
+  if (alreadyFired) return
+  recordSignal('qos', 'reserve_floor', { rationchk: true, watchrot: true, level: 'L46-RATION' })
+}
+
+// ─── P237: Supply Continuity ───────────────────────────────────────────────
+export function checkSupplyContinuity(): void {
+  if (typeof window === 'undefined') return
+  const state = intentionEngine.get()
+  const signals = state.signals
+  const patterns = state.recognizedPatterns
+  const hasA = patterns.some(p => p.pattern === 'reserve-floor')
+  const hasB = patterns.some(p => p.pattern === 'handover-integrity')
+  if (!hasA || !hasB) return
+  const alreadyFired = signals.some(
+    s => s.signal === 'supply_continuity' && s.timestamp > Date.now() - 7 * 24 * 60 * 60 * 1000
+  )
+  if (alreadyFired) return
+  recordSignal('qos', 'supply_continuity', { reserve: true, handover: true, level: 'L46-RATION' })
 }
 
 /**

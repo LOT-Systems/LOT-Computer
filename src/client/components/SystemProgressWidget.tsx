@@ -1998,6 +1998,25 @@ const SESSION_REPORTS: { date: string; session?: string; version?: string; title
       'Report: docs/LOT-SR-20261221-QIE-v164.md · docs/assembly/2026-12-21_LOT-assembly_qie-v164.md',
     ],
   },
+  {
+    version: 'qie-v165',
+    date: '2026-12-22',
+    session: 'SELF-ASSEMBLY REPORT 2026-12-22 · QIE v165 — The Ration Arc · L46-RATION',
+    assembled: [
+      'P235 ration-check: muster-continuity + restorative-stewardship. Stores counted before they run out. L46-RATION.',
+      'P236 reserve-floor: ration-check + watch-rotation-lock. A minimum reserve is set and the rotation protects it. L46-RATION.',
+      'P237 supply-continuity: reserve-floor + handover-integrity. The reserve is recorded at handover and carries across cycles. Supply is a habit, not a rescue. L46-RATION.',
+      'Arch102 Ration Keeper (energy: depleted/low · dominant: selfcare/energy/medical/qos/journal/memory/mood). Cohort: operators running on low reserves who need supply logged, not more output. First archetype added specifically for the depleted band.',
+      'J99 daily-ration-pulse at 19:00 UTC → writes ration_check from muster_call + restorative_stewardship (48h, dedup 48h). Job chain J93–J99 covers 13:00–19:00 UTC.',
+      'WIDGET DEPENDENCIES (scripts/audit/qie-audit.mjs): 3 nodes added (rationCheckNode 10 · reserveFloorNode 11 · supplyContinuityNode 14). 269 mapped nodes by script count. 22-term source vocabulary, 0 unknown. Rare sources unchanged: recipe (2), calendar (1).',
+      'LOG DEPENDENCIES: 83 qos signal events — 0 without a Logs.tsx handler. 100 job gates — 0 unwired. 217 emitted patterns — 0 unlabelled. NEW CHECK: 68 job-written log events vs the API displayableEvents filter. Found 1 miss: intention_decay_notice (06:00 UTC job, renderer in Logs.tsx) was never returned to the client. Fixed; check now 0 miss.',
+      'LOG UPDATE (minimalist/military): RATIONCHK: / RESERVE: / SUPPLYCONT: — uppercase heading, three instrument rows, one status line, LEVEL. No prose.',
+      'PHYSIOLOGICAL COHORT REPORT: archetype definitions by energy band before this run — high 97 · moderate 92 · low 22 · unknown 8 · depleted 4 (of 101). After: depleted 5 · low 23. Coverage is skewed toward high/moderate energy. This is a count of definitions in code, not of users. Hypothesis only: depleted and low operators are served by few archetypes and may get a generic directive. Needs live cohort data to confirm.',
+      'SITE / DOCS: About.tsx counters synced to v165; stale "97 background jobs" row corrected. Feature inventory synced.',
+      '237 patterns · 102 archetypes · 99 jobs · FM v165 · THE RATION ARC (L46-RATION)',
+      'Report: docs/LOT-SR-20261222-QIE-v165.md · docs/assembly/2026-12-22_LOT-assembly_qie-v165.md',
+    ],
+  },
 ]
 
 // Assembly transmissions — the system talking to the person
@@ -2818,8 +2837,15 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-12-21',
+  date: '2026-12-22',
   message: [
+    'ASSEMBLY RUN — 2026-12-22 · QIE v165 · FM v165 · Day 1215+ · THE RATION ARC (L46-RATION).',
+    'FM v165 · 237 patterns · 102 archetypes · 99 background jobs · 269 mapped dep nodes (script count).',
+    'P235 RATIONCHK + P236 RESERVE + P237 SUPPLYCONT · Arch102 Ration Keeper · J99 19:00 UTC.',
+    'Audit: 0 orphan log events · 0 unwired jobs · 0 unlabelled patterns · 1 hidden log type found and fixed (INTENT-DECAY).',
+    'Cohort gap: 5 of 102 archetype definitions cover depleted energy. Ration Keeper added for it.',
+    'Status: STORES COUNTED. SUPPLY IS A HABIT, NOT A RESCUE.',
+    '— previous run —',
     'ASSEMBLY RUN — 2026-12-21 · QIE v164 · FM v164 · Day 1214+ · THE MUSTER ARC (L45-MUSTER).',
     'FM v164 · 234 patterns · 101 archetypes · 98 background jobs · 266 mapped dep nodes (script count).',
     'P232 MUSTERCALL + P233 HANDOVER + P234 MUSTCONT · Arch101 Quartermaster · J98 18:00 UTC.',

@@ -1347,6 +1347,12 @@ export default async (fastify: FastifyInstance) => {
       'muster_call',
       'handover_integrity',
       'muster_continuity',
+      // v165: ration check · reserve floor · supply continuity (P235–P237)
+      'ration_check',
+      'reserve_floor',
+      'supply_continuity',
+      // v165 fix: written by the 06:00 UTC intention audit (v33) and rendered by Logs.tsx, but was missing from this list
+      'intention_decay_notice',
     ]
     const logs = await fastify.models.Log.findAll({
       where: {

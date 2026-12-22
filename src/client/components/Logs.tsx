@@ -4303,6 +4303,81 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'ration_check') {
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="RATIONCHK:" blockView>
+                <div className="uppercase tracking-widest mb-4">RATION CHECK</div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">STORES</span>
+                  <span className="tabular-nums">COUNTED</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">MUSTCONT</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">RESTSTEW</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="opacity-40 tabular-nums">COUNT STORES BEFORE THEY RUN OUT · L46-RATION</div>
+                {level && (
+                  <div className="opacity-30 tabular-nums">LEVEL: {level}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'reserve_floor') {
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="RESERVE:" blockView>
+                <div className="uppercase tracking-widest mb-4">RESERVE FLOOR</div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">FLOOR</span>
+                  <span className="tabular-nums">SET</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">RATIONCHK</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">WATCHROT</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="opacity-40 tabular-nums">KNOW THE FLOOR. DO NOT GO BELOW IT · L46-RATION</div>
+                {level && (
+                  <div className="opacity-30 tabular-nums">LEVEL: {level}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'supply_continuity') {
+          const level = log.metadata?.level as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="SUPPLYCONT:" blockView>
+                <div className="uppercase tracking-widest mb-4">SUPPLY CONTINUITY</div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">SUPPLY</span>
+                  <span className="tabular-nums">HELD</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">RESERVE</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">HANDOVER</span>
+                  <span className="tabular-nums">CONFIRMED</span>
+                </div>
+                <div className="opacity-40 tabular-nums">SUPPLY IS A HABIT, NOT A RESCUE · L46-RATION</div>
+                {level && (
+                  <div className="opacity-30 tabular-nums">LEVEL: {level}</div>
+                )}
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event === 'presence_momentum_arc') {
           const dayCount = log.metadata?.dayCount as number | undefined
           const streak = log.metadata?.streak as number | undefined

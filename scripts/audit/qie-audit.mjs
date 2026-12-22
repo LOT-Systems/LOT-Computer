@@ -5,6 +5,7 @@ const ie = rd('src/client/stores/intentionEngine.ts')
 const logs = rd('src/client/components/Logs.tsx')
 const qew = rd('src/client/components/QuantumEngineWidgets.tsx')
 const jobs = rd('src/server/scheduled-jobs.ts')
+const api = rd('src/server/routes/api.ts')
 
 const uniq = (a) => [...new Set(a)]
 const all = (re, s, g = 1) => uniq([...s.matchAll(re)].map((m) => m[g]))
@@ -35,11 +36,20 @@ const rareSources = Object.entries(srcCount).filter(([, n]) => n <= 2)
 const shouldFns = all(/^function (shouldRun[A-Za-z0-9]+)\(/gm, jobs)
 const unwired = shouldFns.filter((f) => (jobs.match(new RegExp(`\\b${f}\\(`, 'g')) || []).length < 2)
 
+// 5. events written by scheduled jobs vs api displayableEvents (filter that gates what Logs.tsx can show)
+const dispEvStart = api.indexOf('displayableEvents')
+const dispEvBody = api.slice(dispEvStart, api.indexOf('\n    ]', dispEvStart))
+const displayable = new Set(all(/'([a-z0-9_]+)'/g, dispEvBody))
+const jobEvents = all(/create\(\{\s*userId,\s*event:\s*'([a-z0-9_]+)'/g, jobs)
+const jobEventsNotDisplayable = jobEvents.filter((e) => !displayable.has(e))
+const jobEventsNoHandler = jobEvents.filter((e) => !handled.has(e))
+
 const out = {
   patterns: patterns.length, patternsUnlabelled: unlabelled.length, duplicateDisplayKeys,
   qosSignalEvents: sigEvents.length, signalsWithoutLogHandler: sigNoHandler,
   depNodes: nodes.length, rareDepSources: rareSources, depSourceVocabulary: Object.keys(srcCount).length,
   jobsDefined: shouldFns.length, jobsUnwired: unwired,
+  displayableEvents: displayable.size, jobEvents: jobEvents.length, jobEventsNotDisplayable, jobEventsNoHandler,
 }
 console.log(JSON.stringify(out, null, 2))
 if (process.argv.includes('--list-unlabelled')) console.log(unlabelled.join('\n'))

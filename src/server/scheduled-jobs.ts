@@ -1987,6 +1987,10 @@ export async function checkAndRunScheduledJobs(): Promise<void> {
   if (shouldRunDailyMusterPulse()) {
     await executeDailyMusterPulse()
   }
+  // Check daily ration pulse (19:00 UTC every day) — J99
+  if (shouldRunDailyRationPulse()) {
+    await executeDailyRationPulse()
+  }
 }
 
 // ─── Daily Morning Coherence Check (Job 38 — 06:00 UTC every day) ────────────
@@ -9407,6 +9411,95 @@ async function executeDailyMusterPulse(): Promise<JobResult> {
   }
 }
 
+// ─── J99: Daily Ration Pulse (19:00 UTC every day) ───────────────────
+// Finds users who have both muster_call + restorative_stewardship in the
+// last 48h. Writes ration_check to confirm the Ration arc is live.
+// Roll call answered and rest kept as supply in the same cycle. L46-RATION.
+
+let isDailyRationPulseRunning = false
+let lastDailyRationPulseRun: Date | null = null
+
+function shouldRunDailyRationPulse(): boolean {
+  const now = dayjs()
+  if (isDailyRationPulseRunning) return false
+  if (lastDailyRationPulseRun) {
+    const lastRun = dayjs(lastDailyRationPulseRun)
+    if (lastRun.isSame(now, 'day')) return false
+  }
+  return now.hour() === 19 // 19:00 UTC daily
+}
+
+async function executeDailyRationPulse(): Promise<JobResult> {
+  const jobName = 'daily-ration-pulse'
+  const executedAt = new Date().toISOString()
+  console.log('')
+  console.log('─'.repeat(60))
+  console.log('SCHEDULED JOB: Daily Ration Pulse (J99)')
+  console.log(`   Started: ${executedAt}`)
+  console.log('─'.repeat(60))
+  console.log('')
+  isDailyRationPulseRunning = true
+  try {
+    const { User } = await import('#server/models/user.js')
+    const { Log } = await import('#server/models/log.js')
+    const { Op } = await import('sequelize')
+    const oneDayAgo = dayjs().subtract(1, 'day').toDate()
+    const twoDaysAgo = dayjs().subtract(2, 'day').toDate()
+    const activeUsers = await User.findAll({
+      where: { lastSeenAt: { [Op.gte]: oneDayAgo } },
+      order: [['lastSeenAt', 'DESC']],
+      limit: 2000,
+    })
+    console.log(`  Active users (24h): ${activeUsers.length}`)
+    let written = 0
+
+    for (const user of activeUsers) {
+      const userId = user.id
+      try {
+        const recentEvents = await (Log as any).findAll({
+          where: {
+            userId,
+            event: { [Op.in]: ['muster_call', 'restorative_stewardship'] },
+            createdAt: { [Op.gte]: twoDaysAgo },
+          },
+        })
+
+        const hasMuster = recentEvents.some((e: any) => e.event === 'muster_call')
+        const hasStewardship = recentEvents.some((e: any) => e.event === 'restorative_stewardship')
+        if (!hasMuster || !hasStewardship) continue
+
+        const alreadyWritten = await (Log as any).findOne({
+          where: { userId, event: 'ration_check', createdAt: { [Op.gte]: twoDaysAgo } },
+        })
+        if (alreadyWritten) continue
+
+        await (Log as any).create({
+          userId,
+          event: 'ration_check',
+          text: `Ration check confirmed: muster call · restorative stewardship both confirmed · stores counted. L46-RATION.`,
+          metadata: {
+            mustercall: true,
+            reststew: true,
+            level: 'L46-RATION',
+            hour: 19,
+            source: 'J99-ration-pulse',
+          },
+        })
+        written++
+      } catch {}
+    }
+
+    console.log(`J99 complete: ${written} ration check events written`)
+    lastDailyRationPulseRun = new Date()
+    isDailyRationPulseRunning = false
+    return { jobName, executedAt, success: true, signalsCreated: written }
+  } catch (error: any) {
+    console.error('J99 daily ration pulse failed:', error.message)
+    isDailyRationPulseRunning = false
+    return { jobName, executedAt, success: false, error: error.message }
+  }
+}
+
 // ─── Daily OS Snapshot ───────────────────────────────────────────────────────
 
 let isDailyOSSnapshotRunning = false
@@ -11522,6 +11615,7 @@ export function initializeScheduledJobs(): void {
   console.log('   - Daily steward continuity pulse: 4:00 PM UTC every day (J96)')
   console.log('   - Daily vigil rotation pulse: 5:00 PM UTC every day (J97)')
   console.log('   - Daily muster pulse: 6:00 PM UTC every day (J98)')
+  console.log('   - Daily ration pulse: 7:00 PM UTC every day (J99)')
   console.log('')
 
   // Check every hour for scheduled jobs

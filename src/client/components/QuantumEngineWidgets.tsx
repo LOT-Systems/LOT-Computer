@@ -196,6 +196,9 @@ const PATTERN_DISPLAY: Record<string, string> = {
   'muster-call':                  'MUSTERCALL',
   'handover-integrity':           'HANDOVER',
   'muster-continuity':            'MUSTCONT',
+  'ration-check':                 'RATIONCHK',
+  'reserve-floor':                'RESERVE',
+  'supply-continuity':            'SUPPLYCONT',
   // ── derived labels (audit 2026-12-20): first letters of each word, uppercased; fills fallback gap ──
   'anxiety-pattern': 'ANXPAT',
   'lack-of-structure': 'LACOFSTR',
