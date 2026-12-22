@@ -112,7 +112,7 @@ export const MonthlyPulseWidget: React.FC = () => {
         ) : (
           <div>
             <div className="mb-16">
-              <JourneyChapterText chapter={latest} />
+              <JourneyChapterText chapter={latest} first={data.chapters[0]} />
             </div>
             <Button onClick={onKeep}>Keep</Button>
           </div>

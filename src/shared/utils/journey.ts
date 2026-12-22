@@ -236,6 +236,21 @@ export function describeCompression(
   return `${chapter.stats.words.toLocaleString('en-US')} words became ${after}.`
 }
 
+export const MONTH_ONE_LINE_FROM = 6
+
+/**
+ * The distance travelled, in the person's own record: the sentence that opened
+ * month one, to set under a later chapter. Only from half a year, and only when
+ * it was compressed from the person's own words.
+ */
+export function getMonthOneLine(
+  first: JourneyChapter | undefined,
+  chapter: JourneyChapter
+): string | null {
+  if (first?.month !== 1 || !first.isCompressed || chapter.month < MONTH_ONE_LINE_FROM) return null
+  return first.story.match(/\S.*?[.!?…]["”]?(?=\s|$)/)?.[0] ?? null
+}
+
 /** The chapter without AI. States only what the record holds; the counts are displayed under it. */
 export function composeChapter(month: number, stats: JourneyStats): string {
   if (stats.activeDays === 0) {

@@ -8,7 +8,7 @@
 
 # Usership: twelve months, twelve chapters
 
-S-2: Vadik Marmeladov · 21 December 2026 · Branch `claude/elegant-mendel-z0purm`
+S-2: Vadik Marmeladov · First written 21 December 2026, updated 22 December 2026 · Branch `claude/elegant-mendel-plvqmq`, which contains `claude/elegant-mendel-z0purm`
 
 Usership is a year. Each month the system compresses what a person wrote and did into one paragraph, and gives it back to them. After twelve months they hold a book of twelve paragraphs, and the last one is their portrait.
 
@@ -95,6 +95,34 @@ His year reads in four lines:
 - **Month 8.** "You kept the river walk and the evening check-in, and little else. That turned out to be enough."
 - **Month 12.** "You arrived restless, with three words about bread and a window. ... The small book is finished. You still open the window first."
 
+### Walking the year (added 22 December)
+
+The demo account can now be read as it stood in any month. `/u/machiavelli` still opens on the finished year. **Day 1**, **Earlier** and **Later** move through it, and `/u/machiavelli?month=3` links straight to a month.
+
+![Day 1, month 3, month 6 and month 12](usership-journey/machiavelli-walk.png)
+
+Each chapter opens the section that shares its subject, and the spacing tightens as the system fills:
+
+| Month | Chapter | Section that opens |
+|---|---|---|
+| Day 1 | | Name, city, the hour, 0/12 |
+| 1 | Arrival | Memory |
+| 2 | Rhythm | Weather and Sound |
+| 3 | Pattern | Emotional patterns |
+| 4 | Care | Biofield State |
+| 5 | Depth | Core values |
+| 6 | Mirror | Soul archetype |
+| 7 | Voice | Memory Story, in his own voice |
+| 8 | Weather | Weather Station |
+| 9 | Direction | Cohort and traits |
+| 10 | Dialogue | Citizen Index |
+| 11 | Foresight | Indexes |
+| 12 | Portrait | The full system |
+
+Real profiles are not staged. They show every section, as before.
+
+**The line from month one.** From month 6, each chapter carries the sentence that opened the first one: "In month 1: You arrived with one question about mornings and answered it in three words." It appears on the demo and for real members, and only when month 1 was compressed from the person's own words.
+
 ## 4. How the interface opens (proposal)
 
 Today a new Usership member sees nearly the full cockpit on day one: every widget stack is mounted at once. That leaves nothing to evolve into. The proposal is to start bare and open a few surfaces each month. Everything listed already exists in `System.tsx`; only the order is new.
@@ -125,7 +153,7 @@ Three rules for this:
 
 ## 5. More ideas, in the order I would build them
 
-1. **Then and now.** From month 6, one line under the paragraph sets the person's first answer to a question beside their latest one. Nothing makes change more tangible.
+1. **Then and now.** The first form is built: the line from month one, in section 3. The next form sets the person's first answer to a question beside their latest.
 2. **Chapters feed the questions.** Give the sealed chapters to the Memory Engine. Today it reads recent logs only, so by month 9 it has lost month 1.
 3. **The monthly email carries the chapter.** The existing email goes only to members past three months who are active on 60% of days. A chapter email could reach everyone, including in month 1.
 4. **The printed year.** Twelve paragraphs fit on one card. It could ship with the Quantum Cube, which `LOT_QI46_ENGINE.md` already promises at month 12.
@@ -133,7 +161,7 @@ Three rules for this:
 
 ## 6. Decisions for S-2
 
-1. **Stage the interface by month for new members?** My recommendation is yes, with the three rules above. It is the largest change to the feel of the product, and it is not built.
+1. **Stage the interface by month for new members?** My recommendation is yes, with the three rules above. It is the largest change to the feel of the product, and it is not built for members. The demo walk in section 3 shows how it would feel. For comparison, a new member's System tab today is about 9,400 pixels tall on the first day.
 2. **What is the price?** Settings and the Subscribe widget say $99 a month. The Field Manual (`About.tsx`) says $50.
 3. **Can a member who leaves still read their chapters?** Right now the year is hidden without the Usership tag, and returns in full if the tag is restored. I would let people keep reading what is theirs.
 
@@ -146,6 +174,7 @@ Three rules for this:
 | Demo year | `src/server/utils/demo-journey.ts` |
 | New-month widget | `src/client/components/MonthlyPulseWidget.tsx` |
 | Year view | `src/client/components/JourneyYear.tsx` |
+| Month walk on the demo | `src/client/components/DemoMonthWalk.tsx`, `src/client/utils/demoMonths.ts` |
 | Endpoints | `GET /api/usership/journey`, `POST /api/usership/journey/read` |
 | Checks | `npm run test:journey` |
 
@@ -159,19 +188,22 @@ How it behaves:
 
 The badge codex was not changed. The twelve month cells and four seals live in the chapters, because `/api/sync-badges` saves only three badges (day 7, 30 and 100). The other 840 exist in one browser and are lost on a new device.
 
-## 8. Problems found on the paid System tab
+## 8. Problems on the System tab
 
-These were there before this work, on the same build without it. I left them alone. I saw them in a local run with test accounts, so confirm them in production.
+Fixed on 22 December, in one commit that applies to `master` without the rest of this work:
 
-| Problem | Where |
-|---|---|
-| Dashboard stack crashes: a function is called without its signals | `UserMetricsWidget.tsx:98` |
-| Biofield stack crashes: a hook runs after an early return | `SignalStreamWidget.tsx:39-45` |
-| Citizen Index stack crashes: same cause | `EvolutionWidget.tsx:38`, `:98` |
-| Community stack crashes: a store is written during render | `CohortConnectWidget.tsx`, `recordSignal` call |
-| Refreshing twice in a minute can give a blank page: one load made 48 to 69 requests and the limit is 100 a minute per IP address | `security-config.ts`, `rateLimit.global` |
+| Problem | Cause | Where |
+|---|---|---|
+| **The whole System tab was replaced by "Something went wrong. dayMs is not defined"** as soon as one signal was stored in the browser. In the code since 3 August (`1846b80`) | A constant that was never defined | `intentionEngine.ts:3332` |
+| Dashboard stack crashed | A function called without its signals | `UserMetricsWidget.tsx` |
+| Biofield stack crashed on the first signal | Hooks after an early return, in two widgets | `SignalStreamWidget.tsx`, `QuantumStateWidget.tsx` |
+| Citizen Index stack crashed | The same | `EvolutionWidget.tsx` |
+| Community stack crashed | An endless render loop while the Log loads, and a store written during render | `usePunctuationContext.ts`, `CohortConnectWidget.tsx` |
 
-When a stack crashes, its widgets are gone for that visit. These are worth fixing before the interface is staged, since they hide much of what a member would unlock.
+Still open:
+
+- **Reloading twice in a minute can give a blank page.** One visit makes about 64 requests, scripts included, and the limit is 100 a minute per IP address (`src/server/index.ts`). Not counting static files would solve it. This is a security setting, so it is left for S-2.
+- **97 type errors remain in the client**, and the build does not stop on them. The `dayMs` crash was one of these: the type checker had reported it all along.
 
 ## 9. Session record
 

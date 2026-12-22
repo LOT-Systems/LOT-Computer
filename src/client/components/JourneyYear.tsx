@@ -19,14 +19,23 @@ import {
   describeCompression,
   describeStats,
   getJourneyBar,
+  getMonthOneLine,
 } from '#shared/utils/journey'
 
-/** One sealed month: the paragraph, then the record it was compressed from. */
-export const JourneyChapterText: React.FC<{ chapter: JourneyChapter }> = ({ chapter }) => {
+type ChapterTextProps = {
+  chapter: JourneyChapter
+  /** Month one, to set beside this chapter from month six. */
+  first?: JourneyChapter
+}
+
+/** One sealed month: the paragraph, the line month one opened with, then the record it was compressed from. */
+export const JourneyChapterText: React.FC<ChapterTextProps> = ({ chapter, first }) => {
   const compression = describeCompression(chapter)
+  const monthOne = getMonthOneLine(first, chapter)
   return (
     <div>
       <div>{chapter.story}</div>
+      {monthOne && <div className="mt-8">In month 1: {monthOne}</div>}
       <div className="mt-8 opacity-60">
         <div>{describeStats(chapter.stats)}</div>
         {compression && <div>{compression}</div>}
@@ -78,7 +87,7 @@ export const JourneyYear: React.FC<Props> = ({ monthsUnlocked, chapters, current
                 </button>
                 {isChapterOpen && (
                   <div className="mt-8 mb-16">
-                    <JourneyChapterText chapter={chapter} />
+                    <JourneyChapterText chapter={chapter} first={chapters[0]} />
                   </div>
                 )}
               </Block>

@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict'
 import {
   JOURNEY,
+  type JourneyChapter,
   type JourneyStats,
   addMonths,
   composeChapter,
@@ -14,6 +15,7 @@ import {
   getJourneyBar,
   getJourneyFill,
   getJourneyStats,
+  getMonthOneLine,
 } from '../../src/shared/utils/journey.ts'
 
 const d = (iso: string) => new Date(iso)
@@ -70,5 +72,16 @@ assert.equal(compression(1200, 'a b c', false), null, 'no AI, no compression cla
 assert.equal(getJourneyBar(0), '··· ··· ··· ···')
 assert.equal(getJourneyBar(5), '▪▪▪ ▪▪· ··· ···')
 assert.deepEqual(JOURNEY.map((m) => m.month), Array.from({ length: 12 }, (_, i) => i + 1))
+
+// Month one's opening sentence, under later chapters
+const chapter = (month: number, story: string, isCompressed = true): JourneyChapter => ({
+  month, title: '', story, fill: 'kept', stats: empty, isCompressed,
+})
+const first = chapter(1, 'You walked 3.5 km a day. Then it rained.')
+assert.equal(getMonthOneLine(first, chapter(6, 'You walk.')), 'You walked 3.5 km a day.')
+assert.equal(getMonthOneLine(first, chapter(5, 'You walk.')), null, 'too soon')
+assert.equal(getMonthOneLine(chapter(1, 'Here 4 days.', false), chapter(6, 'You walk.')), null, 'only their own words')
+assert.equal(getMonthOneLine(chapter(2, 'Not the start.'), chapter(6, 'You walk.')), null)
+assert.equal(getMonthOneLine(undefined, chapter(6, 'You walk.')), null)
 
 console.log('Usership journey: all checks passed.')
