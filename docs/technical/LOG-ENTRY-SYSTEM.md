@@ -2,7 +2,7 @@
 
 **Classification:** RESTRICTED // S-2 EYES
 **S-2:** Vadik Marmeladov
-**Date:** 21 December 2026
+**Date:** 22 December 2026 (Rev 2)
 **Status:** Built and tested on a feature branch. Not deployed.
 
 The Log is the journal. The operator writes; nothing prompts them. Each entry is
@@ -141,6 +141,11 @@ Stored as `generated_story` with `metadata.version = 2`. Stories saved before
 version 2 are hidden from the list, because they were already appended to their
 journal entry. Operators who hide activity logs see a story when it is generated
 but not in the list afterwards.
+
+### Known limit
+
+XP counts every row in the Log, including stories, so each `/story` adds 1 XP.
+This matches `/api/narrative`. To stop it, exclude `generated_story` in both.
 
 ## 5. Open item: background jobs
 
