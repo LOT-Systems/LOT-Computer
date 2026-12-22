@@ -54,6 +54,7 @@ cubiq_walk_cfg cubiq_walk_default(void) {
     c.floor = 1;
     c.readback = 1;
     c.blocked_stop = 1;
+    c.rest_start = c.rest_look = 0; /* R29 D137: off */
     return c;
 }
 
@@ -63,10 +64,37 @@ void cubiq_walk_init(cubiq_walk *w) {
     w->downgrades = 0;
     w->blocked = 0;
     w->strides = w->pivots = w->shortened = w->floored = w->nudged = 0;
+    cubiq_walk_rest_reset(w);
 }
 
 void cubiq_walk_fix(cubiq_walk *w, const cubiq_walk_cfg *c, int32_t x_um, int32_t y_um) {
     cubiq_trav_est_fix(&w->est, x_um, y_um, c->blend_ppm);
+}
+
+void cubiq_walk_rest_reset(cubiq_walk *w) {
+    w->rest_sx = w->rest_sy = 0;
+    w->rest_n = 0;
+}
+
+/* s / n, rounded half away from zero, n > 0 */
+static int32_t mean(int64_t s, int32_t n) {
+    return (int32_t)(s >= 0 ? (s + n / 2) / n : -((-s + n / 2) / n));
+}
+
+int cubiq_walk_look(cubiq_walk *w, const cubiq_walk_cfg *c, int32_t x_um, int32_t y_um) {
+    int need = w->est.valid ? c->rest_look : c->rest_start;
+#ifdef CUBIQ_R29_MUT_START_ONE /* M26: the first look takes one fix whatever the config says */
+    if (!w->est.valid) need = 1;
+#endif
+    if (need < 1) need = 1;
+    if (need > CUBIQ_WALK_REST_MAX) need = CUBIQ_WALK_REST_MAX;
+    w->rest_sx += x_um;
+    w->rest_sy += y_um;
+    w->rest_n++;
+    if (w->rest_n < need) return need - w->rest_n;
+    cubiq_walk_fix(w, c, mean(w->rest_sx, w->rest_n), mean(w->rest_sy, w->rest_n));
+    cubiq_walk_rest_reset(w);
+    return 0;
 }
 
 static cubiq_walk_pt leg_from(const cubiq_walk_cfg *c, int k) { return k ? c->wp[k - 1] : c->start; }
@@ -140,6 +168,9 @@ int32_t cubiq_walk_flew(cubiq_walk *w, const cubiq_walk_cfg *c, const cubiq_walk
                         int32_t flew_stride_um, int32_t launch_mdeg) {
     const cubiq_stride_cfg *s = &c->stride[cmd->leg < c->n ? cmd->leg : 0];
     int32_t lim = 0;
+#ifndef CUBIQ_R29_MUT_KEEP_REST /* M27: a partial set survives the flight and mixes two poses */
+    cubiq_walk_rest_reset(w);
+#endif
     if (cmd->act != WALK_STRIDE && cmd->act != WALK_PIVOT) return 0;
     if (flew == G_LEAP) {
         int32_t um = flew_stride_um > 0 ? flew_stride_um : CUBIQ_STRIDE_LEAP_UM;

@@ -25,6 +25,13 @@
  * (nothing useful happened), or two strides in a row are downgraded, the walk stops and reports
  * WALK_STOP_BLOCKED: the platform re-plans or waits (R22 D120). This replaces the HOP-in-place stall.
  *
+ * FIXES AT REST (R29 F233, D137; off by default). The cube is at rest before every flight and can take
+ * several ToF fixes there. cubiq_walk_look() collects them and hands their mean to cubiq_walk_fix() once
+ * enough are in: rest_start fixes before the first flight, rest_look before every later one (0 or 1 = one
+ * fix, R28 exactly). Fixes from two resting poses are never averaged: cubiq_walk_flew() drops a partial
+ * set, and the caller drops it with cubiq_walk_rest_reset() if the IMU sees the cube moved. The mean
+ * removes only the error that differs between fixes; an error the pose or the surface repeats stays.
+ *
  * Pure apart from the cubiq_walk state the caller owns. No malloc, no recursion, no floating point.
  * Frame: world, micrometres; headings mdeg, (-180000, 180000], + counter-clockwise from above.
  */
@@ -38,6 +45,7 @@
 #include "cubiq_stride.h"
 
 #define CUBIQ_WALK_LEGS_MAX 4
+#define CUBIQ_WALK_REST_MAX 16 /* most fixes averaged at one rest (R29) */
 
 typedef struct {
     int32_t x_um, y_um;
@@ -54,6 +62,8 @@ typedef struct {
     uint8_t floor;                              /* 1: pass the R22 turn floor to the FSM */
     uint8_t readback;                           /* 1: book what flew (F194); 0: book the plan (R20 loop) */
     uint8_t blocked_stop;                       /* 1: stop on a useless or repeated downgrade (F196) */
+    uint8_t rest_start;                         /* R29 D137: fixes averaged before the first flight; 0/1 = one */
+    uint8_t rest_look;                          /* R29: fixes averaged before every later flight; 0/1 = one */
 } cubiq_walk_cfg;
 
 typedef enum {
@@ -83,6 +93,8 @@ typedef struct {
     uint8_t downgrades;  /* consecutive strides the FSM did not throw */
     uint8_t blocked;     /* latched WALK_STOP_BLOCKED */
     uint32_t strides, pivots, shortened, floored, nudged;
+    int64_t rest_sx, rest_sy; /* R29: fixes collected at this rest, not yet in est */
+    uint8_t rest_n;
 } cubiq_walk;
 
 /* Gesture that flew, for cubiq_walk_flew. */
@@ -91,6 +103,9 @@ typedef struct {
 cubiq_walk_cfg cubiq_walk_default(void);
 void cubiq_walk_init(cubiq_walk *w);
 void cubiq_walk_fix(cubiq_walk *w, const cubiq_walk_cfg *c, int32_t x_um, int32_t y_um);
+/* R29: one ToF fix taken at rest. Returns how many more this rest needs; 0 = est is updated, call _next. */
+int cubiq_walk_look(cubiq_walk *w, const cubiq_walk_cfg *c, int32_t x_um, int32_t y_um);
+void cubiq_walk_rest_reset(cubiq_walk *w); /* the cube moved: the fixes collected so far are void */
 cubiq_walk_cmd cubiq_walk_next(cubiq_walk *w, const cubiq_walk_cfg *c, int32_t heading_mdeg);
 /* After the FSM is at rest. flew: the gesture that reached FLIGHT (G_LEAP, G_HOP) or G_NUDGE / G_NONE /
  * CUBIQ_WALK_FLEW_NONE if nothing flew. flew_stride_um: the stride of a LEAP (0 = the full 40 mm LEAP).
