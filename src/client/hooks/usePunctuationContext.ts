@@ -28,13 +28,15 @@ import {
  * callForHelp flag, etc.).
  */
 export function usePunctuationContext(): PunctuationContextState {
-  const { data: logs = [] } = useLogs()
+  const { data: logs } = useLogs()
   const snapshot = useStore(punctuationContext)
 
   // Recompute whenever logs change. The store short-circuits on no-op
   // updates so this does not spam re-renders.
   React.useEffect(() => {
-    updatePunctuationFromLogs(logs)
+    // No default array above: a new [] on every render would re-run this
+    // effect, write to the store and render again without end while logs load.
+    if (logs) updatePunctuationFromLogs(logs)
   }, [logs])
 
   return snapshot

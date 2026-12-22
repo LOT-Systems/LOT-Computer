@@ -41,7 +41,10 @@ export const CohortConnectWidget: React.FC = () => {
   // Record cohort widget view signal once. Include punctuation tone
   // so the intent engine can correlate cohort engagement with the
   // user's current intonation.
-  if (!hasRecordedRef.current && cohortData?.matches?.length) {
+  // In an effect: writing to a store during render crashes the stack.
+  React.useEffect(() => {
+    if (hasRecordedRef.current || !cohortData?.matches?.length) return
+    hasRecordedRef.current = true
     recordSignal('mood', 'cohort_widget_viewed', {
       matchCount: cohortData.matches.length,
       hour: new Date().getHours(),
@@ -49,8 +52,7 @@ export const CohortConnectWidget: React.FC = () => {
       punctuationIntensity: punctuation.aggregate.intensity,
       callForHelp: punctuation.callForHelp,
     })
-    hasRecordedRef.current = true
-  }
+  }, [cohortData, punctuation])
 
   if (isLoading || !cohortData?.matches || cohortData.matches.length === 0) {
     return null

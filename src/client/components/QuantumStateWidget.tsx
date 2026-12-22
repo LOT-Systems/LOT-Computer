@@ -41,9 +41,6 @@ export function QuantumStateWidget() {
     })
   }
 
-  // Don't render if no signals have been recorded
-  if (engine.signals.length === 0) return null
-
   const label =
     view === 'state' ? 'Biofield State:' :
     view === 'dimensions' ? 'Signal Allocation:' :
@@ -113,6 +110,10 @@ export function QuantumStateWidget() {
       .sort((a, b) => b.timestamp - a.timestamp)
       .slice(0, 8)
   }, [engine.signals])
+
+  // Don't render if no signals have been recorded. Stays below every hook, so
+  // a new member's first signal does not crash the stack.
+  if (engine.signals.length === 0) return null
 
   const formatTimeAgo = (timestamp: number): string => {
     const minutes = Math.floor((Date.now() - timestamp) / 60000)
