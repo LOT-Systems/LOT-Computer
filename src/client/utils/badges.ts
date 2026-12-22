@@ -782,6 +782,54 @@ export type BadgeType =
   | 'tolkien_ring'           // ◆·∞·◆  "one ring to rule/precious/ring of power" detected (RARE)
   | 'odysseus_bow'           // →·∞·→  "odysseus/ulysses/ithaca/penelope/cyclops" detected (EPIC)
   | 'gilgamesh_word'         // ∞·□·∞  "gilgamesh/enkidu/great flood/utnapishtim" detected (MYTHIC)
+  // ── v33 — THE ARCANE TERMINAL (Word Turn v23) ───────────────────────────────
+  | 'arcane_signal'  // Write "arcane", "arcane arts", or "arcane knowledge" in any entry
+  | 'grimoire_cracked'  // Write "grimoire", "spell book", or "book of shadows" in any entry
+  | 'incantation_cast'  // Write "incantation", "sacred words", or "spoken into being" in any entry
+  | 'ward_placed'  // Write "ward", "warding", or "protective ward" in any entry
+  | 'transmute_active'  // Write "transmute", "transmutation", or "base into gold" in any entry
+  | 'sigil_carved'  // Write "sigil" or "sacred symbol" in any entry
+  | 'familiar_bound'  // Write "familiar", "spirit animal", or "companion spirit" in any entry
+  | 'sanctum_found'  // Write "sanctum", "sanctuary", or "sacred space" in any entry
+  | 'alchemy_process'  // Write "alchemy", "alchemical", or "great work" in any entry
+  | 'cipher_broken'  // Write "cipher", "decipher", "encoded", or "the code beneath" in any entry
+  | 'rune_inscribed'  // Write "rune", "runic", or "carved in stone" in any entry
+  | 'nexus_activated'  // Write "nexus" or "convergence point" in any entry
+  | 'alchemy_day'  // Sep 25 — Paracelsus born 1493
+  | 'newton_stone'  // Jan 4 — Isaac Newton born 1643
+  | 'dee_day'  // Jul 13 — John Dee born 1527
+  | 'arcane_session'  // 3+ Arcane Terminal words in one journal entry
+  | 'midnight_ritual'  // Check in between 00:01 and 00:59 local time — the midnight hour
+  | 'long_spell'  // Write a journal entry of 666 or more characters
+  | 'arcane_novice'  // Earn any 1 Arcane Terminal (v23) word turn badge
+  | 'arcane_class'  // Earn any 5 Arcane Terminal (v23) word turn badges
+  | 'arcane_complete'  // Earn all 12 Arcane Terminal (v23) word turn badges
+  | 'alchemy_arc'  // Earn arcane_complete + all 3 Calendar v21 badges
+  | 'twenty_three_engines_arc'  // Earn at least 1 badge from each of the 23 Word Turn engines (v1–v23)
+  | 'arcane_opus'  // Earn arcane_complete + the arcane_session behavioral badge
+  | 'archive_deep'  // 1,000+ distinct calendar days with at least one check-in
+  | 'tome_of_ages'  // 200,000+ total journal words written
+  | 'ancient_one'  // Account age >= 8 years (2,922+ days since signup)
+  | 'twenty_three_registers'  // Earn at least 1 badge from all 23 Word Turn engines
+  | 'paracelsus_key'  // Write "paracelsus", "quinta essentia", or "sulfur mercury" in any entry
+  | 'dee_cipher'  // Write "john dee", "enochian", "angelic language", or "scrying mirror" in any entry
+  | 'emerald_tablet'  // Write "emerald tablet", "hermes trismegistus", or "as above so below" in any entry
+  // ── v34 — THE REST STOP (Word Turn v24 · RPG self-care) ────────────────────
+  | 'save_point'  // Write "save point" or "checkpoint" in any entry
+  | 'campfire_rest'  // Write "campfire" or "bonfire" in any entry
+  | 'potion_sipped'  // Write "potion" or "health pack" in any entry
+  | 'long_rest'  // Write "long rest" or "short rest" in any entry
+  | 'respawned'  // Write "respawn" or "new game plus" in any entry
+  | 'buff_active'  // Write "buff" or "stat boost" in any entry
+  | 'debuff_cleared'  // Write "debuff", "status effect", or "cleansed" in any entry
+  | 'xp_gained'  // Write "XP", "experience points", or "level up" in any entry
+  | 'side_quest'  // Write "side quest" in any entry
+  | 'boss_fight'  // Write "boss fight" or "final boss" in any entry
+  | 'inventory_check'  // Write "inventory", "loadout", or "backpack" in any entry
+  | 'party_formed'  // Write "my party", "party member", or "guild" in any entry
+  | 'rest_entry'  // Earn any 1 Rest Stop (v34) word turn badge
+  | 'rest_class'  // Earn any 5 Rest Stop (v34) word turn badges
+  | 'rest_complete'  // Earn all 12 Rest Stop (v34) word turn badges
 
 export interface Badge {
   id: BadgeType
@@ -7131,6 +7179,425 @@ export const BADGES: Record<BadgeType, Badge> = {
     category: 'secret_boss',
     hidden: true,
   },
+  // ── v33 — THE ARCANE TERMINAL (Word Turn v23) ───────────────────────────────
+  arcane_signal: {
+    id: 'arcane_signal',
+    symbol: '∿·◈·∿',
+    name: 'Arcane Signal',
+    description: 'Write "arcane", "arcane arts", or "arcane knowledge" in any entry',
+    unlockMessage: '↳ The signal came through the static. Knowledge older than the terminal. ∿·◈·∿',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  grimoire_cracked: {
+    id: 'grimoire_cracked',
+    symbol: '◆·□·◆',
+    name: 'Grimoire Cracked',
+    description: 'Write "grimoire", "spell book", or "book of shadows" in any entry',
+    unlockMessage: '↳ Every journal is a grimoire. You just admitted it. ◆·□·◆',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  incantation_cast: {
+    id: 'incantation_cast',
+    symbol: '○·≋·○',
+    name: 'Incantation Cast',
+    description: 'Write "incantation", "sacred words", or "spoken into being" in any entry',
+    unlockMessage: '↳ Words said aloud change the room. Words written change the writer. ○·≋·○',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  ward_placed: {
+    id: 'ward_placed',
+    symbol: '─·◈·─',
+    name: 'Ward Placed',
+    description: 'Write "ward", "warding", or "protective ward" in any entry',
+    unlockMessage: '↳ A boundary is a spell. You cast one. ─·◈·─',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  transmute_active: {
+    id: 'transmute_active',
+    symbol: '∘→◉',
+    name: 'Transmute Active',
+    description: 'Write "transmute", "transmutation", or "base into gold" in any entry',
+    unlockMessage: '↳ Lead into gold. The bad day into the good story. ∘→◉',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  sigil_carved: {
+    id: 'sigil_carved',
+    symbol: '◈·∞·◈',
+    name: 'Sigil Carved',
+    description: 'Write "sigil" or "sacred symbol" in any entry',
+    unlockMessage: '↳ The sigil is compressed intention. You carved it. It is real now. ◈·∞·◈',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+  familiar_bound: {
+    id: 'familiar_bound',
+    symbol: '○·◆·○',
+    name: 'Familiar Bound',
+    description: 'Write "familiar", "spirit animal", or "companion spirit" in any entry',
+    unlockMessage: '↳ Every witch has a cat. Every writer has a habit. They are the same creature. ○·◆·○',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  sanctum_found: {
+    id: 'sanctum_found',
+    symbol: '█·∘·█',
+    name: 'Sanctum Found',
+    description: 'Write "sanctum", "sanctuary", or "sacred space" in any entry',
+    unlockMessage: '↳ A room inside the room. You found the door. █·∘·█',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+  alchemy_process: {
+    id: 'alchemy_process',
+    symbol: '∘→●→∞',
+    name: 'Alchemy Process',
+    description: 'Write "alchemy", "alchemical", or "great work" in any entry',
+    unlockMessage: '↳ Nigredo, albedo, rubedo. You are in the work. ∘→●→∞',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  cipher_broken: {
+    id: 'cipher_broken',
+    symbol: '□·→·□',
+    name: 'Cipher Broken',
+    description: 'Write "cipher", "decipher", "encoded", or "the code beneath" in any entry',
+    unlockMessage: '↳ Under every feeling, a message. You read it. □·→·□',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  rune_inscribed: {
+    id: 'rune_inscribed',
+    symbol: '─·◆·─',
+    name: 'Rune Inscribed',
+    description: 'Write "rune", "runic", or "carved in stone" in any entry',
+    unlockMessage: '↳ Marks that outlast the hand that made them. ─·◆·─',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  nexus_activated: {
+    id: 'nexus_activated',
+    symbol: '◉·◈·◉',
+    name: 'Nexus Activated',
+    description: 'Write "nexus" or "convergence point" in any entry',
+    unlockMessage: '↳ Every line of your life crosses here. The nexus is lit. ◉·◈·◉',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+  alchemy_day: {
+    id: 'alchemy_day',
+    symbol: '∘→●·∞',
+    name: 'Alchemy Day',
+    description: 'Sep 25 — Paracelsus born 1493',
+    unlockMessage: '↳ Paracelsus: the dose makes the poison. The dose makes the medicine too. ∘→●·∞',
+    rarity: 'rare',
+    category: 'easter_egg',
+  },
+  newton_stone: {
+    id: 'newton_stone',
+    symbol: '∞·■·∞',
+    name: 'Newton Stone',
+    description: 'Jan 4 — Isaac Newton born 1643',
+    unlockMessage: '↳ Newton wrote more on alchemy than physics. The Principia was the side project. ∞·■·∞',
+    rarity: 'rare',
+    category: 'easter_egg',
+  },
+  dee_day: {
+    id: 'dee_day',
+    symbol: '◈·∿·◈',
+    name: 'Dee Day',
+    description: 'Jul 13 — John Dee born 1527',
+    unlockMessage: '↳ The queen\'s magus. Scrying mirror in one hand, navigation charts in the other. ◈·∿·◈',
+    rarity: 'rare',
+    category: 'easter_egg',
+  },
+  arcane_session: {
+    id: 'arcane_session',
+    symbol: '◈·≋·◈',
+    name: 'Arcane Session',
+    description: '3+ Arcane Terminal words in one journal entry',
+    unlockMessage: '↳ Three spells in one entry. A full working. ◈·≋·◈',
+    rarity: 'rare',
+    category: 'pattern',
+  },
+  midnight_ritual: {
+    id: 'midnight_ritual',
+    symbol: '◉·─·◉',
+    name: 'Midnight Ritual',
+    description: 'Check in between 00:01 and 00:59 local time — the midnight hour',
+    unlockMessage: '↳ The witching hour is just the hour you are honest. ◉·─·◉',
+    rarity: 'rare',
+    category: 'pattern',
+  },
+  long_spell: {
+    id: 'long_spell',
+    symbol: '≋·◆·≋',
+    name: 'Long Spell',
+    description: 'Write a journal entry of 666 or more characters',
+    unlockMessage: '↳ A long spell takes a long breath. You held it. ≋·◆·≋',
+    rarity: 'epic',
+    category: 'pattern',
+  },
+  arcane_novice: {
+    id: 'arcane_novice',
+    symbol: '∘·◈',
+    name: 'Arcane Novice',
+    description: 'Earn any 1 Arcane Terminal (v23) word turn badge',
+    unlockMessage: '↳ First rune on the wall. ∘·◈',
+    rarity: 'common',
+    category: 'achievement_rpg',
+  },
+  arcane_class: {
+    id: 'arcane_class',
+    symbol: '≈·◈',
+    name: 'Arcane Class',
+    description: 'Earn any 5 Arcane Terminal (v23) word turn badges',
+    unlockMessage: '↳ Five spells known. The apprentice is a mage. ≈·◈',
+    rarity: 'uncommon',
+    category: 'achievement_rpg',
+  },
+  arcane_complete: {
+    id: 'arcane_complete',
+    symbol: '≋·◈',
+    name: 'Arcane Complete',
+    description: 'Earn all 12 Arcane Terminal (v23) word turn badges',
+    unlockMessage: '↳ The grimoire is full. All twelve workings known. ≋·◈',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  alchemy_arc: {
+    id: 'alchemy_arc',
+    symbol: '◈·∞·◈',
+    name: 'Alchemy Arc',
+    description: 'Earn arcane_complete + all 3 Calendar v21 badges',
+    unlockMessage: '↳ Paracelsus, Newton, Dee. The lineage is yours. ◈·∞·◈',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  twenty_three_engines_arc: {
+    id: 'twenty_three_engines_arc',
+    symbol: '◈·◈·●·∞·∿',
+    name: 'Twenty-Three Engines Arc',
+    description: 'Earn at least 1 badge from each of the 23 Word Turn engines (v1–v23)',
+    unlockMessage: '↳ Twenty-three vocabularies online. The arc runs. ◈·◈·●·∞·∿',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  arcane_opus: {
+    id: 'arcane_opus',
+    symbol: '◈·◉·◈',
+    name: 'Arcane Opus',
+    description: 'Earn arcane_complete + the arcane_session behavioral badge',
+    unlockMessage: '↳ The opus: every spell known, cast in one breath. ◈·◉·◈',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  archive_deep: {
+    id: 'archive_deep',
+    symbol: '∿·∞·∿',
+    name: 'Archive Deep',
+    description: '1,000+ distinct calendar days with at least one check-in',
+    unlockMessage: '↳ A thousand days. The archive has depth now. ∿·∞·∿',
+    rarity: 'epic',
+    category: 'achievement_rpg',
+  },
+  tome_of_ages: {
+    id: 'tome_of_ages',
+    symbol: '●·∞·●',
+    name: 'Tome of Ages',
+    description: '200,000+ total journal words written',
+    unlockMessage: '↳ 200,000 words. A tome. ●·∞·●',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  ancient_one: {
+    id: 'ancient_one',
+    symbol: '╔═╗·◈',
+    name: 'Ancient One',
+    description: 'Account age >= 8 years (2,922+ days since signup)',
+    unlockMessage: '↳ Eight years. You were here before the interface had a name. ╔═╗·◈',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+  twenty_three_registers: {
+    id: 'twenty_three_registers',
+    symbol: '◈·◈·●·∞·∿',
+    name: 'Twenty-Three Registers',
+    description: 'Earn at least 1 badge from all 23 Word Turn engines',
+    unlockMessage: '↳ Water. Arcade. Radio. Biology. Codex. Cyberspace. Hero. Arcane. One terminal. ◈·◈·●·∞·∿',
+    rarity: 'cosmic',
+    category: 'achievement_rpg',
+  },
+  paracelsus_key: {
+    id: 'paracelsus_key',
+    symbol: '∘→∞·■',
+    name: 'Paracelsus Key',
+    description: 'Write "paracelsus", "quinta essentia", or "sulfur mercury" in any entry',
+    unlockMessage: '↳ The fifth essence. What remains when the four are stripped away. ∘→∞·■',
+    rarity: 'rare',
+    category: 'secret_boss',
+    hidden: true,
+  },
+  dee_cipher: {
+    id: 'dee_cipher',
+    symbol: '◈·∿·□',
+    name: 'Dee Cipher',
+    description: 'Write "john dee", "enochian", "angelic language", or "scrying mirror" in any entry',
+    unlockMessage: '↳ The mirror shows what you bring to it. ◈·∿·□',
+    rarity: 'epic',
+    category: 'secret_boss',
+    hidden: true,
+  },
+  emerald_tablet: {
+    id: 'emerald_tablet',
+    symbol: '∞·◈·∞',
+    name: 'Emerald Tablet',
+    description: 'Write "emerald tablet", "hermes trismegistus", or "as above so below" in any entry',
+    unlockMessage: '↳ As above, so below. What happens in the journal happens in the body. ∞·◈·∞',
+    rarity: 'mythic',
+    category: 'secret_boss',
+    hidden: true,
+  },
+  // ── v34 — THE REST STOP (Word Turn v24 · RPG self-care) ────────────────────
+  save_point: {
+    id: 'save_point',
+    symbol: '▣·→·▣',
+    name: 'Save Point',
+    description: 'Write "save point" or "checkpoint" in any entry',
+    unlockMessage: '↳ Progress saved. The game of you does not reset on rest. ▣·→·▣',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  campfire_rest: {
+    id: 'campfire_rest',
+    symbol: '▲·∿·▲',
+    name: 'Campfire Rest',
+    description: 'Write "campfire" or "bonfire" in any entry',
+    unlockMessage: '↳ Every RPG has a fire where the party stops. This is yours. ▲·∿·▲',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  potion_sipped: {
+    id: 'potion_sipped',
+    symbol: '♥·○·♥',
+    name: 'Potion Sipped',
+    description: 'Write "potion" or "health pack" in any entry',
+    unlockMessage: '↳ +50 HP. Tea counts. Water counts. ♥·○·♥',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+  long_rest: {
+    id: 'long_rest',
+    symbol: 'z·z·Z',
+    name: 'Long Rest',
+    description: 'Write "long rest" or "short rest" in any entry',
+    unlockMessage: '↳ Full HP restored on a long rest. Sleep is the strongest spell in the book. z·z·Z',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  respawned: {
+    id: 'respawned',
+    symbol: '○→●',
+    name: 'Respawned',
+    description: 'Write "respawn" or "new game plus" in any entry',
+    unlockMessage: '↳ Death is a menu screen. You pressed continue. ○→●',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  buff_active: {
+    id: 'buff_active',
+    symbol: '▲▲·+',
+    name: 'Buff Active',
+    description: 'Write "buff" or "stat boost" in any entry',
+    unlockMessage: '↳ Status: +WIS +CON +CALM. Duration: today. ▲▲·+',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  debuff_cleared: {
+    id: 'debuff_cleared',
+    symbol: '▼·×·▲',
+    name: 'Debuff Cleared',
+    description: 'Write "debuff", "status effect", or "cleansed" in any entry',
+    unlockMessage: '↳ Status effect removed. Anxiety (−2 FOCUS) has worn off. ▼·×·▲',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  xp_gained: {
+    id: 'xp_gained',
+    symbol: '+XP',
+    name: 'XP Gained',
+    description: 'Write "XP", "experience points", or "level up" in any entry',
+    unlockMessage: '↳ +10 XP for noticing. Self-care is an XP farm with no cap. +XP',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+  side_quest: {
+    id: 'side_quest',
+    symbol: '◇→◇',
+    name: 'Side Quest',
+    description: 'Write "side quest" in any entry',
+    unlockMessage: '↳ The main quest can wait. The best loot is always on the side path. ◇→◇',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  boss_fight: {
+    id: 'boss_fight',
+    symbol: '☠·■·☠',
+    name: 'Boss Fight',
+    description: 'Write "boss fight" or "final boss" in any entry',
+    unlockMessage: '↳ Pattern learned. Phase two begins. You have more HP than you think. ☠·■·☠',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+  inventory_check: {
+    id: 'inventory_check',
+    symbol: '▤·▤·▤',
+    name: 'Inventory Check',
+    description: 'Write "inventory", "loadout", or "backpack" in any entry',
+    unlockMessage: '↳ You are carrying more than you thought. Drop what is heavy. ▤·▤·▤',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+  party_formed: {
+    id: 'party_formed',
+    symbol: '☺·☺·☺',
+    name: 'Party Formed',
+    description: 'Write "my party", "party member", or "guild" in any entry',
+    unlockMessage: '↳ No one solo-clears the dungeon. Your party is your best item. ☺·☺·☺',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+  rest_entry: {
+    id: 'rest_entry',
+    symbol: '∘·▲',
+    name: 'Rest Entry',
+    description: 'Earn any 1 Rest Stop (v34) word turn badge',
+    unlockMessage: '↳ You found the fire. ∘·▲',
+    rarity: 'common',
+    category: 'achievement_rpg',
+  },
+  rest_class: {
+    id: 'rest_class',
+    symbol: '≈·▲',
+    name: 'Rest Class',
+    description: 'Earn any 5 Rest Stop (v34) word turn badges',
+    unlockMessage: '↳ Five rests taken. The grind is sustainable. ≈·▲',
+    rarity: 'uncommon',
+    category: 'achievement_rpg',
+  },
+  rest_complete: {
+    id: 'rest_complete',
+    symbol: '≋·▲',
+    name: 'Rest Complete',
+    description: 'Earn all 12 Rest Stop (v34) word turn badges',
+    unlockMessage: '↳ Full party, full HP, all buffs on. The self-care RPG is cleared. ≋·▲',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
 }
 
 // Default separator when no badges earned yet
@@ -8093,6 +8560,63 @@ export async function checkAndAwardBadges(): Promise<BadgeType[]> {
     // Mastery v22: twenty_two_registers — 1 badge from all 22 Word Turn engines
     if (allTwentyTwoEngines && !hasBadge('twenty_two_registers')) {
       if (awardBadge('twenty_two_registers')) newBadges.push('twenty_two_registers')
+    }
+
+    // ── v33 (v23) — THE ARCANE TERMINAL ─────────────────────────────────────────
+    const arcaneV23Badges: BadgeType[] = ['arcane_signal', 'grimoire_cracked', 'incantation_cast', 'ward_placed', 'transmute_active', 'sigil_carved', 'familiar_bound', 'sanctum_found', 'alchemy_process', 'cipher_broken', 'rune_inscribed', 'nexus_activated']
+    const arcaneV23Earned = arcaneV23Badges.filter(b => hasBadge(b))
+    if (arcaneV23Earned.length >= 1 && !hasBadge('arcane_novice')) {
+      if (awardBadge('arcane_novice')) newBadges.push('arcane_novice')
+    }
+    if (arcaneV23Earned.length >= 5 && !hasBadge('arcane_class')) {
+      if (awardBadge('arcane_class')) newBadges.push('arcane_class')
+    }
+    const arcaneComplete = arcaneV23Earned.length >= 12
+    if (arcaneComplete && !hasBadge('arcane_complete')) {
+      if (awardBadge('arcane_complete')) newBadges.push('arcane_complete')
+    }
+    if (arcaneComplete && hasBadge('arcane_session') && !hasBadge('arcane_opus')) {
+      if (awardBadge('arcane_opus')) newBadges.push('arcane_opus')
+    }
+    const calendarV21Badges: BadgeType[] = ['alchemy_day', 'newton_stone', 'dee_day']
+    if (arcaneComplete && calendarV21Badges.every(b => hasBadge(b)) && !hasBadge('alchemy_arc')) {
+      if (awardBadge('alchemy_arc')) newBadges.push('alchemy_arc')
+    }
+    const allTwentyThreeEngines = allTwentyTwoEngines && arcaneV23Earned.length >= 1
+    if (allTwentyThreeEngines && !hasBadge('twenty_three_engines_arc')) {
+      if (awardBadge('twenty_three_engines_arc')) newBadges.push('twenty_three_engines_arc')
+    }
+    if (allTwentyThreeEngines && !hasBadge('twenty_three_registers')) {
+      if (awardBadge('twenty_three_registers')) newBadges.push('twenty_three_registers')
+    }
+    if (typeof stats.distinctCheckInDays === 'number') {
+      if (stats.distinctCheckInDays >= 1000 && !hasBadge('archive_deep')) {
+        if (awardBadge('archive_deep')) newBadges.push('archive_deep')
+      }
+    }
+    if (typeof stats.totalJournalWords === 'number') {
+      if (stats.totalJournalWords >= 200000 && !hasBadge('tome_of_ages')) {
+        if (awardBadge('tome_of_ages')) newBadges.push('tome_of_ages')
+      }
+    }
+    if (typeof stats.signupDate === 'string' && stats.signupDate) {
+      const yearsAncient = (new Date().getTime() - new Date(stats.signupDate).getTime()) / (1000 * 60 * 60 * 24 * 365.25)
+      if (yearsAncient >= 8 && !hasBadge('ancient_one')) {
+        if (awardBadge('ancient_one')) newBadges.push('ancient_one')
+      }
+    }
+
+    // ── v34 (v24) — THE REST STOP (RPG self-care) ───────────────────────────────
+    const restV34Badges: BadgeType[] = ['save_point', 'campfire_rest', 'potion_sipped', 'long_rest', 'respawned', 'buff_active', 'debuff_cleared', 'xp_gained', 'side_quest', 'boss_fight', 'inventory_check', 'party_formed']
+    const restV34Earned = restV34Badges.filter(b => hasBadge(b))
+    if (restV34Earned.length >= 1 && !hasBadge('rest_entry')) {
+      if (awardBadge('rest_entry')) newBadges.push('rest_entry')
+    }
+    if (restV34Earned.length >= 5 && !hasBadge('rest_class')) {
+      if (awardBadge('rest_class')) newBadges.push('rest_class')
+    }
+    if (restV34Earned.length >= 12 && !hasBadge('rest_complete')) {
+      if (awardBadge('rest_complete')) newBadges.push('rest_complete')
     }
 
   } catch (error) {
