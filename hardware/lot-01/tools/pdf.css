@@ -11,3 +11,6 @@ pre { background: #f6f6f6; padding: 6pt; white-space: pre; overflow: hidden; }
 a { color: #111; }
 .lot-foot { margin-top: 24pt; font-size: 7.5pt; color: #777; border-top: 1px solid #ddd; padding-top: 4pt; }
 tr, pre, table { page-break-inside: avoid; }
+
+img { display: block; max-width: 100%; max-height: 90mm; margin: 2mm auto; }
+h1, h2, h3 { break-after: avoid; }
