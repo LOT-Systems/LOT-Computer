@@ -282,7 +282,7 @@ export function getAmbientReading(instant: Date = new Date(), timeZone?: string 
   const lunar = getLunarDate(wc.year, wc.month, wc.day)
   const pad = (n: number) => String(n).padStart(2, '0')
   return {
-    westernZodiac: getWesternZodiac(wall),
+    westernZodiac: getSunSign(instant),
     hourlyZodiac: getHourlyZodiac(wall),
     rokuyo,
     rokuyoWindow: window,
@@ -301,12 +301,13 @@ export function getAmbientReading(instant: Date = new Date(), timeZone?: string 
  * v5 (2026-12-21): the rokuyo a log stamp *should* carry under the
  * lunisolar model. v2–v4 stamps (no astroRokuyoModel) used the flat 6-day
  * cycle; when they carry an astroDayKey the true rokuyo is re-derived from
- * it, so personal affinity is not split across two calendars. v1 stamps
- * with no dayKey keep what they recorded.
+ * it, so personal affinity is not split across two calendars. v6: v1 stamps
+ * have no astroDayKey but do carry context.date (local time), so they are
+ * re-derived too. A stamp with no date at all keeps what it recorded.
  */
 export function rokuyoOfStamp(c: Record<string, any>): string {
-  if (c.astroRokuyoModel === 'lunisolar' || typeof c.astroDayKey !== 'string') return c.astroRokuyo
-  const p = parseDayKey(c.astroDayKey)
+  if (c.astroRokuyoModel === 'lunisolar') return c.astroRokuyo
+  const p = parseDayKey(stampDayKey(c) || '')
   return p ? getRokuyoForCalendarDate(p.y, p.m, p.d) : c.astroRokuyo
 }
 
@@ -328,7 +329,7 @@ export type AstroLogAffinity = {
  * actually writes/acts under. Pure; needs >= minSample tagged entries.
  */
 export function getAstroLogAffinity(
-  logs: Array<{ context?: Record<string, any> | null }>,
+  logs: AstroLogEntry[],
   currentRokuyo?: string,
   minSample = 6
 ): AstroLogAffinity {
@@ -337,7 +338,7 @@ export function getAstroLogAffinity(
   let sampled = 0
   for (const l of logs) {
     const c = l?.context
-    if (!c?.astroRokuyo) continue
+    if (!c?.astroRokuyo || !isPersonalEntry(l)) continue
     sampled++
     const r = rokuyoOfStamp(c)
     rok[r] = (rok[r] || 0) + 1
@@ -414,12 +415,11 @@ export type LunarEcho = {
 /**
  * Lunar Echo — the Logs → Astrology read-back. Looks at the astro* stamp on
  * each entry to answer "when did I last write under this moon?" and "what
- * have I logged today under this reading?". Pure; tolerant of old logs that
- * lack the v2 astroDayKey (they still count toward phaseCount if they carry
- * astroMoonPhase, but can't be dated).
+ * have I logged today under this reading?". Pure. Only the user's own
+ * entries count (v6). v1 logs are dated by context.date.
  */
 export function getLunarEcho(
-  logs: Array<{ context?: Record<string, any> | null }>,
+  logs: AstroLogEntry[],
   reading: Pick<AmbientReading, 'moonPhase' | 'dayKey'>
 ): LunarEcho {
   let phaseCount = 0
@@ -428,8 +428,9 @@ export function getLunarEcho(
   let todayFavoredCount = 0
   for (const l of logs) {
     const c = l?.context
-    if (!c) continue
-    const isToday = c.astroDayKey === reading.dayKey
+    if (!c || !isPersonalEntry(l)) continue
+    const entryDay = stampDayKey(c)
+    const isToday = entryDay === reading.dayKey
     if (isToday) {
       todayCount++
       if (c.astroRokuyoWindow === 'favored') todayFavoredCount++
@@ -438,9 +439,8 @@ export function getLunarEcho(
     if (c.astroMoonPhase && c.astroMoonPhase === reading.moonPhase) {
       phaseCount++
       // dayKeys are YYYY-MM-DD, so string comparison is chronological
-      if (typeof c.astroDayKey === 'string' && c.astroDayKey < reading.dayKey &&
-          (!lastPhaseDayKey || c.astroDayKey > lastPhaseDayKey)) {
-        lastPhaseDayKey = c.astroDayKey
+      if (entryDay && entryDay < reading.dayKey && (!lastPhaseDayKey || entryDay > lastPhaseDayKey)) {
+        lastPhaseDayKey = entryDay
       }
     }
   }
@@ -463,6 +463,8 @@ export type LunarCountdown = {
   nextEvent: 'Full Moon' | 'New Moon'
   /** whole days until nextEvent (0 = within the next 24h) */
   daysToEvent: number
+  /** v6: calendar days until nextEvent in the reader's timeZone (0 = today's date) */
+  calendarDaysToEvent: number
 }
 
 /**
@@ -470,8 +472,10 @@ export type LunarCountdown = {
  * v5 (2026-12-21): uses the true new and full moon instants (Meeus), the
  * same lunation getMoonPhase() measures against, so "full today" is no
  * longer up to ~14h off.
+ * v6 (2026-12-22): calendarDaysToEvent counts dates in `timeZone`. "Today"
+ * used to mean "within 24h", so the evening before a full moon said "full today".
  */
-export function getLunarCountdown(instant: Date = new Date()): LunarCountdown {
+export function getLunarCountdown(instant: Date = new Date(), timeZone?: string | null): LunarCountdown {
   const jd = toJD(instant.getTime())
   const k = lunationAtOrBefore(jd)
   const newJD = truePhaseJD(k, false)
@@ -481,20 +485,23 @@ export function getLunarCountdown(instant: Date = new Date()): LunarCountdown {
   const toFull = waxing ? fullJD - jd : truePhaseJD(k + 1, true) - jd
   const toNew = nextNewJD - jd
   const nextEvent: LunarCountdown['nextEvent'] = toFull <= toNew ? 'Full Moon' : 'New Moon'
+  const eventInstant = new Date(instant.getTime() + Math.min(toFull, toNew) * DAY_MS)
   return {
     moonAgeDays: Math.round((jd - newJD) * 10) / 10,
     waxing,
     nextEvent,
     daysToEvent: Math.floor(Math.min(toFull, toNew)),
+    calendarDaysToEvent: dayNumberIn(eventInstant, timeZone) - dayNumberIn(instant, timeZone),
   }
 }
 
 /** Short label for the dashboard: "full in 3d", "new tomorrow", "full today". */
 export function formatLunarCountdown(c: LunarCountdown): string {
   const ev = c.nextEvent === 'Full Moon' ? 'full' : 'new'
-  if (c.daysToEvent === 0) return `${ev} today`
-  if (c.daysToEvent === 1) return `${ev} tomorrow`
-  return `${ev} in ${c.daysToEvent}d`
+  const d = c.calendarDaysToEvent
+  if (d <= 0) return `${ev} today`
+  if (d === 1) return `${ev} tomorrow`
+  return `${ev} in ${d}d`
 }
 
 /** Same split the QIE emotional score uses (intentionEngine computeUserIndex). */
@@ -706,11 +713,13 @@ export type LunationJourney = {
 
 /**
  * Lunation Journey: the user's Logs counted by lunar month. Each entry is
- * dated by its astroDayKey stamp (v2+) or, for older entries, the calendar
- * date of createdAt. Pure. Works on the whole history, not only stamped logs.
+ * dated by its stamp (astroDayKey, or context.date before v2), falling back to
+ * the createdAt date. Pure. Counts only the user's own entries (v6): the empty
+ * draft note /api/logs keeps on top used to count as "1 this moon" forever.
+ * Covers whatever the caller loaded; /api/logs returns the latest 500 rows.
  */
 export function getLunationJourney(
-  logs: Array<{ createdAt?: string | Date | null; context?: Record<string, any> | null }>,
+  logs: AstroLogEntry[],
   todayKey: string
 ): LunationJourney {
   const today = parseDayKey(todayKey)
@@ -720,7 +729,8 @@ export function getLunationJourney(
   const byDay = new Map<string, number>()
   const perLunation = new Map<number, number>()
   for (const l of logs) {
-    let key: string | null = typeof l?.context?.astroDayKey === 'string' ? l.context.astroDayKey : null
+    if (!isPersonalEntry(l)) continue
+    let key = stampDayKey(l?.context)
     if (!key && l?.createdAt) {
       const d = new Date(l.createdAt as any)
       if (!isNaN(d.getTime())) key = d.toISOString().slice(0, 10)
@@ -744,4 +754,108 @@ export function getLunationJourney(
     lastMoonEntries: perLunation.get(kNow - 1) || 0,
     moonStreak: streak,
   }
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Ambient reading v6 (2026-12-22): "Own Hand". Every Logs-derived number
+// counts only what the user did, not what the system logged about them.
+// Adds the true Sun sign, the personal zodiac hour, and one shared label for
+// Logs entries. Still ambient only. No birth data.
+// ─────────────────────────────────────────────────────────────────────────
+
+/** The parts of a Log the astrology readers look at. */
+export type AstroLogEntry = {
+  event?: string | null
+  text?: string | null
+  createdAt?: string | Date | null
+  context?: Record<string, any> | null
+}
+
+/**
+ * Events a person creates by hand. Everything else in /api/logs (snapshots,
+ * job output, badges, logins) runs on the system's schedule, so counting it
+ * would report the cron's rhythm as the user's.
+ */
+const PERSONAL_EVENTS: ReadonlySet<string> = new Set([
+  'note', 'answer', 'chat_message', 'emotional_checkin', 'weekly_summary_response',
+  'calendar_entry', 'qi_rfi', 'assembly_directive', 'prayer_scripture', 'goal_set',
+  'medical_record', 'self_care_complete', 'self_care_completed', 'plan_set', 'intention',
+])
+
+/** True for an entry the user made. The empty draft note does not count. */
+export function isPersonalEntry(l: AstroLogEntry | null | undefined): boolean {
+  if (!l) return false
+  if (!l.event) return true // bare { context } objects: caller already filtered
+  if (l.event === 'note' && !(l.text || '').trim()) return false
+  return PERSONAL_EVENTS.has(l.event)
+}
+
+/** Local day of a log stamp: astroDayKey (v2+), else the date part of context.date (v1). */
+export function stampDayKey(c: Record<string, any> | null | undefined): string | null {
+  if (typeof c?.astroDayKey === 'string') return c.astroDayKey
+  const d = typeof c?.date === 'string' ? c.date.slice(0, 10) : ''
+  return parseDayKey(d) ? d : null
+}
+
+/** Civil day number of an instant as seen in `timeZone` (device-local when null). */
+function dayNumberIn(instant: Date, timeZone?: string | null): number {
+  const wc = getWallClock(instant, timeZone)
+  return civilDayNumber(wc.year, wc.month, wc.day)
+}
+
+/**
+ * Sun sign from the true solar longitude (30° per sign, Aries at 0°), so it
+ * turns at the actual ingress instead of a fixed date. Good to about 15 min.
+ * getWesternZodiac() keeps the old date table for callers with only a date.
+ */
+export function getSunSign(instant: Date): string {
+  const i = Math.floor(solarLongitude(toJD(instant.getTime())) / 30) % 12
+  return WESTERN_ZODIAC[(i + 3) % 12].sign // table starts at Capricorn (270°)
+}
+
+/** Clock range each hour animal governs. */
+const ZODIAC_HOUR_RANGE: Record<string, string> = {
+  Rat: '23–1', Ox: '1–3', Tiger: '3–5', Rabbit: '5–7', Dragon: '7–9', Snake: '9–11',
+  Horse: '11–13', Goat: '13–15', Monkey: '15–17', Rooster: '17–19', Dog: '19–21', Pig: '21–23',
+}
+
+export type HourAffinity = {
+  /** the two-hour animal the user logs under most (null below minSample) */
+  topHour: string | null
+  /** "9–11" for topHour */
+  topHourRange: string | null
+  /** 0 to 100, share of the user's stamped entries in that hour */
+  topHourShare: number
+  sampled: number
+}
+
+/**
+ * Personal zodiac hour from the astroHourlyZodiac stamp on the user's own
+ * entries. The stamp is taken when a note is first saved; createdAt is when
+ * the empty draft was opened, so it is not used as a fallback.
+ */
+export function getHourAffinity(logs: AstroLogEntry[], minSample = 6): HourAffinity {
+  const counts: Record<string, number> = {}
+  let sampled = 0
+  for (const l of logs) {
+    const h = l?.context?.astroHourlyZodiac
+    if (!h || !isPersonalEntry(l)) continue
+    sampled++
+    counts[h] = (counts[h] || 0) + 1
+  }
+  const top = Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]
+  if (!top || sampled < minSample) return { topHour: null, topHourRange: null, topHourShare: 0, sampled }
+  return {
+    topHour: top[0],
+    topHourRange: ZODIAC_HOUR_RANGE[top[0]] || null,
+    topHourShare: Math.round((top[1] / sampled) * 100),
+    sampled,
+  }
+}
+
+/** One-line sky for a Logs entry: "Taian · Snake hr · Waxing Gibbous". Empty when unstamped. */
+export function formatLogSky(c: Record<string, any> | null | undefined): string {
+  if (!c?.astroRokuyo) return ''
+  return [rokuyoOfStamp(c), c.astroHourlyZodiac && `${c.astroHourlyZodiac} hr`, c.astroMoonPhase]
+    .filter(Boolean).join(' · ')
 }

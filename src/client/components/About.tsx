@@ -3957,8 +3957,8 @@ Ecosystem Synchrony signal: ecosystem_full_sync (all 5 nodes)`}</CodeBlock>
 
           <SubHeading>Western Zodiac</SubHeading>
           <P>
-            12 signs mapped to solar position. Current sign displayed with date
-            range. Standard tropical zodiac calculation.
+            12 signs mapped to solar position. The sign turns when the Sun
+            actually enters it, not on a fixed date. Standard tropical zodiac.
           </P>
 
           <SubHeading>Japanese Hourly Zodiac</SubHeading>
@@ -3968,13 +3968,14 @@ Ecosystem Synchrony signal: ecosystem_full_sync (all 5 nodes)`}</CodeBlock>
             Tiger (03:00–05:00), Rabbit (05:00–07:00), Dragon (07:00–09:00),
             Snake (09:00–11:00), Horse (11:00–13:00), Goat (13:00–15:00),
             Monkey (15:00–17:00), Rooster (17:00–19:00), Dog (19:00–21:00),
-            Boar (21:00–23:00). Updates in real time based on local clock.
+            Pig (21:00–23:00). Follows the time zone saved in your profile.
           </P>
 
           <SubHeading>Rokuyo</SubHeading>
           <P>
-            Japanese 6-day fortune cycle. Each day of the cycle carries a
-            traditional characterization:
+            Japanese 6-day fortune cycle, read from the lunisolar calendar (the
+            lunar date is shown in brackets). It restarts at each new moon. Each
+            day carries a traditional characterization:
           </P>
           <div className="mb-16">
             <Row label="Sensho" value="Morning fortune — early action favored" />
@@ -3988,7 +3989,16 @@ Ecosystem Synchrony signal: ecosystem_full_sync (all 5 nodes)`}</CodeBlock>
           <SubHeading>Moon Phase</SubHeading>
           <P>
             Current lunar phase with illumination percentage. Computed from
-            astronomical algorithms, not API calls. Updates daily.
+            astronomical algorithms, not API calls. Counts down to the next full
+            or new moon in calendar days.
+          </P>
+
+          <SubHeading>Your Rhythm</SubHeading>
+          <P>
+            Every Logs entry is stamped with the sky it was written under. Hover
+            an entry to see it. The widget reads those stamps back: the day, hour
+            and moon you write under most. Only your own entries count, never
+            system events. No birth data is asked for or stored.
           </P>
 
           {/* ── WEATHER SOUND SYSTEM ────────────────────────────────── */}

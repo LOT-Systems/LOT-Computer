@@ -23,7 +23,7 @@ import {
   USER_SETTING_NAME_BY_ID,
 } from '#shared/constants'
 import { toCelsius } from '#shared/utils'
-import { getAmbientReading } from '#shared/utils/astrology'
+import { getAmbientReading, formatLogSky, rokuyoOfStamp, stampDayKey } from '#shared/utils/astrology'
 import {
   playKeyClick,
   playSynthActivationChime,
@@ -43,18 +43,25 @@ const localStore = {
   logIds: atom<string[]>([]),
 }
 
+// Stable default so memos keyed on loadedLogs don't re-run while loading
+const NO_LOGS: Log[] = []
+
 export const Logs: React.FC = React.memo(function LogsInner() {
   const inputContainerRef = React.useRef<HTMLDivElement>(null)
   const containerRef = React.useRef<HTMLDivElement>(null)
 
   const isTimeFormat12h = useStore(stores.isTimeFormat12h)
   const isTouchDevice = useStore(stores.isTouchDevice)
+  const { data: loadedLogs = NO_LOGS, refetch: refetchLogs } = useLogs()
   // Astrology v3 (2026-12-16): today's ambient reading in the user's profile
   // timeZone, so ASTRO: lines can mark entries that echo the current moon.
   const meForAstro = useStore(stores.me)
   const astroNow = React.useMemo(
     () => getAmbientReading(new Date(), (meForAstro as any)?.timeZone ?? null),
-    [(meForAstro as any)?.timeZone]
+    // loadedLogs: Logs stays mounted across tabs, so re-read the sky on each
+    // fetch instead of keeping the reading from page load (v6).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [(meForAstro as any)?.timeZone, loadedLogs]
   )
   const logById = useStore(localStore.logById)
   const logIds = useStore(localStore.logIds)
@@ -62,7 +69,6 @@ export const Logs: React.FC = React.memo(function LogsInner() {
   const [isMouseActive, setIsMouseActive] = React.useState(true)
   const pendingPushRef = React.useRef<NodeJS.Timeout | null>(null)
 
-  const { data: loadedLogs = [], refetch: refetchLogs } = useLogs()
 
   const { mutate: updateLog } = useUpdateLog({
     onSuccess: (log: any) => {
@@ -372,7 +378,7 @@ export const Logs: React.FC = React.memo(function LogsInner() {
                 )}
                 {log.context?.astroRokuyo && (
                   <div>
-                    ASTRO: {log.context.astroRokuyo}
+                    ASTRO: {rokuyoOfStamp(log.context)}
                     {log.context.astroLunarDate && ` ${log.context.astroLunarDate}`}
                     {log.context.astroRokuyoWindow && ` (${log.context.astroRokuyoWindow})`}
                     {log.context.astroHourlyZodiac && ` · ${log.context.astroHourlyZodiac} hr`}
@@ -380,7 +386,7 @@ export const Logs: React.FC = React.memo(function LogsInner() {
                     {typeof log.context.astroMoonIllumination === 'number' && ` ${log.context.astroMoonIllumination}%`}
                     {typeof log.context.astroMoonAge === 'number' && ` · moon day ${Math.floor(log.context.astroMoonAge) + 1}`}
                     {log.context.astroMoonPhase === astroNow.moonPhase &&
-                      log.context.astroDayKey !== astroNow.dayKey && ' · echo'}
+                      stampDayKey(log.context) !== astroNow.dayKey && ' · echo'}
                   </div>
                 )}
                 {log.metadata?.sound && (
@@ -4202,6 +4208,8 @@ const NoteEditor = ({
     }
     return weatherText
   }, [log?.context])
+  // v6 (2026-12-22): the sky this entry was written under, on hover below the weather
+  const skyText = React.useMemo(() => formatLogSky(log?.context), [log?.context])
 
   return (
     <div className="relative group">
@@ -4222,7 +4230,7 @@ const NoteEditor = ({
               )
         )}
       >
-        {!primary && contextText ? (
+        {!primary && (contextText || skyText) ? (
           <div className="relative">
             <div
               className={cn(
@@ -4240,6 +4248,7 @@ const NoteEditor = ({
               )}
             >
               {contextText}
+              {skyText && <div>{skyText}</div>}
             </div>
           </div>
         ) : (
@@ -4473,6 +4482,11 @@ const LogContainer: React.FC<{
     }
     return weatherText
   }, [log.context])
+  // v6 (2026-12-22): SYS: entries already print an ASTRO: line in the body
+  const skyText = React.useMemo(
+    () => (log.event === 'system_snapshot' ? '' : formatLogSky(log.context)),
+    [log.context, log.event]
+  )
 
   return (
     <div className="relative group">
@@ -4485,7 +4499,7 @@ const LogContainer: React.FC<{
           'group-hover:opacity-100'
         )}
       >
-        {contextText ? (
+        {contextText || skyText ? (
           <div className="relative">
             <div
               className={cn(
@@ -4503,6 +4517,7 @@ const LogContainer: React.FC<{
               )}
             >
               {contextText}
+              {skyText && <div>{skyText}</div>}
             </div>
           </div>
         ) : (

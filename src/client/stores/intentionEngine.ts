@@ -22,7 +22,7 @@
  */
 
 import { atom } from 'nanostores'
-import { getRokuyoWindow, getWallClock, getLunarCountdown } from '#shared/utils/astrology'
+import { getRokuyoWindow, getWallClock, getLunarCountdown, getAmbientReading } from '#shared/utils/astrology'
 
 // Intention signals collected from all widgets and background monitors
 export type IntentionSignal = {
@@ -3433,7 +3433,7 @@ export function analyzeIntentions(): IntentionPattern[] {
   // Reads the day's 'astrology' ambient_reading (Tier 0) and re-derives the
   // rokuyo window for the *current* hour (the signal is recorded once per
   // day, so its stored window can be stale). Ambient-only, never natal.
-  const astroSig = [...recentSignals].reverse().find(s => s.source === 'astrology' && s.signal === 'ambient_reading')
+  const astroSig = latestAstrologySignal(recentSignals)
   if (astroSig?.metadata?.rokuyo) {
     const tz = astroSig.metadata.timeZone ?? null
     const { window: liveWindow } = getRokuyoWindow(astroSig.metadata.rokuyo, getWallClock(new Date(now), tz).hour)
@@ -3475,6 +3475,21 @@ export function analyzeIntentions(): IntentionPattern[] {
         suggestedWidget: 'journal',
         suggestedTiming: 'passive',
         reason: 'ASTRO: Full moon within a day. A good night to write about the intention you set.',
+      })
+    }
+    // P-ASTRO v6 (2026-12-22): the user's own zodiac hour, open now, with
+    // nothing written in the last 24h. Hour is live, the habit is from Logs.
+    if (
+      astroSig.metadata.personalHour &&
+      astroSig.metadata.personalHour === getAmbientReading(new Date(now), tz).hourlyZodiac &&
+      !recentSignals.some(s => s.source === 'journal' || (s.source === 'log' && s.signal === 'field_entry'))
+    ) {
+      patterns.push({
+        pattern: 'astro-personal-hour',
+        confidence: 0.5,
+        suggestedWidget: 'journal',
+        suggestedTiming: 'passive',
+        reason: `ASTRO: ${astroSig.metadata.personalHour} hour, when you usually write. Nothing logged in the last day.`,
       })
     }
     // Logs-derived: the user's own check-ins under this phase run heavier
@@ -4970,6 +4985,9 @@ export function recordAstrologySignal(
     lunationsLogged?: number
     moonStreak?: number
     thisMoonEntries?: number
+    // v6 (2026-12-22): personal zodiac hour from Logs
+    personalHour?: string | null
+    personalHourShare?: number
   }
 ) {
   recordSignal('astrology', 'ambient_reading', {
@@ -4984,23 +5002,32 @@ export function recordAstrologySignal(
 }
 
 /**
- * Record a journal depth signal when a field entry is saved with word count.
- * Feeds Reflection Layer (journal module) density in self-assembly.
- * Deep entries (>100 words) awaken and advance the Reflection Layer faster.
+ * Newest ambient_reading by timestamp. Array order is not reliable: once the
+ * bus holds MAX_SIGNALS, recordSignal() re-sorts it newest-first (v6).
  */
+function latestAstrologySignal(signals: IntentionSignal[]): IntentionSignal | undefined {
+  let latest: IntentionSignal | undefined
+  for (const s of signals) {
+    if (s.source !== 'astrology' || s.signal !== 'ambient_reading') continue
+    if (!latest || s.timestamp > latest.timestamp) latest = s
+  }
+  return latest
+}
+
 /**
  * Latest ambient astrology reading on the QIE bus (v3, 2026-12-16) — lets
  * any widget sync to the day's rokuyo/moon without recomputing or importing
  * System.tsx state. Returns the signal metadata or null.
  */
 export function getLatestAstrologyReading(): Record<string, any> | null {
-  const sigs = intentionEngine.get().signals
-  for (let i = sigs.length - 1; i >= 0; i--) {
-    if (sigs[i].source === 'astrology' && sigs[i].signal === 'ambient_reading') return sigs[i].metadata ?? null
-  }
-  return null
+  return latestAstrologySignal(intentionEngine.get().signals)?.metadata ?? null
 }
 
+/**
+ * Record a journal depth signal when a field entry is saved with word count.
+ * Feeds Reflection Layer (journal module) density in self-assembly.
+ * Deep entries (>100 words) awaken and advance the Reflection Layer faster.
+ */
 export function recordJournalSignal(wordCount: number) {
   recordSignal('log', 'field_entry', { wordCount, hasContext: wordCount > 20, hour: new Date().getHours() })
 }

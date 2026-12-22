@@ -1,7 +1,7 @@
 // Astrology widget v2 (2026-12-15) — pure-function checks for the shared
 // ambient reading used by both the dashboard and getLogContext().
 // Run: npm run test:astrology
-import { getAmbientReading, getRokuyo, getRokuyoForCalendarDate, getAstroLogAffinity, getWallClock } from '../../src/shared/utils/astrology'
+import { getAmbientReading, getRokuyo, getRokuyoForCalendarDate, getAstroLogAffinity, getWallClock, getSunSign, getWesternZodiac, isPersonalEntry, stampDayKey, getHourAffinity, formatLogSky } from '../../src/shared/utils/astrology'
 const assert = (c: any, m: string) => { if (!c) { console.error('FAIL', m); process.exit(1) } else console.log('ok', m) }
 // v5 (2026-12-21): rokuyo is lunisolar now. Lunar 1/1 is always Sensho.
 assert(getRokuyoForCalendarDate(2025,1,29)==='Sensho' && getRokuyoForCalendarDate(2026,2,17)==='Sensho','lunar new year = Sensho')
@@ -47,10 +47,11 @@ import { getLunarCountdown, formatLunarCountdown, getLunarMoodProfile, getMoonPh
 const epoch = new Date('2000-01-06T19:14:00Z')
 const c0 = getLunarCountdown(epoch)
 assert(c0.moonAgeDays<=0.1 && c0.waxing && c0.nextEvent==='Full Moon' && c0.daysToEvent===14,'countdown at epoch new moon')
-const nearFull = getLunarCountdown(new Date('2000-01-19T12:00:00Z'))
-assert(nearFull.nextEvent==='Full Moon' && nearFull.daysToEvent===1 && formatLunarCountdown(nearFull)==='full tomorrow','countdown near full')
-const pastFull = getLunarCountdown(new Date(epoch.getTime() + 20*86400000))
-assert(!pastFull.waxing && pastFull.nextEvent==='New Moon' && pastFull.daysToEvent===9 && formatLunarCountdown(pastFull)==='new in 9d','countdown waning')
+const nearFull = getLunarCountdown(new Date('2000-01-19T12:00:00Z'), 'UTC')
+// v6: full on Jan 21, so from Jan 19 it is two dates away (v5 said "tomorrow", counting 24h blocks)
+assert(nearFull.nextEvent==='Full Moon' && nearFull.daysToEvent===1 && formatLunarCountdown(nearFull)==='full in 2d','countdown near full')
+const pastFull = getLunarCountdown(new Date(epoch.getTime() + 20*86400000), 'UTC')
+assert(!pastFull.waxing && pastFull.nextEvent==='New Moon' && pastFull.daysToEvent===9 && formatLunarCountdown(pastFull)==='new in 10d','countdown waning')
 const pre = getLunarCountdown(new Date('1999-12-31T00:00:00Z'))
 assert(pre.moonAgeDays>=0 && pre.moonAgeDays<29.6,'countdown before epoch stays in range')
 // countdown agrees with phase names across a month of samples
@@ -101,3 +102,62 @@ console.log(lj)
 assert(lj.lunationsLogged===4 && lj.thisMoonEntries===2 && lj.lastMoonEntries===1 && lj.moonStreak===3,'lunation journey')
 assert(getLunationJourney([] as any,'2026-12-21').moonStreak===0 && getLunationJourney(jLogs as any,'bad').lunationsLogged===0,'lunation journey guards')
 console.log('ALL ASTROLOGY v5 TESTS PASSED')
+
+// ── v6 ──
+{
+  // calendar-day countdown: full moon 2026-12-24 01:28 UTC
+  const lab = (t: string, z: string) => formatLunarCountdown(getLunarCountdown(new Date(t), z))
+  assert(lab('2026-12-23T03:00:00Z', 'America/Los_Angeles') === 'full tomorrow', 'LA evening before is tomorrow, not today')
+  assert(lab('2026-12-23T18:00:00Z', 'America/Los_Angeles') === 'full today', 'LA day of is today')
+  assert(lab('2026-12-23T02:00:00Z', 'Asia/Tokyo') === 'full tomorrow', 'Tokyo day before is tomorrow')
+  // Sun sign: solstice 2026-12-21 20:50 UTC, equinox 2026-03-20 14:46 UTC
+  assert(getSunSign(new Date('2026-12-21T20:00:00Z')) === 'Sagittarius' && getSunSign(new Date('2026-12-21T21:40:00Z')) === 'Capricorn', 'sign turns at the solstice')
+  assert(getSunSign(new Date('2026-03-20T14:00:00Z')) === 'Pisces' && getSunSign(new Date('2026-03-20T15:30:00Z')) === 'Aries', 'sign turns at the equinox')
+  let same = 0
+  for (let i = 0; i < 365; i++) { const d = new Date(Date.UTC(2026, 0, 1 + i, 12)); if (getSunSign(d) === getWesternZodiac(d)) same++ }
+  assert(same >= 350, `sun sign agrees with the date table away from cusps (${same}/365)`)
+  // personal entries only
+  const draft = { event: 'note', text: '', createdAt: '2026-12-21T10:00:00Z', context: {} }
+  assert(!isPersonalEntry(draft) && !isPersonalEntry({ event: 'system_snapshot', text: 'x' }) && isPersonalEntry({ event: 'note', text: 'hi' }), 'personal entry filter')
+  assert(getLunationJourney([draft], '2026-12-21').lunationsLogged === 0, 'empty draft is not a logged moon')
+  const snaps = Array.from({ length: 20 }, () => ({ event: 'system_snapshot', context: { astroRokuyo: 'Taian', astroHourlyZodiac: 'Rat', astroRokuyoModel: 'lunisolar' } }))
+  const notes = Array.from({ length: 6 }, () => ({ event: 'note', text: 'n', context: { astroRokuyo: 'Senpu', astroHourlyZodiac: 'Snake', astroRokuyoModel: 'lunisolar' } }))
+  assert(getAstroLogAffinity([...snaps, ...notes]).topRokuyo === 'Senpu', 'snapshots do not outvote the user')
+  const h = getHourAffinity([...snaps, ...notes])
+  assert(h.topHour === 'Snake' && h.topHourRange === '9–11' && h.topHourShare === 100 && h.sampled === 6, 'personal hour')
+  assert(getHourAffinity(notes.slice(1)).topHour === null, 'personal hour needs 6 entries')
+  // v1 stamps: dated and re-derived from context.date
+  const v1 = { astroRokuyo: 'Sensho', astroMoonPhase: 'Waxing Gibbous', astroHourlyZodiac: 'Snake', date: '2026-12-21 10:00:00' }
+  assert(stampDayKey(v1) === '2026-12-21' && stampDayKey({ date: null }) === null && stampDayKey({ date: 'junk' }) === null, 'v1 stamp dated')
+  assert(formatLogSky(v1) === 'Taian · Snake hr · Waxing Gibbous' && formatLogSky({}) === '', 'log sky label')
+  assert(getLunarEcho([{ event: 'note', text: 'n', context: v1 }], { moonPhase: 'Waxing Gibbous', dayKey: '2026-12-22' }).lastPhaseDayKey === '2026-12-21', 'v1 stamp dated in lunar echo')
+  console.log('ALL ASTROLOGY v6 TESTS PASSED')
+}
+
+// ── v6: the QIE really runs, and the astrology bus reaches it ──
+// From QIE v112 to astrology v5, analyzeIntentions() threw a ReferenceError
+// whenever the bus held a signal (and crashed the dashboard on reload),
+// so no P-ASTRO pattern could fire. Source-level checks missed it.
+;(async () => {
+  const store: Record<string, string> = {}
+  ;(globalThis as any).localStorage = {
+    getItem: (k: string) => store[k] ?? null, setItem: (k: string, v: string) => { store[k] = v }, removeItem: (k: string) => { delete store[k] },
+  }
+  const qie: any = await import('../../src/client/stores/intentionEngine')
+  const r = getAmbientReading(new Date(), 'UTC')
+  qie.recordAstrologySignal(r.rokuyo, r.moonPhase, r.moonIllumination, r.hourlyZodiac, r.westernZodiac,
+    { dayKey: r.dayKey, timeZone: 'UTC', personalHour: r.hourlyZodiac, personalHourShare: 40, lunarMoodDelta: -20 })
+  const names = (): string[] => qie.analyzeIntentions().map((p: any) => p.pattern)
+  const first = names()
+  assert(first.includes('astro-personal-hour') && first.includes('astro-lunar-mood-dip'), 'QIE runs and P-ASTRO patterns fire')
+  qie.recordJournalSignal(50)
+  qie.intentionEngine.set({ ...qie.intentionEngine.get(), lastAnalysis: 0 })
+  assert(!names().includes('astro-personal-hour'), 'personal-hour nudge stops once something is written')
+  // newest reading wins whatever the array order
+  const st = qie.intentionEngine.get()
+  const old = { timestamp: Date.now() - 86400000, source: 'astrology', signal: 'ambient_reading', metadata: { dayKey: 'old' } }
+  qie.intentionEngine.set({ ...st, signals: [...st.signals, old] })
+  assert(qie.getLatestAstrologyReading().dayKey === r.dayKey, 'latest reading is by timestamp')
+  console.log('ALL ASTROLOGY QIE TESTS PASSED')
+  process.exit(0)
+})().catch(e => { console.error('FAIL', e); process.exit(1) })

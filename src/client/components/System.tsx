@@ -22,7 +22,7 @@ import { cn, formatNumberWithCommas } from '#client/utils'
 import dayjs from '#client/utils/dayjs'
 import { getUserTagByIdCaseInsensitive } from '#shared/constants'
 import { toCelsius, toFahrenheit } from '#shared/utils'
-import { getAmbientReading, getAstroLogAffinity, getDaysUntilRokuyo, getLunarEcho, getLunarCountdown, formatLunarCountdown, getLunarMoodProfile, getLunationJourney } from '#shared/utils/astrology'
+import { getAmbientReading, getAstroLogAffinity, getDaysUntilRokuyo, getLunarEcho, getLunarCountdown, formatLunarCountdown, getLunarMoodProfile, getLunationJourney, getHourAffinity } from '#shared/utils/astrology'
 import { useBreathe } from '#client/utils/breathe'
 import { useProfile, useLogs, useCommunityEmotion } from '#client/queries'
 import { useEvolutionSync } from '#client/hooks/useEvolutionSync'
@@ -250,9 +250,9 @@ export const System = React.memo(function SystemInner() {
   // v4 (2026-12-17): lunar countdown (ambient) and Lunar Mood (from Logs).
   // The countdown depends only on the instant, so it follows astrologyTick.
   const lunarCountdown = React.useMemo(
-    () => getLunarCountdown(new Date()),
+    () => getLunarCountdown(new Date(), userTimeZone),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [astrologyTick]
+    [astrologyTick, userTimeZone]
   )
   const lunarCountdownLabel = formatLunarCountdown(lunarCountdown)
   const lunarMood = React.useMemo(
@@ -265,6 +265,12 @@ export const System = React.memo(function SystemInner() {
     () => getLunationJourney(logs as any[], astrology.dayKey),
     [logs, astrology.dayKey]
   )
+  // /api/logs returns the latest 500 rows, so at that size older moons exist
+  // that we can't see: the count is shown as a minimum ("5+ moons").
+  const lunationsPartial = logs.length >= 500
+  // v6 (2026-12-22): personal zodiac hour — the two-hour animal the user's
+  // own entries cluster in, next to the zodiac hour the block shows now.
+  const hourAffinity = React.useMemo(() => getHourAffinity(logs as any[]), [logs])
   // v5: the Psychology face reads the same ambient reading, so the cycling
   // block stays in sync: Lunar Mood when there is enough history, otherwise
   // the rokuyo hint for right now.
@@ -282,6 +288,11 @@ export const System = React.memo(function SystemInner() {
     } else if (lunarEcho.phaseCount > 0) {
       parts.push(`${lunarEcho.phaseCount} past ${lunarEcho.phaseCount === 1 ? 'entry' : 'entries'} under ${astrology.moonPhase}`)
     }
+    if (hourAffinity.topHour) {
+      parts.push(hourAffinity.topHour === astrology.hourlyZodiac
+        ? `this is your hour (${hourAffinity.topHourShare}%)`
+        : `your hour is ${hourAffinity.topHour} ${hourAffinity.topHourRange}`)
+    }
     // v4 (2026-12-17): Lunar Mood — how this user has felt under this
     // phase, from emotional_checkin entries stamped with astroMoonPhase.
     if (lunarMood.phaseTopState) {
@@ -290,7 +301,7 @@ export const System = React.memo(function SystemInner() {
       parts.push(`under this moon you're mostly ${lunarMood.phaseTopState}${tilt}`)
     }
     return parts.length ? `Logs: ${parts.join(' • ')}` : ''
-  }, [lunarEcho, lunarMood, astrology.moonPhase])
+  }, [lunarEcho, lunarMood, hourAffinity, astrology.moonPhase, astrology.hourlyZodiac])
 
   // Synchronize the ambient astrology reading into the QIE signal bus once
   // per calendar day (keyed on the reading's own timeZone-aware dayKey), so
@@ -330,6 +341,8 @@ export const System = React.memo(function SystemInner() {
         lunationsLogged: lunationJourney.lunationsLogged,
         moonStreak: lunationJourney.moonStreak,
         thisMoonEntries: lunationJourney.thisMoonEntries,
+        personalHour: hourAffinity.topHour,
+        personalHourShare: hourAffinity.topHourShare,
       }
     )
     try { localStorage.setItem(lastRecordedKey, astrology.dayKey) } catch { /* ignore */ }
@@ -785,7 +798,7 @@ export const System = React.memo(function SystemInner() {
               <div>{profile?.behavioralCohort || 'Growing'} • {profile?.emotionalPatterns?.[0] || 'Exploring patterns'}</div>
               {lunationJourney.lunationsLogged > 0 && (
                 <div className="opacity-60">
-                  {lunationJourney.lunationsLogged} {lunationJourney.lunationsLogged === 1 ? 'moon' : 'moons'} logged
+                  {lunationJourney.lunationsLogged}{lunationsPartial && '+'} {lunationJourney.lunationsLogged === 1 && !lunationsPartial ? 'moon' : 'moons'} logged
                   {lunationJourney.moonStreak > 1 && ` • ${lunationJourney.moonStreak} in a row`}
                   {` • ${lunationJourney.thisMoonEntries} this moon`}
                 </div>
