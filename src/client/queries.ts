@@ -18,6 +18,8 @@ import {
   ChatMessageLikePayload,
   DefaultQuestion,
   Log,
+  MailConversation,
+  MailRecipient,
   Paginated,
   PublicChatMessage,
   User,
@@ -111,9 +113,17 @@ export const useDirectMessages = (userId: string) =>
       firstName: string | null
       lastName: string | null
     }
-  }>(`/api/direct-messages/${userId}`, {
-    refetchOnWindowFocus: false,
-  })()
+  }>(`/api/direct-messages/${userId}`)()
+
+export const useMailInbox = createQuery<MailConversation[]>(
+  '/api/direct-messages'
+)
+
+export const useMailRecipients = (name: string) =>
+  createQuery<MailRecipient[]>(
+    `/api/mail-recipients?name=${encodeURIComponent(name)}`,
+    { refetchOnWindowFocus: false, retry: 1 }
+  )()
 
 export const useSendDirectMessage = createMutation<
   { receiverId: string; message: string },

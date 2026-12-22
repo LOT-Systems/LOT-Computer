@@ -200,6 +200,20 @@ export type DirectMessage = {
   updatedAt: Date;
 };
 
+// Latest message exchanged with one member
+export type MailConversation = {
+  userId: string;
+  name: string;
+  message: string;
+  isMine: boolean;
+  createdAt: string;
+};
+
+export type MailRecipient = {
+  id: string;
+  name: string;
+};
+
 // Chat Message Types
 export type ChatMessage = {
   id: string;

@@ -22,9 +22,8 @@ import {
   useSendDirectMessage,
   DirectMessageRecord,
 } from '#client/queries'
+import { MAX_DIRECT_MESSAGE_LENGTH } from '#shared/constants'
 import { sync } from '../sync'
-
-const MAX_DM_LENGTH = 2000
 
 interface DirectMessageThreadProps {
   userId: string
@@ -37,36 +36,31 @@ export const DirectMessageThread: React.FC<DirectMessageThreadProps> = ({ userId
   const queryClient = useQueryClient()
 
   const [message, setMessage] = React.useState('')
-  const [messages, setMessages] = React.useState<DirectMessageRecord[]>([])
-  const hasInitiallyLoaded = React.useRef(false)
+  // SSE-received messages not yet reflected in the API response
+  const [sseMessages, setSseMessages] = React.useState<DirectMessageRecord[]>([])
 
   const { data: fetchedData } = useDirectMessages(userId)
   const { mutate: sendDirectMessage } = useSendDirectMessage({
-    onSuccess: () => setMessage(''),
+    onSuccess: () => {
+      setMessage('')
+      queryClient.invalidateQueries([`/api/direct-messages/${userId}`])
+    },
   })
 
   const onChangeMessage = React.useCallback((value: string) => {
     setMessage(
-      value.length <= MAX_DM_LENGTH
+      value.length <= MAX_DIRECT_MESSAGE_LENGTH
         ? value
-        : value.slice(0, MAX_DM_LENGTH)
+        : value.slice(0, MAX_DIRECT_MESSAGE_LENGTH)
     )
   }, [])
 
-  // Load messages from API on initial mount
-  React.useEffect(() => {
-    if (fetchedData?.messages && !hasInitiallyLoaded.current) {
-      setMessages(fetchedData.messages)
-      hasInitiallyLoaded.current = true
-    }
-  }, [fetchedData])
-
-  // Reset on unmount
-  React.useEffect(() => {
-    return () => {
-      hasInitiallyLoaded.current = false
-    }
-  }, [])
+  // Merge: SSE-only messages (not yet in API response) prepended to API list
+  const messages = React.useMemo(() => {
+    const fetched = fetchedData?.messages || []
+    const fetchedIds = new Set(fetched.map((m) => m.id))
+    return [...sseMessages.filter((m) => !fetchedIds.has(m.id)), ...fetched]
+  }, [fetchedData, sseMessages])
 
   // Listen for new direct messages via SSE
   React.useEffect(() => {
@@ -76,7 +70,7 @@ export const DirectMessageThread: React.FC<DirectMessageThreadProps> = ({ userId
         (data.senderId === userId && data.receiverId === me?.id) ||
         (data.senderId === me?.id && data.receiverId === userId)
       ) {
-        setMessages((prev) => {
+        setSseMessages((prev) => {
           if (prev.some((x) => x.id === data.id)) return prev
           return [
             {

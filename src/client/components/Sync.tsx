@@ -25,6 +25,7 @@ import {
   useChatMessages,
   useLikeChatMessage,
 } from '#client/queries'
+import { MailInbox } from '#client/components/MailInbox'
 import { sync } from '../sync'
 import { PublicChatMessage, UserTag } from '#shared/types'
 import {
@@ -172,8 +173,11 @@ export const Sync = React.memo(function SyncInner() {
 
   if (!canAccessChat) {
     return (
-      <div className="max-w-[700px] text-acc/40 py-8">
-        Sync is available for Usership, Onyx, Legacy, R&D, and Admin members.
+      <div className="max-w-[700px]">
+        <MailInbox />
+        <div className="text-acc/40 py-8">
+          Sync is available for Usership, Onyx, Legacy, R&D, and Admin members.
+        </div>
       </div>
     )
   }
@@ -213,6 +217,8 @@ export const Sync = React.memo(function SyncInner() {
           </div>
         </form>
       </div>
+
+      <MailInbox />
 
       <div>
         {messages.map((x, i) => {

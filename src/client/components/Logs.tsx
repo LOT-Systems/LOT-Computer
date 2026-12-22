@@ -34,6 +34,8 @@ import { recordLogSignal, recordJournalSignal, recordBadgeSignal, analyzeIntenti
 import { getAssemblyState } from '#client/stores/selfAssembly'
 import { getEarnedBadges, BADGES } from '#client/utils/badges'
 import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration } from '#client/queries'
+import { MailDraft } from '#client/components/MailDraft'
+import { parseMailDraft, type MailDraft as Draft } from '#client/utils/mail'
 import { useBreathe } from '#client/utils/breathe'
 import { getFastingState } from '#client/utils/fasting'
 
@@ -3764,6 +3766,18 @@ const NoteEditor = ({
       setIsSaved(true)
     },
   })
+  const mailDraft = React.useMemo(() => parseMailDraft(value), [value])
+  // Swap the command for a plain record so a sent mail can't be sent twice
+  const onMailSent = React.useCallback((draft: Draft, name: string) => {
+    const updated = valueRef.current.replace(
+      draft.raw,
+      () => `Mail sent to ${name}\n${draft.body}`
+    )
+    setValue(updated)
+    valueRef.current = updated
+    onChangeRef.current(updated)
+    setIsSaved(true)
+  }, [])
   const debounceTime = 7000  // 7s for all logs
   const debouncedValue = useDebounce(value, debounceTime)
 
@@ -3793,6 +3807,10 @@ const NoteEditor = ({
   // Timeline: finish typing > wait 7s > save > opacity fades to 20% > push
   React.useEffect(() => {
     if (log.text === debouncedValue) return
+    // After an immediate save (Ctrl+Enter, sent mail) log.text changes while the
+    // debounced value is still the older text. Saving that would undo the save,
+    // and an empty one deletes the log. The next debounce tick covers new typing.
+    if (valueRef.current !== debouncedValue) return
 
     // Save the log
     onChange(debouncedValue)
@@ -4124,6 +4142,7 @@ const NoteEditor = ({
         const lines = [
           'AVAILABLE COMMANDS',
           '',
+          '/email to [name].  Write to a member, then press Send',
           '/prayer       Generate contextual scripture',
           '/story        Generate a personal story from recent data',
           '/scan         System status overview',
@@ -4274,6 +4293,11 @@ const NoteEditor = ({
           )}
           rows={primary ? 10 : 1}
         />
+        {mailDraft && (
+          <div className="mt-8">
+            <MailDraft draft={mailDraft} onSent={onMailSent} />
+          </div>
+        )}
         {(qiLoading || qiResponse) && (
           <div className="mt-8">
             <Block label="QI [INTSUM]:" blockView>

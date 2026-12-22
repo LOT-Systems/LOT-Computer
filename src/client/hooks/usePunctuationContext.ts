@@ -9,11 +9,16 @@
 import * as React from 'react'
 import { useStore } from '@nanostores/react'
 import { useLogs } from '#client/queries'
+import { Log } from '#shared/types'
 import {
   punctuationContext,
   updatePunctuationFromLogs,
   type PunctuationContextState,
 } from '#client/stores/punctuationContext'
+
+// Stable reference: an inline [] is new on every render, which re-runs the
+// effect below without end while logs load and crashes the Community section.
+const NO_LOGS: Log[] = []
 
 /**
  * usePunctuationContext
@@ -28,7 +33,7 @@ import {
  * callForHelp flag, etc.).
  */
 export function usePunctuationContext(): PunctuationContextState {
-  const { data: logs = [] } = useLogs()
+  const { data: logs = NO_LOGS } = useLogs()
   const snapshot = useStore(punctuationContext)
 
   // Recompute whenever logs change. The store short-circuits on no-op
