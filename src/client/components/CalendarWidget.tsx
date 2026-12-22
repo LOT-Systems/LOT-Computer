@@ -25,8 +25,11 @@ import {
   EntryType,
   TYPE_CODE,
   buildEntries,
+  buildRuns,
+  formatElapsed,
   formatOverdue,
   formatTMinus,
+  getActiveRun,
   getMonthGrid,
   getNextEvent,
   getOverdue,
@@ -34,8 +37,10 @@ import {
   isValidTime,
   parseLocal,
   toDateKey,
+  trackedMs,
+  trackedToday,
 } from '#client/utils/calendar'
-import { EntryPatch, useEditEntry, useSetEntryStatus } from './CalendarAlerts'
+import { EntryPatch, useEditEntry, useSetEntryStatus, useTrackTime } from './CalendarAlerts'
 
 const INPUT_CLS =
   'bg-transparent border border-acc/20 text-acc px-4 py-2 outline-none focus:border-acc/40 tabular-nums'
@@ -139,8 +144,11 @@ function EntryRow({
   entry,
   showDate,
   overdueSince,
+  tracked,
+  isRunning,
   isOpen,
   onToggle,
+  onStart,
   onStatus,
   onEdit,
 }: {
@@ -148,8 +156,12 @@ function EntryRow({
   showDate: boolean
   /** T+ readout for overdue rows (already formatted). */
   overdueSince?: string
+  /** Total tracked ms for this entry. */
+  tracked: number
+  isRunning: boolean
   isOpen: boolean
   onToggle: () => void
+  onStart: () => Promise<void>
   onStatus: (s: 'done' | 'cancelled' | 'open') => Promise<void>
   onEdit: (patch: EntryPatch) => Promise<void>
 }) {
@@ -160,10 +172,10 @@ function EntryRow({
     setEditing(false)
     setSaveState((s) => (s === 'failed' ? 'idle' : s))
   }, [isOpen])
-  const changeStatus = (s: 'done' | 'cancelled' | 'open') => {
+  const run = (action: () => Promise<void>) => {
     if (saveState === 'saving') return
     setSaveState('saving')
-    onStatus(s).then(
+    action().then(
       () => setSaveState('idle'),
       () => setSaveState('failed')
     )
@@ -205,24 +217,30 @@ function EntryRow({
           <span className="uppercase tracking-widest">
             {TYPE_CODE[entry.type]}
             {entry.snoozed ? ' · SNZ' : ''}
+            {tracked > 0 && <span className="tabular-nums"> · {formatElapsed(tracked)}</span>}
           </span>
+          {!closed && entry.type !== 'note' && !isRunning && (
+            <button className="hover:text-acc transition-opacity" onClick={() => run(onStart)}>
+              Start
+            </button>
+          )}
           {!closed && (
             <button className="hover:text-acc transition-opacity" onClick={() => setEditing(true)}>
               Edit
             </button>
           )}
           {!closed && entry.type !== 'note' && (
-            <button className="hover:text-acc transition-opacity" onClick={() => changeStatus('done')}>
+            <button className="hover:text-acc transition-opacity" onClick={() => run(() => onStatus('done'))}>
               Done
             </button>
           )}
           {!closed && (
-            <button className="hover:text-acc transition-opacity" onClick={() => changeStatus('cancelled')}>
+            <button className="hover:text-acc transition-opacity" onClick={() => run(() => onStatus('cancelled'))}>
               Cancel
             </button>
           )}
           {closed && (
-            <button className="hover:text-acc transition-opacity" onClick={() => changeStatus('open')}>
+            <button className="hover:text-acc transition-opacity" onClick={() => run(() => onStatus('open'))}>
               Restore
             </button>
           )}
@@ -238,6 +256,7 @@ export function CalendarWidget() {
   const { data: calendarLogs, isLoading, isError } = useCalendar()
   const { mutate: createLog, isLoading: isSaving } = useCreateLog()
   const setStatus = useSetEntryStatus()
+  const track = useTrackTime()
   const editEntry = useEditEntry()
   const systemAlerts = useStore($calendarSystemAlerts)
 
@@ -260,7 +279,28 @@ export function CalendarWidget() {
   const coarseNow = useNow(false)
   const nextEvent = React.useMemo(() => getNextEvent(entries, coarseNow), [entries, coarseNow])
   const isSoon = !!nextEvent && (nextEvent.at as number) - coarseNow.getTime() < 24 * 3600 * 1000
-  const now = useNow(isSoon)
+  const runs = React.useMemo(() => buildRuns(calendarLogs || []), [calendarLogs])
+  const activeRun = getActiveRun(runs)
+  const now = useNow(isSoon || !!activeRun)
+  const todayMs = trackedToday(runs, now)
+  const rowProps = (e: CalendarEntry) => ({
+    tracked: trackedMs(runs.filter((r) => r.entryId === e.id), now.getTime()),
+    isRunning: activeRun?.entryId === e.id,
+    isOpen: expandedId === e.id,
+    onToggle: () => setExpandedId(expandedId === e.id ? null : e.id),
+    onStart: () => track.start(e),
+    onStatus: (s: 'done' | 'cancelled' | 'open') => setStatus(e, s),
+    onEdit: (patch: EntryPatch) => editEntry(e, patch),
+  })
+  const [clockState, setClockState] = React.useState<'idle' | 'saving' | 'failed'>('idle')
+  const stopClock = (discard: boolean) => {
+    if (clockState === 'saving') return
+    setClockState('saving')
+    track.stop(discard).then(
+      () => setClockState('idle'),
+      () => setClockState('failed')
+    )
+  }
 
   const today = toDateKey(now)
   const upcomingEntries = React.useMemo(() => getUpcoming(entries, now), [entries, now])
@@ -370,6 +410,28 @@ export function CalendarWidget() {
             <span className="text-acc phone:text-right break-words min-w-0">
               {nextEvent.text}
             </span>
+          </div>
+        )}
+
+        {activeRun && (
+          <div className="mb-16">
+            <div className="flex flex-col phone:flex-row justify-between phone:gap-16 tabular-nums">
+              <span className="text-acc uppercase tracking-widest whitespace-nowrap">
+                On clock {formatElapsed(now.getTime() - activeRun.startedAt)}
+              </span>
+              <span className="text-acc phone:text-right break-words min-w-0">
+                {entries.find((e) => e.id === activeRun.entryId)?.text || activeRun.text}
+              </span>
+            </div>
+            <div className="flex gap-16 mt-4 text-acc/40">
+              <button className="hover:text-acc transition-opacity" onClick={() => stopClock(false)}>
+                Stop
+              </button>
+              <button className="hover:text-acc transition-opacity" onClick={() => stopClock(true)}>
+                Discard
+              </button>
+              {clockState === 'failed' && <span className="text-acc/60">Not saved — retry</span>}
+            </div>
           </div>
         )}
 
@@ -523,10 +585,7 @@ export function CalendarWidget() {
                       key={e.id}
                       entry={e}
                       showDate={false}
-                      isOpen={expandedId === e.id}
-                      onToggle={() => setExpandedId(expandedId === e.id ? null : e.id)}
-                      onStatus={(s) => setStatus(e, s)}
-                      onEdit={(patch) => editEntry(e, patch)}
+                      {...rowProps(e)}
                     />
                   ))}
                 </div>
@@ -556,10 +615,7 @@ export function CalendarWidget() {
                   entry={entry}
                   showDate
                   overdueSince={formatOverdue(entry, now)}
-                  isOpen={expandedId === entry.id}
-                  onToggle={() => setExpandedId(expandedId === entry.id ? null : entry.id)}
-                  onStatus={(s) => setStatus(entry, s)}
-                  onEdit={(patch) => editEntry(entry, patch)}
+                  {...rowProps(entry)}
                 />
               ))}
             </div>
@@ -573,12 +629,16 @@ export function CalendarWidget() {
                 key={entry.id}
                 entry={entry}
                 showDate
-                isOpen={expandedId === entry.id}
-                onToggle={() => setExpandedId(expandedId === entry.id ? null : entry.id)}
-                onStatus={(s) => setStatus(entry, s)}
-                onEdit={(patch) => editEntry(entry, patch)}
+                {...rowProps(entry)}
               />
             ))}
+          </div>
+        )}
+
+        {todayMs >= 1000 && (
+          <div className="flex justify-between gap-16 mt-16 text-acc/40 tabular-nums">
+            <span>Tracked today</span>
+            <span>{formatElapsed(todayMs)}</span>
           </div>
         )}
 

@@ -24,7 +24,21 @@ export function calendarAlertLogId(
   if (typeof entryId !== 'string' || !entryId) return null
   if (typeof stage !== 'string' || !stage) return null
   const identity = JSON.stringify([userId, entryId, typeof rev === 'string' ? rev : '', stage])
-  const b = createHash('sha256').update(`lot-calendar-alert:${identity}`).digest().subarray(0, 16)
+  return hashId(`lot-calendar-alert:${identity}`)
+}
+
+/** Same idea for stopping a clock: one run is stopped once, whichever tab or device gets there first. */
+export function calendarStopLogId(
+  userId: string,
+  metadata: Record<string, any> | null | undefined
+): string | null {
+  const { action, trackId } = metadata || {}
+  if (action !== 'stop' || typeof trackId !== 'string' || !trackId) return null
+  return hashId(`lot-calendar-stop:${JSON.stringify([userId, trackId])}`)
+}
+
+function hashId(input: string): string {
+  const b = createHash('sha256').update(input).digest().subarray(0, 16)
   b[6] = (b[6] & 0x0f) | 0x80 // UUID version 8 (custom)
   b[8] = (b[8] & 0x3f) | 0x80 // RFC variant
   const h = b.toString('hex')

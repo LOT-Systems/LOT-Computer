@@ -28,12 +28,14 @@
  * server confirms them. The server keeps one row per alert, so re-sends and
  * second devices never duplicate it. FLASH / MISSED alerts survive a reload
  * until acknowledged, and close themselves once the entry is done or moved.
+ *
+ * v6: START acknowledges the alert and starts the entry's clock (calendar_track).
  */
 
 import * as React from 'react'
 import { useStore } from '@nanostores/react'
 import { useQueryClient } from 'react-query'
-import { useCalendar, useCreateLog } from '#client/queries'
+import { CalendarLog, useCalendar, useCreateLog } from '#client/queries'
 import { cn } from '#client/utils'
 import { isSoundOn } from '#client/stores/state'
 import {
@@ -63,10 +65,13 @@ import {
   alertKey,
   alertLogText,
   buildEntries,
+  buildRuns,
   editLogText,
   firedFromLogs,
   formatDTG,
+  formatElapsed,
   formatTMinus,
+  getActiveRun,
   getDueAlerts,
   parseLocal,
   snoozeTarget,
@@ -121,7 +126,13 @@ function useSaveCalendarLog() {
   const { mutateAsync } = useCreateLog()
   return React.useCallback(
     async (payload: AlertLogPayload) => {
-      await mutateAsync(payload)
+      const row = (await mutateAsync(payload)) as unknown as CalendarLog
+      // Apply the saved row now, so a second click never acts on stale state.
+      // Never seed a feed that has not loaded: alerts would fire against an empty ledger.
+      const feed = queryClient.getQueryData<CalendarLog[]>(['/api/calendar'])
+      if (feed && !feed.some((l) => l.id === row.id)) {
+        queryClient.setQueryData<CalendarLog[]>(['/api/calendar'], [...feed, row])
+      }
       queryClient.invalidateQueries(['/api/calendar'])
       queryClient.invalidateQueries(['/api/logs'])
     },
@@ -129,11 +140,75 @@ function useSaveCalendarLog() {
   )
 }
 
-/** Shared status mutation (Done / Cancel / Reopen) — logs a calendar_status row. Rejects on failure. */
+/**
+ * Shared clock — logs calendar_track rows. One clock runs at a time: starting a second
+ * entry stops the first. Rejects on failure; the clock then simply keeps running.
+ */
+export function useTrackTime() {
+  const save = useSaveCalendarLog()
+  const queryClient = useQueryClient()
+  return React.useMemo(() => {
+    const active = () =>
+      getActiveRun(buildRuns(queryClient.getQueryData<CalendarLog[]>(['/api/calendar']) || []))
+
+    const stop = async (discard = false): Promise<void> => {
+      const run = active()
+      if (!run) return
+      const now = new Date()
+      const elapsed = Math.max(0, now.getTime() - run.startedAt)
+      await save({
+        text: `[${discard ? 'DISCARDED' : 'TRACKED'}] ${TYPE_CODE[run.type]}: ${run.text} · ${formatElapsed(elapsed)} · DTG ${formatDTG(now)}`,
+        event: 'calendar_track',
+        metadata: {
+          action: 'stop',
+          trackId: run.id,
+          entryId: run.entryId,
+          text: run.text,
+          entryType: run.type,
+          startedAt: new Date(run.startedAt).toISOString(),
+          endedAt: new Date(run.startedAt + elapsed).toISOString(),
+          sec: Math.floor(elapsed / 1000),
+          dtg: formatDTG(now),
+          ...(discard ? { discarded: true } : {}),
+        },
+      })
+    }
+
+    const start = async (entry: CalendarEntry): Promise<void> => {
+      if (active()?.entryId === entry.id) return
+      await stop()
+      const now = new Date()
+      await save({
+        text: `[CLOCK ON] ${TYPE_CODE[entry.type]}: ${entry.text} · DTG ${formatDTG(now)}`,
+        event: 'calendar_track',
+        metadata: {
+          action: 'start',
+          entryId: entry.id,
+          text: entry.text,
+          entryType: entry.type,
+          at: now.toISOString(),
+          dtg: formatDTG(now),
+        },
+      })
+    }
+
+    const stopFor = async (entryId: string) => {
+      if (active()?.entryId === entryId) await stop()
+    }
+    return { start, stop, stopFor }
+  }, [save, queryClient])
+}
+
+/**
+ * Shared status mutation (Done / Cancel / Reopen) — logs a calendar_status row. Rejects on failure.
+ * Closing an entry stops its clock first.
+ */
 export function useSetEntryStatus() {
   const save = useSaveCalendarLog()
+  const { stopFor } = useTrackTime()
   return React.useCallback(
-    (entry: CalendarEntry, status: EntryStatus): Promise<void> => {
+    async (entry: CalendarEntry, status: EntryStatus): Promise<void> => {
+      if (status !== 'open') await stopFor(entry.id)
       const verb = status === 'done' ? 'DONE' : status === 'cancelled' ? 'SCRUBBED' : 'REOPENED'
       return save({
         text: `[${verb}] ${TYPE_CODE[entry.type]}: ${entry.text}${entry.time ? ` · ${entry.time}` : ''} · ${entry.date}`,
@@ -148,7 +223,7 @@ export function useSetEntryStatus() {
         },
       })
     },
-    [save]
+    [save, stopFor]
   )
 }
 
@@ -231,6 +306,7 @@ export function CalendarAlerts() {
   const systemAlerts = useStore($calendarSystemAlerts)
   const setStatus = useSetEntryStatus()
   const editEntry = useEditEntry()
+  const track = useTrackTime()
 
   const [dispatches, setDispatches] = React.useState<Dispatch[]>([])
   const [now, setNow] = React.useState(() => Date.now())
@@ -392,6 +468,11 @@ export function CalendarAlerts() {
     setStatus(d.entry, 'done').catch(() => restore(d))
   }
 
+  const startClock = (d: Dispatch) => {
+    ack(d.key)
+    track.start(d.entry).catch(() => restore(d))
+  }
+
   const snooze = (d: Dispatch) => {
     const target = snoozeTarget(d.entry, new Date())
     ack(d.key)
@@ -437,10 +518,19 @@ export function CalendarAlerts() {
               <span className="break-words min-w-0">{d.entry.text}</span>
               {d.entry.time && <span className="tabular-nums">{d.entry.time}</span>}
             </div>
-            <div className="flex gap-16 mt-16">
+            <div className="flex flex-wrap gap-x-16 gap-y-8 mt-16">
               <button className="text-acc hover:opacity-60 transition-opacity" onClick={() => ack(d.key)}>
                 ACK
               </button>
+              {d.entry.type !== 'note' && d.stage !== 'missed' && (
+                <button
+                  className="text-acc/40 hover:text-acc transition-opacity"
+                  onClick={() => startClock(d)}
+                  title="Acknowledge and start tracking time"
+                >
+                  START
+                </button>
+              )}
               {d.entry.type !== 'note' && (
                 <button
                   className="text-acc/40 hover:text-acc transition-opacity"

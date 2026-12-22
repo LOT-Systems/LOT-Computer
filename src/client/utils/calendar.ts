@@ -16,6 +16,7 @@
  *   calendar_status — metadata { entryId, status: 'done' | 'cancelled', text, date, time? }
  *   calendar_alert  — metadata { entryId, stage: 'day' | 't15' | 't0' | 'missed', rev?, text, date, time?, dtg }
  *   calendar_edit   — metadata { entryId, text, date, time?, at?, reason: 'edit' | 'snooze' }
+ *   calendar_track  — time tracking, see the v6 section at the end of this file
  *
  * Edits are event-sourced: the latest calendar_edit per entry wins. A schedule
  * change (date/time) bumps the entry's `rev`, which is part of the alert dedup
@@ -390,4 +391,87 @@ export function editLogText(before: CalendarEntry, after: { text: string; date: 
   const to = `${after.date}${after.time ? ` ${after.time}` : ''}`
   const move = from !== to ? ` · ${from} → ${to}` : ''
   return `[${verb}] ${TYPE_CODE[before.type]}: ${after.text}${move} · DTG ${formatDTG(now)}`
+}
+
+// ── v6: time tracking ───────────────────────────────────────────────────────
+//
+// calendar_track — metadata { entryId, action: 'start', at: ISO, text, entryType }
+//                | metadata { entryId, action: 'stop', trackId, startedAt, endedAt, sec, discarded?, … }
+//
+// `trackId` is the Log id of the start row. A stop row carries the whole run, so totals
+// never depend on the start row being in the feed. One clock runs at a time.
+
+export type Run = {
+  id: string
+  entryId: string
+  text: string
+  type: EntryType
+  startedAt: number
+  /** null while the clock is running. */
+  endedAt: number | null
+  discarded: boolean
+}
+
+/**
+ * Tracked runs, oldest first. A start without a stop is still running — unless a later
+ * start or a Done / Cancel on its entry ended it (two devices, or a stop that never saved).
+ */
+export function buildRuns(logs: CalendarLogLike[]): Run[] {
+  const runs = new Map<string, Run>()
+  const closings: { entryId: string; at: number }[] = []
+  const stopped = new Set<string>()
+  for (const log of logs) {
+    const m = log.metadata || {}
+    if (log.event === 'calendar_status' && (m.status === 'done' || m.status === 'cancelled')) {
+      closings.push({ entryId: m.entryId, at: ms(log.createdAt) })
+    }
+    if (log.event !== 'calendar_track' || typeof m.entryId !== 'string') continue
+    const isStop = m.action === 'stop'
+    const id = isStop ? m.trackId : log.id
+    if (typeof id !== 'string' || (!isStop && (m.action !== 'start' || stopped.has(id)))) continue
+    const startedAt = Date.parse(isStop ? m.startedAt : m.at)
+    const endedAt = isStop ? Date.parse(m.endedAt) : null
+    if (!Number.isFinite(startedAt) || (isStop && !Number.isFinite(endedAt))) continue
+    if (isStop) stopped.add(id)
+    runs.set(id, {
+      id,
+      entryId: m.entryId,
+      text: String(m.text || ''),
+      type: ENTRY_TYPES.includes(m.entryType) ? m.entryType : 'task',
+      startedAt,
+      endedAt: endedAt === null ? null : Math.max(startedAt, endedAt),
+      discarded: isStop && m.discarded === true,
+    })
+  }
+  const list = [...runs.values()].sort((a, b) => a.startedAt - b.startedAt)
+  list.forEach((run, i) => {
+    if (run.endedAt !== null) return
+    const ends = closings.filter((c) => c.entryId === run.entryId && c.at >= run.startedAt).map((c) => c.at)
+    if (list[i + 1]) ends.push(list[i + 1].startedAt)
+    if (ends.length) run.endedAt = Math.min(...ends)
+  })
+  return list
+}
+
+export const getActiveRun = (runs: Run[]): Run | null => runs.find((r) => r.endedAt === null) ?? null
+
+/** Tracked ms inside [from, to) — a run across midnight counts only its part of the day. */
+export function trackedMs(runs: Run[], nowMs: number, from = -Infinity, to = Infinity): number {
+  return runs.reduce((sum, r) => {
+    if (r.discarded) return sum
+    return sum + Math.max(0, Math.min(r.endedAt ?? nowMs, to) - Math.max(r.startedAt, from))
+  }, 0)
+}
+
+/** Tracked ms on the local calendar day of `now`. */
+export function trackedToday(runs: Run[], now: Date): number {
+  const from = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+  const to = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime()
+  return trackedMs(runs, now.getTime(), from, to)
+}
+
+/** Elapsed readout HH:MM:SS. Hours keep counting past 24. */
+export function formatElapsed(elapsedMs: number): string {
+  const s = Math.max(0, Math.floor(elapsedMs / 1000))
+  return `${pad2(Math.floor(s / 3600))}:${pad2(Math.floor(s / 60) % 60)}:${pad2(s % 60)}`
 }

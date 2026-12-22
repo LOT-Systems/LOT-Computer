@@ -8,8 +8,13 @@ import {
   alertKey,
   alertLogText,
   buildEntries,
+  buildRuns,
   firedFromLogs,
   formatDTG,
+  formatElapsed,
+  getActiveRun,
+  trackedMs,
+  trackedToday,
   formatOverdue,
   getDueAlerts,
   getMonthGrid,
@@ -17,7 +22,7 @@ import {
   getUpcoming,
   parseLocal,
 } from '../../src/client/utils/calendar'
-import { calendarAlertLogId } from '../../src/server/utils/calendar-alert-id'
+import { calendarAlertLogId, calendarStopLogId } from '../../src/server/utils/calendar-alert-id'
 
 let n = 0
 const ok = (name: string, fn: () => void) => {
@@ -172,6 +177,77 @@ ok('alert id: valid UUID, stable, unique per user / entry / rev / stage', () => 
 ok('alert id: null for incomplete metadata', () => {
   for (const m of [undefined, null, {}, { entryId: 'e' }, { stage: 't0' }, { entryId: 1, stage: 't0' }])
     assert.equal(calendarAlertLogId('u', m as any), null)
+})
+
+// ── v6: time tracking ───────────────────────────────────────────
+const start = (entryId: string, at: Date): CalendarLogLike => ({
+  id: `r${++seq}`,
+  event: 'calendar_track',
+  createdAt: iso(at),
+  metadata: { action: 'start', entryId, at: iso(at), text: entryId, entryType: 'task' },
+})
+const stop = (s: CalendarLogLike, at: Date, discarded = false): CalendarLogLike => ({
+  id: `p${++seq}`,
+  event: 'calendar_track',
+  createdAt: iso(at),
+  metadata: { action: 'stop', trackId: s.id, entryId: s.metadata!.entryId, startedAt: s.metadata!.at, endedAt: iso(at), discarded },
+})
+const MIN = 60_000
+ok('clock: running, then stopped; total counts both runs', () => {
+  const a = start('A', L(2026, 12, 22, 9))
+  assert.equal(getActiveRun(buildRuns([a]))?.id, a.id)
+  assert.equal(trackedMs(buildRuns([a]), +L(2026, 12, 22, 9, 5)), 5 * MIN)
+  const b = start('A', L(2026, 12, 22, 10))
+  const runs = buildRuns([a, stop(a, L(2026, 12, 22, 9, 30)), b, stop(b, L(2026, 12, 22, 10, 10))])
+  assert.equal(getActiveRun(runs), null)
+  assert.equal(trackedMs(runs, +L(2026, 12, 22, 12)), 40 * MIN)
+})
+ok('clock: row order and a missing start row do not matter', () => {
+  const a = start('A', L(2026, 12, 22, 9))
+  const z = stop(a, L(2026, 12, 22, 9, 30))
+  for (const logs of [[a, z], [z, a], [z]]) {
+    const runs = buildRuns(logs)
+    assert.equal(getActiveRun(runs), null)
+    assert.equal(trackedMs(runs, +L(2026, 12, 22, 12)), 30 * MIN)
+  }
+})
+ok('clock: discarded runs count nothing', () => {
+  const a = start('A', L(2026, 12, 22, 9))
+  assert.equal(trackedMs(buildRuns([a, stop(a, L(2026, 12, 22, 9, 30), true)]), +L(2026, 12, 22, 12)), 0)
+})
+ok('clock: two devices — a later start ends the earlier run, never two running', () => {
+  const runs = buildRuns([start('A', L(2026, 12, 22, 9)), start('B', L(2026, 12, 22, 9, 20))])
+  assert.equal(runs.filter((r) => r.endedAt === null).length, 1)
+  assert.equal(getActiveRun(runs)?.entryId, 'B')
+  assert.equal(trackedMs(runs, +L(2026, 12, 22, 9, 30)), 30 * MIN)
+})
+ok('clock: closing the entry ends its run, even if reopened; other entries do not', () => {
+  const a = start('A', L(2026, 12, 22, 9))
+  const other = status('B', 'done', L(2026, 12, 22, 9, 5))
+  assert.ok(getActiveRun(buildRuns([a, other])))
+  const runs = buildRuns([a, status('A', 'done', L(2026, 12, 22, 9, 10)), status('A', 'open', L(2026, 12, 22, 9, 20))])
+  assert.equal(getActiveRun(runs), null)
+  assert.equal(trackedMs(runs, +L(2026, 12, 22, 12)), 10 * MIN)
+})
+ok('clock: a run across midnight is split by day', () => {
+  const a = start('A', L(2026, 12, 21, 23, 30))
+  assert.equal(trackedToday(buildRuns([a]), L(2026, 12, 22, 0, 45)), 45 * MIN)
+  assert.equal(trackedToday(buildRuns([a, stop(a, L(2026, 12, 22, 0, 45))]), L(2026, 12, 21, 23, 59)), 75 * MIN - 45 * MIN)
+})
+ok('clock: malformed rows ignored, end before start is zero', () => {
+  const a = start('A', L(2026, 12, 22, 9))
+  const bad = { id: 'q', event: 'calendar_track', createdAt: iso(L(2026, 12, 22)), metadata: { action: 'start', entryId: 'A', at: 'x' } }
+  assert.equal(buildRuns([bad, { ...bad, metadata: null }]).length, 0)
+  assert.equal(trackedMs(buildRuns([a, stop(a, L(2026, 12, 22, 8))]), +L(2026, 12, 22, 12)), 0)
+})
+ok('clock: elapsed readout and stop id', () => {
+  assert.equal(formatElapsed(3_723_900), '01:02:03')
+  assert.equal(formatElapsed(100 * 3_600_000), '100:00:00')
+  assert.equal(formatElapsed(-5), '00:00:00')
+  const m = { action: 'stop', trackId: 't' }
+  assert.equal(calendarStopLogId('u', m), calendarStopLogId('u', { ...m, sec: 9 }))
+  assert.notEqual(calendarStopLogId('u', m), calendarStopLogId('v', m))
+  assert.equal(calendarStopLogId('u', { ...m, action: 'start' }), null)
 })
 
 console.log(`\n${n}/${n} PASS`)

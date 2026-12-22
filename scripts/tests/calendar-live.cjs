@@ -3,7 +3,7 @@
  *
  * Creates throwaway users, so run it against a DISPOSABLE local database only:
  *   DATABASE_URL=postgres://…@127.0.0.1/lot BASE_URL=http://127.0.0.1:4455 \
- *     [SHOTS=dir] node scripts/tests/calendar-live.cjs [api|alerts|devices|phone …]
+ *     [SHOTS=dir] node scripts/tests/calendar-live.cjs [api|alerts|devices|clock|phone …]
  * Needs the built server running (NODE_ENV not "production") and Playwright installed.
  */
 const { randomUUID } = require('crypto')
@@ -15,7 +15,7 @@ const BASE = process.env.BASE_URL || 'http://127.0.0.1:4455'
 const SHOTS = process.env.SHOTS
 // The server allows 100 requests/min per IP (static files included), so run one part per
 // server start, or wait a minute between parts.
-const PARTS = process.argv.length > 2 ? process.argv.slice(2) : ['api', 'alerts', 'devices', 'phone']
+const PARTS = process.argv.length > 2 ? process.argv.slice(2) : ['api', 'alerts', 'devices', 'clock', 'phone']
 const dbUrl = new URL(process.env.DATABASE_URL)
 if (!['127.0.0.1', 'localhost'].includes(dbUrl.hostname)) throw new Error('Refusing: DATABASE_URL is not local')
 
@@ -285,6 +285,74 @@ async function ui(part) {
       check('acknowledged alert stays closed after reload', !(await twin.locator('[role=alert]').count()))
       await Promise.all(devices.map(({ ctx }) => ctx.close()))
     }
+    if (part === 'clock') {
+      const u = await makeUser()
+      const callId = await addEntry(u.id, 'Call Dmitri', now)
+      const briefId = await addEntry(u.id, 'Write brief', inMin(3 * 24 * 60), 'task')
+      const tracks = () => rows(u.id, 'calendar_track')
+      const stops = async () => (await tracks()).filter((r) => r.metadata.action === 'stop')
+      const { ctx, page } = await open(browser, u, { width: 1280, height: 900 })
+      let down = false
+      await page.route('**/api/logs', (r) =>
+        down && r.request().method() === 'POST' ? r.fulfill({ status: 503, body: '{}' }) : r.fallback()
+      )
+      await page.goto(BASE)
+      const flash = page.locator('[role=alert]', { hasText: 'CAL // FLASH' })
+      await flash.waitFor({ timeout: 20000 })
+      if (SHOTS) {
+        await page.waitForTimeout(400)
+        await flash.screenshot({ path: path.join(SHOTS, 'alert-start.png') })
+      }
+      await flash.getByRole('button', { name: 'START' }).click()
+      const clock = page.getByText(/On clock \d\d:\d\d:\d\d/i)
+      await clock.waitFor({ timeout: 10000 })
+      check('alert START closes the alert and starts the clock', !(await flash.count()) && (await tracks()).length === 1)
+      const t1 = await clock.innerText()
+      await page.waitForTimeout(2200)
+      check('clock ticks', (await clock.innerText()) !== t1, t1)
+      await page.reload()
+      await clock.waitFor({ timeout: 20000 })
+      check('clock survives a reload', !/00:00:0[01]/.test(await clock.innerText()), await clock.innerText())
+
+      const row = page.locator('button', { hasText: 'Write brief' }).first()
+      const act = (name) => row.locator('xpath=..').getByRole('button', { name, exact: true })
+      await row.click()
+      await act('Start').click()
+      await until(async () => (await tracks()).length === 3)
+      const [first] = await stops()
+      check(
+        'starting another entry stops the first and logs its duration',
+        first?.metadata.entryId === callId && first.metadata.sec >= 2 && /^\[TRACKED\] CALL: Call Dmitri · 00:00:\d\d · DTG /.test(first.text),
+        first
+      )
+      await page.waitForTimeout(1500)
+      check('only one clock is shown, without a Start on its row', (await clock.count()) === 1 && !(await act('Start').count()))
+      if (SHOTS) await clock.locator('xpath=ancestor::div[contains(@class,"w-full")][1]').screenshot({ path: path.join(SHOTS, 'widget-clock.png') })
+
+      down = true
+      const stopBtn = page.getByRole('button', { name: 'Stop', exact: true })
+      await stopBtn.click()
+      await page.getByText('Not saved — retry').waitFor({ timeout: 5000 }).catch(() => {})
+      check('server down: Stop says "Not saved" and the clock keeps running', (await page.getByText('Not saved — retry').isVisible()) && (await clock.isVisible()))
+      down = false
+      await act('Done').click()
+      await until(async () => (await rows(u.id, 'calendar_status')).length === 1)
+      const second = (await stops()).find((r) => r.metadata.entryId === briefId)
+      check('Done stops the clock first', !!second && !(await clock.count()), await stops())
+      check('"Tracked today" shows the total', await page.getByText('Tracked today').isVisible())
+
+      // Same stop sent again (second device): the first one stands.
+      const again = await post(u.token, { text: 'x', event: 'calendar_track', metadata: { ...second.metadata, sec: 99999 } })
+      check('a second stop returns the first', again.body.id === second.id && (await stops()).length === 2, again)
+
+      await page.goto(`${BASE}/log`)
+      const logged = await until(async () => /TRACKED\s+00:00:\d\d/i.test(await page.locator('body').innerText()))
+      check('Log shows the tracked time', logged)
+      if (SHOTS && logged)
+        await page.getByText('CAL-CLOCK:').first().locator('xpath=ancestor::div[3]').screenshot({ path: path.join(SHOTS, 'log-clock.png') })
+      check('no page errors', !page.errors.length, page.errors)
+      await ctx.close()
+    }
     if (part === 'phone') {
       // Phone: open calendar + add form must fit.
       const p = await makeUser()
@@ -315,6 +383,20 @@ async function ui(part) {
       })
       if (SHOTS) await phone.page.screenshot({ path: path.join(SHOTS, 'widget-phone.png') })
       check('phone 375px: nothing runs off screen', !fit.length, fit)
+      await phone.ctx.close()
+
+      // Discard, at phone width.
+      const q = await makeUser()
+      const taskId = await addEntry(q.id, 'Forgotten task', inMin(24 * 60), 'task')
+      await addLog(q.id, 'calendar_track', { action: 'start', entryId: taskId, at: inMin(-900).toISOString(), text: 'Forgotten task', entryType: 'task' })
+      const small = await open(browser, q, { width: 375, height: 812 })
+      await small.page.goto(BASE)
+      await small.page.getByText(/On clock 15:0/i).waitFor({ timeout: 20000 })
+      await small.page.getByRole('button', { name: 'Discard' }).click()
+      const gone = await until(async () => !(await small.page.getByText(/On clock/i).count()))
+      const [disc] = (await rows(q.id, 'calendar_track')).filter((r) => r.metadata.action === 'stop')
+      check('Discard ends the clock and counts nothing', gone && disc?.metadata.discarded === true && !(await small.page.getByText('Tracked today').count()), disc)
+      await small.ctx.close()
     }
   } finally {
     await browser.close()

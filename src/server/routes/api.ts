@@ -34,7 +34,7 @@ import {
 import { sync } from '../sync.js'
 import * as weather from '#server/utils/weather'
 import { getLogContext } from '#server/utils/logs'
-import { calendarAlertLogId } from '#server/utils/calendar-alert-id'
+import { calendarAlertLogId, calendarStopLogId } from '#server/utils/calendar-alert-id'
 import { defaultQuestions, defaultReplies } from '#server/utils/questions'
 import { buildPrompt, completeAndExtractQuestion, generateMemoryStory, generateRecipeSuggestion, extractUserTraits, determineUserCohort, calculateIntelligentPacing } from '#server/utils/memory'
 import { analyzeUserPatterns, findCohortMatches, type PatternInsight } from '#server/utils/patterns'
@@ -1087,7 +1087,7 @@ export default async (fastify: FastifyInstance) => {
       'emotional_checkin', 'settings_change', 'system_snapshot',
       'weekly_summary_response', 'calendar_entry', 'qi_rfi',
       // Calendar widget: completion/cancel records + fired event alerts
-      'calendar_status', 'calendar_alert', 'calendar_edit',
+      'calendar_status', 'calendar_alert', 'calendar_edit', 'calendar_track',
       'assembly_directive', 'prayer_scripture',
       // Physiological + archetype events (background job outputs)
       'physiological_cohort', 'archetype_shift', 'scheduled_job',
@@ -1574,13 +1574,15 @@ export default async (fastify: FastifyInstance) => {
       const text = (req.body.text || '').trim().slice(0, MAX_LOG_TEXT_LENGTH)
       if (!text) return reply.throw.badParams('Log text is required')
 
-      // Calendar alerts are idempotent: retries and other devices get the existing row back.
-      const alertId =
+      // Calendar alerts and clock stops are idempotent: retries and other devices get the existing row back.
+      const fixedId =
         req.body.event === 'calendar_alert'
           ? calendarAlertLogId(req.user.id, req.body.metadata)
-          : null
-      if (alertId) {
-        const existing = await fastify.models.Log.findByPk(alertId)
+          : req.body.event === 'calendar_track'
+            ? calendarStopLogId(req.user.id, req.body.metadata)
+            : null
+      if (fixedId) {
+        const existing = await fastify.models.Log.findByPk(fixedId)
         if (existing) return existing
       }
 
@@ -1589,7 +1591,7 @@ export default async (fastify: FastifyInstance) => {
 
       try {
         const log = await fastify.models.Log.create({
-          ...(alertId ? { id: alertId } : {}),
+          ...(fixedId ? { id: fixedId } : {}),
           userId: req.user.id,
           text,
           event: req.body.event || 'note',
@@ -1599,8 +1601,8 @@ export default async (fastify: FastifyInstance) => {
         return log
       } catch (error) {
         // Two devices raced past the lookup above — the primary key settled it.
-        if (alertId && error instanceof UniqueConstraintError) {
-          const existing = await fastify.models.Log.findByPk(alertId)
+        if (fixedId && error instanceof UniqueConstraintError) {
+          const existing = await fastify.models.Log.findByPk(fixedId)
           if (existing) return existing
         }
         throw error
@@ -1610,6 +1612,7 @@ export default async (fastify: FastifyInstance) => {
 
   // Calendar — dedicated read so entries never fall out of the 500-row /logs window.
   // Returns entries, edits, status changes and recent fired alerts (oldest first).
+  // Tracked time is likewise limited to 60 days here.
   // Alerts only matter for dedup inside the 7-day MISSED window, so older ones are left
   // out here (they stay in the Log) and cannot crowd entries out of the row limit.
   fastify.get('/calendar', async (req: FastifyRequest) => {
@@ -1621,6 +1624,10 @@ export default async (fastify: FastifyInstance) => {
           {
             event: 'calendar_alert',
             createdAt: { [Op.gte]: dayjs().subtract(14, 'days').toDate() },
+          },
+          {
+            event: 'calendar_track',
+            createdAt: { [Op.gte]: dayjs().subtract(60, 'days').toDate() },
           },
         ],
       },

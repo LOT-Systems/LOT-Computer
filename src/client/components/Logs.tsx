@@ -16,6 +16,7 @@ import dayjs from '#client/utils/dayjs'
 import * as fp from '#shared/utils/fp'
 import { Log, LogSettingsChangeMetadata } from '#shared/types'
 import { cn } from '#client/utils'
+import { formatElapsed } from '#client/utils/calendar'
 import { atom, map } from 'nanostores'
 import {
   COUNTRY_BY_ALPHA3,
@@ -2139,6 +2140,29 @@ export const Logs: React.FC = React.memo(function LogsInner() {
                     {moved ? `${fromLabel} → ` : ''}{toLabel}
                   </div>
                 )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'calendar_track') {
+          const md = log.metadata || {}
+          const isStop = md.action === 'stop'
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="CAL-CLOCK:" blockView>
+                <div className="flex justify-between gap-16 uppercase tracking-widest">
+                  <span>{!isStop ? 'CLOCK ON' : md.discarded ? 'DISCARDED' : 'TRACKED'}</span>
+                  {isStop && (
+                    <span className={cn('tabular-nums', md.discarded && 'line-through opacity-40')}>
+                      {formatElapsed((Number(md.sec) || 0) * 1000)}
+                    </span>
+                  )}
+                </div>
+                {md.text && (
+                  <div className="mt-8 break-words">
+                    {md.entryType ? `${String(md.entryType).toUpperCase()}: ` : ''}{md.text}
+                  </div>
+                )}
+                {md.dtg && <div className="opacity-40 mt-8 tabular-nums">DTG {md.dtg}</div>}
               </Block>
             </LogContainer>
           )
