@@ -822,6 +822,21 @@ entry — never editing or removing a prior one.
   move the rule from walk, to walk wider, to do not walk.
   Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R28.md, Section 11.
 
+  USE CASE 29 — THE LIGHT TABLE                             2026-12-22
+  A film-photography archivist and printer, 61, Usership tier, sorting
+  negatives on a backlit glass table with a loupe on one side and loose
+  strips laid out in order; cotton gloves, room dark, phone face down in
+  another room. Glass and backlight may shift every position fix the
+  same way (a hypothesis, to be measured). R29 shows why that matters:
+  averaging four fixes removes random error (the walks that never start
+  go from 434 to 0 per 1.2 M at 7 mm) but not an error that lasts the
+  whole walk, and with one the cube can touch a neighbour at the 21 mm
+  side gap that looked safe. Until the table is measured against a
+  ruler, the cube stays on its pad beside the glass and nudges there.
+  Proves that a steady reading is not a true one, and that a cube which
+  cannot check itself should stay put.
+  Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R29.md, Section 09.
+
 --------------------------------------------------------------------------------
 08 // BRAND
 --------------------------------------------------------------------------------

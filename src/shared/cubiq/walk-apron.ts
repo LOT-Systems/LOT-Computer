@@ -1,5 +1,5 @@
 /**
- * CUBIQ(tm) Quantum Cube — platform walk check (R23 D123, R24 D126, R25 D130, R26 D132/D133, R27/R28 D134, R28 D136). Plain TypeScript, no deps; runs
+ * CUBIQ(tm) Quantum Cube — platform walk check (R23 D123, R24 D126, R25 D130, R26 D132/D133, R27/R28 D134, R28 D136, R29 D139). Plain TypeScript, no deps; runs
  * under Node 22 type stripping:   node src/shared/cubiq/walk-apron.ts   (self-test, exit 0 = pass)
  * Spec: docs/corporate/LOT-CUBIQ-QUANTUM-CUBE-v0-R24.md §03-§04.
  *
@@ -84,6 +84,25 @@ export function fixedAimSideForTof(tofSigmaMm?: number): number | null {
   if (tofSigmaMm === undefined) return CUBIQ_WALK_LIMITS_FIXED_AIM.sideMm
   if (!(tofSigmaMm >= 0)) return null
   const row = CUBIQ_FIXED_AIM_SIDE_BY_TOF_MM.find((r) => tofSigmaMm <= r.tofSigmaMm)
+  return row ? row.sideMm : null
+}
+
+/** R29 F236: the side gap when part of the ToF error LASTS the whole walk (a surface that shifts every fix the same
+ *  way). Averaging fixes cannot shrink that part and the cube cannot see it. Each row is one measured pair: the random
+ *  σ left after averaging, and the lasting σ, both per axis (1.2 M walks per row; contacts, not only stops, fail below). */
+export const CUBIQ_SIDE_BY_LASTING_MM: ReadonlyArray<{ lastingMm: number; randomMm: number; sideMm: number }> = [
+  { lastingMm: 3.5, randomMm: 3.0, sideMm: 25 },
+  { lastingMm: 4.9, randomMm: 2.4, sideMm: 29 },
+  // 7 mm lasting with no random error at all passes at 33 mm. No real cube has zero random error: not a row.
+]
+
+/** randomMm: σ of one fix about its own pose's mean. lastingMm: σ of the pose means about the truth. fixes: how many
+ *  are averaged before every flight (cubiq_walk_cfg.rest_look). null = refuse the walk. */
+export function fixedAimSideForErrors(randomMm: number, lastingMm: number, fixes = 1): number | null {
+  if (!(randomMm >= 0) || !(lastingMm >= 0) || !Number.isInteger(fixes) || fixes < 1 || fixes > 16) return null
+  const left = randomMm / Math.sqrt(fixes)
+  if (lastingMm === 0) return fixedAimSideForTof(left)
+  const row = CUBIQ_SIDE_BY_LASTING_MM.find((r) => lastingMm <= r.lastingMm && left <= r.randomMm)
   return row ? row.sideMm : null
 }
 
@@ -383,6 +402,14 @@ function selfTest(): number {
   check(fixedAimSideForTof(7.5) === null && fixedAimSideForTof(NaN) === null, 'D134: unmeasured ToF σ is refused')
   check(fixedAimSideForTof(3.5) === 21, 'R28: 3.5 mm is above the 17 mm row')
   check(fixedAimSideForTof(2.5)! <= CUBIQ_WALK_LIMITS_FIXED_AIM.sideMm, 'D134 never widens the R25 profile')
+
+  // R29: random and lasting error are different inputs.
+  const e29 = [[7, 0, 1], [7, 0, 4], [10, 0, 4], [6, 3.5, 4], [4.8, 4.9, 4], [6, 4.9, 4], [1, 7, 4]] as const
+  console.log(`R29 side by random/lasting/fixes: ${e29.map(([r, l, n]) => `${r}/${l}/x${n} ${fixedAimSideForErrors(r, l, n) ?? 'refuse'}`).join(', ')}`)
+  check(e29.map(([r, l, n]) => fixedAimSideForErrors(r, l, n)).join() === [25, 21, 21, 25, 29, null, null].join(), 'R29: measured pairs, refuse outside them')
+  check(fixedAimSideForErrors(12, 3.5, 4) === null, 'R29: random error too large for its row is refused')
+  check([NaN, -1].every((v) => fixedAimSideForErrors(v, 0) === null && fixedAimSideForErrors(1, v) === null), 'R29: bad input refused')
+  check(fixedAimSideForErrors(5, 0, 0) === null && fixedAimSideForErrors(5, 0, 17) === null, 'R29: fix count 1..16')
 
   // R28: the fragile-cone end (D136). On the D123/D126 counter (reader 185 mm past the bend, 21 mm beside leg 2) the
   // walk must end before the reader enters the ± 13.5° cone at runway + stride; longer strides end earlier; a
