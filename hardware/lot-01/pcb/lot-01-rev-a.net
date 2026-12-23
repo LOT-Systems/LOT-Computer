@@ -1,5 +1,5 @@
 (export (version "E")
-  (design (source "gen_netlist.py") (date "2026-12-18") (tool "LOT-01 gen_netlist"))
+  (design (source "gen_netlist.py") (date "2026-12-23") (tool "LOT-01 gen_netlist"))
   (components
     (comp (ref "ANT1") (value "2450AT18A100") (footprint "LOT01:0603"))
     (comp (ref "ANT2") (value "NFC_loop_FPC") (footprint "LOT01:FPC"))
@@ -36,7 +36,7 @@
     (comp (ref "R10") (value "5k6") (footprint "LOT01:0402"))
     (comp (ref "R11") (value "100k") (footprint "LOT01:0402"))
     (comp (ref "R12") (value "0R") (footprint "LOT01:0402"))
-    (comp (ref "SW1") (value "KMR221G") (footprint "LOT01:KMR2"))
+    (comp (ref "SW1") (value "GX04200") (footprint "LOT01:DOME_4MM"))
     (comp (ref "TP1") (value "TestPad") (footprint "LOT01:TP_1.0mm"))
     (comp (ref "TP2") (value "TestPad") (footprint "LOT01:TP_1.0mm"))
     (comp (ref "TP3") (value "TestPad") (footprint "LOT01:TP_1.0mm"))

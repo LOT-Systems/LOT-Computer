@@ -32,6 +32,11 @@ STRIP_Y = -14.6                                # centre line of LRA, key and cam
 BORE, CAP, CAP_FLANGE = 5.2, 5.0, 6.2
 BOSS = (16.5, -16.5)                           # mirrored in x: two M1 screws
 CAM_X, LRA_X = 10.5, -10.5
+CAM_RELIEF = 0.20                              # pocket in the underside of H2 over the camera (Session 08, tolerance.py)
+# PCB (Session 08): one tongue under the key, open to the board edge on both sides for the motor and the camera.
+# Closed holes there left 0.25 mm of board, too thin to route.
+PCB_HALF, PCB_R = IN - 0.15, PR - 0.15
+TONGUE, NOTCH_Y, NOTCH_R = 6.1, -10.2, 0.8     # half width; lower edge of the main area; inside corner radius
 DENS = {"H1": 7.99, "H2": 7.99, "H3": 7.99, "GL1": 2.45, "LENS": 2.45, "PCB": 1.9, "LCD": 2.4, "BT1": 2.2, "LRA": 5.5}
 
 
@@ -67,6 +72,7 @@ def build():
     h2 = h2.cut(cyl(CAM_X, STRIP_Y, 2.4, JOIN - 1, H + 1)).cut(cyl(CAM_X, STRIP_Y, 4.0, H - 0.5, H + 1))
     for sx in (-1, 1):
         h2 = h2.cut(cyl(sx * BOSS[0], BOSS[1], 1.1, JOIN - 1, H + 1)).cut(cyl(sx * BOSS[0], BOSS[1], 1.9, H - 0.5, H + 1))
+    h2 = h2.cut(slab(CAM_X - 4.4, CAM_X + 4.4, STRIP_Y - 4.4, STRIP_Y + 4.1, JOIN - 1, JOIN + CAM_RELIEF, 0.5))
     h2 = h2.union(slab(-10, 10, 17.9, 19.1, 3.50, JOIN)).union(slab(-10, 10, 19.0, 19.55, 3.50, 3.75))
     p["H2"] = h2
     p["H3"] = cyl(0, STRIP_Y, CAP, JOIN - 0.2, H).union(cyl(0, STRIP_Y, CAP_FLANGE, JOIN - 0.2, JOIN))
@@ -75,10 +81,13 @@ def build():
     p["LENS"] = cyl(CAM_X, STRIP_Y, 3.9, H - 0.5, H)
     # component envelopes
     p["LCD"] = slab(LCD_X, LCD_X + LCD_W, LCD_Y, LCD_Y + LCD_H, LCD_Z, LCD_Z + LCD_T)
-    pcb = slab(-IN + 0.15, IN - 0.15, -IN + 0.15, IN - 0.15, PCB_Z, PCB_Z + PCB_T, PR - 0.15)
+    pcb = slab(-PCB_HALF, PCB_HALF, -PCB_HALF, PCB_HALF, PCB_Z, PCB_Z + PCB_T, PCB_R)
     for sx in (-1, 1):
-        pcb = pcb.cut(cyl(sx * BOSS[0], BOSS[1], 3.1, 0, 9))
-    pcb = pcb.cut(cyl(LRA_X, STRIP_Y, 8.4, 0, 9)).cut(slab(CAM_X - 4.2, CAM_X + 4.2, STRIP_Y - 4.2, STRIP_Y + 4.2, 0, 9))
+        n = slab(0, 30, -30, NOTCH_Y, 0, 9).edges("|Z and <X and >Y").fillet(NOTCH_R).translate((TONGUE, 0, 0))
+        pcb = pcb.cut(n if sx > 0 else n.mirror("YZ"))
+    for x, y in ((TONGUE, -PCB_HALF), (PCB_HALF, NOTCH_Y)):                                # round the outside corners too
+        for sx in (-1, 1):
+            pcb = pcb.edges(cq.selectors.BoxSelector((sx * x - .1, y - .1, 0), (sx * x + .1, y + .1, 9))).edges("|Z").fillet(0.6)
     p["PCB"] = pcb
     p["SW1_DOME"] = cyl(0, STRIP_Y, 5.0, PCB_Z + PCB_T, PCB_Z + PCB_T + 0.30)
     p["LRA"] = cyl(LRA_X, STRIP_Y, 8.0, FLOOR + 0.05, FLOOR + 3.25)

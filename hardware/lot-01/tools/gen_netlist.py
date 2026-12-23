@@ -41,7 +41,7 @@ PARTS = {
              "VDDA": "pwr_in", "VDD": "pwr_in", "EXTMODE": "in", "VSS": "gnd", "VSSA": "gnd"}),
     "CAM1": ("HM01B0-MNA", "FPC_module", {**{f"D{i}": "out" for i in range(8)}, "PCLK": "out", "VSYNC": "out", "HSYNC": "out",
              "MCLK": "in", "SDA": "io", "SCL": "in", "PWDN": "in", "AVDD": "pwr_in", "IOVDD": "pwr_in", "GND": "gnd"}),
-    "SW1": ("KMR221G", "KMR2", {"1": P, "2": P}),
+    "SW1": ("GX04200", "DOME_4MM", {"1": P, "2": P}),            # metal dome, S08: KMR2 is too tall for the body
     "M1":  ("LRA_0832", "pads", {"+": P, "-": P}),
     "BT1": ("LiPo_2mm_50mAh", "pads", {"+": P, "-": P, "NTC": P}),
     "ANT1": ("2450AT18A100", "0603", {"FEED": P, "GND": "gnd"}),

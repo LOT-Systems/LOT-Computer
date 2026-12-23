@@ -52,6 +52,10 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -I hardware/lot-01/firmware/src \
             hardware/lot-01/tests/bq25120a_test.cpp -o /tmp/bq && /tmp/bq
+      - name: Note layout on the 128x128 screen (C++)
+        run: |
+          g++ -std=c++11 -Wall -Wextra -Werror -fsanitize=address,undefined -I hardware/lot-01/firmware/src \
+            hardware/lot-01/tests/note_layout_test.cpp -o /tmp/nl && /tmp/nl
       - name: KiCad symbol library vs netlist
         run: python3 hardware/lot-01/tools/gen_kicad_sym.py --check && git diff --exit-code hardware/lot-01/pcb/lib/
 
@@ -72,7 +76,7 @@ jobs:
           mkdir -p kfp && chmod 777 kfp
           docker run --rm -e HOME=/tmp -v "$PWD":/w kicad/kicad:8.0 sh -c '
             FP=$(dirname $(find / -path "*footprints/Sensor.pretty" -type d 2>/dev/null | head -1)); echo "stock: $FP"
-            for l in Package_LGA Button_Switch_SMD Package_TO_SOT_SMD Diode_SMD Inductor_SMD TestPoint; do cp -r "$FP/$l.pretty" /w/kfp/; done
+            for l in Package_LGA Package_TO_SOT_SMD Diode_SMD Inductor_SMD TestPoint; do cp -r "$FP/$l.pretty" /w/kfp/; done
             echo "--- candidates"; cd "$FP"; ls -d */*.kicad_mod | grep -i -E "kmr|dfe20|murata.*20[01][026]|_2016|tdk_vls20" || true'
           python3 hardware/lot-01/tools/build_footprints.py --kicad-fp-dir kfp --check
           git status --short hardware/lot-01/pcb/lib/
@@ -84,7 +88,17 @@ jobs:
           mkdir -p fp-svg && chmod 777 fp-svg
           docker run --rm -e HOME=/tmp -v "$PWD":/w kicad/kicad:8.0 \
             kicad-cli fp export svg -o /w/fp-svg /w/hardware/lot-01/pcb/lib/LOT01.pretty
-          ls fp-svg && test "$(ls fp-svg/*.svg | wc -l)" -ge 6
+          ls fp-svg && test "$(ls fp-svg/*.svg | wc -l)" -ge 5
+      - name: kicad-cli opens the board outline (Session 08)
+        run: |
+          mkdir -p pcb-out && chmod 777 pcb-out
+          docker run --rm -e HOME=/tmp -v "$PWD":/w kicad/kicad:8.0 sh -c '
+            kicad-cli pcb export svg --layers Edge.Cuts,Dwgs.User --mode-single -o /w/pcb-out/outline.svg /w/hardware/lot-01/pcb/lot-01-rev-a.kicad_pcb ||
+            kicad-cli pcb export svg --layers Edge.Cuts,Dwgs.User -o /w/pcb-out/outline.svg /w/hardware/lot-01/pcb/lot-01-rev-a.kicad_pcb
+            kicad-cli pcb export gerbers --layers Edge.Cuts -o /w/pcb-out/ /w/hardware/lot-01/pcb/lot-01-rev-a.kicad_pcb
+            kicad-cli pcb drc --severity-error --exit-code-violations -o /w/pcb-out/drc.txt /w/hardware/lot-01/pcb/lot-01-rev-a.kicad_pcb; echo "drc exit $?" ; cat /w/pcb-out/drc.txt'
+          ls -l pcb-out; test -s pcb-out/outline.svg; ls pcb-out/*Edge_Cuts*
+          grep -q "Found 0 DRC violations" pcb-out/drc.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -104,9 +118,13 @@ jobs:
         with:
           python-version: '3.11'
       - name: Install CadQuery
-        run: pip install cadquery==2.8.0
+        run: pip install cadquery==2.8.0 shapely==2.2.0 matplotlib==3.11.2
       - name: Fit check, and fit-report.md matches the CAD
         run: python3 hardware/lot-01/mech/enclosure.py --check
+      - name: PCB outline from the CAD can be made, and lot-01-rev-a.kicad_pcb matches it
+        run: python3 hardware/lot-01/mech/pcb_outline.py --check
+      - name: Tolerance stack, and tolerance-report.md matches
+        run: python3 hardware/lot-01/mech/tolerance.py --check
       - name: The checker rejects dimensions that do not fit
         run: python3 hardware/lot-01/mech/test_fit.py
 

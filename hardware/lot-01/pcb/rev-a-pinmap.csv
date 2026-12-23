@@ -1,5 +1,5 @@
 gpio,signal,net,peer,dir,wake,note
-0,BUTTON,COPY_N,SW1 (KMR2),in,ext0,active low; 100k pull-up to 3V3; strapping pin (must be high at boot = normal; pressed at power-up = download mode)
+0,BUTTON,COPY_N,SW1 (dome),in,ext0,active low; 100k pull-up to 3V3; strapping pin (must be high at boot = normal; pressed at power-up = download mode)
 1,HAPTIC,HAPTIC_EN,U7 DRV2603 EN,out,,
 2,I2C_SDA,I2C_SDA,U2 BME688 0x76 / U3 LIS2DUX12 0x18 / U4 BQ25120A 0x6A / U5 PTX30W / U6 RV-3028 0x52 / CAM1 HM01B0 SCCB 0x24,io,,2.2k pull-up
 3,I2C_SCL,I2C_SCL,same bus as SDA,out,,2.2k pull-up; strapping pin (JTAG source) only if eFuse set: leave eFuse unburnt

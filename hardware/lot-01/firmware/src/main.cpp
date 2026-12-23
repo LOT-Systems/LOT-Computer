@@ -19,6 +19,7 @@
 #include "lot_api.h"
 #include "rv3028.h"
 #include "bq25120a.h"
+#include "note_layout.h"
 
 static Adafruit_SharpMem lcd(PIN_LCD_SCK, PIN_LCD_MOSI, PIN_LCD_CS, LCD_W, LCD_H);
 static Preferences nvs;
@@ -27,6 +28,7 @@ static LotApi api;
 
 RTC_DATA_ATTR static uint32_t bootCount = 0;
 RTC_DATA_ATTR static uint32_t nextPollS = DEFAULT_POLL_S;
+RTC_DATA_ATTR static bool lcdDrawn = false;   // false after power-on: the panel memory is undefined until the first refresh
 static rv3028::Result rtcState = rv3028::ERR_BUS;
 static bq25120a::Status chg = {bq25120a::READY, false, false, 0};
 static bq25120a::Result chgState = bq25120a::ERR_BUS;
@@ -61,21 +63,57 @@ static void lcdVcomSetup() {
   }
 }
 
+// ---------------------------------------------------------------- pins that must keep their level in deep sleep
+// A GPIO floats in deep sleep unless it is held. DISP is the one you can see: when it is LOW the Sharp panel shows an
+// all-white screen, so the note would vanish between wakes. The others stop a floating line from running the motor,
+// powering the camera or selecting the LCD.
+struct SleepPin { uint8_t pin; uint8_t level; };
+static const SleepPin SLEEP_PINS[] = {
+  {PIN_LCD_DISP, HIGH},      // keep showing the note
+  {PIN_LCD_CS, LOW},         // SCS is active high
+  {PIN_LCD_EXTCOMIN, LOW},   // the RTC drives VCOM through D1
+  {PIN_HAPTIC, LOW},
+  {PIN_CAM_PWDN, HIGH},      // camera off
+  {PIN_CHG_CD, LOW},         // charging runs on the dock; on battery the BQ25120A goes to its lowest quiescent current
+};
+
+static void releaseSleepPins() {
+  for (const SleepPin& p : SLEEP_PINS) {
+    pinMode(p.pin, OUTPUT);
+    // Same level as while held, so nothing glitches; DISP stays LOW until the first note after power-on.
+    digitalWrite(p.pin, p.pin == PIN_LCD_DISP && !lcdDrawn ? LOW : p.level);
+    gpio_hold_dis((gpio_num_t)p.pin);
+  }
+}
+
+static void holdSleepPins() {
+  for (const SleepPin& p : SLEEP_PINS) {
+    pinMode(p.pin, OUTPUT);
+    digitalWrite(p.pin, p.level);
+    gpio_hold_en((gpio_num_t)p.pin);
+  }
+  gpio_deep_sleep_hold_en();
+}
+
 // ---------------------------------------------------------------- display
 static void drawNote(const String& text, const String& footer) {
+  const note::Layout L = note::fit(text.c_str());   // largest size that keeps words whole
   lcd.begin();
+  lcd.setRotation(LCD_ROTATION);
   lcd.clearDisplay();
   lcd.setTextColor(0);         // black on reflective silver-white
+  lcd.setTextWrap(false);      // note_layout.h has already wrapped the text
+  lcd.setTextSize(L.size);
+  for (uint8_t i = 0; i < L.lines; i++) {
+    lcd.setCursor(note::X0, L.y + i * note::pitch(L.size));
+    lcd.print(L.line[i]);
+  }
   lcd.setTextSize(1);
-  lcd.setTextWrap(true);
-  // 16 cols × 4 lines at size 1 (8×16 cell w/ spacing), centred block
-  lcd.setCursor(8, 36);
-  lcd.setTextSize(text.length() <= 16 ? 2 : 1);
-  lcd.print(text);
-  lcd.setTextSize(1);
-  lcd.setCursor(8, 112);
+  lcd.setCursor(note::X0, 114);
   lcd.print(footer);
   lcd.refresh();
+  digitalWrite(PIN_LCD_DISP, HIGH);
+  lcdDrawn = true;
 }
 
 static void haptic(uint8_t pulses) {
@@ -168,11 +206,8 @@ void setup() {
   Serial.begin(115200);
   nvs.begin(NVS_NS, false);
   pinMode(PIN_BUTTON, INPUT_PULLUP);
-  pinMode(PIN_CAM_PWDN, OUTPUT);
-  pinMode(PIN_CHG_CD, OUTPUT);
-  gpio_hold_dis((gpio_num_t)PIN_CHG_CD);
+  releaseSleepPins();
   digitalWrite(PIN_CHG_CD, HIGH);    // BQ25120A active-battery mode: I²C on (charger pulls it low on the dock)
-  digitalWrite(PIN_CAM_PWDN, HIGH); // camera stays off unless a feature asks for it
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
   lcdVcomSetup();                    // FW-03: before the first lcd.refresh()
 
@@ -214,6 +249,9 @@ void setup() {
     drawNote(lastTxt.length() ? lastTxt : "No Wi-Fi", "OFFLINE");
   }
 
+  // First wake after power-on with nothing new to show: draw something, or the panel would show random pixels.
+  if (!lcdDrawn) drawNote(lastTxt.length() ? lastTxt : "Ready.", "LOT");
+
   // Deep sleep: timer + Copy button (EXT0, active low). Typical sleep ≈ 10–20 µA system.
   esp_sleep_enable_timer_wakeup((uint64_t)constrain(nextPollS, 60u, 3600u) * 1000000ULL);
   esp_sleep_enable_ext0_wakeup((gpio_num_t)PIN_BUTTON, 0);
@@ -226,11 +264,7 @@ void setup() {
 #endif
   // ANY_LOW is the S3 mode (ALL_LOW is ESP32-only and deprecated); verified by the first CI compile, Session 04.
   esp_sleep_enable_ext1_wakeup(ext1, ESP_EXT1_WAKEUP_ANY_LOW);
-  // /CD LOW while asleep: charging runs on the dock, and on battery the BQ25120A drops to its
-  // high-impedance mode (lowest quiescent current). Held through deep sleep.
-  digitalWrite(PIN_CHG_CD, LOW);
-  gpio_hold_en((gpio_num_t)PIN_CHG_CD);
-  gpio_deep_sleep_hold_en();
+  holdSleepPins();
   Serial.flush();
   esp_deep_sleep_start();
 }
