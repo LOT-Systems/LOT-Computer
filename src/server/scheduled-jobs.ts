@@ -860,8 +860,10 @@ async function executeWeeklyLOTAIStory(): Promise<JobResult> {
   console.log('─'.repeat(60))
 
   try {
-    const { Log } = await import('#server/models/log.js')
-    const { User } = await import('#server/models/user.js')
+    // No '.js' here: the package.json import map appends it, and a second one
+    // resolves to log.js.js, which fails this job before it reads a single log.
+    const { Log } = await import('#server/models/log')
+    const { User } = await import('#server/models/user')
     const { Op } = await import('sequelize')
 
     const sevenDaysAgo = dayjs().subtract(7, 'day').toDate()
@@ -891,10 +893,17 @@ async function executeWeeklyLOTAIStory(): Promise<JobResult> {
     for (const [userId, logs] of Object.entries(byUser)) {
       if (logs.length < 3) continue // Not enough signal for a story
 
+      // The last-run guard lives in memory, so a restart inside the 18:00 hour
+      // would tell the same week twice. The record itself is the guard.
+      const alreadyTold = logs.some((l: any) =>
+        l.event === 'lot_ai_story' && l.metadata?.weekNumber === weekNumber && l.metadata?.weekYear === weekYear
+      )
+      if (alreadyTold) continue
+
       const checkins = logs.filter((l: any) => l.event === 'emotional_checkin')
       const selfCare  = logs.filter((l: any) => ['self_care_complete', 'self_care_completed'].includes(l.event))
       const intentions = logs.filter((l: any) => l.event === 'intention')
-      const notes = logs.filter((l: any) => ['note', 'journal'].includes(l.event))
+      const notes = logs.filter((l: any) => ['note', 'journal'].includes(l.event) && l.text?.trim())
       const totalLogs = logs.length
 
       // Derive dominant mood
@@ -950,7 +959,7 @@ async function executeWeeklyLOTAIStory(): Promise<JobResult> {
 
       // Write lot_ai_story log event
       await Log.create({
-        userId: parseInt(userId),
+        userId,
         event: 'lot_ai_story',
         text: storyText,
         metadata: {
@@ -967,7 +976,7 @@ async function executeWeeklyLOTAIStory(): Promise<JobResult> {
 
       // Store in user metadata for API access
       try {
-        const user = await User.findOne({ where: { id: parseInt(userId) } })
+        const user = await User.findOne({ where: { id: userId } })
         if (user) {
           const meta = (user.metadata as any) || {}
           await user.set({

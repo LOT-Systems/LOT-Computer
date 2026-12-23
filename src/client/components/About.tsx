@@ -3848,6 +3848,8 @@ Ecosystem Synchrony signal: ecosystem_full_sync (all 5 nodes)`}</CodeBlock>
             <Row label="/radio" value="toggle ambient radio stream" />
             <Row label="/night" value="activate night mode" />
             <Row label="/prayer" value="scripture selection — POST /api/prayer · reads log text + QIE state + weakest dimension · Together AI selects contextual Bible verse (NIV/ESV/NLT) · 10-verse memory to avoid repeats · fallback: Psalm 46:10" />
+            <Row label="/story" value="the Log, compressed — POST /api/story · optional day / week / month / year · high and low points, shift against the previous period and one follow-up computed on LOT's side · AI vendor writes the prose · local story when no vendor answers · stored as generated_story" />
+            <Row label="/system" value="list every Log command" />
             <Row label="/freeze" value="halt all widget update cycles" />
             <Row label="/qi" value="operator RFI terminal — POST /api/qi · gathers full signal record · Together AI INTSUM format · response: assessment · data points · one recommendation · tagged qi_rfi in LOG · the operator queries the system" />
             <Row label="/scan" value="system diagnostic — client-side · reads 18 modules · intentionEngine · badges · connection status · app version · module-by-module breakdown with phase and density %" />

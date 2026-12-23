@@ -44,6 +44,19 @@ import { generateChatCatalysts, generateConversationStarters, shouldShowChatCata
 import { generateCompassionateInterventions, shouldShowIntervention } from '#server/utils/compassionate-interventions'
 import dayjs from '#server/utils/dayjs'
 import { registerOSRoutes } from './os-api.js'
+import { parseStoryPeriod, type StoryPeriod } from '#shared/utils/log-commands'
+import {
+  MIN_SIGNALS,
+  PERIOD_DAYS,
+  STORY_INPUT_EVENTS,
+  buildStoryPrompt,
+  cleanJournalText,
+  cleanStory,
+  composeFollowUp,
+  composeLocalStory,
+  compressLogs,
+  type StoryInput,
+} from '#server/utils/log-story'
 
 // ============================================================================
 // Helper Functions
@@ -1085,7 +1098,7 @@ export default async (fastify: FastifyInstance) => {
       'note', 'answer', 'chat_message', 'chat_message_like',
       'emotional_checkin', 'settings_change', 'system_snapshot',
       'weekly_summary_response', 'calendar_entry', 'qi_rfi',
-      'assembly_directive', 'prayer_scripture',
+      'assembly_directive', 'prayer_scripture', 'generated_story',
       // Physiological + archetype events (background job outputs)
       'physiological_cohort', 'archetype_shift', 'scheduled_job',
       // Achievement + goal events
@@ -1218,7 +1231,7 @@ export default async (fastify: FastifyInstance) => {
       where: {
         userId: req.user.id,
         ...(req.user.hideActivityLogs
-          ? { event: 'note' }
+          ? { event: { [Op.in]: ['note', 'generated_story'] } }
           : { event: { [Op.in]: displayableEvents } }),
       },
       order: [['createdAt', 'DESC']],
@@ -1597,7 +1610,7 @@ export default async (fastify: FastifyInstance) => {
     ) => {
       const text = (req.body.text || '').trim().slice(0, MAX_LOG_TEXT_LENGTH)
       const log = await fastify.models.Log.findByPk(req.params.id)
-      if (!log) return reply.throw.notFound()
+      if (!log || log.userId !== req.user.id) return reply.throw.notFound()
       if (log.event !== 'note') return log
 
       // If user backspaced all content, delete the log instead of saving empty text
@@ -5071,7 +5084,7 @@ OPERATOR RFI: ${query.trim()}`
       const fullPrompt = `${systemPrompt}\n\n${dataBlock}`
 
       try {
-        const { aiEngineManager } = await import('#server/utils/ai-engines.js')
+        const { aiEngineManager } = await import('#server/utils/ai-engines')
         const engine = aiEngineManager.getEngine('together')
 
         console.log(`🔍 QI RFI from ${req.user.email}: "${query.trim()}"`)
@@ -5290,7 +5303,7 @@ ${qieLogs.length > 0 ? qieLogs.map(l => `${(l.metadata?.pattern as string || '')
       const fullPrompt = `${systemPrompt}\n\n${dataBlock}`
 
       try {
-        const { aiEngineManager } = await import('#server/utils/ai-engines.js')
+        const { aiEngineManager } = await import('#server/utils/ai-engines')
         const engine = aiEngineManager.getEngine('together')
 
         console.log(`🔧 Assembly directive for ${req.user.email}`)
@@ -5434,7 +5447,7 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
       const fullPrompt = `${systemPrompt}\n\n${dataBlock}`
 
       try {
-        const { aiEngineManager } = await import('#server/utils/ai-engines.js')
+        const { aiEngineManager } = await import('#server/utils/ai-engines')
         const engine = aiEngineManager.getEngine('together')
 
         console.log(`🕯️ Prayer scripture for ${req.user.email}: "${(logText || '').substring(0, 80)}"`)
@@ -5479,9 +5492,10 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
   )
 
   // ============================================================================
-  // STORY — Contextual AI Story
-  // Generates a 1-2 paragraph story based on recent logs, self-care events,
-  // and widget data. The story reflects the operator's recent journey.
+  // STORY — the Log, compressed
+  // /story [day|week|month|year]. Signals, peaks and follow-up are computed in
+  // log-story.ts; the AI vendor only writes the prose. The result is stored as
+  // its own generated_story record, never inside the person's journal entry.
   // ============================================================================
   fastify.post(
     '/story',
@@ -5489,7 +5503,8 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
     async (
       req: FastifyRequest<{
         Body: {
-          logText: string
+          logText?: string
+          period?: string
           quantumState?: {
             energy?: string
             clarity?: string
@@ -5513,105 +5528,93 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
         })
       }
 
-      const { logText, quantumState, userIndex } = req.body
+      const { logText, quantumState, userIndex } = req.body || {}
+      const requested = parseStoryPeriod(req.body?.period)
+      const now = Date.now()
 
-      const logs = await fastify.models.Log.findAll({
-        where: { userId: req.user.id },
-        order: [['createdAt', 'DESC']],
-        limit: 200,
-      })
-
-      const recentEntries = logs
-        .filter(l => l.event === 'log_entry' || l.event === 'journal')
-        .slice(0, 10)
-        .map(l => (l.text || '').substring(0, 200))
-        .filter(Boolean)
-
-      const moodLogs = logs.filter(l => l.event === 'emotional_checkin').slice(0, 10)
-      const recentMoods = moodLogs.map(l => (l.metadata?.emotionalState as string || '').toUpperCase()).filter(Boolean)
-
-      const selfCareLogs = logs.filter(l =>
-        l.event === 'memory_answer' || l.event === 'self_care_checkin' || l.event === 'energy_checkin'
-      ).slice(0, 10)
-      const selfCareNotes = selfCareLogs.map(l => {
-        const q = (l.metadata?.question as string || '')
-        const a = (l.metadata?.option as string || l.metadata?.answer as string || '')
-        return q && a ? `${q}: ${a}` : ''
-      }).filter(Boolean)
-
-      let stateBlock = ''
-      if (quantumState && quantumState.energy) {
-        stateBlock = `OPERATOR STATE: ${quantumState.energy} energy, ${quantumState.clarity} clarity, ${quantumState.alignment} alignment`
-      }
-      if (userIndex && userIndex.overall !== undefined) {
-        stateBlock += `\nUSER INDEX: ${userIndex.overall}/100 (trend: ${userIndex.trend || '—'})`
-      }
-
-      const systemPrompt = `You are the Story module of LOT Systems — a personal operating system that weaves the operator's recent data into a short narrative.
-
-The operator typed a log entry and invoked /story. Your task: write 1-2 paragraphs (100-200 words) that reflect their recent journey, mood trajectory, and self-care patterns. The story should feel personal, grounded, and real — not generic motivational writing.
-
-RULES:
-- Write in second person ("You...")
-- Draw from their actual log entries, moods, and self-care answers below
-- Reference specific details from their data — make it feel like THEIR story
-- If they've been consistent with check-ins, acknowledge the discipline
-- If there are gaps or struggle, acknowledge that with compassion
-- The tone should match their current energy: reflective if low, energized if high
-- End with a single forward-looking sentence — not a pep talk, just a quiet truth
-- Return ONLY the story paragraphs. No title. No commentary. No preamble.
-- Keep it under 200 words.`
-
-      const dataBlock = `
-OPERATOR LOG ENTRY: "${logText || '(no text)'}"
-
-${stateBlock ? stateBlock : 'STATE: unknown'}
-
-RECENT MOODS: ${recentMoods.slice(0, 5).join(', ') || 'NO DATA'}
-
-RECENT LOG ENTRIES:
-${recentEntries.slice(0, 5).map(e => `- ${e}`).join('\n') || '- (none)'}
-
-SELF-CARE DATA:
-${selfCareNotes.slice(0, 5).map(n => `- ${n}`).join('\n') || '- (none)'}`
-
-      const fullPrompt = `${systemPrompt}\n\n${dataBlock}`
-
-      try {
-        const { aiEngineManager } = await import('#server/utils/ai-engines.js')
-        const engine = aiEngineManager.getEngine('together')
-
-        console.log(`📖 Story generation for ${req.user.email}: "${(logText || '').substring(0, 80)}"`)
-
-        const story = await engine.generateCompletion(fullPrompt, 512)
-
-        const cleaned = story.trim().replace(/^["']|["']$/g, '')
-
-        const context = await getLogContext(req.user)
-        const storyLog = await fastify.models.Log.create({
-          userId: req.user.id,
-          text: cleaned,
-          event: 'generated_story',
-          context,
-          metadata: {
-            story: cleaned,
-            logText: (logText || '').substring(0, 500),
-            quantumState: quantumState || null,
-            timestamp: new Date().toISOString(),
+      const loadLogs = (period: StoryPeriod) =>
+        fastify.models.Log.findAll({
+          where: {
+            userId: req.user.id,
+            event: { [Op.in]: STORY_INPUT_EVENTS },
+            // updatedAt, not createdAt: a note row can exist long before its
+            // first word. Twice the period, to compare with the one before.
+            updatedAt: { [Op.gte]: new Date(now - 2 * PERIOD_DAYS[period] * 24 * 60 * 60 * 1000) },
           },
+          attributes: ['event', 'text', 'metadata', 'context', 'createdAt'],
+          order: [['updatedAt', 'DESC']],
+          limit: 5000,
         })
 
+      // No period given: start with the week and widen until there is a story.
+      const candidates: StoryPeriod[] = requested ? [requested] : ['week', 'month', 'year']
+      let input: StoryInput | null = null
+      for (const period of candidates) {
+        input = compressLogs(await loadLogs(period), { period, now, timeZone: req.user.timeZone })
+        if (input.signals.total >= MIN_SIGNALS) break
+      }
+      const { signals } = input!
+      const { period } = signals
+
+      if (signals.total === 0) {
         return {
-          story: cleaned,
-          logId: storyLog.id,
-        }
-      } catch (error: any) {
-        console.error('Story generation failed:', error)
-        return {
-          story: 'The system holds your data quietly. When the engine returns, your story will be here.',
+          story: requested
+            ? `Nothing recorded in this ${period} yet. Write one line and the story begins.`
+            : 'Nothing recorded yet. Write one line and the story begins.',
           logId: null,
+          period,
+          source: 'empty',
+          signals,
+          followUp: null,
         }
       }
+
+      const stateLines: string[] = []
+      if (quantumState?.energy) {
+        stateLines.push(`STATE NOW: ${quantumState.energy} energy, ${quantumState.clarity} clarity, ${quantumState.alignment} alignment`)
+      }
+      if (userIndex?.overall !== undefined) {
+        stateLines.push(`USER INDEX: ${userIndex.overall}/100 (trend: ${userIndex.trend || 'unknown'})`)
+      }
+
+      let story: string | null = null
+      try {
+        const { aiEngineManager } = await import('#server/utils/ai-engines')
+        const engine = aiEngineManager.getEngine('together')
+        story = cleanStory(
+          await engine.generateCompletion(
+            buildStoryPrompt(input!, {
+              currentText: cleanJournalText(typeof logText === 'string' ? logText : ''),
+              state: stateLines.join('\n'),
+            }),
+            512
+          )
+        )
+      } catch (error: any) {
+        console.error('Story: AI vendor unavailable, composing locally:', error?.message)
+      }
+      const source = story ? 'ai' : 'local'
+      const text = story || composeLocalStory(signals)
+      const followUp = composeFollowUp(signals)
+
+      const storyLog = await fastify.models.Log.create({
+        userId: req.user.id,
+        text,
+        event: 'generated_story',
+        context: await getLogContext(req.user),
+        metadata: {
+          story: text,
+          period,
+          source,
+          signals,
+          followUp,
+          quantumState: quantumState || null,
+          timestamp: new Date().toISOString(),
+        },
+      })
+      console.log(`Story (${period}, ${source}) for user ${req.user.id}: ${signals.total} signals`)
+
+      return { story: text, logId: storyLog.id, period, source, signals, followUp }
     }
   )
 }

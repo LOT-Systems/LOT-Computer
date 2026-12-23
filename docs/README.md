@@ -18,6 +18,7 @@ Core technical documentation about system architecture, engines, and implementat
 **Key Documents:**
 - AI Engine Guide - Setup and configuration for AI providers
 - Memory Engine Documentation - Complete Memory Engine system docs
+- [Log Entry System](./technical/LOG-ENTRY-SYSTEM.md) - Log commands, /story compression, open decisions
 - Psychological Depth Analysis - User analysis engine documentation
 - Quantum Intent Engine - Intent pattern recognition system
 

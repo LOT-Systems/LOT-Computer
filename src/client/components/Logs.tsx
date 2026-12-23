@@ -29,6 +29,14 @@ import {
   playSynthDeactivationChime,
 } from '#client/utils/sovietKeyboard'
 import { detectNewTriggers, type LogTrigger } from '#client/utils/logTriggers'
+import {
+  LOG_COMMANDS,
+  LOG_COMMAND_GROUPS,
+  findArgumentCommands,
+  parseStoryPeriod,
+  removeCommandLines,
+  type StoryPeriod,
+} from '#shared/utils/log-commands'
 import { runJournalEasterEggs } from '#client/utils/easter-eggs'
 import { recordLogSignal, recordJournalSignal, recordBadgeSignal, analyzeIntentions, getUserState, getUserIndex, intentionEngine } from '#client/stores/intentionEngine'
 import { getAssemblyState } from '#client/stores/selfAssembly'
@@ -36,6 +44,31 @@ import { getEarnedBadges, BADGES } from '#client/utils/badges'
 import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration } from '#client/queries'
 import { useBreathe } from '#client/utils/breathe'
 import { getFastingState } from '#client/utils/fasting'
+
+// How long a command line must rest before it runs. Enter runs it at once.
+const COMMAND_SETTLE_MS = 1200
+const QUESTION_SETTLE_MS = 3000
+
+type StoryView = {
+  text: string
+  period?: string
+  coverage?: string[]
+  missing?: string[]
+  followUp?: string | null
+}
+
+const StoryBody: React.FC<StoryView> = ({ text, period, coverage, missing, followUp }) => (
+  <div style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}>
+    {period && <div className="uppercase tracking-widest mb-8 opacity-40">{period}</div>}
+    <div className="whitespace-pre-wrap">{text}</div>
+    {followUp && <div className="mt-8">{followUp}</div>}
+    {coverage && missing && coverage.length > 0 && (
+      <div className="mt-8 opacity-40 uppercase tabular-nums">
+        Signal {coverage.length}/{coverage.length + missing.length} · {coverage.join(' · ')}
+      </div>
+    )}
+  </div>
+)
 
 const localStore = {
   logById: map<Record<string, Log>>({}),
@@ -2645,6 +2678,20 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'generated_story') {
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="STORY:" blockView>
+                <StoryBody
+                  text={(log.metadata?.story as string) || log.text || ''}
+                  period={log.metadata?.period as string | undefined}
+                  coverage={log.metadata?.signals?.coverage as string[] | undefined}
+                  missing={log.metadata?.signals?.missing as string[] | undefined}
+                  followUp={log.metadata?.followUp as string | undefined}
+                />
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event === 'lot_ai_story') {
           const weekNumber    = log.metadata?.weekNumber    as number | undefined
           const weekTone      = log.metadata?.weekTone      as string | undefined
@@ -3702,11 +3749,12 @@ const NoteEditor = ({
       setAsmLoading(false)
     },
   })
+  const lastTriggerScanRef = React.useRef(log.text || '')
   const [prayerResponse, setPrayerResponse] = React.useState<string | null>(null)
   const [prayerLoading, setPrayerLoading] = React.useState(false)
-  const [storyResponse, setStoryResponse] = React.useState<string | null>(null)
+  const [storyResponse, setStoryResponse] = React.useState<StoryView | null>(null)
   const [storyLoading, setStoryLoading] = React.useState(false)
-  const [systemHelp, setSystemHelp] = React.useState<string | null>(null)
+  const [systemHelp, setSystemHelp] = React.useState(false)
   const [breatheEnabled, setBreatheEnabled] = React.useState(false)
   const breatheState = useBreathe(breatheEnabled)
   const [silentResult, setSilentResult] = React.useState<string | null>(null)
@@ -3721,6 +3769,7 @@ const NoteEditor = ({
       const current = valueRef.current
       const separator = current.trim() ? '\n\n' : ''
       const updated = current + separator + '🕯️ ' + data.scripture
+      lastTriggerScanRef.current = updated // our own 🕯️ is not a new command
       setValue(updated)
       valueRef.current = updated
       onChangeRef.current(updated)
@@ -3733,35 +3782,38 @@ const NoteEditor = ({
       const current = valueRef.current
       const separator = current.trim() ? '\n\n' : ''
       const updated = current + separator + '🕯️ ' + fallback
+      lastTriggerScanRef.current = updated
       setValue(updated)
       valueRef.current = updated
       onChangeRef.current(updated)
       setIsSaved(true)
     },
   })
+  // The story is stored server-side as its own record. It is shown here and
+  // never written into the entry, which stays the person's own words.
   const { mutate: submitStory } = useStoryGeneration({
     onSuccess: (data) => {
-      setStoryResponse(data.story)
+      setStoryResponse({
+        text: data.story,
+        period: data.period,
+        coverage: data.signals?.coverage,
+        missing: data.signals?.missing,
+        followUp: data.followUp,
+      })
       setStoryLoading(false)
-      const current = valueRef.current
-      const separator = current.trim() ? '\n\n' : ''
-      const updated = current + separator + '📖 ' + data.story
-      setValue(updated)
-      valueRef.current = updated
-      onChangeRef.current(updated)
-      setIsSaved(true)
     },
-    onError: () => {
-      const fallback = 'The system holds your data quietly. When the engine returns, your story will be here.'
-      setStoryResponse(fallback)
+    onError: (error) => {
+      const status = error.response?.status
+      const message = (error.response?.data as { story?: string } | undefined)?.story
+      setStoryResponse({
+        text:
+          status === 403 && message
+            ? message
+            : status === 429
+            ? 'Too many stories at once. Try again in a minute.'
+            : 'The story could not be written. Your record is safe. Try again shortly.',
+      })
       setStoryLoading(false)
-      const current = valueRef.current
-      const separator = current.trim() ? '\n\n' : ''
-      const updated = current + separator + '📖 ' + fallback
-      setValue(updated)
-      valueRef.current = updated
-      onChangeRef.current(updated)
-      setIsSaved(true)
     },
   })
   const debounceTime = 7000  // 7s for all logs
@@ -3793,6 +3845,10 @@ const NoteEditor = ({
   // Timeline: finish typing > wait 7s > save > opacity fades to 20% > push
   React.useEffect(() => {
     if (log.text === debouncedValue) return
+    // This also runs when log.text changes after an immediate save (Ctrl+Enter,
+    // /prayer). The debounced value is then up to 7s old: saving it would put
+    // back the earlier text, and an empty one deletes the entry.
+    if (valueRef.current !== debouncedValue) return
 
     // Save the log
     onChange(debouncedValue)
@@ -3931,7 +3987,6 @@ const NoteEditor = ({
   // the editor. We compare against the previous value via ref so
   // editing around an existing trigger doesn't re-fire it.
   // --------------------------------------------------------------------
-  const lastTriggerScanRef = React.useRef(log.text || '')
   React.useEffect(() => {
     const fresh = detectNewTriggers(value, lastTriggerScanRef.current)
     lastTriggerScanRef.current = value
@@ -4033,24 +4088,6 @@ const NoteEditor = ({
         } catch {
           setScanResult('SCAN FAILED — Unable to read system state.')
         }
-      } else if (trigger === 'qi-rfi') {
-        const qiMatch = value.match(/\/qi\s+(.+)/i)
-        if (qiMatch && qiMatch[1].trim().length >= 2 && !qiLoading) {
-          const query = qiMatch[1].trim()
-          setQiLoading(true)
-          setQiResponse(null)
-          try {
-            const state = getUserState()
-            const index = getUserIndex()
-            submitQi({
-              query,
-              quantumState: state,
-              userIndex: index,
-            })
-          } catch {
-            submitQi({ query })
-          }
-        }
       } else if (trigger === 'breathe') {
         setBreatheEnabled(prev => !prev)
       } else if (trigger === 'silent-mode') {
@@ -4121,52 +4158,77 @@ const NoteEditor = ({
           setPhysResult('PHYS STATE UNAVAILABLE')
         }
       } else if (trigger === 'system-help') {
-        const lines = [
-          'AVAILABLE COMMANDS',
-          '',
-          '/prayer       Generate contextual scripture',
-          '/story        Generate a personal story from recent data',
-          '/scan         System status overview',
-          '/qi [query]   Ask the Quantum Intelligence engine',
-          '/assembly     Self-assembly module status',
-          '/phys         Physiological cohort report',
-          '/qos          Quantum OS state analysis',
-          '/fast         Orthodox fasting calendar',
-          '/breathe      4-2-6 breathing exercise',
-          '/freeze       Pause and reflect protocol',
-          '/silent       Signal silence check',
-          '/synth        Toggle keyboard sound',
-          '/radio        Toggle radio',
-          '/night        Dark mode',
-          '/how          Open LOT AI check-in (System tab)',
-          '/system       This help screen',
-          '',
-          'SHORTCUTS',
-          'Ctrl+Enter    Save log immediately',
-        ]
-        setSystemHelp(lines.join('\n'))
+        setStoryResponse(null)
+        setSystemHelp(true)
       } else if (trigger === 'how-checkin') {
         stores.goTo('system')
       } else if (trigger === 'story-mode') {
-        if (!storyLoading) {
-          setStoryLoading(true)
-          setStoryResponse(null)
-          try {
-            const logText = value.replace(/\/story/i, '').replace(/📖/g, '').trim()
-            const state = getUserState()
-            const index = getUserIndex()
-            submitStory({
-              logText,
-              quantumState: state,
-              userIndex: index,
-            })
-          } catch {
-            submitStory({ logText: value })
-          }
-        }
+        // '/story' waits for its period below; 📖 takes none and runs now.
+        if (!/\/story/i.test(value)) runStory(null)
       }
     }
   }, [value])
+
+  const runStory = (period: StoryPeriod | null) => {
+    if (storyLoading) return
+    setSystemHelp(false)
+    setStoryLoading(true)
+    setStoryResponse(null)
+    const request = {
+      logText: removeCommandLines(value, { openText: true }).replace(/📖/g, '').trim(),
+      ...(period && { period }),
+    }
+    try {
+      submitStory({ ...request, quantumState: getUserState(), userIndex: getUserIndex() })
+    } catch {
+      submitStory(request)
+    }
+  }
+
+  const runQuestion = (query: string) => {
+    if (qiLoading || query.length < 2) return
+    setSystemHelp(false)
+    setQiLoading(true)
+    setQiResponse(null)
+    try {
+      submitQi({ query, quantumState: getUserState(), userIndex: getUserIndex() })
+    } catch {
+      submitQi({ query })
+    }
+  }
+
+  // --------------------------------------------------------------------
+  // Commands with arguments (/story month, /qi why am I tired) run once
+  // their line rests or Enter closes it. Command-only lines then leave the
+  // editor, so a command is never saved as a journal entry.
+  // --------------------------------------------------------------------
+  const commandKeys = (text: string) =>
+    findArgumentCommands(text).map((x) => `${x.command.trigger}:${x.argument.toLowerCase()}`)
+  const handledCommandsRef = React.useRef(commandKeys(log.text || ''))
+  React.useEffect(() => {
+    if (value === (log.text || '')) return
+    const invocations = findArgumentCommands(value)
+    const waitsForQuestion = invocations.some((x) => x.command.args === 'text' && !x.terminated)
+    const justClosed = value.endsWith('\n') && invocations.some((x) => x.terminated)
+    const delay = justClosed ? 0 : waitsForQuestion ? QUESTION_SETTLE_MS : COMMAND_SETTLE_MS
+
+    const timer = setTimeout(() => {
+      const handled = handledCommandsRef.current
+      for (const { command, argument } of invocations) {
+        if (handled.includes(`${command.trigger}:${argument.toLowerCase()}`)) continue
+        if (command.trigger === 'story-mode') runStory(parseStoryPeriod(argument.split(/\s+/)[0]))
+        else if (command.trigger === 'qi-rfi') runQuestion(argument)
+      }
+
+      const next = removeCommandLines(value)
+      handledCommandsRef.current = commandKeys(next)
+      if (next === value) return
+      setValue(next)
+      valueRef.current = next
+      if (next === (log.text || '')) setIsSaved(true)
+    }, delay)
+    return () => clearTimeout(timer)
+  }, [value]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const contextText = React.useMemo(() => {
     if (!log?.context) return ''
@@ -4274,6 +4336,42 @@ const NoteEditor = ({
           )}
           rows={primary ? 10 : 1}
         />
+        {(storyLoading || storyResponse) && (
+          <div className="mt-8">
+            <Block label="STORY:" blockView>
+              {storyLoading && !storyResponse && (
+                <div className="opacity-40">Reading your Log...</div>
+              )}
+              {storyResponse && (
+                <div className="opacity-80">
+                  <StoryBody {...storyResponse} />
+                </div>
+              )}
+            </Block>
+          </div>
+        )}
+        {systemHelp && (
+          <div className="mt-8">
+            <Block label="SYSTEM:" blockView>
+              <div className="opacity-80" style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}>
+                {LOG_COMMAND_GROUPS.map((group) => (
+                  <div key={group} className="mb-16">
+                    <div style={{ fontSize: '11px', letterSpacing: '0.08em', opacity: 0.4, paddingBottom: '4px' }}>
+                      {group}
+                    </div>
+                    {LOG_COMMANDS.filter((x) => x.group === group && !x.hidden).map((x) => (
+                      <div key={x.trigger} className="flex flex-col sm:flex-row sm:gap-x-24" style={{ padding: '3px 0', fontSize: '14px', lineHeight: '1.5' }}>
+                        <span className="sm:w-[240px] flex-shrink-0">{x.usage || `/${x.keywords[0]}`}</span>
+                        <span style={{ opacity: 0.6 }}>{x.description}</span>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+                <div style={{ fontSize: '14px', opacity: 0.6 }}>Ctrl+Enter saves the entry at once.</div>
+              </div>
+            </Block>
+          </div>
+        )}
         {(qiLoading || qiResponse) && (
           <div className="mt-8">
             <Block label="QI [INTSUM]:" blockView>
@@ -4384,49 +4482,6 @@ const NoteEditor = ({
           <div className="mt-8">
             <Block label="PHYS:" blockView>
               <div className="opacity-60" style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '14px', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>{physResult}</div>
-            </Block>
-          </div>
-        )}
-        {systemHelp && (
-          <div className="mt-8">
-            <Block label="SYSTEM:" blockView>
-              <div className="opacity-80" style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}>
-                {systemHelp.split('\n').map((line, idx) => {
-                  if (!line.trim()) return <div key={idx} style={{ height: '0.75rem' }} />
-                  if (line.startsWith('/')) {
-                    const spaceIdx = line.search(/\s{2,}/)
-                    const cmd = spaceIdx > -1 ? line.slice(0, spaceIdx) : line
-                    const desc = spaceIdx > -1 ? line.slice(spaceIdx).trim() : ''
-                    return (
-                      <div key={idx} style={{ display: 'flex', gap: '1.5rem', padding: '3px 0', fontSize: '14px', lineHeight: '1.5' }}>
-                        <span style={{ minWidth: '100px', opacity: 1 }}>{cmd}</span>
-                        <span style={{ opacity: 0.6 }}>{desc}</span>
-                      </div>
-                    )
-                  }
-                  return (
-                    <div key={idx} style={{ fontSize: '11px', letterSpacing: '0.08em', opacity: 0.4, paddingBottom: '4px', paddingTop: idx > 0 ? '12px' : '0' }}>
-                      {line}
-                    </div>
-                  )
-                })}
-              </div>
-            </Block>
-          </div>
-        )}
-        {(storyLoading || storyResponse) && (
-          <div className="mt-8">
-            <Block label="📖" blockView>
-              {storyLoading && !storyResponse && (
-                <div className="opacity-40 tracking-widest">...</div>
-              )}
-              {storyResponse && (
-                <div className="opacity-60">
-                  {storyResponse.split('\n').map((line, idx) => (
-                    <div key={idx}>{line || <br />}</div>
-                  ))}
-                </div>
-              )}
             </Block>
           </div>
         )}

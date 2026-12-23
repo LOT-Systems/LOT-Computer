@@ -6,6 +6,7 @@
  * Made in the USA | brand.lot-systems.com
  */
 
+import type { StoryPeriod } from '#shared/utils/log-commands'
 import axios, { AxiosError } from 'axios'
 import {
   useQuery,
@@ -895,6 +896,7 @@ export const usePrayerScripture = createMutation<
 export const useStoryGeneration = createMutation<
   {
     logText: string
+    period?: StoryPeriod
     quantumState?: {
       energy?: string
       clarity?: string
@@ -910,5 +912,9 @@ export const useStoryGeneration = createMutation<
   {
     story: string
     logId: string | null
+    period?: StoryPeriod
+    source?: 'ai' | 'local' | 'empty'
+    signals?: { coverage: string[]; missing: string[] }
+    followUp?: string | null
   }
 >('post', '/api/story')
