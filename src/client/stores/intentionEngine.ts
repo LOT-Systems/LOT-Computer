@@ -3428,6 +3428,24 @@ export function analyzeIntentions(): IntentionPattern[] {
     }
   }
 
+  // Pattern 152: Log-Widget Bridge — free-text log entries (log-based dependency) co-occur with
+  // 3+ distinct widget sources within 24h. The Log is the connective tissue: widget state is being
+  // narrated, not just clicked. Feeds Arch52 and the J49 daily bridge check.
+  const dayMs152 = 24 * 60 * 60 * 1000
+  const day152 = signals.filter(s => now - s.timestamp < dayMs152)
+  const logSig152 = day152.filter(s => s.source === 'log')
+  const widgetSources152 = new Set(day152.filter(s => s.source !== 'log').map(s => s.source))
+  if (logSig152.length >= 3 && widgetSources152.size >= 3) {
+    const bridgeBonus = Math.min((widgetSources152.size - 3) * 0.04 + (logSig152.length - 3) * 0.02, 0.21)
+    patterns.push({
+      pattern: 'log-widget-bridge',
+      confidence: Math.min(0.62 + bridgeBonus, 0.83),
+      suggestedWidget: 'memory',
+      suggestedTiming: 'soon',
+      reason: `LOGBRIDGE: Log-widget bridge — ${logSig152.length} log entries bound to ${widgetSources152.size} widget sources in 24h. The log narrates widget state. Dependencies: log → ${Array.from(widgetSources152).slice(0, 4).join(' · ')}.`,
+    })
+  }
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
 
@@ -4064,6 +4082,9 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   quantumPresenceCrystalNode: ['qos', 'cohort', 'intentions', 'journal', 'log', 'energy'],
   totalFieldCoherenceNode:    ['mood', 'memory', 'planner', 'intentions', 'selfcare', 'journal', 'energy', 'cohort', 'qos', 'log'],
   recoveryIntelligenceNode:   ['mood', 'selfcare', 'journal', 'energy', 'log'],
+
+  // ── v114 nodes (J49 · P152 · Arch52) ────────────────────────────────────────────
+  logWidgetBridgeNode:        ['log', 'mood', 'journal', 'planner', 'intentions', 'selfcare', 'memory', 'energy'],
 }
 
 /**
@@ -4510,6 +4531,16 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['quantum-presence-crystallization', 'dimensional-saturation', 'quantum-identity-crystallization'],
     hourRange: [6, 23],
     directive: 'Presence confirmed. Identity crystallized. The field is both inhabited and known. Execute from clarity — no searching required. The OS is operating from its highest confirmed state.',
+  },
+
+  // ── Arch52: Log Bridge Operator (2026-12-23 v114) ───────────────────────────────
+  {
+    archetype: 'Log Bridge Operator',
+    energyBands: ['moderate', 'high'],
+    dominantSources: ['log', 'journal', 'planner', 'intentions', 'mood'],
+    patternConditions: ['log-widget-bridge'],
+    hourRange: [5, 23],
+    directive: 'Log and widgets are bound. State is being written down as it moves. Keep the entries short and dated; the log is the record the system reads.',
   },
 ]
 
@@ -6498,6 +6529,19 @@ export function recordRecoveryIntelligenceArc(negMoodCount: number, careCount: n
     recoveryVelocityMs,
     arc: 'FELT→TENDED→RECOVERED→REFLECTED',
     loopStatus: 'COMPLETE',
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Record a log-widget-bridge event — 3+ log entries bound to 3+ widget sources in 24h.
+ * Feeds P152 / Arch52 / J49.
+ */
+export function recordLogWidgetBridge(logCount: number, widgetSourceCount: number) {
+  recordSignal('log', 'log_widget_bridge', {
+    logCount,
+    widgetSourceCount,
+    bridge: 'LOG↔WIDGETS',
     hour: new Date().getHours(),
   })
 }

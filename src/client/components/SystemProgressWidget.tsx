@@ -1438,6 +1438,20 @@ const SESSION_REPORTS: { date: string; session: string; assembled: string[] }[] 
     ],
   },
   {
+    version: 'v114',
+    date: '2026-12-23',
+    title: 'QIE Engineering — Log-Widget Bridge / Dependency Audit / Self-Assembly Report',
+    assembled: [
+      'DEPENDENCY AUDIT: widget deps read from WIDGET_DEPENDENCY_MAP (191+ nodes). Log-based deps: Log is the shared source for 20+ nodes; one new node added (logWidgetBridgeNode: log + 7 widget sources).',
+      'P152 LOG-WIDGET BRIDGE: 3+ log entries and 3+ distinct widget sources in 24h. Log narrates widget state. Confidence 0.62–0.83. Widget: memory · timing: soon.',
+      'Arch52 LOG BRIDGE OPERATOR: energy moderate/high · dominant: log/journal/planner/intentions/mood · pattern: log-widget-bridge. Cohort report: 52 archetypes; classifier unchanged for Arch1–51.',
+      'J49 daily-log-bridge-check: 10:00 UTC daily. Previous calendar day: 3+ notes and 3+ distinct widget event types → writes log_widget_bridge. 49 jobs total.',
+      'Logs.tsx: LOGBRIDGE: handler added (minimalist: LOG ENTRIES / WIDGET SOURCES / LOG ↔ WIDGETS · 24H). routes/api.ts: log_widget_bridge added to displayableEvents.',
+      'QuantumEngineWidgets.tsx: LOGBRIDGE added to PATTERN_DISPLAY. PatternRecognitionWidget.tsx: P152 display name added. About.tsx: FM v113→v114 · Day 1213+.',
+      '152 patterns · 52 archetypes · 49 jobs · 152+ handlers · 191+ dep nodes. QIE v114 deployed.',
+    ],
+  },
+  {
     version: 'wiki-v87',
     date: '2026-08-05',
     title: 'LOT-WIKI-v87 · FM v113 Sync · QIE v113 + Badge v31 documentation',
@@ -1494,8 +1508,14 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-08-05',
+  date: '2026-12-23',
   message: [
+    'SELF-ASSEMBLY REPORT — 2026-12-23 · QIE v114 · FM v114 · Day 1213+',
+    'Built: P152 log-widget-bridge · Arch52 Log Bridge Operator · J49 10:00 UTC · LOGBRIDGE: log handler.',
+    'Dependencies: widget map 191+ nodes · log-based sources audited · 1 node added.',
+    'Cohorts: 52 archetypes. Physiological classifier unchanged for Arch1–51.',
+    'Status: DEPLOYED. Next: calibrate P152 thresholds against live log density.',
+    '--- previous run ---',
     'ASSEMBLY RUN — 2026-08-05 · WIKI-v87 · FM v113 SYNC · Day 1073+',
     'Built: LOT-WIKI-v87. Six-level coherence architecture now complete and documented.',
     'Feedback applied: "The concept outlives the author. The self speaks every language the genre built."',

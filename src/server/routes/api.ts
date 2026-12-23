@@ -1213,6 +1213,8 @@ export default async (fastify: FastifyInstance) => {
       'quantum_presence_crystallization',
       'total_field_coherence',
       'recovery_intelligence_arc',
+      // v114: log-widget bridge (P152) · J49 daily-log-bridge-check
+      'log_widget_bridge',
     ]
     const logs = await fastify.models.Log.findAll({
       where: {
