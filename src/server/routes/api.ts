@@ -1351,6 +1351,8 @@ export default async (fastify: FastifyInstance) => {
       'ration_check',
       'reserve_floor',
       'supply_continuity',
+      // v166: log-widget bridge (P238) · J100
+      'log_widget_bridge',
       // v165 fix: written by the 06:00 UTC intention audit (v33) and rendered by Logs.tsx, but was missing from this list
       'intention_decay_notice',
     ]

@@ -5532,6 +5532,22 @@ export function analyzeIntentions(): IntentionPattern[] {
     })
   }
 
+  // Pattern 238: Log-Widget Bridge — 3+ log entries bound to 3+ distinct widget sources in 24h.
+  // Log-based dependency: the log narrates widget state. Feeds Arch103 and J100.
+  const day238 = signals.filter(s => now - s.timestamp < 24 * 60 * 60 * 1000)
+  const logSig238 = day238.filter(s => s.source === 'log')
+  const widgetSources238 = new Set(day238.filter(s => s.source !== 'log').map(s => s.source))
+  if (logSig238.length >= 3 && widgetSources238.size >= 3) {
+    const bridgeBonus = Math.min((widgetSources238.size - 3) * 0.04 + (logSig238.length - 3) * 0.02, 0.21)
+    patterns.push({
+      pattern: 'log-widget-bridge',
+      confidence: Math.min(0.62 + bridgeBonus, 0.83),
+      suggestedWidget: 'memory',
+      suggestedTiming: 'soon',
+      reason: `LOGBRIDGE: ${logSig238.length} log entries bound to ${widgetSources238.size} widget sources in 24h. Dependencies: log → ${Array.from(widgetSources238).slice(0, 4).join(' · ')}.`,
+    })
+  }
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
 
@@ -6408,6 +6424,9 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   rationCheckNode:                 ['qos', 'selfcare', 'energy', 'medical', 'mood', 'journal', 'memory', 'planner', 'signal', 'log'],
   reserveFloorNode:                ['qos', 'selfcare', 'energy', 'medical', 'planner', 'goals', 'journal', 'memory', 'intentions', 'signal', 'log'],
   supplyContinuityNode:            ['qos', 'selfcare', 'energy', 'medical', 'mood', 'planner', 'goals', 'journal', 'memory', 'badges', 'resilience', 'intentions', 'signal', 'log'],
+
+  // ── v166 nodes (J100 · P238 · Arch103) ──────────────────────────────────────────
+  logWidgetBridgeNode:             ['log', 'mood', 'journal', 'planner', 'intentions', 'selfcare', 'memory', 'energy'],
 }
 
 /**
@@ -7340,6 +7359,16 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['ration-check', 'reserve-floor', 'supply-continuity'],
     hourRange: [0, 23],
     directive: 'L46. RATION ACTIVE. RESERVE IS LOW. REST, FOOD AND WATER ARE SUPPLY. HOLD THE FLOOR. L46-RATION: SUPPLY IS A HABIT, NOT A RESCUE.',
+  },
+
+  // ── Arch103: Log Bridge Operator (2026-12-23 v166) ──────────────────────────
+  {
+    archetype: 'Log Bridge Operator',
+    energyBands: ['moderate', 'high'],
+    dominantSources: ['log', 'journal', 'planner', 'intentions', 'mood'],
+    patternConditions: ['log-widget-bridge'],
+    hourRange: [5, 23],
+    directive: 'LOG AND WIDGETS BOUND. WRITE STATE DOWN AS IT MOVES. SHORT, DATED ENTRIES.',
   },
 ]
 
@@ -11804,4 +11833,9 @@ export function recordLucidOperatingWindow(thetaConf: number, qidcConf: number, 
     state: 'FULLY-PRESENT·SELF-AWARE',
     hour: new Date().getHours(),
   })
+}
+
+/** Record a log-widget-bridge event (P238 / Arch103 / J100). */
+export function recordLogWidgetBridge(logCount: number, widgetSourceCount: number) {
+  recordSignal('log', 'log_widget_bridge', { logCount, widgetSourceCount, bridge: 'LOG↔WIDGETS', hour: new Date().getHours() })
 }

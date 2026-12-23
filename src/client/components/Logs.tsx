@@ -6782,6 +6782,29 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'log_widget_bridge') {
+          const logCount = log.metadata?.logCount as number | undefined
+          const widgetSourceCount = log.metadata?.widgetSourceCount as number | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="LOGBRIDGE:" blockView>
+                <div className="uppercase tracking-widest mb-4">LOG-WIDGET BRIDGE</div>
+                {logCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">LOG ENTRIES</span>
+                    <span className="tabular-nums">{logCount}</span>
+                  </div>
+                )}
+                {widgetSourceCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">WIDGET SOURCES</span>
+                    <span className="tabular-nums">{widgetSourceCount}</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">LOG ↔ WIDGETS · 24H</div>
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event !== 'note') {
           if (!log.text) return null
           return (

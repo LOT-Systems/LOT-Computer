@@ -2017,6 +2017,21 @@ const SESSION_REPORTS: { date: string; session?: string; version?: string; title
       'Report: docs/LOT-SR-20261222-QIE-v165.md · docs/assembly/2026-12-22_LOT-assembly_qie-v165.md',
     ],
   },
+  {
+    version: 'v166',
+    date: '2026-12-23',
+    title: 'QIE Engineering — Log-Widget Bridge (Self-Assembly Report 2026-12-23)',
+    assembled: [
+      'WIDGET DEPENDENCIES: logWidgetBridgeNode added to WIDGET_DEPENDENCY_MAP (log + 7 widget sources).',
+      'LOG DEPENDENCIES: new log_widget_bridge event wired through displayableEvents and a Logs.tsx handler.',
+      'P238 log-widget-bridge: 3+ log entries and 3+ distinct widget sources in 24h. Confidence 0.62–0.83. Widget: memory · timing: soon.',
+      'Arch103 Log Bridge Operator: energy moderate/high · dominant log/journal/planner/intentions/mood. PHYSIOLOGICAL COHORT REPORT: 103 archetypes.',
+      'J100 daily-log-bridge-check: 10:00 UTC. Previous day: 3+ notes and 3+ widget event types → log_widget_bridge. 100 jobs.',
+      'LOG UPDATE (minimalist/military): LOGBRIDGE: — LOG ENTRIES / WIDGET SOURCES / LOG ↔ WIDGETS · 24H.',
+      '238 patterns · 103 archetypes · 100 jobs. Provisional: thresholds untested on live data; verified by build only.',
+      'Report: docs/benchmark/LOT-SR-20261223-01.md · docs/assembly/2026-12-23_LOT-assembly_qie-v166.md',
+    ],
+  },
 ]
 
 // Assembly transmissions — the system talking to the person
@@ -2837,8 +2852,12 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-12-22',
+  date: '2026-12-23',
   message: [
+    'SELF-ASSEMBLY REPORT — 2026-12-23 · QIE v166 · P238 LOGBRIDGE · Arch103 · J100 10:00 UTC.',
+    'Dependencies: logWidgetBridgeNode added. 238 patterns · 103 archetypes · 100 jobs. Status: DEPLOYED.',
+    'Next: calibrate P238 thresholds on live log density.',
+    '--- previous run ---',
     'ASSEMBLY RUN — 2026-12-22 · QIE v165 · FM v165 · Day 1215+ · THE RATION ARC (L46-RATION).',
     'FM v165 · 237 patterns · 102 archetypes · 99 background jobs · 269 mapped dep nodes (script count).',
     'P235 RATIONCHK + P236 RESERVE + P237 SUPPLYCONT · Arch102 Ration Keeper · J99 19:00 UTC.',
