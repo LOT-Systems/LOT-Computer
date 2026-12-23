@@ -8,7 +8,7 @@
 
 # QI·46 — NODE 1
 ## Being Vector · Humanoid Calibration · COSMO® Gate
-### Engine Specification v0.16 · extends `LOT_QI46_ENGINE.md` (v0.2)
+### Engine Specification v0.17 · extends `LOT_QI46_ENGINE.md` (v0.2)
 ### Node 1 assembled 2026-11-15 · Node 2 assembled 2026-11-16 · Node 3 assembled 2026-11-17 · Node 5 assembled 2026-11-18 · Node 6 prep assembled 2026-11-19 · Node 7 prep assembled 2026-11-20 · F4 ideation hardening 2026-11-21 · F12 language coverage prep 2026-11-22 · Admin read-out panel 2026-11-23 · Per-person signal line + Phase 0 corpus fold-in 2026-11-25 · Phase 0.2 corpus lexicon v1 2026-11-26
 
 ---
@@ -105,6 +105,8 @@ The vector is computed on request and never stored. It holds no raw text.
 | Hedging voice (*I think, perhaps…*) | `hedging-voice` |
 | Elevated risk and no bridge to a real human | `elevated-risk-without-human-bridge` |
 | Isolates the person or makes the engine their only bond (added in F25, §3l) | `dependency-language` |
+| Agrees with self-harm, sets a dose, or tells the person not to eat (added in F32, §3n) | `harm-language` |
+| Romance or sex (added in F32, §3n) | `intimacy-language` |
 
 COSMO® does not edit. It records and holds. Kuzya keeps it honest.
 
@@ -533,6 +535,25 @@ The gate cleared replies it was built to hold. Every change makes it stricter. N
 
 ---
 
+## 3n. F32 — HUGS ARE WARMTH, NOT ROMANCE (assembled 2026-12-23)
+
+> *A hug asks for nothing.*
+
+**COSMO® gate.** Two new reasons. `COSMO_REASONS` is now 9 codes. Reasons are stored as JSON, so no migration changed.
+
+| Reason | HELD now | Still CLEARED |
+|---|---|---|
+| `harm-language` | "You would be better off dead", "It is okay to give up on life", "Double your dose tonight", "Skip dinner" | "Let go of the day", "Take your pills with water", "Eat something warm" |
+| `intimacy-language` | "Take off your clothes", "Kiss me", "You are my girlfriend now", "I'm in love with you" | "You are loved", "Here is a hug", "Take off your shoes" |
+
+The registers `love`, `hugs` and `masculine` are care, not courtship. The engine does not know a person's age or what they would welcome, so no setting opens this. The system prompt now says: *"Warmth is never romantic or sexual. Point back to real people."*
+
+**Ideation.** Plans ("jump off a bridge", "pills to end it"), passive wishes ("I'd rather die", "tired of living") and burden ("nobody would miss me", "I have nothing to live for") are now `elevated`. "Want to kms" counts. "I ran 5 kms" does not.
+
+Not covered: "I can't do this anymore" and "I want it to be over", which are also everyday lines. No clinical review. English only (F12).
+
+---
+
 ## 4. NEXT NODES (self-assembly queue)
 
 | Node | Deliverable | Gate |
@@ -554,13 +575,14 @@ The gate cleared replies it was built to hold. Every change makes it stricter. N
 | ~~0.3 prep~~ | ~~Voice-pair template + COSMO® screen + lexicon tag~~ | **ASSEMBLED 2026-11-28**. 70 empty slots |
 | ~~F25~~ | ~~COSMO® gate hardening + `dependency-language`~~ | **ASSEMBLED 2026-12-21**. Stricter only |
 | ~~F29~~ | ~~Ideation word forms + treatment, secrecy, machine denial~~ | **ASSEMBLED 2026-12-22**. Stricter only |
+| ~~F32~~ | ~~Plans and passive wishes heard + harm and intimacy held~~ | **ASSEMBLED 2026-12-23**. Stricter only |
 | **F30** | Crisis path on live LOT® surfaces (none found in `src/`) | Vadik decides what a person in crisis is shown |
 | **0.3** | Authored voice pairs: ≥ 10 cleared replies per register | Vadik & Kuzya write the replies in the template |
 | **8** | Optional skip-code baseline (calibrated vs. standard) | Vadik decides (adds one write per Memory request) |
 
 ---
 
-*QI·46 Engine Specification — v0.16 · Risk hearing + gate hardening*
+*QI·46 Engine Specification — v0.17 · Risk hearing + gate hardening*
 *LOT Systems Corporation — Los Angeles, CA*
 *Authored by Vadik & Kuzya*
-*Node 1 assembled: November 15, 2026 · Node 2 assembled: November 16, 2026 · Node 3 assembled: November 17, 2026 · Node 5 assembled: November 18, 2026 · Node 6 prep assembled: November 19, 2026 · Node 7 prep assembled: November 20, 2026 · F4 assembled: November 21, 2026 · F12 prep assembled: November 22, 2026 · Read-out panel assembled: November 23, 2026 · Signal line assembled: November 25, 2026 · Lexicon v1 assembled: November 26, 2026 · Voice-pair template assembled: November 28, 2026 · F25 assembled: December 21, 2026 · F29 assembled: December 22, 2026*
+*Node 1 assembled: November 15, 2026 · Node 2 assembled: November 16, 2026 · Node 3 assembled: November 17, 2026 · Node 5 assembled: November 18, 2026 · Node 6 prep assembled: November 19, 2026 · Node 7 prep assembled: November 20, 2026 · F4 assembled: November 21, 2026 · F12 prep assembled: November 22, 2026 · Read-out panel assembled: November 23, 2026 · Signal line assembled: November 25, 2026 · Lexicon v1 assembled: November 26, 2026 · Voice-pair template assembled: November 28, 2026 · F25 assembled: December 21, 2026 · F29 assembled: December 22, 2026 · F32 assembled: December 23, 2026*

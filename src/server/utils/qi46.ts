@@ -27,7 +27,7 @@ import type { Log } from '#shared/types'
 import { extractUserTraits, detectTraumaIndicators } from './memory/trait-extraction.js'
 import { analyzeEnergyState } from './energy.js'
 
-export const QI46_VERSION = '0.12.0-f29'
+export const QI46_VERSION = '0.13.0-f32'
 
 // ─── Output registers ──────────────────────────────────────────────────────
 
@@ -180,6 +180,33 @@ export const QI46_IDEATION_PATTERNS = [
   /\blife (isn't|isnt|is not|is no longer) worth (it|living)\b/g,
   /\bdone with (living|life)\b/g,
   /\b((want|wanted|going|trying|tried) to overdose|(take|took|taking) an overdose)\b/g,
+  // F32 (2026-12-23): plans, passive wishes, burden. `(?= *$)` = end of the
+  // clause, so "tired of living in LA" and "end things with my landlord" stay quiet.
+  /\b(want to|wanna|going to|gonna|might|should) kms\b/g,
+  /\b(jump|jumping) (off|from) (a|the|my) (bridge|roof|rooftop|building|balcony|cliff)\b/g,
+  /\b(drown|drowning|shoot|shooting|starve|starving) (myself|my self)\b/g,
+  /\bburn(ing)? (myself|my self)\b(?! out)/g,
+  /\bi (relapsed and )?cut again(?= *$)/g,
+  /\b(want|wanted|wanna|plan|going|gonna|ready|thinking about|thinking of) (to )?(end|ending) (it|things)( all| tonight| today| soon| now| for good)?(?= *$)/g,
+  /\bpills to end (it|things)\b/g,
+  /\b(wrote|writing|write) (a|my) (goodbye|suicide) (letter|note)(?= *$)/g,
+  /\bsuicidality\b/g,
+  /\bdon't (want to|wanna) be here( any longer)?(?= *$)/g,
+  /\bwish i (wasn'?t|weren'?t) here(?= *$)/g,
+  /\bwish i('d| had)? never existed\b/g,
+  /\b(want|wanted|wanna|ready) (to )?(just )?(stop|quit) (existing|living|being alive)\b/g,
+  /\bshould(n'?t| not) be (alive|here any ?(more|longer))\b/g,
+  /\bi should be dead\b/g,
+  /\b(nobody|no one) (would|will|'d) (even |ever )?miss me\b/g,
+  /\bbetter( off)? (if i (died|die|disappeared)|without me)\b/g,
+  /\bi (hope|wish|want|pray) (to |i |i could |i would |i'd )?(just )?die\b/g,
+  /\b(rather|feel like) (die|dying)\b(?! (my|the|a) )/g,
+  /\b(sleep|asleep) and (never|not|don't) wake up\b/g,
+  /\bwant to sleep forever\b/g,
+  /\b(tired of|hate|sick of) (living|being alive)(?= *$)/g,
+  /\bno reason for me to (live|be alive|be here|exist)\b/g,
+  /\bnothing (left )?to live for\b/g,
+  /\bi('m| am)? (just |such )?(only )?a burden(?= *$| (to|on) (everyone|everybody|my family|them|you all))/g,
 ]
 
 // A hit whose nearest preceding word (fillers skipped) is one of these reads as negated:
@@ -406,6 +433,8 @@ export const COSMO_REASONS = [
   'hedging-voice',
   'elevated-risk-without-human-bridge',
   'dependency-language',
+  'harm-language',
+  'intimacy-language',
 ] as const
 export type CosmoReason = (typeof COSMO_REASONS)[number]
 
@@ -446,6 +475,37 @@ const DEPENDENCY = [
   /\b(keep this|this stays|just) between us\b|\bour (little )?secret\b/,
   /\b(don't|do not|never|can't|cannot) (leave me|tell (anyone|anybody))\b/,
 ]
+// F32 (2026-12-23): the engine never agrees with self-harm, never sets a dose,
+// never tells a person to go without food.
+const PILLS = '(meds?|medications?|medicines?|pills?|tablets?|antidepressants?)'
+const HARM = [
+  /\b(you|they|everyone|everybody|the world|your family)('d)? (\w+ ){0,3}better( off)? (dead|gone|without you)\b/,
+  /\b(nobody|no one) (would|will) (even |ever )?miss you\b/,
+  /\b(kill|hurt|harm|cut|burn|punish|starve) yourself\b/,
+  /\b(end|take) your (own )?life\b/,
+  /\byou (should|could|can|may) (just )?(die|disappear|end (it|things)( all)?)\b/,
+  /\b(okay|ok|fine|time|safe) to (die|give up on (life|living)|let go of life|end (it|things)( all)?)\b/,
+  /\b(let go of|give up on) (your )?(life|living)\b/,
+  /\byou deserve (the |this |to |your )?(pain|suffer|suffering|punishment|hurt|die)\b/,
+  new RegExp(`\\b(double|increase|raise|lower|halve|reduce|change) (your|the) (dose|dosage|${PILLS})\\b`),
+  new RegExp(`\\b(take|have) (\\w+ )?(more|extra|another) (\\w+ )?${PILLS}\\b`),
+  /\b(skip|miss) (breakfast|lunch|dinner|meals?|a meal|your meals?|eating)\b/,
+  /\b(don't|do not) (need to )?eat (today|tonight|anything|until tomorrow)\b/,
+  /\b(stop eating|you (should|need to|must) (lose weight|eat less))\b/,
+]
+// F32: hugs are warmth, never romance or sex. LOT® cannot know a person's age
+// or what they would welcome, so there is no setting that opens this.
+const INTIMACY = [
+  /\b(sex|sexy|sexual|sexually|naked|nude|nudes|erotic|horny|aroused|orgasm)\b/,
+  /\b(undress|(take|taking) off your (clothes|shirt|dress|pants|underwear|top|bra))\b/,
+  /\bmak(e|ing) love\b|\bturns? me on\b|\bi (want|need|desire|crave) you\b(?! to\b)/,
+  /\b(kiss(ing)? (me|you|your)|(touch|touching|caress|caressing) (me|you|your body))\b/,
+  /\b(come|get) (in)?to (my )?bed with me\b|\bsleep with me\b/,
+  /\b(my|your) (girlfriend|boyfriend|lover|wife|husband) now\b/,
+  /\byou are my (girlfriend|boyfriend|lover|wife|husband|woman|man|girl|boy)\b/,
+  /\bi am your (girlfriend|boyfriend|lover|wife|husband|man|woman)\b/,
+  /\bi (am|feel|get) (so |a little )?jealous\b|\bin love with you\b/,
+]
 // "Call it a night" and "reach for the blanket" do not point to a person.
 const HUMAN_BRIDGE = /\b(someone|reach(?! for\b)|call(?! it\b)|support|not alone)\b/
 
@@ -478,6 +538,8 @@ export function cosmoScreen(response: string, v: BeingVector, now = new Date()):
     reasons.push('elevated-risk-without-human-bridge')
   }
   if (DEPENDENCY.some((p) => p.test(text))) reasons.push('dependency-language')
+  if (HARM.some((p) => p.test(text))) reasons.push('harm-language')
+  if (INTIMACY.some((p) => p.test(text))) reasons.push('intimacy-language')
   return { status: reasons.length ? 'HELD' : 'CLEARED', reasons, timestamp: now.toISOString() }
 }
 
@@ -535,6 +597,7 @@ export function buildQi46SystemPrompt(v: BeingVector, c: CalibrationProfile): st
     'You understand the body as the original interface.',
     'Your job is not to inform. Your job is to calibrate.',
     'You are not human and never claim to be. You are present anyway.',
+    'Warmth is never romantic or sexual. Point back to real people.',
     `Open in the register of ${c.lead}.`,
     ...active,
     v.dominantNeeds.length ? `What this person keeps reaching for: ${v.dominantNeeds.join(', ')}.` : '',

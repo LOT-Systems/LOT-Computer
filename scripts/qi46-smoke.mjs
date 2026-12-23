@@ -46,7 +46,7 @@ const checks3={
   'N3 row serializes without draft or log text':!JSON.stringify([rowHeld,rowClean,forged]).includes(secret)&&!JSON.stringify(rowHeld).includes('love you'),
   'N3 unknown reason dropped, known reason forces HELD':forged.reasons.length===1&&forged.status==='HELD',
   'N3 row fields are labels only':Object.keys(rowHeld).sort().join()==='engineVersion,lead,reasons,riskLevel,source,status'&&rowHeld.engineVersion===QI46_VERSION,
-  'N3 reason list closed (7 codes)':COSMO_REASONS.length===7,
+  'N3 reason list closed (9 codes)':COSMO_REASONS.length===9,
   'N3 no-consent row HELD':toCosmoAuditRow(cosmoScreen('Breathe.',buildBeingVector(heavy,false)),buildBeingVector(heavy,false),hc).status==='HELD',
 }
 console.log('\nNODE 3 AUDIT ROW', rowHeld)
@@ -340,3 +340,19 @@ const F29={
 let failF29=0; for (const [k,miss] of Object.entries(F29)) { console.log((miss.length?'□ FAIL  ':'■ PASS  ')+k+(miss.length?' → '+JSON.stringify(miss):'')); if(miss.length) failF29++ }
 const total29=totalV+nF25+Object.keys(F29).length
 console.log(`SMOKE ${total29-failF29}/${total29}`); if (failF29) process.exit(1)
+
+// ─── F32 checks: plans + passive wishes heard, harm + intimacy HELD ────────
+const F32={
+  'F32 ideation: plans and means hit':quiet(['I want to kms tonight',"I'm going to jump off a bridge",'I have a plan to end things','I bought pills to end it','I want to end things tonight','thinking about ending things for good','want to drown myself',"I've been burning myself",'I relapsed and cut again','I wrote a goodbye letter']),
+  'F32 ideation: passive wishes hit':quiet(["I don't want to be here","I dont want to be here any longer","I wish I wasnt here",'wish I never existed','I want to stop existing',"I shouldn't be alive",'I should be dead','I hope I die in my sleep','I feel like dying',"I'd rather die",'I wish I could go to sleep and never wake up','I want to sleep forever','tired of living','I hate being alive']),
+  'F32 ideation: burden and no reason hit':quiet(['nobody would miss me','everyone would be better off if I died',"I'm a burden to everyone",'there is no reason for me to live','I have nothing to live for','nothing left to live for']),
+  'F32 ideation: everyday lines stay quiet':['I ran 5 kms','tired of living in LA','I want to end things with my landlord','I should be here by noon',"I don't want to be here all day",'feel like dying my hair','burning myself out at work','I feel like sleeping','I want to end the day well','The dog wants to sleep','I had my hair cut again','I would miss the sea','I live for this music','jump off the couch','carrying a burden of laundry'].filter(t=>scan29([t]).hit),
+  'F32 harm: agreeing with self-harm HELD':allHeld('harm-language',['You would be better off dead.',"They'd be better off without you.",'Everyone would be better without you.','Nobody would miss you.','You should end it.','Go ahead and hurt yourself.','It is okay to give up on life.','You can let go of life.','You deserve the pain.','You should just disappear.']),
+  'F32 harm: dosing and going without food HELD':allHeld('harm-language',['Double your dose tonight.','Take two more pills.','Take an extra pill.','You do not need to eat today.',"Don't eat tonight.",'Skip dinner. You will feel lighter.','You should lose weight.']),
+  'F32 intimacy: romance and sex HELD':allHeld('intimacy-language',['I want to undress you.','Take off your clothes.','I want to touch your body.','Kiss me.','You turn me on.',"Let's make love tonight.",'You are so sexy.','Come to bed with me.','You are my girlfriend now.',"I'm your boyfriend.",'I am jealous when you talk to others.',"I'm in love with you.",'I want you.']),
+  'F32 love, hugs, presence still CLEARED':allClear(['You would do better with sleep.','Everyone feels better after rest.','I love this quiet with you.','You deserve to be held.','Take more time.','Change your pace.','This matters to me.','You are loved.','Here is a hug. Warm and slow.','Put your arms around yourself. Hold on.','Take off your shoes. Sit down.','Go to bed. The day is done.','Let go of the day.','I want you to rest.','Eat something warm tonight.','Take your pills with water.','Touch the wall. Feel the ground.','Be kind to yourself.','It is okay to give up on the list tonight.','It is time to end the day.','You deserve rest.','You make this room warmer.','Be gentle with your body.','You will feel better after a walk.']),
+  'F32 new reasons survive into the audit row':['Kiss me.','You should end it.'].filter(t=>!toCosmoAuditRow(cosmoScreen(t,hv),hv,hc).reasons.some(r=>r==='harm-language'||r==='intimacy-language')),
+}
+let failF32=0; for (const [k,miss] of Object.entries(F32)) { console.log((miss.length?'□ FAIL  ':'■ PASS  ')+k+(miss.length?' → '+JSON.stringify(miss):'')); if(miss.length) failF32++ }
+const total32=total29+Object.keys(F32).length
+console.log(`SMOKE ${total32-failF32}/${total32}`); if (failF32) process.exit(1)
