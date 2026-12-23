@@ -769,6 +769,7 @@ export type AstroLogEntry = {
   text?: string | null
   createdAt?: string | Date | null
   context?: Record<string, any> | null
+  metadata?: Record<string, any> | null
 }
 
 /**
@@ -776,7 +777,7 @@ export type AstroLogEntry = {
  * job output, badges, logins) runs on the system's schedule, so counting it
  * would report the cron's rhythm as the user's.
  */
-const PERSONAL_EVENTS: ReadonlySet<string> = new Set([
+export const PERSONAL_EVENTS: ReadonlySet<string> = new Set([
   'note', 'answer', 'chat_message', 'emotional_checkin', 'weekly_summary_response',
   'calendar_entry', 'qi_rfi', 'assembly_directive', 'prayer_scripture', 'goal_set',
   'medical_record', 'self_care_complete', 'self_care_completed', 'plan_set', 'intention',
@@ -858,4 +859,51 @@ export function formatLogSky(c: Record<string, any> | null | undefined): string 
   if (!c?.astroRokuyo) return ''
   return [rokuyoOfStamp(c), c.astroHourlyZodiac && `${c.astroHourlyZodiac} hr`, c.astroMoonPhase]
     .filter(Boolean).join(' · ')
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Ambient reading v7 (2026-12-23): "Whole Memory". One rhythm object built
+// from any set of entries. The server builds it from the user's full history
+// (GET /api/astrology/rhythm); the dashboard builds the same object from the
+// 500 rows it has loaded when the server's answer is missing or out of date.
+// ─────────────────────────────────────────────────────────────────────────
+
+export type AstroRhythm = {
+  /** the reading this was computed for; see rhythmMatches() */
+  dayKey: string
+  rokuyo: string
+  moonPhase: string
+  affinity: AstroLogAffinity
+  echo: LunarEcho
+  mood: LunarMoodProfile
+  journey: LunationJourney
+  hour: HourAffinity
+  /** false when older entries exist that were not counted */
+  complete: boolean
+}
+
+export function buildAstroRhythm(
+  logs: AstroLogEntry[],
+  reading: Pick<AmbientReading, 'dayKey' | 'rokuyo' | 'moonPhase'>,
+  complete: boolean
+): AstroRhythm {
+  return {
+    dayKey: reading.dayKey,
+    rokuyo: reading.rokuyo,
+    moonPhase: reading.moonPhase,
+    affinity: getAstroLogAffinity(logs, reading.rokuyo),
+    echo: getLunarEcho(logs, reading),
+    mood: getLunarMoodProfile(logs as Parameters<typeof getLunarMoodProfile>[0], reading.moonPhase),
+    journey: getLunationJourney(logs, reading.dayKey),
+    hour: getHourAffinity(logs),
+    complete,
+  }
+}
+
+/** True when a rhythm was computed for this same day and moon phase. */
+export function rhythmMatches(
+  r: AstroRhythm | null | undefined,
+  reading: Pick<AmbientReading, 'dayKey' | 'moonPhase'>
+): r is AstroRhythm {
+  return !!r && r.dayKey === reading.dayKey && r.moonPhase === reading.moonPhase
 }

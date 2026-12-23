@@ -41,6 +41,12 @@ console.log(echo)
 assert(echo.phaseCount===3 && echo.lastPhaseDayKey==='2026-11-05','echo phase history')
 assert(echo.todayCount===1 && echo.todayFavoredCount===1,'echo today')
 console.log('ALL ASTROLOGY TESTS PASSED')
+// ── v7 (2026-12-23): one rhythm object, built the same way on client and server ──
+import { buildAstroRhythm, rhythmMatches } from '../../src/shared/utils/astrology'
+const rh = buildAstroRhythm(echoLogs as any, {moonPhase:'Full Moon',dayKey:'2026-12-04',rokuyo:'Taian'}, false)
+assert(rh.echo.phaseCount===echo.phaseCount && rh.echo.todayCount===1 && !rh.complete,'rhythm wraps the readers')
+assert(rhythmMatches(rh,{dayKey:'2026-12-04',moonPhase:'Full Moon'}),'rhythm matches its own reading')
+assert(!rhythmMatches(rh,{dayKey:'2026-12-05',moonPhase:'Full Moon'}) && !rhythmMatches(rh,{dayKey:'2026-12-04',moonPhase:'New Moon'}) && !rhythmMatches(undefined,{dayKey:'2026-12-04',moonPhase:'Full Moon'}),'stale or missing rhythm is rejected')
 // ── v4 (2026-12-17): lunar countdown + Lunar Mood ──
 import { getLunarCountdown, formatLunarCountdown, getLunarMoodProfile, getMoonPhase } from '../../src/shared/utils/astrology'
 // v5: true moons. Shortly after the 2000-01-06 18:14 UTC new moon; true full moon 2000-01-21 04:40 UTC.

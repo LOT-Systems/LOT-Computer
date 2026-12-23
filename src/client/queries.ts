@@ -25,6 +25,7 @@ import {
   UserSettings,
   WeatherRecord,
 } from '#shared/types'
+import type { AstroRhythm } from '#shared/utils/astrology'
 import dayjs from '#client/utils/dayjs'
 import { DATE_TIME_FORMAT } from '#shared/constants'
 
@@ -133,8 +134,23 @@ export const useVisitorStats = createQuery<{
 
 export const useLogs = createQuery<Log[]>('/api/logs', {
   refetchOnWindowFocus: false, // Prevent refetching on tab switch (was creating duplicate empty logs)
-  staleTime: 5 * 60 * 1000, // Cache for 5 minutes — /api/logs has no LIMIT so keep fetches infrequent
+  staleTime: 5 * 60 * 1000, // Cache for 5 minutes — /api/logs returns up to 500 rows so keep fetches infrequent
 })
+
+/**
+ * Astrology rhythm over the user's full history. `version` changes when Logs
+ * or the day's reading change, which refetches; the last answer stays meanwhile.
+ */
+export const useAstroRhythm = (version: string, enabled: boolean) =>
+  useQuery<AstroRhythm>({
+    queryKey: ['/api/astrology/rhythm', version],
+    queryFn: async () => (await api.get<AstroRhythm>('/api/astrology/rhythm')).data,
+    enabled,
+    keepPreviousData: true,
+    refetchOnWindowFocus: false,
+    staleTime: 5 * 60 * 1000,
+    retry: 1,
+  })
 
 export const useCreateLog = createMutation<{ text: string; event?: string; metadata?: Record<string, any> }, Log>(
   'post',

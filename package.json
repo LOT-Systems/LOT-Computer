@@ -47,7 +47,8 @@
     "start": "node ./dist/server/server/index.js",
     "test:cold-start": "npx esr ./scripts/tests/test-cold-start.ts",
     "test:cold-start:prod": "APP_HOST=https://lot-systems.com npx esr ./scripts/tests/test-cold-start.ts",
-    "test:astrology": "npx -y tsx ./scripts/tests/test-astrology.ts"
+    "test:astrology": "npx -y tsx ./scripts/tests/test-astrology.ts",
+    "test:astrology:db": "npx -y tsx ./scripts/tests/test-astrology-db.ts"
   },
   "engines": {
     "node": ">=20.x",

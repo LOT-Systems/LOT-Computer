@@ -3979,11 +3979,11 @@ Ecosystem Synchrony signal: ecosystem_full_sync (all 5 nodes)`}</CodeBlock>
           </P>
           <div className="mb-16">
             <Row label="Sensho" value="Morning fortune — early action favored" />
-            <Row label="Tomobiki" value="Midday fortune — avoid funerals, good for celebrations" />
+            <Row label="Tomobiki" value="Good for gatherings — noon unlucky, avoid funerals" />
             <Row label="Senpu" value="Afternoon fortune — morning unlucky, afternoon favored" />
             <Row label="Butsumetsu" value="Unlucky day — day of Buddha's death, rest recommended" />
             <Row label="Taian" value="Most fortunate — all activities favored" />
-            <Row label="Shakku" value="Midday caution — morning and evening safe, noon risky" />
+            <Row label="Shakku" value="Caution day — only the hours around noon are favored" />
           </div>
 
           <SubHeading>Moon Phase</SubHeading>
@@ -3997,7 +3997,8 @@ Ecosystem Synchrony signal: ecosystem_full_sync (all 5 nodes)`}</CodeBlock>
           <P>
             Every Logs entry is stamped with the sky it was written under. Hover
             an entry to see it. The widget reads those stamps back: the day, hour
-            and moon you write under most. Only your own entries count, never
+            and moon you write under most, across your full history. Only your own
+            entries count, never
             system events. No birth data is asked for or stored.
           </P>
 

@@ -1,0 +1,58 @@
+// Astrology widget v7 (2026-12-23): getAstroRhythm() against a real Postgres.
+// Creates tables and rows, so it only runs on a database named *_test.
+// Run: DB_HOST=… DB_PORT=… DB_NAME=lot_test DB_USER=… DB_PASSWORD=… DB_SSL=false npm run test:astrology:db
+import { randomUUID } from 'crypto'
+import { sequelize } from '../../src/server/utils/db'
+import { User } from '../../src/server/models/user'
+import { Log } from '../../src/server/models/log'
+import { getAstroRhythm } from '../../src/server/utils/astrology-rhythm'
+import { getAmbientReading } from '../../src/shared/utils/astrology'
+
+const assert = (c: any, m: string) => { if (!c) { console.error('FAIL', m); process.exit(1) } else console.log('ok', m) }
+const DAY = 86400000
+
+;(async () => {
+  if (!/_test$/.test(sequelize.config.database || '')) throw new Error('refusing: database name must end in _test')
+  await User.sync(); await Log.sync()
+  const now = new Date('2026-12-23T18:00:00Z')
+  const user = { id: randomUUID(), timeZone: 'America/Los_Angeles', hideActivityLogs: false }
+  const other = { ...user, id: randomUUID() }
+  for (const u of [user, other]) await User.create({ id: u.id, email: `${u.id}@example.test` } as any)
+
+  const row = (at: Date, event: string, text: string, metadata = {}, userId = user.id) => {
+    const r = getAmbientReading(at, user.timeZone)
+    return { userId, event, text, metadata, createdAt: at, updatedAt: at, context: {
+      astroRokuyo: r.rokuyo, astroRokuyoModel: 'lunisolar', astroRokuyoWindow: r.rokuyoWindow, astroMoonPhase: r.moonPhase,
+      astroHourlyZodiac: r.hourlyZodiac, astroDayKey: r.dayKey } }
+  }
+  const rows: any[] = []
+  // 20 notes, one every 20 days, all at the same time of day: older than every system row below
+  for (let i = 1; i <= 20; i++) rows.push(row(new Date(now.getTime() - (30 + i * 20) * DAY), 'note', `\n note ${i}`))
+  // 700 newer system rows, enough to push every note out of a 500-row window
+  for (let i = 0; i < 700; i++) rows.push(row(new Date(now.getTime() - i * 30 * 60000), 'system_snapshot', 'sys'))
+  // three calm check-ins today, blank drafts, and another user's note
+  for (let i = 1; i <= 3; i++) rows.push(row(new Date(now.getTime() - i * 60000), 'emotional_checkin', 'x', { emotionalState: 'calm' }))
+  rows.push(row(now, 'note', ''), row(now, 'note', ' \n\t\r '), row(now, 'note', 'not mine', {}, other.id))
+  await Log.bulkCreate(rows)
+
+  const r = await getAstroRhythm(user, now)
+  assert(r.complete, 'complete when everything was read')
+  assert(r.affinity.sampled === 23, `20 notes + 3 check-ins, no system, blank or foreign rows (${r.affinity.sampled})`)
+  assert(r.echo.todayCount === 3, 'today counts the three check-ins')
+  assert(r.mood.phaseTopState === 'calm' && r.mood.phaseCheckins === 3, 'emotionalState is read from metadata')
+  assert(r.hour.topHour === 'Snake' || r.hour.topHour === 'Horse', `hour comes from old notes (${r.hour.topHour})`)
+  assert(r.journey.lunationsLogged >= 13, `moons reach back past the 500-row window (${r.journey.lunationsLogged})`)
+  assert(r.dayKey === '2026-12-23', 'reading uses the profile timeZone')
+
+  const cut = await getAstroRhythm(user, now, 10)
+  assert(!cut.complete && cut.affinity.sampled === 8, 'capped read is marked incomplete (10 newest rows, 2 blank)')
+  const hidden = await getAstroRhythm({ ...user, hideActivityLogs: true }, now)
+  assert(hidden.affinity.sampled === 20 && hidden.echo.todayCount === 0, 'hideActivityLogs counts notes only')
+  const empty = await getAstroRhythm({ ...user, id: randomUUID() }, now)
+  assert(empty.complete && empty.affinity.topRokuyo === null && empty.journey.lunationsLogged === 0, 'no entries')
+
+  await User.destroy({ where: { id: [user.id, other.id] } })
+  assert(await Log.count({ where: { userId: [user.id, other.id] } }) === 0, 'test rows removed')
+  console.log('ALL ASTROLOGY DB TESTS PASSED')
+  process.exit(0)
+})().catch(e => { console.error('FAIL', e.message); process.exit(1) })

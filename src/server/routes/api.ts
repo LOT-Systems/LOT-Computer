@@ -34,6 +34,7 @@ import {
 import { sync } from '../sync.js'
 import * as weather from '#server/utils/weather'
 import { getLogContext } from '#server/utils/logs'
+import { getAstroRhythm } from '#server/utils/astrology-rhythm'
 import { defaultQuestions, defaultReplies } from '#server/utils/questions'
 import { buildPrompt, completeAndExtractQuestion, generateMemoryStory, generateRecipeSuggestion, extractUserTraits, determineUserCohort, calculateIntelligentPacing } from '#server/utils/memory'
 import { analyzeUserPatterns, findCohortMatches, type PatternInsight } from '#server/utils/patterns'
@@ -1248,6 +1249,9 @@ export default async (fastify: FastifyInstance) => {
     // Already have an empty log at top, just return existing logs
     return logs
   })
+
+  // Astrology widget v7: personal rhythm over the full history, not the latest 500 rows
+  fastify.get('/astrology/rhythm', async (req: FastifyRequest) => getAstroRhythm(req.user))
 
   // Diagnostic endpoint to manually cleanup empty logs
   fastify.post('/logs/cleanup', async (req: FastifyRequest, reply) => {
