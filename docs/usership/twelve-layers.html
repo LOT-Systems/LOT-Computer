@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Usership twelve layers</title>
+<meta name="claude:search" content="Interactive storyboard of the LOT Usership year. Pick any month from day one to month twelve and see the personal OS screen on an ordinary day, or on the day the month closes. A core sample of twelve strata grows as months close. Plain black and white, set in Arial. Also: product roadmap prototype, UI evolution mock-up.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#000,#fff);--l:light-dark(rgb(0 0 0/.42),rgb(255 255 255/.5));--f:light-dark(rgb(0 0 0/.07),rgb(255 255 255/.12))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Arial,Helvetica,sans-serif;overflow-x:clip}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;font-weight:400;margin:0 0 12px;letter-spacing:-.02em}
+h2,h3{font:inherit;margin:0}p{margin:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:start}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.w{max-width:1200px;margin:auto;padding:clamp(20px,3vw,40px) max(16px,4vw) 64px}
+.intro{max-width:62ch;margin-bottom:28px}
+.g{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,64px);align-items:start}
+.dim{opacity:.6}
+/* core */
+.core{position:sticky;top:16px}
+.core ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column-reverse}
+.core li button{display:grid;grid-template-columns:28px minmax(0,1fr) 92px;gap:12px;align-items:center;width:100%;height:44px}
+.s{height:44px;border-inline:1px solid var(--ink);display:block}
+li:last-child .s{border-top:1px solid var(--ink)}.zero .s{border-bottom:1px solid var(--ink)}
+.on .n,.on .wd{text-decoration:underline;text-underline-offset:4px}
+.open .s,.later .s{border-inline-style:dotted}.later{opacity:.45}
+.q{background:radial-gradient(circle,var(--l) 1px,transparent 1.2px) 0 0/12px 12px}
+.c{background:linear-gradient(var(--l) 1px,transparent 1px) 0 0/100% 8px}
+.d{background:repeating-linear-gradient(45deg,var(--l) 0 1px,transparent 1px 6px)}
+.x{background:linear-gradient(var(--l) 1px,transparent 1px) 0 0/4px 4px,linear-gradient(90deg,var(--l) 1px,transparent 1px) 0 0/4px 4px}
+.key{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0 0 40px;font-size:14px}
+.key i{display:block;height:16px;margin-bottom:4px;border:1px solid var(--l)}
+/* os */
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.b{border:1px solid var(--l);border-radius:4px;padding:0 14px;min-height:44px;display:inline-flex;align-items:center}
+.b:hover,.lb:hover{background:linear-gradient(var(--f) 1px,transparent 1px) 0 0/6px 6px,linear-gradient(90deg,var(--f) 1px,transparent 1px) 0 0/6px 6px}
+.b[aria-pressed=true]{background:var(--ink);color:var(--bg)}.b:disabled{opacity:.3;cursor:default}
+.os{border:1px solid var(--l);padding:clamp(16px,3vw,32px);display:flex;flex-direction:column;gap:var(--gap)}
+.r{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px}
+.new .lb::after{content:" new";opacity:.45}
+.o{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pb span{opacity:.15;font-family:monospace}.pb .f{opacity:1}
+.st{max-width:56ch;white-space:pre-line}
+.note{margin-top:16px;max-width:62ch}
+@media(max-width:820px){.g{grid-template-columns:minmax(0,1fr)}.core{position:static}
+.core ol{flex-direction:row}.core li{flex:1}.core li button{display:block;height:auto}.s{height:72px;border:1px solid var(--ink)!important;border-inline-start-width:0!important}.zero .s{border-inline-start-width:1px!important}
+.wd{display:none}.n{display:block;text-align:center;font-size:13px;min-height:28px;padding-top:4px}.key{margin-left:0}}
+@media(max-width:460px){.r{grid-template-columns:minmax(0,1fr);gap:0}.r .lb{opacity:.6}}
+</style></head><body><div class="w">
+<h1>Usership, in twelve layers</h1>
+<p class="intro">Each month closes into one layer: a paragraph, a sentence and a word. The layer always arrives. How dense it is depends on what was written, checked in and tended. Pick a month.</p>
+<div class="g">
+<section class="core" aria-label="Twelve months"><ol id="core"></ol>
+<div class="key"><span><i class="q"></i>Quiet</span><span><i class="c"></i>Clear</span><span><i class="d"></i>Deep</span><span><i class="x"></i>Full</span></div></section>
+<section><div class="bar" id="bar"></div><div class="os" id="os" aria-live="polite"></div><p class="note dim" id="note"></p></section>
+</div>
+<p class="note dim" style="margin-top:40px">Sample year written for the Niccolò Machiavelli demo account. His entries, quotes and counts are invented. “Close” shows the last day of a month.</p>
+</div>
+<script>{
+// j journal, c morning check-ins, s self-care, m memory answers
+const M=[
+{t:'Arrival',j:4,c:18,s:9,m:31,w:['Quiet','Bread','Waiting'],
+ q:'What comes first, before anyone speaks to you?',o:['Water','A window','Bread'],
+ ai:null,
+ a:'18 mornings. You were here.',
+ p:'You arrived with little to say and wrote it down 4 times. On 18 mornings you checked in, most often as unsettled. You told Memory that your day starts before the house wakes, and that bread comes before wine. Nothing here is a pattern yet. One thing already repeats: on days you walked before noon, you came back in the evening and wrote. “The house is louder than the palace,” you noted, and then slept well.',
+ l:'You left the office and found out what a morning is for.'},
+{t:'Body',j:6,c:21,s:16,m:38,w:['Walking','Water','Legs'],
+ q:'After the walk, what does your body ask for?',o:['Rest','Food','Work'],
+ ai:'A walk before noon. 20 minutes.',
+ a:'You tended to yourself 16 times.',
+ p:'This was the month your body entered the record. You finished 16 self-care moments, and 11 of them were walks through the same wood. You checked in on 21 mornings and the word unsettled appeared half as often as before. In 6 entries you described the path, the men cutting timber and your own legs. “I argue less when I have walked,” you wrote. The routine is small and you did not negotiate with it.',
+ l:'You walked the same path until it stopped being a decision.'},
+{t:'Rhythm',j:9,c:24,s:18,m:42,w:['Morning','Order','Path'],
+ q:'Which hour of today is yours alone?',o:['The first','The last','None yet'],
+ ai:'Your mornings are strongest before seven. The walk fits there.',
+ a:'24 mornings. That is a rhythm.',
+ p:'Your days found an order this month. You checked in on 24 mornings, usually before seven, and set a plan on most of them. The walk moved earlier and the writing moved later. You left 9 entries, longer than the ones before. “Morning is the only hour nobody has asked me for,” you wrote in the second week, and then you protected it. When a plan failed, you wrote the reason down instead of the guilt.',
+ l:'You gave the morning a shape and it held.',
+ z:'You arrived restless, learned to walk, and built a morning nobody else owns.'},
+{t:'Weather within',j:8,c:22,s:20,m:40,w:['Temper','Rain','Return'],
+ q:'When the mood drops, what returns first?',o:['Appetite','Humor','Curiosity'],
+ ai:'Rain today. Last three times, reading helped more than walking.',
+ a:'You came back after every hard day.',
+ p:'You had hard days and you recorded them. Low energy appears in 7 of your 22 morning check-ins, most of them on days of rain. What changed is what happened next: you finished 20 self-care moments, more than in any month so far, and the next morning was usually lighter. “My temper is weather, not climate,” you wrote. Of your 8 entries, that is the line the rest of the month keeps proving.',
+ l:'You learned that a low day has a next day.'},
+{t:'Language',j:14,c:25,s:19,m:44,w:['Letters','Honesty','Friend'],
+ q:'Who are you writing to when you write here?',o:['Myself','A friend','Someone later'],
+ ai:'You wrote: “I argue less when I have walked.” Still true?',
+ a:'14 entries. You found your voice.',
+ p:'This month you began to write as if someone would answer. There are 14 entries, against 8 the month before, and most open with a scene instead of a complaint. A friend in Rome appears in several of them. You answered 44 Memory questions and stopped choosing the safe option. “I tell him the truth because he is far away,” you wrote. The walks continue in the background, no longer worth mentioning, which is how a habit looks from the inside.',
+ l:'You started writing to someone and heard yourself.'},
+{t:'Mirror',j:15,c:26,s:22,m:41,w:['Evening','Robe','Threshold'],
+ q:'What do you change when the working day ends?',o:['Clothes','Rooms','Nothing yet'],
+ ai:'In month one you wrote about noise. This week, about evenings.',
+ a:'Half a year. You are easier to recognize.',
+ p:'Evening became the center of the record. In 15 entries you describe one ritual: you take off the clothes of the day at the door, put on better ones, and sit down with your books. You checked in on 26 mornings, and the ones after such evenings read calmer. “At the threshold I stop being tired,” you wrote. In your first month you wrote about a loud house. Now you write about who you become once you close the study door.',
+ l:'You dressed for the evening and it began to take you seriously.',
+ z:'You met your own weather, found a voice for it, and gave the evening a door.'},
+{t:'Pattern',j:2,c:9,s:6,m:12,w:['Rest','Less','Pause'],
+ q:'Is this a pause or a stop?',o:['A pause','Not sure','Leave it'],
+ ai:'Quiet week. Nothing is owed.',
+ a:'9 mornings. The month is still yours.',
+ p:'A quiet month. You checked in on 9 mornings and wrote 2 entries, both short. “Nothing to report, and that is fine,” says the second. The layer is thin and it belongs here as much as the others.',
+ l:'You rested and the place was kept.'},
+{t:'Company',j:10,c:20,s:17,m:35,w:['Company','Cards','Voices'],
+ q:'Whose voice did you enjoy this week?',o:['A neighbor','A friend','My own'],
+ ai:'Your calmest evenings followed an hour with other people.',
+ a:'You returned, and not alone.',
+ p:'You came back through other people. The 10 entries of this month are full of an inn, a card table, a miller, a butcher and loud arguments over small coins. You checked in on 20 mornings, more than twice the count of the month before. You had called such afternoons a waste. Now you write, “I learn more from the card table than from the council.” After those hours you still changed your clothes and still went to your books.',
+ l:'You let people in and kept the evening anyway.'},
+{t:'Direction',j:16,c:25,s:21,m:43,w:['Purpose','Notes','Shape'],
+ q:'What do your notes want to become?',o:['A letter','A book','Only notes'],
+ ai:'Three entries this week circle one subject. It may be a book.',
+ a:'Your notes started pointing one way.',
+ p:'Your notes started to point in one direction. Of 16 entries, most return to the same questions: how power is won, how it is held and why it is lost. You finished 21 self-care moments and the walk now has a job, since that is where the sentences come from. “I have been taking notes for a book without telling myself,” you wrote. You gave the subject a page of its own and a place in the plan.',
+ l:'You noticed that the notes were already a book.',
+ z:'You rested, came back through company, and found out what the notes were for.'},
+{t:'Anticipation',j:18,c:27,s:23,m:40,w:['Patience','Chapter','Work'],
+ q:'Which part resists you today?',o:['The start','The middle','The doubt'],
+ ai:'Chapter day. I moved the walk to six and left the evening empty.',
+ a:'27 mornings, and most had work in them.',
+ p:'This was a working month. You wrote 18 entries, most of them after dark, and checked in on 27 mornings. Four hours in the evening is the figure you keep giving, and in those hours, you say, you forget every trouble. When a chapter stalled you did not force it. “Patience is also a way of attacking,” you wrote, and went for a walk. You finished 23 self-care moments in the busiest month so far.',
+ l:'You worked four hours an evening and called it rest.'},
+{t:'Compression',j:17,c:26,s:24,m:28,w:['Less','Cut','Clear'],
+ q:'Keep or cut?',o:['Keep','Cut'],
+ ai:'Fewer questions this month. I know where to look.',
+ a:'You kept what mattered.',
+ p:'You spent the month removing things. Memory asked you less, 28 questions against 40 the month before, because fewer were needed. In 17 entries you cut ornament from the book and then from the day: one walk, one meal in company, one evening at the desk. “I have not decorated this work,” you wrote, and it reads as true of the routine as well. You finished 24 self-care moments, and nobody had to suggest them.',
+ l:'You took away the ornament and the work stood up.'},
+{t:'Author',j:21,c:28,s:25,m:30,w:['Author','Gift','Door'],
+ q:'Who should read this first?',o:['A friend','A stranger','Me, in a year'],
+ ai:'Good morning, Niccolò. Walk, inn, study. The door is where you left it.',
+ a:'One year. You wrote it.',
+ p:'You finished the book, and the year with it. The last month holds 21 entries and 28 mornings, the most of either. You wrote to your friend in Rome that you had composed a small work, and described the whole day for him: the wood, the inn, the threshold, the books. Every part of that day is somewhere in these twelve layers, and most of it was hard when it first appeared. “I give myself over to them entirely,” you wrote.',
+ l:'You described an ordinary day and it was a life.',
+ z:'You did the work, removed what it did not need, and signed it.'}];
+const T=k=>M.reduce((a,x)=>a+x[k],0);
+const depth=x=>.4*Math.min(1,x.j/12)+.25*Math.min(1,x.c/20)+.2*Math.min(1,x.s/16)+.15*Math.min(1,x.m/30);
+const tier=x=>{const d=depth(x)+1e-9;return d<.35?['q','Quiet']:d<.7?['c','Clear']:d<.9?['d','Deep']:['x','Full']};
+const D=[[0,24,'Breathable'],[3,20,'Comfortable'],[5,14,'Compact'],[7,8,'Dense'],[10,4,'Instrument']];
+// [first month, label, value by month]; fold = tucked under LOT AI from month 11
+const B=[
+[1,'Check-in:',n=>['Unsettled','Steady','Calm','Low','Open','Calm','Tired','Light','Clear','Focused','Clear','Ready'][n-1]],
+[1,'Weather:',()=>'Clear sky, 12℃'],
+[2,'Self-care:',n=>'Walk before noon (20 mins)'],
+[2,'Breathe:',()=>'Off',1],
+[2,'Sound:',()=>'Courtyard, fountain, quill',1],
+[3,'Plan:',n=>n<9?'Walk. Read. Write one page.':'Walk. Inn. Study, four hours.'],
+[3,'Intention:',()=>'Keep the first hour',1],
+[4,'Mood:',()=>'Low on rain, lighter the morning after',1],
+[4,'Energy:',()=>'Highest before seven',1],
+[5,'Your words:',()=>'“I argue less when I have walked.”'],
+[6,'Archetype:',()=>'The Strategist'],
+[6,'Core values:',()=>'Prudence · Adaptability · Fortune',1],
+[7,'Pattern:',()=>'Walk, then write. Seen 9 times in 10.',1],
+[8,'Cohort:',()=>'Renaissance Polymaths, 3 near your rhythm',1],
+[8,'My OS:',()=>'/u/machiavelli'],
+[9,'Direction:',()=>'A small book on principalities'],
+[9,'Next:',()=>'Thursday, letter to Rome',1]];
+const $=i=>document.getElementById(i);let n=6,close=false,all=false,src=false;
+const pb=(v,t=12)=>`<span class="pb" aria-hidden="true">${Array.from({length:t},(_,i)=>`<span class="${i<v?'f':''}">|</span>`).join('')}</span>`;
+const row=(l,v,c='')=>`<div class="r ${c}"><span class="lb">${l}</span><div>${v}</div></div>`;
+const words=k=>M.slice(0,k).map(x=>x.w[0]).join(' · ');
+function screen(){
+ const g=[...D].reverse().find(d=>n>=d[0]);$('os').style.setProperty('--gap',g[1]+'px');
+ const done=close?n:Math.max(0,n-1),x=M[n-1];let h=`<div>Niccolò Machiavelli<br>${n?`Month ${n}, ${close?'last day':'an ordinary day'}`:'Day one'}</div>`;
+ const count=row('Months unlocked:',`${done}/12 &nbsp;${pb(done)}`);
+ if(!n){h+=row('Memory:',`<p>What comes first, before anyone speaks to you?</p><div class="o"><span class="b">Water</span><span class="b">A window</span><span class="b">Bread</span></div>`)+row('Log:','<span class="dim">Write anything.</span>')+count+row('All modules:','<span class="dim">Open any time.</span>');
+  $('note').textContent='Three things on the screen: one question, one place to write, twelve empty layers. Everything Usership includes is one tap away under All modules.'}
+ else if(close){
+  h+=row(`Month ${n}:`,`<p>${x.a}</p>`)+row('Story:',`<p class="st">${x.p}</p>`)+row('In one line:',x.l)+
+  row('Name it:',`<div class="o" style="margin-top:0">${x.w.map((w,i)=>`<span class="b" ${i?'':'aria-current="true" style="background:var(--ink);color:var(--bg)"'}>${w}</span>`).join('')}</div>`)+
+  (x.z?row(`Season ${['I','II','III','IV'][n/3-1]}:`,x.z):'')+count+row('Layer:',`${tier(x)[1]}. ${x.j} entries, ${x.c} mornings, ${x.s} self-care, ${x.m} answers.`);
+  if(n===12)h+=row('The year:',words(12))+row('Kept:',`${T('j')} entries, ${T('c')} mornings, ${T('s')} self-care, ${T('m')} answers.`);
+  $('note').textContent=n===7?'A quiet month still closes and still gets its story. Only the length changes.':n===12?'The twelve words are the year. The twelve sentences read in order are the portrait on the public page, if the member chooses to show it.':`Shown once, at the first check-in after the month ends. The member picks the word. ${M[n].t} opens next.`}
+ else{
+  const live=B.filter(b=>n>=b[0]),fold=n>=11&&!all?live.filter(b=>b[3]):[];
+  if(x.ai)h+=row('LOT® AI:',x.ai,n===2?'new':'');
+  h+=row('Memory:',`<p>${x.q}</p><div class="o">${x.o.map(o=>`<span class="b">${o}</span>`).join('')}</div>`);
+  h+=live.filter(b=>!fold.includes(b)).map(b=>row(b[1],b[2](n),b[0]===n?'new':'')).join('');
+  h+=row('Log:',n===1?'<span class="dim">Write anything.</span>':`${M.slice(0,n-1).reduce((a,y)=>a+y.j,0)} entries kept`);
+  if(n>1){const y=M[n-2];h+=row(`<button id="src" class="lb">${src?'Sources:':'Last month:'}</button>`,src?`${y.j} entries, ${y.c} mornings, ${y.s} self-care, ${y.m} answers.`:`<p class="st">${n<4?y.p:n>9?y.l:y.p.split('. ').slice(0,3).join('. ')+'.'}</p>`,n===2?'new':'')+row('Words so far:',words(n-1))}
+  h+=count;if(n>=11)h+=row('Folded:',`<button class="b" id="fold">${all?'Fold':'Open'} ${live.filter(b=>b[3]).length} modules</button>`);
+  $('note').textContent=`${g[2]} spacing. `+(n===1?'The AI only asks. It has nothing to say yet.':n<4?'The AI offers one routine and nothing else.':n<7?'The AI starts to use what it has been told.':n===7?'The AI notices the silence and does not count it.':n<10?'The AI states what it sees, and can be corrected.':n===10?'The AI prepares the day before being asked.':'The screen gets shorter. What the AI has learned no longer needs a module each.')}
+ $('os').innerHTML=h;
+ if($('fold'))$('fold').onclick=()=>{all=!all;screen()};if($('src'))$('src').onclick=()=>{src=!src;screen();$('src').focus()};
+ const day=(t,v,d)=>`<button class="b" data-v="${v}" aria-pressed="${close==(v==='1')}" ${d?'disabled':''}>${t}</button>`;
+ $('bar').innerHTML=day('Ordinary day','0')+day('Month closes','1',!n)+`<button class="b" data-g="-1" ${n?'':'disabled'}>Earlier</button><button class="b" data-g="1" ${n===12&&close?'disabled':''}>Later</button>`;
+ $('core').innerHTML=[{t:'Day one'},...M].map((y,i)=>{const cl=i&&i<=done;return i?`<li class="${i===n?'on ':''}${cl?'':i===n?'open':'later'}"><button data-n="${i}" aria-label="Month ${i}, ${y.t}" ${i===n?'aria-current="true"':''}><span class="n">${i}</span><span class="s ${cl?tier(y)[0]:''}"></span><span class="wd">${cl?y.w[0]:y.t}</span></button></li>`:`<li class="zero ${n?'':'on'}"><button data-n="0"><span class="n">0</span><span class="s"></span><span class="wd">Day one</span></button></li>`}).join('')}
+$('core').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;n=+b.dataset.n;if(!n)close=false;screen();$('core').querySelector(`[data-n="${n}"]`).focus({preventScroll:true})};
+$('bar').onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=b.dataset.g,v=b.dataset.v;
+ if(v)close=v==='1';else if(g==='1'){if(n&&!close)close=true;else{n=Math.min(12,n+1);close=false}}else if(close)close=false;else{n=Math.max(0,n-1);close=n>0}screen();
+ const f=$('bar').querySelector(g?`[data-g="${g}"]`:`[data-v="${v}"]`);if(f)f.focus()};
+self.LAYERS={M,depth,tier,T};screen();
+}</script></body></html>
