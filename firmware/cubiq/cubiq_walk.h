@@ -32,6 +32,13 @@
  * set, and the caller drops it with cubiq_walk_rest_reset() if the IMU sees the cube moved. The mean
  * removes only the error that differs between fixes; an error the pose or the surface repeats stays.
  *
+ * PAD REFERENCE (R30 F238; off by default). On its pad the cube sits in a recess whose place on the surface is
+ * known (cfg.start). cubiq_walk_pad_look() averages pad_fixes fixes there, before the first flight; the mean
+ * minus cfg.start is the error the surface repeats, and cubiq_walk_fix() subtracts it for the rest of the
+ * walk. The estimate starts at cfg.start. If the difference is above pad_max_um on either axis the walk is
+ * refused (WALK_STOP_SURFACE). cfg.start must NOT come from this cube's own ToF: the difference would then
+ * be 0 whatever the error. It helps only while the error elsewhere resembles the error at the pad.
+ *
  * Pure apart from the cubiq_walk state the caller owns. No malloc, no recursion, no floating point.
  * Frame: world, micrometres; headings mdeg, (-180000, 180000], + counter-clockwise from above.
  */
@@ -64,6 +71,8 @@ typedef struct {
     uint8_t blocked_stop;                       /* 1: stop on a useless or repeated downgrade (F196) */
     uint8_t rest_start;                         /* R29 D137: fixes averaged before the first flight; 0/1 = one */
     uint8_t rest_look;                          /* R29: fixes averaged before every later flight; 0/1 = one */
+    uint8_t pad_fixes;                          /* R30: fixes averaged on the pad to find the surface offset; 0 = off */
+    int32_t pad_max_um;                         /* R30: largest offset believed, per axis; above it: refuse */
 } cubiq_walk_cfg;
 
 typedef enum {
@@ -73,7 +82,8 @@ typedef enum {
     WALK_STOP_CORRIDOR,  /* off the leg's corridor: platform re-plans */
     WALK_STOP_HEADING,   /* heading unknown (G7) */
     WALK_STOP_BLOCKED,   /* F196: the FSM would not throw the stride, and nothing was gained */
-    WALK_STOP_CONFIG
+    WALK_STOP_CONFIG,
+    WALK_STOP_SURFACE    /* R30: on the pad, the fixes disagree with the pad's known place: do not walk */
 } cubiq_walk_act;
 
 typedef struct {
@@ -95,6 +105,8 @@ typedef struct {
     uint32_t strides, pivots, shortened, floored, nudged;
     int64_t rest_sx, rest_sy; /* R29: fixes collected at this rest, not yet in est */
     uint8_t rest_n;
+    int32_t off_x_um, off_y_um; /* R30: surface offset found on the pad, subtracted from every fix */
+    uint8_t pad_bad;            /* R30: latched WALK_STOP_SURFACE */
 } cubiq_walk;
 
 /* Gesture that flew, for cubiq_walk_flew. */
@@ -106,6 +118,9 @@ void cubiq_walk_fix(cubiq_walk *w, const cubiq_walk_cfg *c, int32_t x_um, int32_
 /* R29: one ToF fix taken at rest. Returns how many more this rest needs; 0 = est is updated, call _next. */
 int cubiq_walk_look(cubiq_walk *w, const cubiq_walk_cfg *c, int32_t x_um, int32_t y_um);
 void cubiq_walk_rest_reset(cubiq_walk *w); /* the cube moved: the fixes collected so far are void */
+/* R30: one ToF fix taken in the pad recess, before the first flight. Returns how many more are needed; 0 = done
+ * (or off, or the walk has already begun: nothing changes). */
+int cubiq_walk_pad_look(cubiq_walk *w, const cubiq_walk_cfg *c, int32_t x_um, int32_t y_um);
 cubiq_walk_cmd cubiq_walk_next(cubiq_walk *w, const cubiq_walk_cfg *c, int32_t heading_mdeg);
 /* After the FSM is at rest. flew: the gesture that reached FLIGHT (G_LEAP, G_HOP) or G_NUDGE / G_NONE /
  * CUBIQ_WALK_FLEW_NONE if nothing flew. flew_stride_um: the stride of a LEAP (0 = the full 40 mm LEAP).

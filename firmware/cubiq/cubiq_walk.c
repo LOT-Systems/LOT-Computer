@@ -55,6 +55,8 @@ cubiq_walk_cfg cubiq_walk_default(void) {
     c.readback = 1;
     c.blocked_stop = 1;
     c.rest_start = c.rest_look = 0; /* R29 D137: off */
+    c.pad_fixes = 0;                /* R30: off */
+    c.pad_max_um = 15000;
     return c;
 }
 
@@ -65,9 +67,19 @@ void cubiq_walk_init(cubiq_walk *w) {
     w->blocked = 0;
     w->strides = w->pivots = w->shortened = w->floored = w->nudged = 0;
     cubiq_walk_rest_reset(w);
+    w->off_x_um = w->off_y_um = 0;
+    w->pad_bad = 0;
 }
 
+static int32_t sat32(int64_t v) { return v > INT32_MAX ? INT32_MAX : v < -INT32_MAX ? -INT32_MAX : (int32_t)v; }
+
 void cubiq_walk_fix(cubiq_walk *w, const cubiq_walk_cfg *c, int32_t x_um, int32_t y_um) {
+#ifndef CUBIQ_R30_MUT_NO_OFFSET /* M28: the offset is measured and never used */
+    if (w->off_x_um || w->off_y_um) {
+        x_um = sat32((int64_t)x_um - w->off_x_um);
+        y_um = sat32((int64_t)y_um - w->off_y_um);
+    }
+#endif
     cubiq_trav_est_fix(&w->est, x_um, y_um, c->blend_ppm);
 }
 
@@ -97,6 +109,30 @@ int cubiq_walk_look(cubiq_walk *w, const cubiq_walk_cfg *c, int32_t x_um, int32_
     return 0;
 }
 
+int cubiq_walk_pad_look(cubiq_walk *w, const cubiq_walk_cfg *c, int32_t x_um, int32_t y_um) {
+    int need = c->pad_fixes;
+    int64_t ox, oy;
+    if (need < 1 || w->est.valid || w->pad_bad) return 0;
+    if (need > CUBIQ_WALK_REST_MAX) need = CUBIQ_WALK_REST_MAX;
+    w->rest_sx += x_um;
+    w->rest_sy += y_um;
+    w->rest_n++;
+    if (w->rest_n < need) return need - w->rest_n;
+    ox = (int64_t)mean(w->rest_sx, w->rest_n) - c->start.x_um;
+    oy = (int64_t)mean(w->rest_sy, w->rest_n) - c->start.y_um;
+    cubiq_walk_rest_reset(w);
+#ifndef CUBIQ_R30_MUT_NO_LIMIT /* M29: any offset is believed */
+    if (ox > c->pad_max_um || ox < -(int64_t)c->pad_max_um || oy > c->pad_max_um || oy < -(int64_t)c->pad_max_um) {
+        w->pad_bad = 1;
+        return 0;
+    }
+#endif
+    w->off_x_um = sat32(ox);
+    w->off_y_um = sat32(oy);
+    cubiq_trav_est_fix(&w->est, c->start.x_um, c->start.y_um, c->blend_ppm); /* the first fix overwrites */
+    return 0;
+}
+
 static cubiq_walk_pt leg_from(const cubiq_walk_cfg *c, int k) { return k ? c->wp[k - 1] : c->start; }
 
 cubiq_walk_cmd cubiq_walk_next(cubiq_walk *w, const cubiq_walk_cfg *c, int32_t heading_mdeg) {
@@ -107,6 +143,7 @@ cubiq_walk_cmd cubiq_walk_next(cubiq_walk *w, const cubiq_walk_cfg *c, int32_t h
     o.target_mdeg = heading_mdeg;
     o.leg_heading_mdeg = 0;
     if (c->n < 1 || c->n > CUBIQ_WALK_LEGS_MAX) return o;
+    if (w->pad_bad) { o.act = WALK_STOP_SURFACE; return o; }
     if (w->blocked) { o.act = WALK_STOP_BLOCKED; return o; }
     if (heading_mdeg == NAV_HEADING_UNKNOWN || !w->est.valid) { o.act = WALK_STOP_HEADING; return o; }
     while (w->leg < c->n) {
@@ -208,6 +245,6 @@ int32_t cubiq_walk_flew(cubiq_walk *w, const cubiq_walk_cfg *c, const cubiq_walk
 
 const char *cubiq_walk_act_name(cubiq_walk_act a) {
     static const char *N[] = {"stride", "pivot", "done", "stop_corridor", "stop_heading", "stop_blocked",
-                              "stop_config"};
+                              "stop_config", "stop_surface"};
     return (unsigned)a < sizeof N / sizeof N[0] ? N[a] : "?";
 }

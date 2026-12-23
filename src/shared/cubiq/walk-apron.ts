@@ -289,12 +289,13 @@ export function fragileEndMm(
   b: Pt,
   fragile: Box,
   strideMm: number,
-  opts: { weaveDeg?: number; latMm?: number; runwayMm?: number; stepMm?: number } = {},
+  opts: { weaveDeg?: number; latMm?: number; runwayMm?: number; stepMm?: number; alongMm?: number } = {},
 ): number {
   const weave = ((opts.weaveDeg ?? 13.5) * Math.PI) / 180
   const lat = opts.latMm ?? 10
   const reach = (opts.runwayMm ?? 85) + strideMm
   const step = opts.stepMm ?? 1
+  const along = opts.alongMm ?? 0 // R30 F242: a lasting error also carries the stop PAST the end; 0 = R28
   const L = Math.hypot(b.x - a.x, b.y - a.y)
   const ux = (b.x - a.x) / L
   const uy = (b.y - a.y) / L
@@ -308,7 +309,7 @@ export function fragileEndMm(
     }
     return false
   }
-  for (let s = 0; s <= L; s += step) if (blocked(s)) return Math.max(0, s - step)
+  for (let s = 0; s <= L + along; s += step) if (blocked(s)) return Math.max(0, Math.min(L, s - step - along))
   return L
 }
 
