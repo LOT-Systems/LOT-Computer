@@ -30,6 +30,8 @@
  * until acknowledged, and close themselves once the entry is done or moved.
  *
  * v6: START acknowledges the alert and starts the entry's clock (calendar_track).
+ *
+ * v7: CLOCK CHECK — a clock running for 4 hours asks once whether it was forgotten.
  */
 
 import * as React from 'react'
@@ -64,8 +66,10 @@ import {
   TYPE_CODE,
   alertKey,
   alertLogText,
+  Run,
   buildEntries,
   buildRuns,
+  clockLogText,
   editLogText,
   firedFromLogs,
   formatDTG,
@@ -73,7 +77,9 @@ import {
   formatTMinus,
   getActiveRun,
   getDueAlerts,
+  isLongRun,
   parseLocal,
+  seriesIdOf,
   snoozeTarget,
   toDateKey,
   toTimeKey,
@@ -85,17 +91,18 @@ const PRIORITY_AUTOHIDE_MS = 120_000
 const OUTBOX_RETRY_MS = 60_000
 const MAX_VISIBLE = 4
 /** Stages that stay on screen until ACK. */
-const STICKY: AlertStage[] = ['t0', 'missed']
+const STICKY: AlertStage[] = ['t0', 'missed', 'clock']
 
 /**
  * Reconcile what is on screen with the entries: drop alerts whose entry was closed
  * or rescheduled, and bring back unacknowledged ones lost to a reload.
  */
-function reconcile(prev: Dispatch[], entries: CalendarEntry[]): Dispatch[] {
-  const live = new Map<string, { entry: CalendarEntry; stage: AlertStage }>()
+function reconcile(prev: Dispatch[], entries: CalendarEntry[], run: Run | null): Dispatch[] {
+  const live = new Map<string, { entry: CalendarEntry; stage: AlertStage; run?: Run }>()
   for (const entry of entries) {
     if (entry.status !== 'open') continue
     for (const stage of ALERT_STAGES) live.set(alertKey(entry.id, stage, entry.rev), { entry, stage })
+    if (run?.entryId === entry.id) live.set(alertKey(entry.id, 'clock', run.id), { entry, stage: 'clock', run })
   }
   const next = prev.filter((d) => live.has(d.key))
   for (const { key, firedAt } of readOpenAlerts()) {
@@ -112,6 +119,8 @@ type Dispatch = {
   entry: CalendarEntry
   stage: AlertStage
   firedAt: number
+  /** CLOCK CHECK only: the run it is about. */
+  run?: Run
   /** Last action (Done / Snooze) did not reach the server. */
   unsaved?: boolean
 }
@@ -151,9 +160,10 @@ export function useTrackTime() {
     const active = () =>
       getActiveRun(buildRuns(queryClient.getQueryData<CalendarLog[]>(['/api/calendar']) || []))
 
-    const stop = async (discard = false): Promise<void> => {
+    /** Pass `runId` to stop only that run, never one started since. */
+    const stop = async (discard = false, runId?: string): Promise<void> => {
       const run = active()
-      if (!run) return
+      if (!run || (runId && run.id !== runId)) return
       const now = new Date()
       const elapsed = Math.max(0, now.getTime() - run.startedAt)
       await save({
@@ -192,8 +202,10 @@ export function useTrackTime() {
       })
     }
 
-    const stopFor = async (entryId: string) => {
-      if (active()?.entryId === entryId) await stop()
+    /** Stop the clock if it runs on this entry, or on any day of this series. */
+    const stopFor = async (id: string) => {
+      const running = active()?.entryId
+      if (running && (running === id || seriesIdOf(running) === id)) await stop()
     }
     return { start, stop, stopFor }
   }, [save, queryClient])
@@ -209,7 +221,8 @@ export function useSetEntryStatus() {
   return React.useCallback(
     async (entry: CalendarEntry, status: EntryStatus): Promise<void> => {
       if (status !== 'open') await stopFor(entry.id)
-      const verb = status === 'done' ? 'DONE' : status === 'cancelled' ? 'SCRUBBED' : 'REOPENED'
+      const verb =
+        status === 'done' ? 'DONE' : status === 'open' ? 'REOPENED' : entry.repeat ? 'SKIPPED' : 'SCRUBBED'
       return save({
         text: `[${verb}] ${TYPE_CODE[entry.type]}: ${entry.text}${entry.time ? ` · ${entry.time}` : ''} · ${entry.date}`,
         event: 'calendar_status',
@@ -220,6 +233,36 @@ export function useSetEntryStatus() {
           entryType: entry.type,
           date: entry.date,
           time: entry.time,
+          ...(entry.repeat ? { repeat: entry.repeat } : {}),
+        },
+      })
+    },
+    [save, stopFor]
+  )
+}
+
+/** End a series from this day on. Earlier days, and days already done, stay. Rejects on failure. */
+export function useEndSeries() {
+  const save = useSaveCalendarLog()
+  const { stopFor } = useTrackTime()
+  return React.useCallback(
+    async (entry: CalendarEntry): Promise<void> => {
+      if (!entry.seriesId) return
+      await stopFor(entry.seriesId)
+      // The day this occurrence belongs to, even if it was moved to another date.
+      const endFrom = entry.id.split('#')[1]
+      await save({
+        text: `[SERIES ENDED] ${TYPE_CODE[entry.type]}: ${entry.text} · from ${endFrom}`,
+        event: 'calendar_status',
+        metadata: {
+          entryId: entry.seriesId,
+          status: 'cancelled',
+          endFrom,
+          text: entry.text,
+          entryType: entry.type,
+          date: endFrom,
+          time: entry.time,
+          repeat: entry.repeat,
         },
       })
     },
@@ -264,7 +307,7 @@ function beep(stage: AlertStage) {
     const Ctx = (window as any).AudioContext || (window as any).webkitAudioContext
     if (!Ctx) return
     const ctx = new Ctx()
-    const pulses = stage === 't0' ? 3 : stage === 't15' || stage === 'missed' ? 2 : 1
+    const pulses = stage === 't0' ? 3 : stage === 'day' ? 1 : 2
     for (let i = 0; i < pulses; i++) {
       const osc = ctx.createOscillator()
       const gain = ctx.createGain()
@@ -287,7 +330,7 @@ function raiseSystemNotification(d: Dispatch) {
     const n = new Notification(
       `LOT // ${STAGE_PRIORITY[d.stage]} // ${STAGE_LABEL[d.stage]}`,
       {
-        body: `${TYPE_CODE[d.entry.type]}: ${d.entry.text}${d.entry.time ? ` · ${d.entry.time}` : ''}`,
+        body: `${TYPE_CODE[d.entry.type]}: ${d.entry.text}${d.entry.time && !d.run ? ` · ${d.entry.time}` : ''}`,
         tag: `lot-cal-${d.key}`,
         requireInteraction: d.stage === 't0',
       }
@@ -312,23 +355,30 @@ export function CalendarAlerts() {
   const [now, setNow] = React.useState(() => Date.now())
   const firedRef = React.useRef<Set<string>>(new Set(readLocalFired()))
 
-  const entries = React.useMemo(() => buildEntries(calendarLogs || []), [calendarLogs])
+  // `today` keeps repeating entries expanding in a tab that stays open for weeks.
+  const today = toDateKey(new Date(now))
+  const entries = React.useMemo(() => buildEntries(calendarLogs || []), [calendarLogs, today])
+  const activeRun = React.useMemo(() => getActiveRun(buildRuns(calendarLogs || [])), [calendarLogs])
+  const ownIds = React.useMemo(
+    () => new Set((calendarLogs || []).filter((l) => l.event === 'calendar_entry').map((l) => l.id)),
+    [calendarLogs]
+  )
   const serverFired = React.useMemo(() => firedFromLogs(calendarLogs || []), [calendarLogs])
 
   const optsRef = React.useRef({ soundOn, systemAlerts })
   optsRef.current = { soundOn, systemAlerts }
   // Latest data for the (possibly async, lock-guarded) fire step.
-  const dataRef = React.useRef({ entries, serverFired })
-  dataRef.current = { entries, serverFired }
+  const dataRef = React.useRef({ entries, serverFired, activeRun, ownIds })
+  dataRef.current = { entries, serverFired, activeRun, ownIds }
 
   // Send unconfirmed alert rows. Each is retried at most once a minute until accepted.
   const attemptsRef = React.useRef(new Map<string, number>())
   const flushOutbox = React.useCallback(() => {
     const now = Date.now()
     // Only rows for entries this account owns — the browser may be shared.
-    const own = new Set(dataRef.current.entries.map((e) => e.id))
+    const own = dataRef.current.ownIds
     for (const { key, payload } of readOutbox(now)) {
-      if (!own.has(payload.metadata.entryId)) continue
+      if (!own.has(seriesIdOf(payload.metadata.entryId))) continue
       if (now - (attemptsRef.current.get(key) ?? 0) < OUTBOX_RETRY_MS) continue
       attemptsRef.current.set(key, now)
       saveLog(payload).then(
@@ -339,21 +389,26 @@ export function CalendarAlerts() {
   }, [saveLog])
 
   const fire = React.useCallback(() => {
-    const { entries, serverFired } = dataRef.current
+    const { entries, serverFired, activeRun } = dataRef.current
     const nowDate = new Date()
     setNow(nowDate.getTime())
-    setDispatches((prev) => reconcile(prev, entries))
+    setDispatches((prev) => reconcile(prev, entries, activeRun))
     // Ledger is re-read inside the lock, so another tab's fire is always visible here.
     const fired = new Set<string>([...serverFired, ...firedRef.current, ...readLocalFired()])
-    const due = getDueAlerts(entries, nowDate, fired)
+    const due: { entry: CalendarEntry; stage: AlertStage; run?: Run }[] = getDueAlerts(entries, nowDate, fired)
+    if (isLongRun(activeRun, nowDate.getTime()) && !fired.has(alertKey(activeRun.entryId, 'clock', activeRun.id))) {
+      const entry = entries.find((e) => e.id === activeRun.entryId)
+      if (entry) due.push({ entry, stage: 'clock', run: activeRun })
+    }
     if (!due.length) return
 
     const fresh: Dispatch[] = []
-    for (const { entry, stage } of due) {
-      const key = alertKey(entry.id, stage, entry.rev)
+    for (const { entry, stage, run } of due) {
+      const rev = run ? run.id : entry.rev
+      const key = alertKey(entry.id, stage, rev)
       firedRef.current.add(key)
       writeLocalFired(key)
-      const d: Dispatch = { key, entry, stage, firedAt: nowDate.getTime() }
+      const d: Dispatch = { key, entry, stage, run, firedAt: nowDate.getTime() }
       fresh.push(d)
       if (STICKY.includes(stage)) holdOpenAlert({ key, firedAt: d.firedAt })
 
@@ -361,12 +416,12 @@ export function CalendarAlerts() {
         key,
         queuedAt: nowDate.getTime(),
         payload: {
-          text: alertLogText(entry, stage, nowDate),
+          text: run ? clockLogText(run, nowDate) : alertLogText(entry, stage, nowDate),
           event: 'calendar_alert',
           metadata: {
             entryId: entry.id,
             stage,
-            rev: entry.rev || undefined,
+            rev: rev || undefined,
             priority: STAGE_PRIORITY[stage],
             text: entry.text,
             entryType: entry.type,
@@ -383,7 +438,7 @@ export function CalendarAlerts() {
     if (optsRef.current.soundOn) {
       const top: AlertStage = fresh.some((d) => d.stage === 't0')
         ? 't0'
-        : fresh.some((d) => d.stage === 't15' || d.stage === 'missed')
+        : fresh.some((d) => d.stage !== 'day')
           ? 't15'
           : 'day'
       beep(top)
@@ -473,6 +528,11 @@ export function CalendarAlerts() {
     track.start(d.entry).catch(() => restore(d))
   }
 
+  const stopClock = (d: Dispatch, discard: boolean) => {
+    ack(d.key)
+    track.stop(discard, d.run?.id).catch(() => restore(d))
+  }
+
   const snooze = (d: Dispatch) => {
     const target = snoozeTarget(d.entry, new Date())
     ack(d.key)
@@ -512,17 +572,32 @@ export function CalendarAlerts() {
               <span>
                 {STAGE_LABEL[d.stage]} · {TYPE_CODE[d.entry.type]}
               </span>
-              {d.entry.at !== null && <span>{formatTMinus(d.entry.at, now)}</span>}
+              {d.run ? (
+                <span>{formatElapsed(now - d.run.startedAt)}</span>
+              ) : (
+                d.entry.at !== null && <span>{formatTMinus(d.entry.at, now)}</span>
+              )}
             </div>
             <div className="flex justify-between gap-16 mt-8">
               <span className="break-words min-w-0">{d.entry.text}</span>
-              {d.entry.time && <span className="tabular-nums">{d.entry.time}</span>}
+              {d.entry.time && !d.run && <span className="tabular-nums">{d.entry.time}</span>}
             </div>
             <div className="flex flex-wrap gap-x-16 gap-y-8 mt-16">
               <button className="text-acc hover:opacity-60 transition-opacity" onClick={() => ack(d.key)}>
-                ACK
+                {d.run ? 'KEEP RUNNING' : 'ACK'}
               </button>
-              {d.entry.type !== 'note' && d.stage !== 'missed' && (
+              {d.run &&
+                [false, true].map((discard) => (
+                  <button
+                    key={String(discard)}
+                    className="text-acc/40 hover:text-acc transition-opacity"
+                    onClick={() => stopClock(d, discard)}
+                    title={discard ? 'Stop without counting the time' : 'Stop and log the time'}
+                  >
+                    {discard ? 'DISCARD' : 'STOP'}
+                  </button>
+                ))}
+              {d.entry.type !== 'note' && d.stage !== 'missed' && !d.run && (
                 <button
                   className="text-acc/40 hover:text-acc transition-opacity"
                   onClick={() => startClock(d)}
@@ -531,7 +606,7 @@ export function CalendarAlerts() {
                   START
                 </button>
               )}
-              {d.entry.type !== 'note' && (
+              {d.entry.type !== 'note' && !d.run && (
                 <button
                   className="text-acc/40 hover:text-acc transition-opacity"
                   onClick={() => done(d)}
@@ -539,7 +614,7 @@ export function CalendarAlerts() {
                   DONE
                 </button>
               )}
-              {d.entry.at !== null && (
+              {d.entry.at !== null && !d.run && (
                 <button
                   className="text-acc/40 hover:text-acc transition-opacity"
                   onClick={() => snooze(d)}

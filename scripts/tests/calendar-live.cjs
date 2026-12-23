@@ -3,7 +3,7 @@
  *
  * Creates throwaway users, so run it against a DISPOSABLE local database only:
  *   DATABASE_URL=postgres://…@127.0.0.1/lot BASE_URL=http://127.0.0.1:4455 \
- *     [SHOTS=dir] node scripts/tests/calendar-live.cjs [api|alerts|devices|clock|phone …]
+ *     [SHOTS=dir] node scripts/tests/calendar-live.cjs [api|alerts|devices|clock|repeat|phone …]
  * Needs the built server running (NODE_ENV not "production") and Playwright installed.
  */
 const { randomUUID } = require('crypto')
@@ -15,7 +15,7 @@ const BASE = process.env.BASE_URL || 'http://127.0.0.1:4455'
 const SHOTS = process.env.SHOTS
 // The server allows 100 requests/min per IP (static files included), so run one part per
 // server start, or wait a minute between parts.
-const PARTS = process.argv.length > 2 ? process.argv.slice(2) : ['api', 'alerts', 'devices', 'clock', 'phone']
+const PARTS = process.argv.length > 2 ? process.argv.slice(2) : ['api', 'alerts', 'devices', 'clock', 'repeat', 'phone']
 const dbUrl = new URL(process.env.DATABASE_URL)
 if (!['127.0.0.1', 'localhost'].includes(dbUrl.hostname)) throw new Error('Refusing: DATABASE_URL is not local')
 
@@ -353,6 +353,75 @@ async function ui(part) {
       check('no page errors', !page.errors.length, page.errors)
       await ctx.close()
     }
+    if (part === 'repeat') {
+      const u = await makeUser()
+      const { ctx, page } = await open(browser, u, { width: 1280, height: 900 })
+      await page.goto(BASE)
+      // Create a daily task through the form, starting today, all day.
+      await page.getByRole('button', { name: 'Add date' }).click({ timeout: 20000 })
+      await page.locator('button.font-bold', { hasText: new RegExp(`^[MTWFS]${now.getDate()}$`) }).click()
+      await page.getByRole('button', { name: 'Note / Task / Call' }).locator('visible=true').click()
+      await page.getByRole('button', { name: /^task$/i }).click()
+      await page.getByRole('button', { name: /^daily$/i }).click()
+      await page.getByPlaceholder('Add task...').fill('Stretch')
+      if (SHOTS) await page.getByPlaceholder('Add task...').locator('xpath=ancestor::div[contains(@class,"w-full")][1]').screenshot({ path: path.join(SHOTS, 'repeat-form.png') })
+      await page.getByRole('button', { name: 'Add', exact: true }).click()
+      const [series] = (await until(async () => ((await rows(u.id, 'calendar_entry')).length ? rows(u.id, 'calendar_entry') : null))) || []
+      check('form saves a daily entry', series?.metadata.repeat === 'daily' && /· daily\)$/.test(series.text), series)
+      await page.getByRole('button', { name: 'Close', exact: true }).click()
+
+      const row = page.locator('button', { hasText: 'Stretch' })
+      await row.first().waitFor()
+      check('upcoming lists the series once', (await row.count()) === 1, await row.allInnerTexts())
+      const today = dateKey(now)
+      const tomorrow = dateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1))
+      const label = (key) => new Date(`${key}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+      const act = (name) => row.first().locator('xpath=..').getByRole('button', { name, exact: true })
+      await row.first().click()
+      if (SHOTS) await row.first().locator('xpath=ancestor::div[contains(@class,"w-full")][1]').screenshot({ path: path.join(SHOTS, 'repeat-row.png') })
+      await act('Done').click()
+      check('Done rolls on to the next day', await until(async () => (await row.first().innerText()).includes(label(tomorrow))), await row.allInnerTexts())
+      const [st] = await rows(u.id, 'calendar_status')
+      check('… and logs only that day', st?.metadata.entryId === `${series.id}#${today}` && st.metadata.status === 'done', st)
+
+      await row.first().click()
+      await act('End series').click()
+      check('End series asks first', (await act('Confirm end').isVisible()) && (await rows(u.id, 'calendar_status')).length === 1)
+      await act('Confirm end').click()
+      check('ended series leaves the list', await until(async () => !(await row.count())))
+      const end = (await rows(u.id, 'calendar_status')).find((r) => r.metadata.endFrom)
+      check('… from the day it was ended on', end?.metadata.entryId === series.id && end.metadata.endFrom === tomorrow, end)
+      await page.goto(`${BASE}/log`)
+      check('Log shows SERIES ENDED', await until(async () => /SERIES ENDED/i.test(await page.locator('body').innerText())))
+      check('no page errors', !page.errors.length, page.errors)
+      await ctx.close()
+
+      // Alerts: a timed daily entry due now, unattended for days, plus a clock left on.
+      const v = await makeUser()
+      const back = new Date(now.getTime() - 5 * 86400000)
+      const daily = await addLog(v.id, 'calendar_entry', { date: dateKey(back), text: 'Stand-up', entryType: 'call', repeat: 'daily', time: timeKey(now) }, new Date(back.getTime() - 86400000))
+      const taskId = await addEntry(v.id, 'Forgotten task', inMin(3 * 24 * 60), 'task')
+      const runId = await addLog(v.id, 'calendar_track', { action: 'start', entryId: taskId, at: inMin(-300).toISOString(), text: 'Forgotten task', entryType: 'task' }, inMin(-300))
+      const w = await open(browser, v, { width: 1280, height: 900 })
+      await w.page.goto(BASE)
+      const flash = w.page.locator('.lot-cal-in', { hasText: 'CAL // FLASH' })
+      const checkCard = w.page.locator('.lot-cal-in', { hasText: 'CLOCK CHECK' })
+      await flash.waitFor({ timeout: 20000 })
+      await checkCard.waitFor({ timeout: 10000 })
+      await w.page.waitForTimeout(400)
+      check('due series: one FLASH, no pile of missed days', (await w.page.locator('.lot-cal-in').count()) === 2, await w.page.locator('.lot-cal-in').allInnerTexts())
+      if (SHOTS) await checkCard.screenshot({ path: path.join(SHOTS, 'clock-check.png') })
+      const alerts = (await until(async () => ((await rows(v.id, 'calendar_alert')).length === 2 ? rows(v.id, 'calendar_alert') : null))) || []
+      check('both alerts are in Log, the FLASH for today only', alerts.some((r) => r.metadata.entryId === `${daily}#${today}` && r.metadata.stage === 't0') && alerts.some((r) => r.metadata.stage === 'clock' && r.metadata.rev === runId), alerts)
+      await w.page.reload()
+      await checkCard.waitFor({ timeout: 20000 })
+      await checkCard.getByRole('button', { name: 'STOP' }).click()
+      const stopped = await until(async () => (await rows(v.id, 'calendar_track')).find((r) => r.metadata.action === 'stop'))
+      check('CLOCK CHECK survives a reload; STOP logs the time', stopped?.metadata.trackId === runId && stopped.metadata.sec >= 18000 && !(await checkCard.count()), stopped)
+      check('… and it is logged once', (await rows(v.id, 'calendar_alert')).length === 2)
+      check('no page errors', !w.page.errors.length, w.page.errors)
+      await w.ctx.close()
+    }
     if (part === 'phone') {
       // Phone: open calendar + add form must fit.
       const p = await makeUser()
@@ -392,8 +461,9 @@ async function ui(part) {
       const small = await open(browser, q, { width: 375, height: 812 })
       await small.page.goto(BASE)
       await small.page.getByText(/On clock 15:0/i).waitFor({ timeout: 20000 })
-      await small.page.getByRole('button', { name: 'Discard' }).click()
+      await small.page.getByRole('button', { name: 'Discard', exact: true }).click()
       const gone = await until(async () => !(await small.page.getByText(/On clock/i).count()))
+      check('… and its CLOCK CHECK alert closes too', await until(async () => !(await small.page.locator('[role=alert]').count())))
       const [disc] = (await rows(q.id, 'calendar_track')).filter((r) => r.metadata.action === 'stop')
       check('Discard ends the clock and counts nothing', gone && disc?.metadata.discarded === true && !(await small.page.getByText('Tracked today').count()), disc)
       await small.ctx.close()

@@ -13,6 +13,9 @@ import {
   formatDTG,
   formatElapsed,
   getActiveRun,
+  getNextEvent,
+  isLongRun,
+  clockLogText,
   trackedMs,
   trackedToday,
   formatOverdue,
@@ -43,6 +46,7 @@ const entry = (date: string, time: string | null, createdAt: Date, extra: Record
     date,
     text: extra.text || `Item ${seq}`,
     entryType: extra.entryType || 'call',
+    ...(extra.repeat ? { repeat: extra.repeat } : {}),
     ...(time ? { time, at: iso(parseLocal(date, time)!) } : {}),
   },
 })
@@ -65,7 +69,7 @@ const status = (entryId: string, s: string, at: Date): CalendarLogLike => ({
   metadata: { entryId, status: s },
 })
 const due = (logs: CalendarLogLike[], now: Date) =>
-  getDueAlerts(buildEntries(logs), now, firedFromLogs(logs)).map((d) => `${d.entry.id}:${d.stage}`)
+  getDueAlerts(buildEntries(logs, now), now, firedFromLogs(logs)).map((d) => `${d.entry.id}:${d.stage}`)
 
 console.log(`Calendar core · TZ=${Intl.DateTimeFormat().resolvedOptions().timeZone}`)
 
@@ -248,6 +252,84 @@ ok('clock: elapsed readout and stop id', () => {
   assert.equal(calendarStopLogId('u', m), calendarStopLogId('u', { ...m, sec: 9 }))
   assert.notEqual(calendarStopLogId('u', m), calendarStopLogId('v', m))
   assert.equal(calendarStopLogId('u', { ...m, action: 'start' }), null)
+})
+
+// ── v7: repeating entries ───────────────────────────────────────
+const NOW = L(2026, 12, 23, 12)
+const daily = (extra = {}) => entry('2026-12-20', '09:00', L(2026, 12, 19, 9), { repeat: 'daily', entryType: 'task', ...extra })
+const days = (logs: CalendarLogLike[], now = NOW, through = '') => buildEntries(logs, now, through).map((e) => e.date)
+ok('repeat: daily and weekly days, across month and year', () => {
+  assert.deepEqual(days([daily()]).slice(0, 3), ['2026-12-20', '2026-12-21', '2026-12-22'])
+  assert.equal(days([daily()]).at(-1), '2027-01-27')
+  const w = entry('2026-12-22', null, L(2026, 12, 20), { repeat: 'weekly' })
+  assert.deepEqual(days([w]).slice(0, 3), ['2026-12-22', '2026-12-29', '2027-01-05'])
+  assert.equal(days([w], NOW, '2027-06-30').at(-1), '2027-06-29')
+})
+ok('repeat: a year of days has no gap or double, always at 09:00 (DST)', () => {
+  const all = buildEntries([daily()], NOW, '2027-12-31')
+  assert.equal(new Set(all.map((e) => e.id)).size, 377)
+  assert.ok(all.every((e) => new Date(e.at!).getHours() === 9 && new Date(e.at!).getMinutes() === 0))
+})
+ok('repeat: old series stays bounded and weekly keeps its weekday; far start still shows', () => {
+  const w = entry('2015-01-06', null, L(2015, 1, 1), { repeat: 'weekly' }) // Tuesday
+  const d = buildEntries([w], NOW)
+  assert.ok(d.length < 70 && d.every((e) => parseLocal(e.date)!.getDay() === 2))
+  assert.deepEqual(days([entry('2028-05-05', null, NOW, { repeat: 'daily' })]), ['2028-05-05'])
+})
+ok('repeat: unknown rule is a one-off entry with its plain id', () => {
+  const e = daily({ repeat: 'hourly' })
+  assert.deepEqual(buildEntries([e], NOW).map((x) => [x.id, x.repeat]), [[e.id, null]])
+})
+ok('repeat: Done / Skip closes one day; upcoming lists the series once', () => {
+  const e = daily()
+  const up = (logs: CalendarLogLike[], now: Date) => getUpcoming(buildEntries(logs, now), now).map((x) => x.id)
+  const early = L(2026, 12, 23, 8)
+  assert.deepEqual(up([e], early), [`${e.id}#2026-12-23`])
+  assert.deepEqual(up([e, status(`${e.id}#2026-12-23`, 'done', early)], early), [`${e.id}#2026-12-24`])
+  assert.equal(getNextEvent(buildEntries([e], NOW), NOW)!.date, '2026-12-24')
+})
+ok('repeat: each day alerts once, on its own', () => {
+  const e = daily()
+  const d23 = `${e.id}#2026-12-23`
+  const t0 = alertRow(d23, 't0', L(2026, 12, 23, 9))
+  assert.deepEqual(due([e], L(2026, 12, 23, 9)), [`${d23}:t0`])
+  assert.deepEqual(due([e, t0], L(2026, 12, 23, 13)), [])
+  assert.deepEqual(due([e, t0], L(2026, 12, 24, 8, 50)), [`${e.id}#2026-12-24:t15`])
+})
+ok('repeat: after days away, one MISSED and one overdue; closing it reveals no older day', () => {
+  const e = daily()
+  const d23 = `${e.id}#2026-12-23`
+  const od = (logs: CalendarLogLike[]) => getOverdue(buildEntries(logs, NOW), NOW).map((x) => x.id)
+  assert.deepEqual(due([e], NOW), [`${d23}:missed`])
+  assert.deepEqual(od([e]), [d23])
+  const closed = [e, status(d23, 'done', NOW)]
+  assert.deepEqual(due(closed, NOW), [])
+  assert.deepEqual(od(closed), [])
+})
+ok('repeat: snooze moves one day only', () => {
+  const e = daily()
+  const d23 = `${e.id}#2026-12-23`
+  const list = buildEntries([e, edit(d23, '2026-12-23', '09:10', L(2026, 12, 23, 9), 'snooze')], NOW)
+  assert.deepEqual(list.filter((x) => x.time !== '09:00').map((x) => [x.id, x.time]), [[d23, '09:10']])
+})
+ok('repeat: ending keeps earlier and done days', () => {
+  const e = daily()
+  const end: CalendarLogLike = {
+    id: 'end', event: 'calendar_status', createdAt: iso(NOW),
+    metadata: { entryId: e.id, status: 'cancelled', endFrom: '2026-12-22' },
+  }
+  assert.deepEqual(days([e, status(`${e.id}#2026-12-23`, 'done', NOW), end]), ['2026-12-20', '2026-12-21', '2026-12-23'])
+  const run = start(`${e.id}#2026-12-23`, L(2026, 12, 23, 9))
+  assert.ok(getActiveRun(buildRuns([run])))
+  assert.equal(getActiveRun(buildRuns([run, end])), null)
+})
+ok('clock check: due at 4 h, only while running', () => {
+  const a = start('A', L(2026, 12, 23, 9))
+  const run = getActiveRun(buildRuns([a]))
+  assert.equal(isLongRun(run, +L(2026, 12, 23, 12, 59)), false)
+  assert.equal(isLongRun(run, +L(2026, 12, 23, 13)), true)
+  assert.equal(isLongRun(getActiveRun(buildRuns([a, stop(a, L(2026, 12, 23, 10))])), +L(2026, 12, 23, 14)), false)
+  assert.equal(clockLogText(run!, L(2026, 12, 23, 13)), '[PRIORITY] CLOCK CHECK · TASK: A · 04:00:00 · DTG 231300J DEC 26')
 })
 
 console.log(`\n${n}/${n} PASS`)

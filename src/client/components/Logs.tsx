@@ -16,7 +16,7 @@ import dayjs from '#client/utils/dayjs'
 import * as fp from '#shared/utils/fp'
 import { Log, LogSettingsChangeMetadata } from '#shared/types'
 import { cn } from '#client/utils'
-import { formatElapsed } from '#client/utils/calendar'
+import { AlertStage, STAGE_LABEL, formatElapsed } from '#client/utils/calendar'
 import { atom, map } from 'nanostores'
 import {
   COUNTRY_BY_ALPHA3,
@@ -2090,6 +2090,7 @@ export const Logs: React.FC = React.memo(function LogsInner() {
                 {date && (
                   <div className="opacity-40 mt-8 tabular-nums">
                     {date}{time ? ` · ${time}` : ''}
+                    {log.metadata?.repeat ? ` · ${log.metadata.repeat}` : ''}
                   </div>
                 )}
               </Block>
@@ -2102,8 +2103,7 @@ export const Logs: React.FC = React.memo(function LogsInner() {
           const entryText = log.metadata?.text as string | undefined
           const time = log.metadata?.time as string | undefined
           const dtg = log.metadata?.dtg as string | undefined
-          const stageLabel =
-            stage === 't0' ? 'T-0' : stage === 't15' ? 'T-15' : stage === 'missed' ? 'MISSED' : 'DAY-OF'
+          const stageLabel = STAGE_LABEL[stage as AlertStage] || STAGE_LABEL.day
           return (
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
               <Block label="CAL-ALERT:" blockView>
@@ -2171,7 +2171,16 @@ export const Logs: React.FC = React.memo(function LogsInner() {
           const entryText = log.metadata?.text as string | undefined
           const date = log.metadata?.date as string | undefined
           const time = log.metadata?.time as string | undefined
-          const verb = status === 'done' ? 'DONE' : status === 'cancelled' ? 'SCRUBBED' : 'REOPENED'
+          const verb =
+            status === 'done'
+              ? 'DONE'
+              : status !== 'cancelled'
+                ? 'REOPENED'
+                : log.metadata?.endFrom
+                  ? 'SERIES ENDED'
+                  : log.metadata?.repeat
+                    ? 'SKIPPED'
+                    : 'SCRUBBED'
           return (
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
               <Block label="CAL:" blockView>

@@ -23,6 +23,8 @@ import {
   CalendarEntry,
   ENTRY_TYPES,
   EntryType,
+  REPEATS,
+  Repeat,
   TYPE_CODE,
   buildEntries,
   buildRuns,
@@ -40,7 +42,7 @@ import {
   trackedMs,
   trackedToday,
 } from '#client/utils/calendar'
-import { EntryPatch, useEditEntry, useSetEntryStatus, useTrackTime } from './CalendarAlerts'
+import { EntryPatch, useEditEntry, useEndSeries, useSetEntryStatus, useTrackTime } from './CalendarAlerts'
 
 const INPUT_CLS =
   'bg-transparent border border-acc/20 text-acc px-4 py-2 outline-none focus:border-acc/40 tabular-nums'
@@ -151,6 +153,7 @@ function EntryRow({
   onStart,
   onStatus,
   onEdit,
+  onEndSeries,
 }: {
   entry: CalendarEntry
   showDate: boolean
@@ -164,12 +167,15 @@ function EntryRow({
   onStart: () => Promise<void>
   onStatus: (s: 'done' | 'cancelled' | 'open') => Promise<void>
   onEdit: (patch: EntryPatch) => Promise<void>
+  onEndSeries: () => Promise<void>
 }) {
   const [editing, setEditing] = React.useState(false)
+  const [confirmEnd, setConfirmEnd] = React.useState(false)
   const [saveState, setSaveState] = React.useState<'idle' | 'saving' | 'failed'>('idle')
   React.useEffect(() => {
     if (isOpen) return
     setEditing(false)
+    setConfirmEnd(false)
     setSaveState((s) => (s === 'failed' ? 'idle' : s))
   }, [isOpen])
   const run = (action: () => Promise<void>) => {
@@ -216,6 +222,7 @@ function EntryRow({
         <div className="flex flex-wrap gap-x-16 gap-y-4 mt-4 mb-8 text-acc/40">
           <span className="uppercase tracking-widest">
             {TYPE_CODE[entry.type]}
+            {entry.repeat ? ` · ${entry.repeat}` : ''}
             {entry.snoozed ? ' · SNZ' : ''}
             {tracked > 0 && <span className="tabular-nums"> · {formatElapsed(tracked)}</span>}
           </span>
@@ -226,7 +233,7 @@ function EntryRow({
           )}
           {!closed && (
             <button className="hover:text-acc transition-opacity" onClick={() => setEditing(true)}>
-              Edit
+              {entry.repeat ? 'Edit day' : 'Edit'}
             </button>
           )}
           {!closed && entry.type !== 'note' && (
@@ -236,7 +243,15 @@ function EntryRow({
           )}
           {!closed && (
             <button className="hover:text-acc transition-opacity" onClick={() => run(() => onStatus('cancelled'))}>
-              Cancel
+              {entry.repeat ? 'Skip day' : 'Cancel'}
+            </button>
+          )}
+          {!closed && entry.repeat && (
+            <button
+              className={cn('hover:text-acc transition-opacity', confirmEnd && 'text-acc')}
+              onClick={() => (confirmEnd ? run(onEndSeries) : setConfirmEnd(true))}
+            >
+              {confirmEnd ? 'Confirm end' : 'End series'}
             </button>
           )}
           {closed && (
@@ -258,6 +273,7 @@ export function CalendarWidget() {
   const setStatus = useSetEntryStatus()
   const track = useTrackTime()
   const editEntry = useEditEntry()
+  const endSeries = useEndSeries()
   const systemAlerts = useStore($calendarSystemAlerts)
 
   const [isCalendarOpen, setIsCalendarOpen] = React.useState(false)
@@ -270,13 +286,24 @@ export function CalendarWidget() {
   const [entryText, setEntryText] = React.useState('')
   const [entryTime, setEntryTime] = React.useState('')
   const [entryType, setEntryType] = React.useState<EntryType>('note')
+  const [entryRepeat, setEntryRepeat] = React.useState<Repeat | null>(null)
   const [expandedId, setExpandedId] = React.useState<string | null>(null)
   const [formError, setFormError] = React.useState<string | null>(null)
 
-  const entries = React.useMemo(() => buildEntries(calendarLogs || []), [calendarLogs])
+  const weeks = React.useMemo(
+    () => getMonthGrid(viewMonth.year, viewMonth.month),
+    [viewMonth]
+  )
 
   // Tick every second only when the next event is within 24h — otherwise 30s.
   const coarseNow = useNow(false)
+  // Repeating entries expand to the end of the month in view.
+  const coarseDay = toDateKey(coarseNow)
+  const gridEnd = toDateKey(weeks[weeks.length - 1][6])
+  const entries = React.useMemo(
+    () => buildEntries(calendarLogs || [], new Date(), gridEnd),
+    [calendarLogs, coarseDay, gridEnd]
+  )
   const nextEvent = React.useMemo(() => getNextEvent(entries, coarseNow), [entries, coarseNow])
   const isSoon = !!nextEvent && (nextEvent.at as number) - coarseNow.getTime() < 24 * 3600 * 1000
   const runs = React.useMemo(() => buildRuns(calendarLogs || []), [calendarLogs])
@@ -291,6 +318,7 @@ export function CalendarWidget() {
     onStart: () => track.start(e),
     onStatus: (s: 'done' | 'cancelled' | 'open') => setStatus(e, s),
     onEdit: (patch: EntryPatch) => editEntry(e, patch),
+    onEndSeries: () => endSeries(e),
   })
   const [clockState, setClockState] = React.useState<'idle' | 'saving' | 'failed'>('idle')
   const stopClock = (discard: boolean) => {
@@ -318,11 +346,6 @@ export function CalendarWidget() {
     })
     return set
   }, [entries])
-
-  const weeks = React.useMemo(
-    () => getMonthGrid(viewMonth.year, viewMonth.month),
-    [viewMonth]
-  )
 
   const shiftMonth = (delta: number) =>
     setViewMonth(({ year, month }) => {
@@ -352,15 +375,17 @@ export function CalendarWidget() {
     const dateLabel = dayjs(selectedDate).format('dddd, MMMM D, YYYY')
     const date = selectedDate
     const type = entryType
+    const repeat = entryRepeat
 
     createLog(
       {
-        text: `[SCHEDULE] ${type}: ${text} (${dateLabel}${time ? ` · ${time}` : ''})`,
+        text: `[SCHEDULE] ${type}: ${text} (${dateLabel}${time ? ` · ${time}` : ''}${repeat ? ` · ${repeat}` : ''})`,
         event: 'calendar_entry',
         metadata: {
           date,
           text,
           entryType: type,
+          ...(repeat ? { repeat } : {}),
           ...(time && at
             ? { time, at: at.toISOString(), tzOffset: at.getTimezoneOffset() }
             : {}),
@@ -375,6 +400,7 @@ export function CalendarWidget() {
           } catch (_) {}
           setEntryText('')
           setEntryTime('')
+          setEntryRepeat(null)
           setIsAddingEntry(false)
           setFormError(null)
         },
@@ -569,6 +595,21 @@ export function CalendarWidget() {
                   <Button onClick={handleAddEntry} disabled={isSaving || !entryText.trim()}>
                     Add
                   </Button>
+                </div>
+                <div className="flex gap-8 mt-8">
+                  {[null, ...REPEATS].map((r) => (
+                    <button
+                      key={r || 'once'}
+                      onClick={() => setEntryRepeat(r)}
+                      aria-pressed={entryRepeat === r}
+                      className={cn(
+                        'transition-opacity capitalize',
+                        entryRepeat === r ? 'text-acc' : 'text-acc/40 hover:text-acc/60'
+                      )}
+                    >
+                      {r || 'once'}
+                    </button>
+                  ))}
                 </div>
                 {formError && <div className="text-acc/60 mt-4">{formError}</div>}
               </div>

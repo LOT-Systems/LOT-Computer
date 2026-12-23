@@ -22,6 +22,10 @@
  * change (date/time) bumps the entry's `rev`, which is part of the alert dedup
  * key — so a rescheduled entry alerts again at its new time, exactly once.
  *
+ * v7: an entry with metadata.repeat ('daily' | 'weekly') is a series. It expands into one
+ * CalendarEntry per day, id `<entry id>#<YYYY-MM-DD>`, so statuses, edits, alerts and runs
+ * all apply to that day only. See the v7 section at the end of this file.
+ *
  * v4: MISSED — if no LOT tab was open during a timed entry's T-0 window, the
  * next app open logs one `missed` alert (IMMEDIATE) instead of staying silent.
  * Open tasks/calls whose time has passed surface as OVERDUE in the widget.
@@ -29,7 +33,8 @@
 
 export type EntryType = 'note' | 'task' | 'call'
 export type EntryStatus = 'open' | 'done' | 'cancelled'
-export type AlertStage = 'day' | 't15' | 't0' | 'missed'
+export type AlertStage = 'day' | 't15' | 't0' | 'missed' | 'clock'
+export type Repeat = 'daily' | 'weekly'
 
 export type CalendarEntry = {
   id: string
@@ -48,6 +53,9 @@ export type CalendarEntry = {
   edits: number
   /** When the current schedule was set (entry createdAt, or the rev edit's createdAt). */
   scheduledAt: number
+  /** Repeating entries: id of the series row and the repeat rule. null for one-off entries. */
+  seriesId: string | null
+  repeat: Repeat | null
 }
 
 export type EditReason = 'edit' | 'snooze'
@@ -65,7 +73,7 @@ export const ENTRY_TYPES: EntryType[] = ['note', 'task', 'call']
 export const DAY_ALERT_HOUR = 8 // all-day entries alert at 08:00 local
 export const T15_MS = 15 * 60 * 1000
 export const T0_GRACE_MS = 60 * 60 * 1000 // T-0 still fires up to 60 min late
-export const ALERT_STAGES: AlertStage[] = ['day', 't15', 't0', 'missed']
+export const ALERT_STAGES: AlertStage[] = ['day', 't15', 't0', 'missed', 'clock']
 export const MISSED_LOOKBACK_MS = 7 * 24 * 3600 * 1000 // MISSED / OVERDUE look back 7 days
 export const SNOOZE_MS = 10 * 60 * 1000 // SNOOZE re-arms T-0 ten minutes out
 
@@ -119,8 +127,16 @@ export function getMonthGrid(year: number, month: number): Date[][] {
 
 const ms = (v: string | Date) => (v instanceof Date ? v.getTime() : new Date(v).getTime())
 
-/** Build entries from raw calendar logs; latest calendar_status per entry wins. */
-export function buildEntries(logs: CalendarLogLike[]): CalendarEntry[] {
+/**
+ * Build entries from raw calendar logs; latest calendar_status per entry wins.
+ * Series are expanded up to `through` (YYYY-MM-DD), and always at least REPEAT_AHEAD_DAYS past `now`.
+ */
+export function buildEntries(
+  logs: CalendarLogLike[],
+  now: Date = new Date(),
+  through = ''
+): CalendarEntry[] {
+  const seriesEnds = getSeriesEnds(logs)
   const statusById = new Map<string, { status: EntryStatus; at: number }>()
   for (const log of logs) {
     if (log.event !== 'calendar_status') continue
@@ -174,9 +190,29 @@ export function buildEntries(logs: CalendarLogLike[]): CalendarEntry[] {
       snoozed: false,
       edits: 0,
       scheduledAt: ms(log.createdAt),
+      seriesId: null,
+      repeat: null,
     }
-    for (const edit of editsById.get(log.id) || []) applyEdit(entry, edit)
-    entries.push(entry)
+    const days = isRepeat(log.metadata.repeat)
+      ? repeatDates(date, log.metadata.repeat, now, through)
+      : [null]
+    for (const day of days) {
+      const item = { ...entry }
+      if (day) {
+        item.id = `${log.id}#${day}`
+        item.date = day
+        // A repeat means the same wall-clock time every day, across DST and time zones.
+        item.at = time ? parseLocal(day, time)?.getTime() ?? null : null
+        item.status = statusById.get(item.id)?.status ?? 'open'
+        item.seriesId = log.id
+        item.repeat = log.metadata.repeat
+        // Ended series: later days disappear, except those already handled.
+        const end = seriesEnds.get(log.id)
+        if (end && day >= end && item.status !== 'done') continue
+      }
+      for (const edit of editsById.get(item.id) || []) applyEdit(item, edit)
+      entries.push(item)
+    }
   }
   return entries.sort(compareEntries)
 }
@@ -230,13 +266,15 @@ export function compareEntries(a: CalendarEntry, b: CalendarEntry): number {
   return a.createdAt - b.createdAt
 }
 
-/** Open entries from today onward. Timed entries today drop off 60 min after their time. */
+/** Open entries from today onward, a series once. Timed entries today drop off 60 min after their time. */
 export function getUpcoming(entries: CalendarEntry[], now: Date, limit = 10): CalendarEntry[] {
   const todayKey = toDateKey(now)
   const t = now.getTime()
+  const seen = new Set<string>()
   return entries
     .filter((e) => e.status === 'open' && e.date >= todayKey)
     .filter((e) => e.at === null || e.date > todayKey || e.at + T0_GRACE_MS > t)
+    .filter((e) => !e.seriesId || (!seen.has(e.seriesId) && !!seen.add(e.seriesId)))
     .slice(0, limit)
 }
 
@@ -251,6 +289,7 @@ export function getNextEvent(entries: CalendarEntry[], now: Date): CalendarEntry
 
 /** When a stage opens and closes for an entry, or null if the stage doesn't apply. */
 export function stageWindow(e: CalendarEntry, stage: AlertStage): [number, number] | null {
+  if (stage === 'clock') return null // belongs to a run, not a schedule
   if (stage === 'day') {
     if (e.at !== null) return null
     const open = parseLocal(e.date, `${pad2(DAY_ALERT_HOUR)}:00`)
@@ -279,13 +318,14 @@ export function getDueAlerts(
 ): { entry: CalendarEntry; stage: AlertStage }[] {
   const t = now.getTime()
   const due: { entry: CalendarEntry; stage: AlertStage }[] = []
+  const superseded = getSuperseded(entries, now)
   for (const e of entries) {
     if (e.status !== 'open') continue
     for (const stage of ['missed', 't0', 't15', 'day'] as AlertStage[]) {
       if (stage === 't15' && e.snoozed) continue // snoozed: only the re-armed T-0
       if (stage === 'missed') {
         // Only a real miss: scheduled before it happened, and T-0 never fired for this rev.
-        if (e.at === null || e.at <= e.scheduledAt) continue
+        if (e.at === null || e.at <= e.scheduledAt || superseded.has(e.id)) continue
         if (fired.has(alertKey(e.id, 't0', e.rev))) continue
       }
       const w = stageWindow(e, stage)
@@ -301,13 +341,15 @@ export function getDueAlerts(
 
 /**
  * Open tasks/calls whose time has passed (timed: after the T-0 grace; all-day: after the day),
- * within the lookback window. Notes never go overdue. Oldest first.
+ * within the lookback window. A series shows only its latest passed day. Notes never go overdue. Oldest first.
  */
 export function getOverdue(entries: CalendarEntry[], now: Date, limit = 5): CalendarEntry[] {
   const t = now.getTime()
   const todayKey = toDateKey(now)
   const floorKey = toDateKey(new Date(t - MISSED_LOOKBACK_MS))
+  const superseded = getSuperseded(entries, now)
   return entries
+    .filter((e) => !superseded.has(e.id))
     .filter((e) => e.status === 'open' && e.type !== 'note' && e.date >= floorKey)
     .filter((e) => (e.at !== null ? e.at + T0_GRACE_MS <= t : e.date < todayKey))
     .slice(-limit)
@@ -355,6 +397,7 @@ export const STAGE_PRIORITY: Record<AlertStage, string> = {
   t15: 'PRIORITY',
   t0: 'FLASH',
   missed: 'IMMEDIATE',
+  clock: 'PRIORITY',
 }
 
 export const STAGE_LABEL: Record<AlertStage, string> = {
@@ -362,6 +405,7 @@ export const STAGE_LABEL: Record<AlertStage, string> = {
   t15: 'T-15',
   t0: 'T-0',
   missed: 'MISSED',
+  clock: 'CLOCK CHECK',
 }
 
 export const TYPE_CODE: Record<EntryType, string> = {
@@ -446,7 +490,7 @@ export function buildRuns(logs: CalendarLogLike[]): Run[] {
   const list = [...runs.values()].sort((a, b) => a.startedAt - b.startedAt)
   list.forEach((run, i) => {
     if (run.endedAt !== null) return
-    const ends = closings.filter((c) => c.entryId === run.entryId && c.at >= run.startedAt).map((c) => c.at)
+    const ends = closings.filter((c) => (c.entryId === run.entryId || c.entryId === seriesIdOf(run.entryId)) && c.at >= run.startedAt).map((c) => c.at)
     if (list[i + 1]) ends.push(list[i + 1].startedAt)
     if (ends.length) run.endedAt = Math.min(...ends)
   })
@@ -474,4 +518,78 @@ export function trackedToday(runs: Run[], now: Date): number {
 export function formatElapsed(elapsedMs: number): string {
   const s = Math.max(0, Math.floor(elapsedMs / 1000))
   return `${pad2(Math.floor(s / 3600))}:${pad2(Math.floor(s / 60) % 60)}:${pad2(s % 60)}`
+}
+
+/** A clock left running this long is probably forgotten: one CLOCK CHECK alert per run. */
+export const LONG_CLOCK_MS = 4 * 3600 * 1000
+
+export const isLongRun = (run: Run | null, nowMs: number): run is Run =>
+  !!run && run.endedAt === null && nowMs - run.startedAt >= LONG_CLOCK_MS
+
+export function clockLogText(run: Run, now: Date): string {
+  return `[${STAGE_PRIORITY.clock}] ${STAGE_LABEL.clock} · ${TYPE_CODE[run.type]}: ${run.text} · ${formatElapsed(now.getTime() - run.startedAt)} · DTG ${formatDTG(now)}`
+}
+
+// ── v7: repeating entries ───────────────────────────────────────────────────
+//
+// calendar_entry  — metadata.repeat: 'daily' | 'weekly' makes the row a series starting on `date`
+// calendar_status — { entryId: '<series id>#<day>', … } closes one day
+//                 | { entryId: '<series id>', status: 'cancelled', endFrom: 'YYYY-MM-DD' } ends the series
+
+export const REPEATS: Repeat[] = ['daily', 'weekly']
+export const REPEAT_AHEAD_DAYS = 35
+const REPEAT_BACK_DAYS = 400
+const DAY_MS = 86_400_000
+
+export const isRepeat = (v: unknown): v is Repeat => REPEATS.includes(v as Repeat)
+
+/** Log id of the calendar_entry row behind an entry id. */
+export const seriesIdOf = (entryId: string) => entryId.split('#')[0]
+
+// Day keys step in UTC so DST can never skip or repeat a day.
+const dayNumber = (key: string) => Date.parse(`${key}T00:00:00Z`) / DAY_MS
+const dayKey = (n: number) => new Date(n * DAY_MS).toISOString().slice(0, 10)
+
+function repeatDates(start: string, repeat: Repeat, now: Date, through: string): string[] {
+  const first = dayNumber(start)
+  if (!Number.isFinite(first)) return []
+  const step = repeat === 'weekly' ? 7 : 1
+  const today = dayNumber(toDateKey(now))
+  const last = Math.max(today + REPEAT_AHEAD_DAYS, DATE_RE.test(through) ? dayNumber(through) : 0)
+  const skip = Math.max(0, Math.ceil((today - REPEAT_BACK_DAYS - first) / step))
+  const out: string[] = []
+  for (let n = first + skip * step; n <= last; n += step) out.push(dayKey(n))
+  // A series set to start beyond the horizon still shows its first day.
+  return out.length ? out : [start]
+}
+
+/** First day no longer in the series, per ended series. The earliest end wins. */
+function getSeriesEnds(logs: CalendarLogLike[]): Map<string, string> {
+  const ends = new Map<string, string>()
+  for (const log of logs) {
+    const { entryId, endFrom } = log.metadata || {}
+    if (log.event !== 'calendar_status' || typeof entryId !== 'string') continue
+    if (typeof endFrom !== 'string' || !DATE_RE.test(endFrom)) continue
+    const prev = ends.get(entryId)
+    if (!prev || endFrom < prev) ends.set(entryId, endFrom)
+  }
+  return ends
+}
+
+/**
+ * Days of a series that a later day has already overtaken. They no longer alert or count as
+ * overdue: a week away from a daily entry reports one miss, not seven.
+ */
+function getSuperseded(entries: CalendarEntry[], now: Date): Set<string> {
+  const t = now.getTime()
+  const todayKey = toDateKey(now)
+  const latest = new Map<string, string>()
+  const passed: CalendarEntry[] = []
+  for (const e of entries) {
+    if (!e.seriesId || (e.at !== null ? e.at > t : e.date >= todayKey)) continue
+    passed.push(e)
+    // Ids of one series sort by day.
+    if (e.id > (latest.get(e.seriesId) ?? '')) latest.set(e.seriesId, e.id)
+  }
+  return new Set(passed.filter((e) => latest.get(e.seriesId as string) !== e.id).map((e) => e.id))
 }
