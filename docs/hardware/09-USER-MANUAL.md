@@ -46,7 +46,7 @@ A full charge lasts about 6 days at the default settings.
 
 - The polished side is a mirror finish. Wipe it with a microfibre cloth. Avoid keys and coins.
 - Do not cover the small hole on the side: it lets the weather sensor breathe.
-- Splash resistant (IP54 target). Do not submerge.
+- Keep it dry. LOT-01 has no water resistance rating.
 
 ## Privacy
 

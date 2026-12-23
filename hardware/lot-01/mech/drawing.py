@@ -117,7 +117,7 @@ def page_h2():
     vdim(ax, E.STRIP_Y, 0, 25, f"{-E.STRIP_Y:.2f} ±0.02", E.CAM_X); vdim(ax, E.BOSS[1], 0, 28, f"{-E.BOSS[1]:.2f} ±0.05", E.BOSS[0])
     note(ax, (-1.84, E.STRIP_Y + 1.84), f"Ø{E.BORE:.2f} ±0.02", (-7, -5)); note(ax, (E.CAM_X - 1.4, E.STRIP_Y + 1.4), "lens seat Ø4.00", (7, -4))
     note(ax, (-E.BOSS[0], E.BOSS[1] + .95), "2 × Ø1.10\nc'bore Ø1.90", (-13, -7)); note(ax, (17.75, 16.75), "R3.60", (12, 14))
-    ax = view(f, SEC, (-34, 34), (-1, 10), "Section through the camera (x = 10.5); left = bottom edge of the device")
+    ax = view(f, SEC, (-34, 34), (-1, 10), "Section beside the camera axis (x = 9.9); left = bottom edge of the device")
     section(ax, P["H2"], "x", E.CAM_X - 0.6)
     vdim(ax, E.JOIN, E.H, -24, f"{E.PLATE:.2f} ±0.02", -S2); vdim(ax, E.LEDGE_Z, E.H, 5, f"{E.GLASS_T:.2f}", G[2])
     note(ax, (E.STRIP_Y - 2.5, E.JOIN + E.CAM_RELIEF), f"relief {E.CAM_RELIEF:.2f}", (E.STRIP_Y - 2.5, 2)); note(ax, (19.3, 3.6), "tongue", (24, 2))

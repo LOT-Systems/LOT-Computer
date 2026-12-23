@@ -73,8 +73,10 @@ Peak current is 300–350 mA during Wi-Fi TX calibration. See risk R1. Mitigatio
 
 - 4 layers, **0.60 mm finished**, 1 oz outer / 0.5 oz inner, ENIG.
 - **38.1 × 38.1 mm** outline, 5.05 mm corner radius (the shell's internal pocket minus 0.15 mm per side; corrected in Session 07, see 06 §2).
-- Notches Ø3.1 mm at the two screw bosses; Ø8.4 mm cut-out for the vibration motor.
-- Rectangular camera cut-out so the module sinks into the board (saves 0.6 mm of Z).
+- **Board shape (Session 08): one 12.2 mm wide tongue under the Copy key.** The board stops at y = −10.2 mm on both sides of
+  it, which leaves the motor, the camera and the two screw bosses in open space. Area: 1,211 mm² per side.
+- The outline is generated: `mech/pcb_outline.py` cuts it from the body CAD into [`pcb/lot-01-rev-a.kicad_pcb`](../../hardware/lot-01/pcb/lot-01-rev-a.kicad_pcb)
+  with the antenna keep-out and the part positions on `Dwgs.User`. Never edit the outline in KiCad.
 - Components on the **bottom side only**, except the Copy dome contact and the Wi-Fi antenna. The bottom side faces the battery zone (see 06 §3).
 - Antenna keep-out: 4 × 8 mm corner with no copper on any layer, sitting under the glass window. The body allows 1.95 mm to the nearest steel, not 3 mm (06 §2, risk R3).
 - 10 test pads at 1.27 mm pitch: 3V3, GND, VBAT, EN, IO0, U0TX, U0RX, D−, D+, NFC_TEST.
@@ -139,6 +141,14 @@ which can come from the KiCad stock library and which must be drawn from a datas
 at 32.768 kHz (EEPROM Clkout = 0xC0). Through D1 that reaches the LCD's EXTCOMIN, which expects about 1 Hz. Firmware
 0.1.1 rewrites it to 1 Hz on the first boot (FW-03) and the factory test checks it (doc 08 §2). Rev B option: route
 CLKOUT through a 0 Ω link so the board can be built without the RTC driving the panel before first flash.
+
+**Correction (Session 08): the S07 board could not have been made.** It had closed holes for the motor and the camera, each
+0.25 mm from the board edge. Strips of FR-4 need about 1 mm to survive routing. The outline script now rejects any strip
+under 1.0 mm and any inside corner tighter than R0.5; the S07 shape is kept as a test that must fail. Both limits are
+common practice, to be confirmed with PCBWay.
+
+**SW1 (Session 08):** the netlist and symbol now name the Snaptron GX04200 dome. Its pads are not drawn yet: they need the
+Snaptron land pattern. The KMR2 footprint is removed from `LOT01.pretty`.
 
 ## 8. Status
 

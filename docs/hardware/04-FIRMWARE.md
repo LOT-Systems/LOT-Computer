@@ -1,6 +1,6 @@
 # 04 · Firmware: LOT-01
 
-Source: `hardware/lot-01/firmware/` (PlatformIO, Arduino-ESP32 on ESP-IDF). Version **0.1.1** (Session 05: RTC CLKOUT + OTA partition table).
+Source: `hardware/lot-01/firmware/` (PlatformIO, Arduino-ESP32 on ESP-IDF). Version **0.1.3** (Session 08: screen stays on in sleep, whole-word notes, rotated screen).
 
 ## 1. Build and flash
 
@@ -11,8 +11,6 @@ pio run                 # build
 pio run -t upload       # flash over USB-C (dev kit) or the test pads (production)
 pio device monitor      # 115200 baud serial console
 ```
-
-> Session 01: the build is **not verified**. The cloud sandbox cannot reach the PlatformIO registry. The first compile happens on the dev kit in P1.
 
 ### Continuous integration (Session 04)
 
@@ -59,6 +57,7 @@ Each wake sends **one** compact telemetry packet and receives **at most one** no
 | `main.cpp` | Wake cycle, display, haptic, sensing, provisioning console, sleep |
 | `rv3028.h` | RTC CLKOUT 1 Hz for the LCD VCOM (FW-03), header-only, host-tested |
 | `bq25120a.h` | Charger: charge state, dock detect, VBMON battery mV/%, ship mode (FW-04, Session 06), header-only, 19 host tests |
+| `note_layout.h` | Text size and word wrap for the 128 × 128 screen (Session 08), header-only, host-tested |
 | `../partitions_lot01.csv` | 8 MB flash layout, two OTA slots (FW-14) |
 
 ## 4. Provisioning console (USB serial)
@@ -98,6 +97,21 @@ The Sharp panel needs its VCOM polarity inverted about once a second, or the ima
   leaves it only when VIN returns, so the first customer dock wakes the unit. The driver refuses to arm on the dock and
   reads the flag back, so a dropped write is caught on the jig.
 
+## 5b. Showing a note (Session 08, 0.1.3)
+
+- **DISP pin.** The panel shows its memory only while DISP is HIGH; LOW gives an all-white screen. Versions 0.1.0 to 0.1.2
+  defined the pin and never drove it, so no note would have been visible. It now goes HIGH after the first drawing (the
+  panel memory is random at power-on) and is **held HIGH through deep sleep**.
+- **Held pins.** `SLEEP_PINS` in `main.cpp` lists every output that must keep its level in deep sleep: DISP high, LCD select
+  low, EXTCOMIN low, motor off, camera off, charger /CD low. Before, only /CD was held and the motor enable could float.
+- **Whole words.** `note_layout.h` picks the largest of three text sizes at which every word fits on a line.
+  "Coffee time!" is now two large lines; 0.1.2 would have drawn "Coffee tim" and "e!". Notes up to the server's
+  64-character limit are tested to keep all their text inside the box.
+- **Characters.** The built-in font is ASCII. Ellipsis, dashes and curly quotes are converted, the degree sign is dropped,
+  and everything else (Cyrillic, emoji) shows as `?` until FW-10 adds a real font.
+- **Rotation.** The panel lies on its side, so `LCD_ROTATION` is 1. It may have to be 3: that depends on the side the LCD
+  cable leaves, which needs the Sharp drawing or a sample (FW-16).
+
 ## 6. Backlog
 
 | ID | Item | Version |
@@ -115,4 +129,5 @@ The Sharp panel needs its VCOM polarity inverted about once a second, or the ima
 | FW-13 | Turn on `LOT_TAP_WAKE` once FW-09 sets LIS2DUX12 INT1 to active-low (its default would wake the chip in a loop) | 0.4 |
 | FW-14 | ✅ **Done (Session 05)**: `partitions_lot01.csv`, 2 × 3 MB OTA + 1.88 MB LittleFS, `check_partitions.py` in CI | 0.1.1 |
 | FW-15 | Check the RV-3028 register addresses (0x0E/0x0F/0x27/0x35) and the 1 Hz on TP-EXTCOMIN with a scope on the EVK | 0.2 |
+| FW-16 | Dev kit: confirm DISP held in deep sleep, the current with six held pins, and `LCD_ROTATION` 1 or 3 on the real panel | 0.2 |
 | FW-10 | Fonts: LOT typeface bitmap at 16 px and 24 px (brand.lot-systems.com) | 0.3 |
