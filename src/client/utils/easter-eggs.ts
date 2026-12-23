@@ -2346,6 +2346,8 @@ export function runCheckInEasterEggs(
 
   // v46 Observatory: calendar, eagle_landed (8:17), pi_minute (3:14), streak/age masteries, arcs
   awarded.push(...runObservatoryCheckIn())
+  // v47 Solstice: calendar, candle_hour (16:32), thaw gap, streak/age masteries, arcs
+  awarded.push(...runSolsticeCheckIn())
 
   // Record activity after all checks (so gap detection works next time)
   recordActivity()
@@ -5128,9 +5130,12 @@ export function runEngineWordTurns(text: string): BadgeType[] {
   award(checkLabSecrets(text))
   award(checkObservatoryEngine(text))
   award(checkObservatorySecrets(text))
+  award(checkSolsticeEngine(text))
+  award(checkSolsticeSecrets(text))
+  award(checkSolsticeProgress())
   award(checkObservatoryProgress())
   for (const session of [checkDreamSession, checkEmotionSession, checkPhilosophySession,
-    checkPhysSession, checkCyberSession, checkTarotSession, checkLabSession, checkObservatorySession]) {
+    checkPhysSession, checkCyberSession, checkTarotSession, checkLabSession, checkObservatorySession, checkSolsticeSession]) {
     const b = session(text)
     if (b) awarded.push(b)
   }
@@ -5271,6 +5276,133 @@ export function runObservatoryCheckIn(): BadgeType[] {
   out.push(...checkObservatoryProgress(p))
   const pi = checkPiMinute()
   if (pi) out.push(pi)
+  return out
+}
+
+// ── Badge Engine v47 — THE SOLSTICE ─────────────────────────────────────
+
+const SOL_WORD_MAP: { regex: RegExp; badge: BadgeType }[] = [
+  { regex: /\b(longest night|winter solstice|shortest day|darkest day|midwinter)\b/i, badge: 'longest_night' },
+  { regex: /\b(candles?|candle.?light|small flame|pilot light)\b/i, badge: 'candle_lit' },
+  { regex: /\b(hearth|fireplace|by the fire|wood stove|warm room)\b/i, badge: 'hearth_warm' },
+  { regex: /\b(hibernat(e|es|ed|ing|ion)|winter mode|going dormant)\b/i, badge: 'hibernate_mode' },
+  { regex: /\b(frost(ed|y)?|ice crystals|frozen window)\b/i, badge: 'frost_bloom' },
+  { regex: /\b(snow day|snowed in|snowfall|snow globe|white blanket)\b/i, badge: 'snow_day' },
+  { regex: /\b(hot tea|steeping|cocoa|steaming mug|hot chocolate)\b/i, badge: 'cocoa_steam' },
+  { regex: /\b(evergreens?|pine tree|still green|holds? through winter|fir tree)\b/i, badge: 'evergreen_hold' },
+  { regex: /\b(\byule(tide)?\b|solstice feast|midwinter feast|wassail)\b/i, badge: 'yule_log' },
+  { regex: /\b(lanterns?|lamp.?light|streetlight|porch light|string lights)\b/i, badge: 'lantern_walk' },
+  { regex: /\b(sun returns|days (are )?getting longer|returning light|lengthening days|turning point)\b/i, badge: 'sun_return' },
+  { regex: /\b(seeds? sleeping|under the snow|dormant seeds?|waiting for spring|underground)\b/i, badge: 'seed_sleep' },
+]
+
+const SOL_SECRET_WORDS: { regex: RegExp; badge: BadgeType }[] = [
+  { regex: /\b(stonehenge|newgrange|megaliths?|standing stones|sunrise through the passage)\b/i, badge: 'stonehenge_align' },
+  { regex: /\b(auroras?|northern lights|borealis|green sky|curtain of light)\b/i, badge: 'aurora_veil' },
+  { regex: /\b(midnight sun|polar night|arctic circle|polar day|never sets)\b/i, badge: 'midnight_sun' },
+]
+
+const SOL_WORDS_V47 = SOL_WORD_MAP.map(e => e.regex)
+
+
+/** Check all Solstice (v47) word turns. */
+export function checkSolsticeEngine(journalText: string): BadgeType[] {
+  return SOL_WORD_MAP.filter(({ regex }) => regex.test(journalText)).map(({ badge }) => badge)
+}
+
+/** Check Solstice (v47) secret boss words. */
+export function checkSolsticeSecrets(journalText: string): BadgeType[] {
+  return SOL_SECRET_WORDS.filter(({ regex }) => regex.test(journalText)).map(({ badge }) => badge)
+}
+
+/** Award solstice_session if 3+ Solstice words appear in one entry. */
+export function checkSolsticeSession(journalText: string): BadgeType | null {
+  if (hasBadge('solstice_session')) return null
+  const hits = SOL_WORDS_V47.filter(rx => rx.test(journalText)).length
+  if (hits >= 3) {
+    awardBadge('solstice_session')
+    return 'solstice_session'
+  }
+  return null
+}
+
+/** Award candle_hour on a 4:32 PM check-in (winter sunset). */
+export function checkCandleHour(now: Date = new Date()): BadgeType | null {
+  if (hasBadge('candle_hour')) return null
+  if (now.getHours() === 16 && now.getMinutes() === 32) {
+    awardBadge('candle_hour')
+    return 'candle_hour'
+  }
+  return null
+}
+
+/** Calendar EE v45 — Winter Solstice (Dec 21), Summer Solstice (Jun 21), Kepler (Dec 27). */
+export function checkSolsticeCalendar(now: Date = new Date()): BadgeType[] {
+  const month = now.getMonth() + 1, day = now.getDate()
+  const table: [BadgeType, number, number][] = [
+    ['winter_solstice', 12, 21], ['summer_solstice', 6, 21], ['kepler_day', 12, 27],
+  ]
+  const out: BadgeType[] = []
+  for (const [badge, m, d] of table) {
+    if (month === m && day === d && !hasBadge(badge) && awardBadge(badge)) out.push(badge)
+  }
+  return out
+}
+
+const SOL_LAST_KEY = 'lot_sol_last_checkin'
+
+/** Days since the previous check-in (0 on first run / same day). Device-local. */
+export function recordSolsticeGap(now: Date = new Date()): number {
+  if (typeof window === 'undefined') return 0
+  try {
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+    const prevRaw = localStorage.getItem(SOL_LAST_KEY)
+    localStorage.setItem(SOL_LAST_KEY, String(today))
+    if (!prevRaw) return 0
+    const prev = Number(prevRaw)
+    return Number.isFinite(prev) ? Math.max(0, Math.round((today - prev) / 86400000)) : 0
+  } catch {
+    return 0
+  }
+}
+
+const SOL_WORD_IDS: BadgeType[] = [
+
+  'longest_night', 'candle_lit', 'hearth_warm', 'hibernate_mode', 'frost_bloom', 'snow_day', 'cocoa_steam', 'evergreen_hold', 'yule_log', 'lantern_walk', 'sun_return', 'seed_sleep'
+]
+const SOL_CAL_IDS: BadgeType[] = ['winter_solstice', 'summer_solstice', 'kepler_day']
+
+/**
+ * Award Solstice streak / age masteries, the thaw return and the v47 achievement arcs.
+ * Safe to call repeatedly; each badge is awarded once.
+ */
+export function checkSolsticeProgress(
+  progress: { streak?: number; ageDays?: number; journalEntries?: number; gapDays?: number } = {},
+): BadgeType[] {
+  const out: BadgeType[] = []
+  const give = (b: BadgeType) => { if (!hasBadge(b) && awardBadge(b)) out.push(b) }
+  const { streak = 0, ageDays = 0, journalEntries = 0, gapDays = 0 } = progress
+  if (streak >= 21) give('solstice_streak')
+  if (streak >= 100) give('hundred_nights')
+  if (ageDays >= 2191) give('solar_return')
+  if (gapDays >= 14) give('thaw_return')
+  const owned = SOL_WORD_IDS.filter(b => hasBadge(b)).length
+  if (owned >= 1) give('solstice_entry')
+  if (owned >= 10) give('solstice_class')
+  if (owned >= 12) give('solstice_complete')
+  if (hasBadge('solstice_complete') && SOL_CAL_IDS.every(b => hasBadge(b))) give('midwinter_arc')
+  if (hasBadge('solstice_complete') && hasBadge('solstice_session') && journalEntries >= 650) give('solstice_opus')
+  return out
+}
+
+/** Check-in hook: calendar + candle_hour + gap + ledger-driven progress. */
+export function runSolsticeCheckIn(): BadgeType[] {
+  const out: BadgeType[] = [...checkSolsticeCalendar()]
+  const candle = checkCandleHour()
+  if (candle) out.push(candle)
+  const gapDays = recordSolsticeGap()
+  const p = recordObservatoryCheckIn()
+  out.push(...checkSolsticeProgress({ ...p, gapDays }))
   return out
 }
 

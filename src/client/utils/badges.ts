@@ -1679,6 +1679,44 @@ export type BadgeType =
   | 'pale_blue_dot'  // ·  LEGENDARY [HIDDEN]
   | 'golden_record'  // ◉·♪·◉  MYTHIC [HIDDEN]
   | 'event_horizon'  // ●·∞·●  MYTHIC [HIDDEN]
+  // ── Badge Engine v47 — THE SOLSTICE (Word Turn v47) ──────────────────
+  // Word Turn v47
+  | 'longest_night'  // ●━━━━●  RARE
+  | 'candle_lit'  // ·ı·  COMMON
+  | 'hearth_warm'  // ╔▲╗  UNCOMMON
+  | 'hibernate_mode'  // z·Z·z  UNCOMMON
+  | 'frost_bloom'  // ❄·∗·❄  UNCOMMON
+  | 'snow_day'  // ·∗·∗·∗·  COMMON
+  | 'cocoa_steam'  // ~)‾)~  COMMON
+  | 'evergreen_hold'  // ▲·▲·▲  RARE
+  | 'yule_log'  // ▬●▬  UNCOMMON
+  | 'lantern_walk'  // [·]─[·]  RARE
+  | 'sun_return'  // ○↗☀  EPIC
+  | 'seed_sleep'  // ·_·_·  EPIC
+  // Calendar EE v45
+  | 'winter_solstice'  // ●━━○━━●  LEGENDARY
+  | 'summer_solstice'  // ○━━●━━○  LEGENDARY
+  | 'kepler_day'  // ○·△·○  LEGENDARY
+  // Behavioral v41
+  | 'solstice_session'  // ·ı·∗·ı·  RARE
+  | 'candle_hour'  // ·ı·16:32  RARE
+  | 'thaw_return'  // ❄→~  EPIC
+  // Achievement RPG v45
+  | 'solstice_entry'  // ·ı  COMMON
+  | 'solstice_class'  // ·ı·ı  UNCOMMON
+  | 'solstice_complete'  // ·ı·ı·ı  RARE
+  | 'midwinter_arc'  // ●·☀·●  EPIC
+  | 'forty_seven_engines_arc'  // ☀·●·ı  LEGENDARY
+  | 'solstice_opus'  // ●·ı·☀·ı·●  MYTHIC
+  // Mastery Tier v47
+  | 'solstice_streak'  // ●·21·●  RARE
+  | 'hundred_nights'  // ı·100·ı  EPIC
+  | 'solar_return'  // ☀·2191·☀  LEGENDARY
+  | 'forty_seven_registers'  // ●·ı·☀·∞  COSMIC
+  // Secret Boss v44
+  | 'stonehenge_align'  // ═╤═╤═  LEGENDARY [HIDDEN]
+  | 'aurora_veil'  // ≈≋≈≋≈  MYTHIC [HIDDEN]
+  | 'midnight_sun'  // ◯═◯  MYTHIC [HIDDEN]
 
 export interface Badge {
   id: BadgeType
@@ -15160,6 +15198,321 @@ export const BADGES: Record<BadgeType, Badge> = {
     name: 'Event Horizon',
     description: 'Write "event horizon", "black hole", "singularity", "point of no return", "spaghettification" in any entry',
     unlockMessage: '↳ Past this line nothing returns the same. Some doors should be crossed on purpose. ●·∞·●',
+    rarity: 'mythic',
+    category: 'secret_boss',
+  },
+
+  // ── Badge Engine v47 — THE SOLSTICE ──────────────────────────────────
+
+  longest_night: {
+    id: 'longest_night',
+    symbol: '●━━━━●',
+    name: 'Longest Night',
+    description: 'Write "longest night", "winter solstice", "shortest day", "darkest day", "midwinter" in any entry',
+    unlockMessage: '↳ The longest night is a number on a calendar, not a verdict. Past it, every day gains light. ●━━━━●',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  candle_lit: {
+    id: 'candle_lit',
+    symbol: '·ı·',
+    name: 'Candle Lit',
+    description: 'Write "candle", "lit a candle", "candlelight", "small flame", "pilot light" in any entry',
+    unlockMessage: '↳ One small flame is enough to find the door. You lit it. ·ı·',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+
+  hearth_warm: {
+    id: 'hearth_warm',
+    symbol: '╔▲╗',
+    name: 'Hearth',
+    description: 'Write "hearth", "fireplace", "by the fire", "wood stove", "warm room" in any entry',
+    unlockMessage: '↳ A place to be warm is a place to be whole. Pull the chair closer. ╔▲╗',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+
+  hibernate_mode: {
+    id: 'hibernate_mode',
+    symbol: 'z·Z·z',
+    name: 'Hibernate Mode',
+    description: 'Write "hibernate", "hibernating", "hibernation", "winter mode", "going dormant" in any entry',
+    unlockMessage: '↳ Bears do not apologise for February. Low power is a feature. z·Z·z',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+
+  frost_bloom: {
+    id: 'frost_bloom',
+    symbol: '❄·∗·❄',
+    name: 'Frost Bloom',
+    description: 'Write "frost", "frosted", "ice crystals", "first frost", "frozen window" in any entry',
+    unlockMessage: '↳ Cold draws ferns on glass overnight. Even stillness makes patterns. ❄·∗·❄',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+
+  snow_day: {
+    id: 'snow_day',
+    symbol: '·∗·∗·∗·',
+    name: 'Snow Day',
+    description: 'Write "snow day", "snowed in", "snowfall", "snow globe", "white blanket" in any entry',
+    unlockMessage: '↳ The world pressed pause and nobody blamed you. Take the day. ·∗·∗·∗·',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+
+  cocoa_steam: {
+    id: 'cocoa_steam',
+    symbol: '~)‾)~',
+    name: 'Steaming Mug',
+    description: 'Write "hot tea", "steeping", "cocoa", "steaming mug", "hot chocolate" in any entry',
+    unlockMessage: '↳ Both hands around something warm: the oldest self-care technology we have. ~)‾)~',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+
+  evergreen_hold: {
+    id: 'evergreen_hold',
+    symbol: '▲·▲·▲',
+    name: 'Evergreen',
+    description: 'Write "evergreen", "pine tree", "still green", "holds through winter", "fir tree" in any entry',
+    unlockMessage: '↳ Some things stay green on purpose. You are allowed to be one of them. ▲·▲·▲',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  yule_log: {
+    id: 'yule_log',
+    symbol: '▬●▬',
+    name: 'Yule Log',
+    description: 'Write "yule", "yuletide", "solstice feast", "midwinter feast", "wassail" in any entry',
+    unlockMessage: '↳ People have burned a log through the dark for six thousand years. You are in good company. ▬●▬',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+
+  lantern_walk: {
+    id: 'lantern_walk',
+    symbol: '[·]─[·]',
+    name: 'Lantern Walk',
+    description: 'Write "lantern", "lamplight", "streetlight", "porch light", "string lights" in any entry',
+    unlockMessage: '↳ You are not walking in the dark. You are walking in your own small circle of light. [·]─[·]',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  sun_return: {
+    id: 'sun_return',
+    symbol: '○↗☀',
+    name: 'The Sun Returns',
+    description: 'Write "sun returns", "days getting longer", "returning light", "lengthening days", "turning point" in any entry',
+    unlockMessage: '↳ Turning point reached. The light comes back one minute at a time. Count the minutes. ○↗☀',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+
+  seed_sleep: {
+    id: 'seed_sleep',
+    symbol: '·_·_·',
+    name: 'Seed Sleeping',
+    description: 'Write "seed sleeping", "under the snow", "dormant seed", "waiting for spring", "underground" in any entry',
+    unlockMessage: '↳ Nothing is wrong with the seed that is not yet up. It is working in the dark. ·_·_·',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+
+  winter_solstice: {
+    id: 'winter_solstice',
+    symbol: '●━━○━━●',
+    name: 'Winter Solstice',
+    description: 'Check in on Dec 21 (Northern winter solstice)',
+    unlockMessage: '↳ Dec 21. The longest night of the year. From here the sun climbs back. Light the first candle. ●━━○━━●',
+    rarity: 'legendary',
+    category: 'calendar_easter_egg',
+  },
+
+  summer_solstice: {
+    id: 'summer_solstice',
+    symbol: '○━━●━━○',
+    name: 'Summer Solstice',
+    description: 'Check in on Jun 21 (Northern summer solstice)',
+    unlockMessage: '↳ Jun 21. The longest day. Even at its peak the light starts leaving; enjoy it anyway. ○━━●━━○',
+    rarity: 'legendary',
+    category: 'calendar_easter_egg',
+  },
+
+  kepler_day: {
+    id: 'kepler_day',
+    symbol: '○·△·○',
+    name: 'Kepler Day',
+    description: 'Check in on Dec 27 (Johannes Kepler born 1571)',
+    unlockMessage: '↳ Johannes Kepler — Dec 27, 1571. Planets move in ellipses, not circles. So do good habits: they come back around. ○·△·○',
+    rarity: 'legendary',
+    category: 'calendar_easter_egg',
+  },
+
+  solstice_session: {
+    id: 'solstice_session',
+    symbol: '·ı·∗·ı·',
+    name: 'Solstice Night Log',
+    description: 'Write 3 or more Solstice words in a single journal entry',
+    unlockMessage: '↳ Candle, hearth, frost: you wrote the whole long night in one sitting. ·ı·∗·ı·',
+    rarity: 'rare',
+    category: 'behavioral',
+  },
+
+  candle_hour: {
+    id: 'candle_hour',
+    symbol: '·ı·16:32',
+    name: 'Candle Hour',
+    description: 'Check in at 4:32 PM local time',
+    unlockMessage: '↳ Winter sunset hour. The sky says goodnight; you light the lamp. ·ı·16:32',
+    rarity: 'rare',
+    category: 'behavioral',
+  },
+
+  thaw_return: {
+    id: 'thaw_return',
+    symbol: '❄→~',
+    name: 'Thaw',
+    description: 'Check in after a gap of 14 or more days',
+    unlockMessage: '↳ You were gone a while. Winter does that. The ice does not hold a grudge. ❄→~',
+    rarity: 'epic',
+    category: 'behavioral',
+  },
+
+  solstice_entry: {
+    id: 'solstice_entry',
+    symbol: '·ı',
+    name: 'Solstice Entry',
+    description: 'Any 1 Word Turn v47 badge earned',
+    unlockMessage: '↳ First flame struck. ·ı',
+    rarity: 'common',
+    category: 'achievement_rpg',
+  },
+
+  solstice_class: {
+    id: 'solstice_class',
+    symbol: '·ı·ı',
+    name: 'Solstice Class',
+    description: 'Any 10 Word Turn v47 badges earned',
+    unlockMessage: '↳ Ten small lights. You can read by this. ·ı·ı',
+    rarity: 'uncommon',
+    category: 'achievement_rpg',
+  },
+
+  solstice_complete: {
+    id: 'solstice_complete',
+    symbol: '·ı·ı·ı',
+    name: 'Solstice Complete',
+    description: 'All 12 Word Turn v47 badges earned',
+    unlockMessage: '↳ Every lamp in the house is on. ·ı·ı·ı',
+    rarity: 'rare',
+    category: 'achievement_rpg',
+  },
+
+  midwinter_arc: {
+    id: 'midwinter_arc',
+    symbol: '●·☀·●',
+    name: 'The Midwinter Arc',
+    description: 'solstice_complete AND all 3 Calendar v45 badges',
+    unlockMessage: '↳ Honour the longest night, the longest day, and the mapmaker of orbits. ●·☀·●',
+    rarity: 'epic',
+    category: 'achievement_rpg',
+  },
+
+  forty_seven_engines_arc: {
+    id: 'forty_seven_engines_arc',
+    symbol: '☀·●·ı',
+    name: '47 Engines Arc',
+    description: '1 badge from all 47 Word Turn engines',
+    unlockMessage: '↳ 47 games in the cabinet and you have played every one. ☀·●·ı',
+    rarity: 'legendary',
+    category: 'achievement_rpg',
+  },
+
+  solstice_opus: {
+    id: 'solstice_opus',
+    symbol: '●·ı·☀·ı·●',
+    name: 'The Solstice Opus',
+    description: 'solstice_complete AND solstice_session AND 650+ total journal entries',
+    unlockMessage: '↳ A winter\'s worth of pages, lit by your own candle. ●·ı·☀·ı·●',
+    rarity: 'mythic',
+    category: 'achievement_rpg',
+  },
+
+  solstice_streak: {
+    id: 'solstice_streak',
+    symbol: '●·21·●',
+    name: 'Twenty-One Nights',
+    description: '21 consecutive daily check-ins',
+    unlockMessage: '↳ Twenty-one nights, one flame. The longest night is behind you. ●·21·●',
+    rarity: 'rare',
+    category: 'mastery_tier',
+  },
+
+  hundred_nights: {
+    id: 'hundred_nights',
+    symbol: 'ı·100·ı',
+    name: 'A Hundred Nights',
+    description: '100 consecutive daily check-ins',
+    unlockMessage: '↳ A hundred nights kept lit. Nobody does this by accident. ı·100·ı',
+    rarity: 'epic',
+    category: 'mastery_tier',
+  },
+
+  solar_return: {
+    id: 'solar_return',
+    symbol: '☀·2191·☀',
+    name: 'Solar Return',
+    description: '2,191+ days since account creation',
+    unlockMessage: '↳ Six full trips around the sun. Happy birthday, orbit. ☀·2191·☀',
+    rarity: 'legendary',
+    category: 'mastery_tier',
+  },
+
+  forty_seven_registers: {
+    id: 'forty_seven_registers',
+    symbol: '●·ı·☀·∞',
+    name: '47 Registers',
+    description: '1 badge from all 47 Word Turn engines',
+    unlockMessage: '↳ Forty-seven word engines. The complete register. GAME COMPLETE — INSERT COIN FOR v58. ●·ı·☀·∞',
+    rarity: 'cosmic',
+    category: 'mastery_tier',
+  },
+
+  stonehenge_align: {
+    id: 'stonehenge_align',
+    symbol: '═╤═╤═',
+    hidden: true,
+    name: 'Stonehenge Alignment',
+    description: 'Write "stonehenge", "newgrange", "megalith", "standing stones", "sunrise through the passage" in any entry',
+    unlockMessage: '↳ They aligned the stones so the sun would find the door on the shortest day. You are still doing the same thing. ═╤═╤═',
+    rarity: 'legendary',
+    category: 'secret_boss',
+  },
+
+  aurora_veil: {
+    id: 'aurora_veil',
+    symbol: '≈≋≈≋≈',
+    hidden: true,
+    name: 'Aurora Veil',
+    description: 'Write "aurora", "northern lights", "borealis", "green sky", "curtain of light" in any entry',
+    unlockMessage: '↳ The sky put on a show for anyone willing to stand outside in the cold. ≈≋≈≋≈',
+    rarity: 'mythic',
+    category: 'secret_boss',
+  },
+
+  midnight_sun: {
+    id: 'midnight_sun',
+    symbol: '◯═◯',
+    hidden: true,
+    name: 'Midnight Sun',
+    description: 'Write "midnight sun", "polar night", "arctic circle", "polar day", "never sets" in any entry',
+    unlockMessage: '↳ At the edge of the map the sun refuses to set, and then refuses to rise. Both are survivable. ◯═◯',
     rarity: 'mythic',
     category: 'secret_boss',
   },
