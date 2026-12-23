@@ -837,6 +837,20 @@ entry — never editing or removing a prior one.
   cannot check itself should stay put.
   Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R29.md, Section 09.
 
+  USE CASE 30 — THE TEA TABLE                               2026-12-23
+  A translator, 38, Usership tier, who ends the working day with loose-
+  leaf tea on a glass table: a small pot, a row of thin cups, short
+  timed infusions, wet hands, phone in another room. The cube marks each
+  infusion with one HOP on its pad. It walks only on the empty half of
+  the table, and only after checking itself: the pad's place is measured
+  once with a ruler, and before each walk the cube compares what it reads
+  there with where it knows it is. R30 shows this removes an error that
+  repeats across the table, does nothing for one that changes within
+  about 250 mm, and that walks toward something hot or fragile must stop
+  shorter than R28 said. Proves that a known starting point is worth more
+  than more readings, and that near hot water the pad is the right place.
+  Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R30.md, Section 09.
+
 --------------------------------------------------------------------------------
 08 // BRAND
 --------------------------------------------------------------------------------

@@ -1,5 +1,5 @@
 /**
- * CUBIQ(tm) Quantum Cube — platform walk check (R23 D123, R24 D126, R25 D130, R26 D132/D133, R27/R28 D134, R28 D136, R29 D139). Plain TypeScript, no deps; runs
+ * CUBIQ(tm) Quantum Cube — platform walk check (R23 D123, R24 D126, R25 D130, R26 D132/D133, R27/R28 D134, R28 D136, R29 D139, R30 D141/D143). Plain TypeScript, no deps; runs
  * under Node 22 type stripping:   node src/shared/cubiq/walk-apron.ts   (self-test, exit 0 = pass)
  * Spec: docs/corporate/LOT-CUBIQ-QUANTUM-CUBE-v0-R24.md §03-§04.
  *
@@ -103,6 +103,25 @@ export function fixedAimSideForErrors(randomMm: number, lastingMm: number, fixes
   const left = randomMm / Math.sqrt(fixes)
   if (lastingMm === 0) return fixedAimSideForTof(left)
   const row = CUBIQ_SIDE_BY_LASTING_MM.find((r) => lastingMm <= r.lastingMm && left <= r.randomMm)
+  return row ? row.sideMm : null
+}
+
+/** R30 F239-F241: the side gap when the cube has referenced itself on its pad (cubiq_walk_pad_look, 16 fixes) and
+ *  averages 4 fixes before every flight. What is left is not the lasting error but how much it CHANGES between the pad
+ *  and the walk: differMm = σ of (error at the walk's far end − error at the pad), per axis, from the B73 ruler test.
+ *  placeMm = σ between where the pad is and where the map says, measured with something other than this cube.
+ *  Rows: 1.2 M walks each, lasting σ 4.95 mm, random σ 4.95 mm per fix, placement 1.1 mm, walk reach 482 mm. */
+export const CUBIQ_SIDE_WITH_PAD_MM: ReadonlyArray<{ differMm: number; sideMm: number }> = [
+  { differMm: 2.3, sideMm: 21 }, // shared over ~1000 mm: 0 stuck
+  { differMm: 4.2, sideMm: 25 }, // ~500 mm: at 21 mm one cell had 3 stuck against a limit of 2
+  { differMm: 6.4, sideMm: 29 }, // ~250 mm: the pad gains nothing over R29's 29 mm
+]
+
+/** null = refuse the walk. Outside the measured inputs the answer is always null. */
+export function fixedAimSideWithPad(e: { randomMm: number; lastingMm: number; differMm: number; placeMm: number; reachMm: number }): number | null {
+  if (![e.randomMm, e.lastingMm, e.differMm, e.placeMm, e.reachMm].every((v) => v >= 0)) return null
+  if (e.randomMm > 4.9 || e.lastingMm > 4.9 || e.placeMm > 1.1 || e.reachMm > 480) return null
+  const row = CUBIQ_SIDE_WITH_PAD_MM.find((q) => e.differMm <= q.differMm)
   return row ? row.sideMm : null
 }
 
@@ -410,6 +429,11 @@ function selfTest(): number {
   check(e29.map(([r, l, n]) => fixedAimSideForErrors(r, l, n)).join() === [25, 21, 21, 25, 29, null, null].join(), 'R29: measured pairs, refuse outside them')
   check(fixedAimSideForErrors(12, 3.5, 4) === null, 'R29: random error too large for its row is refused')
   check([NaN, -1].every((v) => fixedAimSideForErrors(v, 0) === null && fixedAimSideForErrors(1, v) === null), 'R29: bad input refused')
+  // R30: the pad reference.
+  const pad = (differMm: number, o = {}) => fixedAimSideWithPad({ randomMm: 4.9, lastingMm: 4.9, differMm, placeMm: 1.1, reachMm: 480, ...o })
+  check([pad(0), pad(2.3), pad(2.4), pad(4.2), pad(4.3), pad(6.4), pad(6.5)].join() === [21, 21, 25, 25, 29, 29, null].join(), 'R30: side with pad')
+  check([{ randomMm: 5 }, { lastingMm: 5 }, { placeMm: 1.2 }, { reachMm: 481 }, { randomMm: NaN }, { placeMm: -1 }].every((o) => pad(0, o) === null), 'R30: outside the measured inputs is refused')
+  console.log(`R30 side with pad by differ 2.3/4.2/6.4/6.5: ${[2.3, 4.2, 6.4, 6.5].map((d) => pad(d) ?? 'refuse').join('/')}`)
   check(fixedAimSideForErrors(5, 0, 0) === null && fixedAimSideForErrors(5, 0, 17) === null, 'R29: fix count 1..16')
 
   // R28: the fragile-cone end (D136). On the D123/D126 counter (reader 185 mm past the bend, 21 mm beside leg 2) the
@@ -425,6 +449,9 @@ function selfTest(): number {
   check(ends.every((e) => e > 0 && e < 120), 'D136: counter walk ends between the bend and the R27 stop region')
   check(Math.abs(far - Math.hypot(300, 47.5)) < 1e-9 && inside === 0, 'D136: far neighbour leaves the whole leg; start inside the cone gives 0')
   const endPt = (s: number) => ({ x: A.x + (s * 300) / Math.hypot(300, 47.5), y: A.y - (s * 47.5) / Math.hypot(300, 47.5) })
+  const pull = [0, 15, 21].map((alongMm) => fragileEndMm(A, B, rd(21), 30, { alongMm }))
+  check(Math.abs(pull[0] - pull[1] - 15) < 1e-9 && Math.abs(pull[0] - pull[2] - 21) < 1e-9, 'R30: a pull-back shortens the fragile end by itself')
+  check(fragileEndMm(A, B, { x0: 700, y0: 420, x1: 760, y1: 440 }, 30, { alongMm: 21 }) === Math.hypot(300, 47.5), 'R30: a far neighbour still leaves the whole leg')
   const e30 = endPt(ends[3])
   check(apronAhead(e30, Math.atan2(-47.5, 300) + (13.5 * Math.PI) / 180, [rd(21)], null).mm >= 115 - 1e-9, 'D136: at the end the cone is clear')
 
