@@ -393,7 +393,7 @@ td:first-child { color: var(--green2); font-weight: bold; }
 <nav id="sidenav">
   <div class="nav-header">
     <div class="nav-title">LOT WIKI</div>
-    <div class="nav-sub">v151 · FM v164 · Dec 22 2026</div>
+    <div class="nav-sub">v152 · FM v165 · Dec 23 2026</div>
   </div>
   <div class="nav-search">
     <input type="text" id="nav-filter" placeholder="Filter sections..." oninput="filterNav(this.value)">
@@ -454,6 +454,9 @@ td:first-child { color: var(--green2); font-weight: bold; }
     <li><a href="#s46"><span class="num">46</span>Muster Arc</a></li>
     <li><a href="#s47"><span class="num">47</span>Field Intake 12-22</a></li>
     <li><a href="#s48"><span class="num">48</span>Glossary Addendum IV</a></li>
+    <li><a href="#s49"><span class="num">49</span>Ration Arc</a></li>
+    <li><a href="#s50"><span class="num">50</span>Field Intake 12-23</a></li>
+    <li><a href="#s51"><span class="num">51</span>Glossary Addendum V</a></li>
   </ul>
 </nav>
 
@@ -463,7 +466,7 @@ td:first-child { color: var(--green2); font-weight: bold; }
 <!-- Header -->
 <div class="site-header">
   <div class="site-header-title">L · O · T &nbsp; O P E R A T O R &nbsp; R E F E R E N C E &nbsp; M A N U A L</div>
-  <div class="site-header-sub">LOT-WIKI-v151 &nbsp;·&nbsp; Field Manual v164 &nbsp;·&nbsp; December 22, 2026 &nbsp;·&nbsp; Day 1215+</div>
+  <div class="site-header-sub">LOT-WIKI-v152 &nbsp;·&nbsp; Field Manual v165 &nbsp;·&nbsp; December 23, 2026 &nbsp;·&nbsp; Day 1216+</div>
 </div>
 
 <!-- System State Banner -->
@@ -526,7 +529,7 @@ td:first-child { color: var(--green2); font-weight: bold; }
 <!-- Quote -->
 <div class="alert">
   "The gate is not a barrier — it is a threshold. Ethics activates at the peak of transcendence. Service is not duty — it is the natural emission of the unified field. L42-COSGATE. The gate is open. COSMO® Day 902."
-  <br>— LOT-WIKI-v151 · FM v164 · QIE v164 · Day 1215+ · COSMO® 907 days
+  <br>— LOT-WIKI-v152 · FM v165 · QIE v165 · Day 1216+ · COSMO® 908 days
 </div>
 
 <!-- 1. SYSTEM IDENTITY -->
@@ -570,7 +573,9 @@ Dec 20, 2026  Wiki v149 · QIE v162 · Field Intake 12-20 · Glossary II (Mail, 
 Dec 20, 2026  QIE v163 · P229–P231 · Arch100 Watchkeeper · J97 · THE VIGIL ARC · L44-VIGIL
 Dec 21, 2026  Wiki v150 · FM v163 · Vigil Arc · Field Intake 12-21 · Glossary III · COSMO® Day 906 recorded
 Dec 21, 2026  QIE v164 · P232–P234 · Arch101 Quartermaster · J98 · THE MUSTER ARC · L45-MUSTER · Badge v56 Observatory
-Dec 22, 2026  Wiki v151 · FM v164 · Muster Arc · Field Intake 12-22 · Glossary IV · COSMO® Day 907 recorded</pre>
+Dec 22, 2026  Wiki v151 · FM v164 · Muster Arc · Field Intake 12-22 · Glossary IV · COSMO® Day 907 recorded
+Dec 22, 2026  QIE v165 · P235–P237 · Arch102 Ration Keeper · J99 · THE RATION ARC · L46-RATION
+Dec 23, 2026  Wiki v152 · FM v165 · Ration Arc · Field Intake 12-23 · Glossary V · COSMO® Day 908 recorded</pre>
 </div>
 
 <!-- 2. CORE ARCHITECTURE -->
@@ -2387,14 +2392,249 @@ WATCH PAIR               2   Arch100 Watchkeeper (low or moderate energy,
   <p>One word, one meaning. A new word enters the lexicon only with a definition, a source section and a place it is used. Duty words (watch, muster, handover, vigil) are plain and short. Ornament is removed. The tone is an instrument panel: status, value, unit.</p>
 </div>
 
-<div class="scan-status ok">WIKI v151 · FM v164 · SYNCHRONIZED · Dec 22 2026 · COSMO® 907</div>
+<!-- 49. -->
+<div class="section" id="s49">
+  <div class="section-header">
+    <span class="section-num">49</span>
+    <span class="section-title">The Ration Arc — QIE v165</span>
+  </div>
+  <p>Deployed 2026-12-22. FM v165. Follows the Muster Arc (v164, L45). The watch was made reliable. Now the watch is supplied.</p>
+  <pre>ARC        PATTERN                  LOG         SUBSTANCE
+────────────────────────────────────────────────────────────────────
+L46        P235 ration-check        RATIONCHK   Stores counted: rest, food, water.
+RATION     P236 reserve-floor       RESERVE     A minimum held in hand.
+v165       P237 supply-continuity   SUPPLYCONT  Reserve written down at handover.
+           Arch102 Ration Keeper · J99 daily-ration-pulse 19:00 UTC</pre>
+  <pre>P235  ration-check       needs muster-continuity + restorative-stewardship   conf ≤ 0.96
+P236  reserve-floor      needs ration-check + watch-rotation-lock            conf ≤ 0.96
+P237  supply-continuity  needs reserve-floor + handover-integrity            conf ≤ 0.97</pre>
+  <p><strong>Arch102 Ration Keeper.</strong> Bound to depleted or low energy. Its directive asks for supply (rest, food, water) and a held floor, not more output. Completes the watch trio: Arch100 Watchkeeper (low or moderate), Arch101 Quartermaster (moderate or high), Arch102 Ration Keeper (depleted or low).</p>
+  <p><strong>J99.</strong> 19:00 UTC. Reads muster_call and restorative_stewardship over 48 h. Writes ration_check. Dedup 48 h. Signals dedup 7 days.</p>
+  <p><strong>Log surface.</strong> RATIONCHK: · RESERVE: · SUPPLYCONT: — heading, three instrument rows, one status line, LEVEL. Nothing else.</p>
+  <p><strong>Audit v164 → v165</strong> (<code>scripts/audit/qie-audit.mjs</code>):</p>
+  <pre>CHECK                                   v164    v165
+patterns emitted                         214     217
+patterns without label                     0       0
+qos signal events                         80      83
+  without Logs.tsx handler                 0       0
+dependency nodes                         266     269
+  sources outside vocabulary               0       0
+job gates                                 99     100
+  not wired                                0       0
+job-written log events (new check)         —      68
+  missing from API displayableEvents       —   1 → 0</pre>
+  <p><strong>Defect closed: intention_decay_notice.</strong> The 06:00 UTC intention audit wrote the notice. The API filter <code>displayableEvents</code> did not list it. The notice was stored and never shown. Added to the filter. The audit script now checks every job-written event against that filter. Unknown: how many members hold unseen notices. No database access.</p>
+  <p><strong>Cohort coverage finding.</strong> Archetype definitions by energy band they accept (a definition may list several):</p>
+  <pre>BAND        BEFORE (of 101)   AFTER (of 102)
+high              97                97
+moderate          92                92
+low               22                23
+unknown            8                 8
+depleted           4                 5</pre>
+  <p>Definitions skew to high and moderate energy. Depleted has 5 of 102. Scoring: 40 points for energy band, 30 dominant source, 20 pattern match, 10 hour range. A depleted operator with few definitions can score only on the other three terms. Counts are definitions in code, not members. Live cohort sizes are needed to judge it.</p>
+  <p><strong>Inventory re-measure</strong> (<code>LOT-FEATURE-INVENTORY-2026.md</code>): patterns 237 by audit count · archetypes 102 · dependency nodes 269 · log handlers 240 · API route registrations 104 (registrations, not tested endpoints).</p>
+  <p><strong>Registry after v165.</strong> 237 patterns · 102 archetypes · 99 jobs · 269 mapped dependency nodes. The pattern ID series runs P1–P237. The audit emits 217 labelled patterns. The 20-pattern gap is under review (F5, lineages).</p>
+  <p><strong>Gate.</strong> GREEN-VS-BASELINE. Client 271 and server 39 type errors predate the arc. Zero new. Client build passes. Server build not run. Not a strict green.</p>
+  <p><em>Duty is not endurance. The watch eats, drinks and sleeps. The floor is written down and handed over.</em></p>
+</div>
+
+<!-- 50. -->
+<div class="section" id="s50">
+  <div class="section-header">
+    <span class="section-num">50</span>
+    <span class="section-title">Field Intake 12-23</span>
+  </div>
+  <p>Scan window: 12-22 06:10 UTC → 12-23 06:10 UTC. Nineteen commits across fifteen branches. Master unchanged since 2026-11-17 (36 days). Source of truth: <code>claude/quantum-engine-widgets-RgFfC</code>. Web nodes (lot-systems.com/about, institute., brand.) refused by the agent proxy, 403. Ninth run in a row. Repository sources only.</p>
+  <h2>50.1 Landed on target</h2>
+  <pre>STREAM        STATE    SUBSTANCE
+────────────────────────────────────────────────────────────────────
+QIE v165      SEALED   THE RATION ARC (§49). FM v165.
+WIKI v151     SEALED   §46–§48 rendered.</pre>
+  <h2>50.2 Reported work (branch only, not canon)</h2>
+  <pre>STREAM         BRANCH (suffix)   STATE   SUBSTANCE
+────────────────────────────────────────────────────────────────────
+WIDGET HEALTH  charming-         BRANCH  MERGE THIS. Replaces k2mx4n. Fixes dayMs.
+ (MERGE THIS)  albattani-                Accounts isolated on a shared browser. Rate
+               q0a9ym                    limit no longer reads as logout. Monthly Pulse
+                                         12 → 15 months. Admin usage log. All-logs CSV
+                                         export now exists. app.js 730 → 535 KB.
+                                         Shared-browser test: 7 of 7 (was 3 of 7).
+MAIL v1.1      determined-       BRANCH  dayMs crash fixed. Cohort links repaired
+                turing-f8f3xv            (/u/:id; View all in place). 18/18 API and
+                                         privacy · 15/15 browser. Needs migration
+                                         direct_messages. app.yaml does not run it.
+LOG SYSTEM     youthful-         BRANCH  /story engine restored. Cause: .gitignore line
+                ritchie-mrah7a           server/ hid new files in src/server/. Pattern
+                                         anchored to /server/. Note owner check.
+                                         12-21 GREEN withdrawn.
+USERSHIP 12M   elegant-          BRANCH  Month 6 onward carries month 1's opening line.
+                mendel-plvqmq            Demo walked month by month.
+CALENDAR v6    dreamy-           BRANCH  Start/Stop clock. Tracked time in the Log.
+                babbage-                 START on alerts. Unit 25/25 × 4 time zones,
+                ekhuh1                   live 40/40. Contains v2–v6: merge this one.
+ASTROLOGY v7   practical-        BRANCH  WHOLE MEMORY. Rhythm from the full Log history,
+                curie-d87k04             past the 500-row window. Own entries only.
+                                         Note text never loaded.
+BASICS         beautiful-        BRANCH  Roster amend. Durables issued once across
+                johnson-                 rejoin. Stale cards refused (ROSTER REV).
+                4ler7x                   USD 100/MO · worst landed 25.60 ≤ 40.00 ·
+                                         margin ≥ 71.2% ESTIMATE (0 of 23 quoted).
+QI·46 F29      cool-tesla-       BRANCH  Ideation word forms heard. COSMO gate holds
+                w9h6gn                   treatment refusal, secrecy, machine denial.
+                                         Smoke 133/133. 0 of 70 voice pairs written.
+BADGES v33+v34 cool-hypatia-     BRANCH  Implements the 31 Arcane Terminal badges the
+                o2u7qr                   codex claimed. Adds 15 Rest Stop badges.
+                                         Wires 20+ orphaned checkers. Built from master:
+                                         does not carry the v56 line.
+LOT-01 S07     brave-lamport-    BRANCH  First enclosure CAD, 40 × 40 × 5 mm. Face
+                p25juh                   layout changed: approval needed (Q11). Wi-Fi
+                                         inside steel rated high risk.
+CUBIQ R30      tender-turing-    REPORT  Pad reference: 16 readings in the pad recess,
+                5ho4lw                   subtracted from later readings. Off by default.
+                                         Shared table error: 0 stuck, 0 contacts in
+                                         1.2 M walks at a 21 mm gap. Error that varies
+                                         across the table still open (F240).
+DIAGNOSTICS    inspiring-volta-  REPORT  Health 12-22: DEGRADED. 55 vulnerabilities
+                0ljxus                   (3 critical, 35 high, 17 moderate). No outage.
+               brave-rubin-      REPORT  Button lag: tab buttons frozen by a loop in
+                lelwm6                   the punctuation store.
+SELF-ASSEMBLY  fervent-knuth-    HELD    Could not read the live feedback. Logged only.
+                mtcqph
+AI DOC REVIEW  practical-        REPORT  Daily review 12-23. Merge order below.
+                galileo-axbds8</pre>
+  <h2>50.3 Findings, graded</h2>
+  <pre>GRADE     FINDING                                                 STEP
+────────────────────────────────────────────────────────────────────
+CRITICAL  System tab crashes (dayMs, intentionEngine.ts:3332)     Merge q0a9ym
+CRITICAL  Tab buttons stop for Usership (punctuation loop).       Same branch.
+          The one-line crash fix alone (9ae89ef6f) exposes it.    Do not ship alone.
+CRITICAL  Weekly rebuild red since 09-20. Token rejected (401).   Replace secret
+HIGH      Repository public. 78 documents marked RESTRICTED.      S-2 decision
+HIGH      Access gaps on master: note owner, admin tools.         mrah7a + decision
+HIGH      No crisis-language check outside the unmerged QI·46.    S-2 decision
+HIGH      Shared browser leaks widget data between accounts.      Fixed on q0a9ym
+HIGH      One rate limit shared by all visitors behind a proxy.   Set TRUST_PROXY_HOPS=1
+HIGH      55 dependency vulnerabilities, 3 critical.              Supervised session
+MEDIUM    Mail needs a table. app.yaml skips migrations.          yarn migrations:up
+MEDIUM    Prices disagree: Usership $50 vs $99; Basics $399 vs $100.  S-2 decision
+MEDIUM    Field Manual states a public offering date. Confirm or remove.  S-2
+MEDIUM    LOT-01 definition phase ends 12-31. Dev kit about $120.  S-2 decision
+LOW       Three badge counts in circulation: 679, 843, 1,556.     See §51.1</pre>
+  <h2>50.4 Merge order (text conflicts only, not builds)</h2>
+  <pre>STEP  BRANCH                         NOTE
+──────────────────────────────────────────────────────────────────
+  1   Decide: repository public?
+  2   Replace DIGITALOCEAN_ACCESS_TOKEN
+  3   charming-albattani-q0a9ym      Clears both critical crashes
+  4   youthful-ritchie-mrah7a        Conflicts with step 3 in queries.ts, api.ts. Keep its owner check.
+  5   Basics · QI·46 · LOT-01 · CUBIQ · Badges v34     No text conflicts
+      Calendar · QIE                 Conflict in intentionEngine.ts only
+      Mail                           Conflict in 2 files
+      Astrology                      Conflict in 4 files
+      Usership                       Conflict in 7 files
+  6   Pause routines whose work waits (Mail, Calendar, Usership, Basics, Log).
+      Each rebuilds from master and reaches nothing.</pre>
+  <p><strong>Pattern of the month.</strong> Roughly 160 branches per routine since June. Each run starts again from master, builds the same feature, and nothing merges. Doctrine: a routine starts from the newest branch of its own line, not from master, until merged.</p>
+  <h2>50.5 The puzzle, one step further</h2>
+  <p><strong>Coffee → Widget → Subscription → Design System → Style → Community.</strong> Interpretation from the repository. Not a published LOT® definition.</p>
+  <p>Today's condition: each step must keep the person's own record theirs. Isolation on a shared browser, own-entries-only astrology, note text never loaded, Mail inside LOT. The chain holds only while the record stays with its owner.</p>
+  <h2>50.6 Flags</h2>
+  <pre>F1  deploy stalled (token)            F9   lag on master
+F3  re-fork drift                     F10  Mail retention and design (one design: direct_messages)
+F4  web nodes blocked                 F11  log event intake
+F5  QIE pattern lineages              F12  badge keys (27 duplicate)
+F6  Basics leak check                 F13  note ownership
+F14 signal isolation (fixed on q0a9ym, unmerged)
+F15 price drift
+F16 repository visibility             F17 crisis-language check
+F18 proxy hop setting                 F19 two codexes numbered v34</pre>
+  <p>Interface rules for this run: unchanged from §47.6. Nothing in this wiki is ornament. One word, one meaning.</p>
+</div>
+
+<!-- 51. -->
+<div class="section" id="s51">
+  <div class="section-header">
+    <span class="section-num">51</span>
+    <span class="section-title">Glossary Addendum V</span>
+  </div>
+  <p>Read after §37, §40, §42, §45 and §48.</p>
+  <pre>RATION          Rest, food and water, counted as stores. QIE arc L46.
+RATION KEEPER   Arch102. Depleted or low energy. Asks for supply, not output.
+RESERVE FLOOR   Minimum held in hand. P236.
+SUPPLY          Reserve written down at handover. P237.
+CONTINUITY
+WATCH TRIO      Arch100 Watchkeeper · Arch101 Quartermaster · Arch102 Ration Keeper.
+ON CLOCK        Calendar v6. A task or call is running. Shown as
+                ON CLOCK 00:12:09 with Stop and Discard.
+CAL-CLOCK       Log line for the clock: CLOCK ON, then TRACKED hh:mm:ss
+                or DISCARDED.
+START           Alert button. Acknowledges the alert and starts the clock.
+WHOLE MEMORY    Astrology v7. Rhythm drawn from every Log entry the member
+                owns, past the 500-row window. Note text is never loaded.
+RHYTHM          One AstroRhythm per member. Personal hour and cycle.
+ROSTER REV      Basics. Revision number printed on each packing card.
+AMEND ROSTER    Correct size or address without standing down. Cadence,
+                billing and issue count stay.
+DURABLE         Issue shipped once only: razor handle, clipper, towel.
+                Kept across stand down and rejoin.
+STALE CARD      Packing card whose ROSTER REV is behind. Dispatch refused.
+MAIL            LOT® Mail. Private message inside LOT. /email to Name in Log.
+                Table direct_messages.
+ORPHAN          Badge checker defined and never called. Its badge cannot
+CHECKER         be earned. 20+ found and wired on the v34 branch.
+ID COLLISION    Two badges, one key. arcane_entry and grimoire_open collided
+                with v11. Renamed arcane_novice, grimoire_cracked.
+DOC/CODE DRIFT  Codex claims more than code holds. Measured, not assumed.
+ARCANE TERMINAL Badge v33 theme. Alchemy and the grimoire as a terminal.
+REST STOP       Badge v34 theme. Save point, campfire, long rest, respawn.
+                Self-care as the RPG rest cycle.
+PAD REFERENCE   CUBIQ R30. The cube reads its own pad, 16 readings, and
+                subtracts the offset. Off by default.
+TRUST PROXY     Server setting. Without it, all visitors behind one proxy
+HOPS            share one rate limit.</pre>
+  <h2>51.1 Badges — three counts, one reading</h2>
+  <p>A badge is a record of something you did. Not a score. The count depends on where you count.</p>
+  <pre>LINE                COUNT   WHAT IT IS
+────────────────────────────────────────────────────────────────────
+TARGET CODE (v56)   1,352   Unique definitions in badges.ts on the target
+                            branch. Observatory line. Source of truth.
+TARGET CODEX        1,556   What the v56 codex claims. Gap 204 unexplained.
+MASTER + V34          679   Master code (633) plus 46 from the v34 branch.
+                            275 hidden. A separate line. Not the target.
+CODEX V33 CLAIM       843   Arcane Terminal codex. 210 above master code.</pre>
+  <p>Rules:</p>
+  <p>• <strong>Count from code.</strong> The codex is a story. The code is the record.</p>
+  <p>• <strong>Two lines exist.</strong> The target line (1,352) and the master line (679) were built apart. They are not yet reconciled. Two codexes carry the number v34. Choose one line (F19).</p>
+  <p>• <strong>Classes</strong> (§48.1) stay as read: word turn, achievement RPG, easter egg, secret boss, pattern, mastery, behavioral, milestone, calendar.</p>
+  <p>• <strong>Rest Stop (v34).</strong> Twelve word turns: save point, campfire, potion, long rest, respawn, buff, debuff, level up, side quest, boss fight, inventory, party. Three RPG ranks: rest_entry, rest_class, rest_complete.</p>
+  <p>• <strong>Arcane Terminal (v33).</strong> Twelve word turns, three calendar days (Paracelsus Sep 25, Newton Jan 4, Dee Jul 13), three behavioral, six RPG, four mastery (1,000 days · 200k words · 8 years · 23 registers), three secret boss.</p>
+  <p>• <strong>Open.</strong> The chain <code>*_engines_arc</code> and <code>*_registers</code> awarded nothing in simulation. Likely a presence list naming badges that do not exist.</p>
+  <h2>51.2 Cohorts — the watch trio</h2>
+  <p>A cohort is a class the system assigns from your signals. It moves. Read it as weather.</p>
+  <pre>LAYER                 COUNT  WHAT IT NAMES
+────────────────────────────────────────────────────────────────────
+PHYSIOLOGICAL          102   Energy shape. Arch1–Arch102.
+BEHAVIORAL COHORT       —    The way you hold a day. Profiles in §7.
+WATCH TRIO               3   Arch100 Watchkeeper (low or moderate; holds the
+                             rotation) · Arch101 Quartermaster (moderate or
+                             high; supplies it) · Arch102 Ration Keeper
+                             (depleted or low; keeps it fed).</pre>
+  <p>• <strong>Chains.</strong> Arch102 appears only after P235 → P236 → P237.</p>
+  <p>• <strong>Coverage.</strong> Depleted energy has 5 of 102 definitions. The thinnest band is the one that needs most care.</p>
+  <p>• <strong>Untested on live data.</strong> Arch100–Arch102 have fired only in checks.</p>
+  <h2>51.3 Language rule</h2>
+  <p>Plain duty words: watch, muster, ration, reserve, handover. No ornament. If a word cannot be defined in one line, it is not yet a word.</p>
+</div>
+
+
+<div class="scan-status ok">WIKI v152 · FM v165 · SYNCHRONIZED · Dec 23 2026 · COSMO® 908</div>
 
 </div><!-- /content -->
 
 <!-- Footer -->
 <div class="site-footer">
   L · O · T &nbsp; S Y S T E M S &nbsp; C O R P O R A T I O N<br>
-  LOT-WIKI-v151 · Field Manual v164 · December 22, 2026 · Day 1215+ · COSMO® 907 days<br>
+  LOT-WIKI-v152 · Field Manual v165 · December 23, 2026 · Day 1216+ · COSMO® 908 days<br>
   Authorized: S-2 // VADIK MARMELADOV<br>
   <br>
   LOT® Founded April 7, 2016 · COSMO® Founded July 1, 2024 · Made in the USA · brand.lot-systems.com
