@@ -28,6 +28,7 @@ export const CohortConnectWidget: React.FC = () => {
   const { data: energyData } = useEnergy()
   const { data: profileData } = useProfile()
   const [expandedMemberId, setExpandedMemberId] = React.useState<string | null>(null)
+  const [showAll, setShowAll] = React.useState(false)
   const logCtx = useLogContext()
   const punctuation = usePunctuationContext()
   const hasRecordedRef = React.useRef(false)
@@ -83,7 +84,7 @@ export const CohortConnectWidget: React.FC = () => {
             ? 'open'
             : 'neutral'
 
-  // Show top 5 matches. When the user's punctuation context signals a
+  // Show top 5 matches until "View all". When the user's punctuation context signals a
   // "call for help", we gently boost matches whose shared patterns hint
   // at calm/steady archetypes so that the first people the user sees
   // are the ones most likely to help regulate — without hiding the
@@ -104,7 +105,7 @@ export const CohortConnectWidget: React.FC = () => {
       return { ...m, rankScore: m.similarity + boost }
     })
     .sort((a, b) => b.rankScore - a.rankScore)
-    .slice(0, 5)
+    .slice(0, showAll ? undefined : 5)
 
   const handleViewProfile = (userId: string, similarity: number) => {
     recordSignal('mood', 'cohort_profile_viewed', {
@@ -113,7 +114,7 @@ export const CohortConnectWidget: React.FC = () => {
       connectionReadiness,
       hour: new Date().getHours()
     })
-    window.location.href = `/users/${userId}`
+    window.location.href = `/u/${userId}`
   }
 
   const handleSendMessage = (userId: string, similarity: number) => {
@@ -278,10 +279,10 @@ export const CohortConnectWidget: React.FC = () => {
         </div>
 
         {/* View all link */}
-        {matches.length > 5 && (
+        {matches.length > 5 && !showAll && (
           <div className="mt-16">
             <button
-              onClick={() => window.location.href = '/community'}
+              onClick={() => setShowAll(true)}
               className="hover:opacity-100 transition-opacity"
             >
               View all {matches.length} members
