@@ -7,7 +7,7 @@
  * USERSHIP/AI -> PENDING -> ON STRENGTH -> STEADY STATE
  * STAND DOWN (from any ration state) -> USERSHIP/AI. Drops ration, retains AI.
  */
-import { RATION_MANIFEST } from './manifest'
+import { RATION_MANIFEST, issueLoad } from './manifest'
 
 const RATION_LINES = new Set(RATION_MANIFEST.map((i) => i.line))
 
@@ -209,6 +209,10 @@ export type BasicRecord = {
   /** Issues dispatched since the current roster went ON STRENGTH. NEXT ISSUE number = issuesDispatched + 1. */
   issuesDispatched: number
   dispatches: Dispatch[]
+  /** ONLY lines (012, 015, 020) already issued to this operator. Survives STAND DOWN. */
+  onceIssued: string[]
+  /** Roster revision. Printed on the card; a box packed from an older revision is not dispatched. */
+  rosterRev: number
 }
 
 /** Fill fields missing from records stored before M3. */
@@ -217,7 +221,13 @@ export const normalizeRecord = (r: Partial<BasicRecord> | null | undefined, fall
   ...(r ?? {}),
   issuesDispatched: r?.issuesDispatched ?? 0,
   dispatches: r?.dispatches ?? [],
+  // Records stored before this field: derive from the issues already dispatched.
+  onceIssued: r?.onceIssued ?? onceLinesThrough(r?.issuesDispatched ?? 0),
+  rosterRev: r?.rosterRev ?? (r?.roster ? 1 : 0),
 })
+
+const onceLinesThrough = (issues: number): string[] =>
+  RATION_MANIFEST.filter((i) => i.once && i.months[0] <= issues).map((i) => i.line)
 
 /** Add one calendar month to a YYYY-MM-01 date. */
 export const addMonth = (ymd: string): string => {
@@ -239,6 +249,8 @@ export const emptyRecord = (state: RationState): BasicRecord => ({
   nextIssue: null,
   issuesDispatched: 0,
   dispatches: [],
+  onceIssued: [],
+  rosterRev: 0,
 })
 
 /** Baseline state implied by the user's tags when no record exists yet. */
@@ -256,7 +268,7 @@ export type ApplyResult =
 export const applyEvent = (
   record: BasicRecord,
   event: RationEvent,
-  ctx: { now: Date; hasUsership: boolean; roster?: Roster; note?: string; tracking?: string }
+  ctx: { now: Date; hasUsership: boolean; roster?: Roster; note?: string; tracking?: string; rosterRev?: number }
 ): ApplyResult => {
   if (event === 'UPGRADE' && !ctx.hasUsership)
     return { ok: false, error: 'USERSHIP / AI REQUIRED AS BASE LAYER' }
@@ -266,6 +278,8 @@ export const applyEvent = (
     if (!record.nextIssue || ctx.now.toISOString().slice(0, 10) < record.nextIssue)
       return { ok: false, error: `NOT DUE: NEXT ISSUE ${record.nextIssue ?? 'NONE'}` }
     if (!ctx.tracking?.trim()) return { ok: false, error: 'TRACKING REQUIRED' }
+    if (ctx.rosterRev !== undefined && ctx.rosterRev !== record.rosterRev)
+      return { ok: false, error: `ROSTER CHANGED: REPACK FROM CARD REV ${record.rosterRev}` }
   }
   const to = transition(record.state, event)
   if (!to)
@@ -282,6 +296,7 @@ export const applyEvent = (
       nextIssue: ctx.roster!.cadenceStart,
       issuesDispatched: 0,
       dispatches: [],
+      rosterRev: record.rosterRev + 1,
       billing: {
         amountCents: BASIC_PRICE_CENTS,
         interval: 'MONTH',
@@ -303,6 +318,10 @@ export const applyEvent = (
       issuesDispatched: d.issue,
       nextIssue: addMonth(record.nextIssue!),
       dispatches: [...record.dispatches, d].slice(-DISPATCH_MAX),
+      onceIssued: [
+        ...record.onceIssued,
+        ...issueLoad(d.issue, record.onceIssued).filter((i) => i.once).map((i) => i.line),
+      ],
     }
   }
   if (event === 'STAND_DOWN') {
@@ -326,6 +345,44 @@ export const applyEvent = (
   }
   next.issueLog = [...record.issueLog, entry].slice(-ISSUE_LOG_MAX)
   return { ok: true, record: next }
+}
+
+/**
+ * AMEND ROSTER: change shipping or sizing while ON STRENGTH. State, billing, cadence,
+ * holds and issue count are untouched. The log names what changed, never the address.
+ */
+export const amendRoster = (
+  record: BasicRecord,
+  input: RosterInput,
+  now: Date
+): { ok: true; record: BasicRecord } | { ok: false; errors: string[] } => {
+  const old = record.roster
+  if (!old || (record.state !== 'ON_STRENGTH' && record.state !== 'STEADY_STATE'))
+    return { ok: false, errors: ['NOT ON STRENGTH: NO ROSTER TO AMEND'] }
+  // Cadence is fixed at intake; validate everything else against a legal placeholder date.
+  const v = validateRoster({ shipping: input.shipping, sizing: input.sizing, cadenceStart: nextFirstOfMonth(now) }, now)
+  if (!v.ok) return v
+  const { shipping, sizing } = v.roster
+  const keys = Object.keys(shipping) as (keyof Shipping)[]
+  const changed = [
+    ...(keys.some((k) => shipping[k] !== old.shipping[k]) ? ['SHIPPING'] : []),
+    ...SIZE_KEYS.filter((k) => sizing![k] !== old.sizing?.[k]).map(
+      (k) => `${k.toUpperCase()} ${old.sizing?.[k] ?? '--'} TO ${sizing![k]}`
+    ),
+  ]
+  if (!changed.length) return { ok: false, errors: ['NO CHANGE'] }
+  const entry: IssueLogEntry = {
+    ts: now.toISOString(), event: 'ROSTER_UPDATED', from: record.state, to: record.state, note: changed.join(', '),
+  }
+  return {
+    ok: true,
+    record: {
+      ...record,
+      roster: { ...old, shipping, sizing },
+      rosterRev: record.rosterRev + 1,
+      issueLog: [...record.issueLog, entry].slice(-ISSUE_LOG_MAX),
+    },
+  }
 }
 
 /** Total monthly obligation: AI plan (if any) plus BASIC (if live). Integer cents. */

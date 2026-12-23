@@ -18,10 +18,14 @@ export type CardInput = {
   roster: Roster
   /** Next issue date after this one */
   next: string
+  /** Roster revision the card was cut from */
+  rev?: number
+  /** ONLY lines the operator already holds */
+  onceIssued?: readonly string[]
 }
 
-export const manifestCard = ({ issue, due, roster, next }: CardInput): string => {
-  const load = issueLoad(issue)
+export const manifestCard = ({ issue, due, roster, next, rev = 1, onceIssued }: CardInput): string => {
+  const load = issueLoad(issue, onceIssued)
   const s = roster.shipping
   const held = new Set(roster.holds)
   // Sized lines print the size to pack. "SIZE?" means do not pack: size not on roster.
@@ -33,6 +37,7 @@ export const manifestCard = ({ issue, due, roster, next }: CardInput): string =>
     RULE,
     pad(MANUAL_REF, `ISSUE ${String(issue).padStart(2, '0')}`),
     pad('BASIC RATION — ON STRENGTH', due),
+    `ROSTER REV ${String(rev).padStart(2, '0')}`,
     RULE,
     `TO  ${s.name}`.toUpperCase().slice(0, CARD_COLS),
     ...[s.line1, s.line2, `${s.city}, ${s.region} ${s.postal}`]
@@ -55,5 +60,8 @@ export const manifestCard = ({ issue, due, roster, next }: CardInput): string =>
 /** Card for the issue that ships next, or null when nothing is scheduled. NEXT ISSUE = due + 1 month. */
 export const nextIssueCard = (r: BasicRecord): string | null =>
   r.roster && r.nextIssue
-    ? manifestCard({ issue: r.issuesDispatched + 1, due: r.nextIssue, roster: r.roster, next: addMonth(r.nextIssue) })
+    ? manifestCard({
+        issue: r.issuesDispatched + 1, due: r.nextIssue, roster: r.roster, next: addMonth(r.nextIssue),
+        rev: r.rosterRev, onceIssued: r.onceIssued,
+      })
     : null

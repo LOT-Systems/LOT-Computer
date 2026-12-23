@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {
-  applyEvent, emptyRecord, transition, validateRoster, withinEnvelope,
+  amendRoster, applyEvent, normalizeRecord, emptyRecord, transition, validateRoster, withinEnvelope,
   marginOf, monthlyTotalCents, addMonth, BASIC_PRICE_CENTS, type Roster,
 } from '../../src/shared/basics/engine.ts'
 import { manifestCard, nextIssueCard, CARD_COLS } from '../../src/shared/basics/card.ts'
@@ -60,6 +60,42 @@ assert.equal(RATION_MANIFEST.length, 23)
 for (const i of RATION_MANIFEST) assert(Array.from({ length: 12 }, (_, k) => k + 1).some((n) => isIssued(i, n)), i.line)
 // NEXT ISSUE on the card is the issue after this one, never the same date
 const nc = nextIssueCard(r)!; assert(nc.includes('ISSUE 03') && nc.includes('2027-01-01') && nc.includes('NEXT ISSUE 2027-02-01'), nc)
+
+// AMEND ROSTER: shipping/sizing change; state, cadence, count, billing, holds do not
+const before = r
+const am = amendRoster(r, { shipping: { ...roster.shipping, line1: '9 Secretplace' }, sizing: { ...roster.sizing!, tee: 'S' } }, now) as any
+assert(am.ok, JSON.stringify(am))
+assert.equal(am.record.roster.sizing.tee, 'S'); assert.equal(am.record.rosterRev, before.rosterRev + 1)
+for (const k of ['state', 'billing', 'nextIssue', 'issuesDispatched', 'onceIssued'] as const) assert.deepEqual(am.record[k], before[k], k)
+assert.equal(am.record.roster.cadenceStart, roster.cadenceStart); assert.deepEqual(am.record.roster.holds, roster.holds)
+assert.equal(am.record.issueLog.at(-1).note, 'SHIPPING, TEE XL TO S'); assert(!/secretplace/i.test(JSON.stringify(am.record.issueLog)))
+assert.deepEqual((amendRoster(r, { shipping: roster.shipping, sizing: roster.sizing }, now) as any).errors, ['NO CHANGE'])
+assert(!amendRoster(r, { shipping: roster.shipping, sizing: { tee: 'Q' } }, now).ok)
+assert(!amendRoster(emptyRecord('PENDING'), { shipping: roster.shipping, sizing: roster.sizing }, now).ok)
+// a box packed from the old card is refused; the current card is accepted
+const d3 = { now: new Date('2027-01-02T00:00:00Z'), hasUsership: true, tracking: 'T3' }
+assert(/ROSTER CHANGED/.test((applyEvent(am.record, 'ISSUE_DISPATCHED', { ...d3, rosterRev: before.rosterRev }) as any).error))
+assert(applyEvent(am.record, 'ISSUE_DISPATCHED', { ...d3, rosterRev: am.record.rosterRev }).ok)
+assert(nextIssueCard(am.record)!.includes('ROSTER REV 02'))
+
+// ONLY lines are issued once per operator, across STAND DOWN and rejoin
+assert.deepEqual(r.onceIssued, ['012'])
+{
+  const go = (rec: any, e: any, c: any = {}) => { const x = applyEvent(rec, e, { now, hasUsership: true, ...c }) as any; assert(x.ok, x.error); return x.record }
+  let q = go(go(go(r, 'STAND_DOWN'), 'UPGRADE'), 'ROSTER_COMPLETE', { roster })
+  assert(nextIssueCard(q)!.includes('ISSUE 01') && !nextIssueCard(q)!.includes('HANDLE, RAZOR'))
+  assert(nextIssueCard(q)!.includes('LINES THIS ISSUE 9/23'))
+  const seen: string[] = []
+  for (let n = 1; n <= 12; n++) {
+    seen.push(...issueLoad(n, q.onceIssued).filter((i) => i.once).map((i) => i.line))
+    q = go(q, 'ISSUE_DISPATCHED', { now: new Date(q.nextIssue + 'T12:00:00Z'), tracking: 'T' })
+  }
+  assert.deepEqual(seen, ['015', '020']); assert.deepEqual(q.onceIssued, ['012', '015', '020'])
+}
+// a record stored before onceIssued existed derives it from its issue count
+const legacy = { ...r, issuesDispatched: 3, onceIssued: undefined, rosterRev: undefined }
+assert.deepEqual(normalizeRecord(legacy, 'NONE').onceIssued, ['012', '015']); assert.equal(normalizeRecord(legacy, 'NONE').rosterRev, 1)
+
 step('STAND_DOWN'); assert.equal(nextIssueCard(r), null); assert.equal(r.state, 'USERSHIP'); assert.equal(r.billing.amountCents, 0)
 assert.equal(r.roster, null); assert.equal(r.issueLog.length, 5)
 

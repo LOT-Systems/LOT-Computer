@@ -6,7 +6,7 @@
 import * as React from 'react'
 import { Bar } from './Ledger'
 
-type Row = { userId: string; issue: number; nextIssue: string | null; due: boolean; card: string | null }
+type Row = { userId: string; issue: number; rosterRev: number; nextIssue: string | null; due: boolean; card: string | null }
 
 type Props = {
   /** Operator-side state version; queue re-reads when it changes. */
@@ -32,7 +32,7 @@ export const AdminQueue: React.FC<Props> = ({ version = 0, onDispatched }) => {
   }, [])
   React.useEffect(() => { load() }, [load, version])
 
-  const dispatch = async (userId: string) => {
+  const dispatch = async ({ userId, rosterRev }: Row) => {
     const tracking = (track[userId] || '').trim()
     if (!tracking) return setMsg('TRACKING REQUIRED')
     setBusy(true)
@@ -42,14 +42,13 @@ export const AdminQueue: React.FC<Props> = ({ version = 0, onDispatched }) => {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId, tracking }),
+        body: JSON.stringify({ userId, tracking, rosterRev }),
       })
       const data = await res.json().catch(() => ({}))
       setMsg(res.ok ? 'DISPATCHED' : String(data.error ?? 'REJECTED'))
-      if (res.ok) {
-        await load()
-        onDispatched?.()
-      }
+      // Re-read on rejection too: ROSTER CHANGED means the card on screen is out of date.
+      await load()
+      if (res.ok) onDispatched?.()
     } catch {
       setMsg('LINK DOWN')
     }
@@ -78,7 +77,7 @@ export const AdminQueue: React.FC<Props> = ({ version = 0, onDispatched }) => {
             <button
               className="bg-acc text-bac px-16 uppercase disabled:opacity-50"
               disabled={busy}
-              onClick={() => dispatch(r.userId)}
+              onClick={() => dispatch(r)}
             >
               DISPATCH
             </button>

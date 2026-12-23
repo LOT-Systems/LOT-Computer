@@ -4,8 +4,9 @@
  *
  *   GET  /basics                    own record + NEXT ISSUE card
  *   POST /basics/upgrade|roster|stand-down
+ *   POST /basics/roster/amend      change shipping or sizing while ON STRENGTH
  *   GET  /basics/admin/queue        admin: operators ON STRENGTH, due flag, card
- *   POST /basics/admin/dispatch     admin: { userId, tracking } -> advance NEXT ISSUE
+ *   POST /basics/admin/dispatch     admin: { userId, tracking, rosterRev? } -> advance NEXT ISSUE
  *   GET  /basics/admin/envelope     admin: COGS envelope (COGS never leaves server otherwise)
  *
  * Record lives in user.metadata.basics. Billing is LEDGERED only: no payment
@@ -14,7 +15,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import type { Transaction } from 'sequelize'
 import {
-  applyEvent, baselineState, normalizeRecord, validateRoster,
+  amendRoster, applyEvent, baselineState, normalizeRecord, validateRoster,
   type BasicRecord, type RationEvent, type Roster,
 } from '#shared/basics/engine'
 import { nextIssueCard } from '#shared/basics/card'
@@ -75,6 +76,17 @@ export default async (fastify: FastifyInstance) => {
   event('roster', 'ROSTER_COMPLETE')
   event('stand-down', 'STAND_DOWN')
 
+  fastify.post<{ Body: any }>('/basics/roster/amend', async (req, reply) => {
+    const r = await fastify.sequelize.transaction(async (transaction) => {
+      const user: any = await fastify.models.User.findByPk(req.user.id, { transaction, lock: transaction.LOCK.UPDATE })
+      const a = amendRoster(load(user), req.body ?? {}, new Date())
+      if (a.ok) await save(user, a.record, transaction)
+      return a
+    })
+    if (!r.ok) return reply.status(400).send({ ok: false, errors: r.errors })
+    return { ok: true, ...view(r.record) }
+  })
+
   // ── admin: fulfillment ──────────────────────────────────────────────────────
   const adminOnly = async (req: FastifyRequest, reply: any) => {
     if (!req.user.isAdmin()) return reply.status(403).send({ ok: false, error: 'S-2 ONLY' })
@@ -89,6 +101,7 @@ export default async (fastify: FastifyInstance) => {
       .map(({ u, r }) => ({
         userId: u.id,
         issue: r.issuesDispatched + 1,
+        rosterRev: r.rosterRev,
         nextIssue: r.nextIssue,
         due: !!r.nextIssue && r.nextIssue <= today,
         card: nextCard(r),
@@ -96,18 +109,18 @@ export default async (fastify: FastifyInstance) => {
       .sort((a, b) => String(a.nextIssue).localeCompare(String(b.nextIssue)))
   })
 
-  fastify.post<{ Body: { userId?: string; tracking?: string } }>(
+  fastify.post<{ Body: { userId?: string; tracking?: string; rosterRev?: number } }>(
     '/basics/admin/dispatch',
     { preHandler: adminOnly },
     async (req, reply) => {
-      const { userId, tracking } = req.body ?? {}
+      const { userId, tracking, rosterRev } = req.body ?? {}
       if (typeof userId !== 'string' || !UUID.test(userId))
         return reply.status(404).send({ ok: false, error: 'OPERATOR NOT FOUND' })
       // Never breach the ceiling: no box leaves while any scheduled issue breaks
       // the USD 40 landed ceiling or the 60% margin floor.
       const env = envelope()
       if (!env.ok) return reply.status(409).send({ ok: false, error: `ENVELOPE BREACH: ${env.breach}` })
-      const r = await applyLocked(userId, 'ISSUE_DISPATCHED', () => ({ now: new Date(), hasUsership: true, tracking }))
+      const r = await applyLocked(userId, 'ISSUE_DISPATCHED', () => ({ now: new Date(), hasUsership: true, tracking, rosterRev }))
       if (!r.ok) return reply.status(r.status).send({ ok: false, error: r.error })
       return { ok: true, basic: r.record, cogs: env.status }
     }

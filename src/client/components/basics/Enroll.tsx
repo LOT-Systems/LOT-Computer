@@ -59,8 +59,50 @@ export const Enroll: React.FC<{
   const [start, setStart] = React.useState(() => nextFirstOfMonth(new Date()))
   const [sizing, setSizing] = React.useState<Partial<Sizing>>({})
   const [confirmDown, setConfirmDown] = React.useState(false)
+  const [amending, setAmending] = React.useState(false)
   const set = (k: keyof typeof f) => (v: string) => setF((s) => ({ ...s, [k]: v }))
   const s = basic.state
+
+  const shipFields = (
+    <>
+      <Field label="NAME" value={f.name} onChange={set('name')} />
+      <Field label="ADDRESS 1" value={f.line1} onChange={set('line1')} />
+      <Field label="ADDRESS 2" value={f.line2} onChange={set('line2')} />
+      <Field label="CITY" value={f.city} onChange={set('city')} />
+      <Field label="STATE (US)" value={f.region} onChange={set('region')} />
+      <Field label="ZIP" value={f.postal} onChange={set('postal')} />
+    </>
+  )
+  const sizeRows = (
+    <div className="flex flex-col gap-y-8">
+      {SIZE_KEYS.map((k) => (
+        <div key={k} role="group" aria-label={`SIZE ${k.toUpperCase()}`} className="flex flex-wrap items-center gap-4">
+          <span className="w-[96px] uppercase">SIZE {k}</span>
+          {SIZE_OPTIONS[k].map((v) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={sizing[k] === v}
+              onClick={() => setSizing((z) => ({ ...z, [k]: v }))}
+              className={cn(
+                'font-mono font-bold text-[12px] w-[44px] py-4 border-2 border-acc text-center hover:underline focus-visible:underline',
+                sizing[k] === v ? 'bg-acc text-bac' : 'bg-bac text-acc'
+              )}
+            >
+              {v}
+            </button>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+
+  const openAmend = () => {
+    const sh = basic.roster!.shipping
+    setF({ name: sh.name, line1: sh.line1, line2: sh.line2, city: sh.city, region: sh.region, postal: sh.postal })
+    setSizing(basic.roster!.sizing ?? {})
+    setAmending(true)
+  }
 
   return (
     <div className="flex flex-col gap-y-16 font-mono text-[12px]">
@@ -83,35 +125,10 @@ export const Enroll: React.FC<{
             ROSTER INTAKE — OPERATOR 1 OF 1
           </div>
           <div className="grid grid-cols-1 phone:grid-cols-2 gap-8">
-            <Field label="NAME" value={f.name} onChange={set('name')} />
-            <Field label="ADDRESS 1" value={f.line1} onChange={set('line1')} />
-            <Field label="ADDRESS 2" value={f.line2} onChange={set('line2')} />
-            <Field label="CITY" value={f.city} onChange={set('city')} />
-            <Field label="STATE (US)" value={f.region} onChange={set('region')} />
-            <Field label="ZIP" value={f.postal} onChange={set('postal')} />
+            {shipFields}
             <Field label="FIRST ISSUE (YYYY-MM-01)" value={start} onChange={setStart} />
           </div>
-          <div className="flex flex-col gap-y-8">
-            {SIZE_KEYS.map((k) => (
-              <div key={k} role="group" aria-label={`SIZE ${k.toUpperCase()}`} className="flex flex-wrap items-center gap-4">
-                <span className="w-[96px] uppercase">SIZE {k}</span>
-                {SIZE_OPTIONS[k].map((v) => (
-                  <button
-                    key={v}
-                    type="button"
-                    aria-pressed={sizing[k] === v}
-                    onClick={() => setSizing((z) => ({ ...z, [k]: v }))}
-                    className={cn(
-                      'font-mono font-bold text-[12px] w-[44px] py-4 border-2 border-acc text-center hover:underline focus-visible:underline',
-                      sizing[k] === v ? 'bg-acc text-bac' : 'bg-bac text-acc'
-                    )}
-                  >
-                    {v}
-                  </button>
-                ))}
-              </div>
-            ))}
-          </div>
+          {sizeRows}
           <div>1 OPERATOR. HOLDS BY LINE NO. VIA SUPPORT. PRICE UNCHANGED.</div>
           <div className="flex gap-x-8">
             <Cmd
@@ -150,10 +167,33 @@ export const Enroll: React.FC<{
                 `${basic.roster.shipping.name}, ${basic.roster.shipping.line1}, ${basic.roster.shipping.city} ${basic.roster.shipping.region} ${basic.roster.shipping.postal}`}
             </span>
           </div>
-          {!confirmDown ? (
-            <Cmd disabled={busy} onClick={() => setConfirmDown(true)} className="self-start">
-              STAND DOWN
-            </Cmd>
+          {amending ? (
+            <div className="flex flex-col gap-y-12">
+              <div className="bg-acc text-bac px-8 py-4">AMEND ROSTER — APPLIES FROM NEXT ISSUE</div>
+              <div className="grid grid-cols-1 phone:grid-cols-2 gap-8">{shipFields}</div>
+              {sizeRows}
+              <div className="flex gap-x-8">
+                <Cmd
+                  solid
+                  disabled={busy}
+                  onClick={() => act('/roster/amend', { shipping: f, sizing }).then((ok) => ok && setAmending(false))}
+                >
+                  CONFIRM AMENDMENT
+                </Cmd>
+                <Cmd disabled={busy} onClick={() => setAmending(false)}>
+                  ABORT
+                </Cmd>
+              </div>
+            </div>
+          ) : !confirmDown ? (
+            <div className="flex gap-x-8">
+              <Cmd disabled={busy} onClick={openAmend}>
+                AMEND ROSTER
+              </Cmd>
+              <Cmd disabled={busy} onClick={() => setConfirmDown(true)}>
+                STAND DOWN
+              </Cmd>
+            </div>
           ) : (
             <div className="flex flex-col gap-y-8">
               <div className="bg-acc text-bac px-8 py-4">
@@ -188,7 +228,7 @@ export const Enroll: React.FC<{
           [...basic.issueLog].reverse().slice(0, 12).map((e) => (
             <div key={e.ts + e.event} className="py-4 border-b-2 border-acc grid gap-x-8" style={{ gridTemplateColumns: '160px 1fr' }}>
               <span>{e.ts.slice(0, 19).replace('T', ' ')}Z</span>
-              <span className="uppercase">{e.event} {STATE_LABEL[e.from]} → {STATE_LABEL[e.to]}</span>
+              <span className="uppercase">{e.event.replace(/_/g, ' ')} {e.from === e.to ? '' : `${STATE_LABEL[e.from]} → ${STATE_LABEL[e.to]}`}{e.note ? ` — ${e.note}` : ''}</span>
             </div>
           ))
         )}

@@ -140,6 +140,18 @@ try {
   assert.equal(back.json.basic.state, 'ON_STRENGTH'); assert.deepEqual(back.json.basic.roster.sizing, { tee: 'L', brief: 'M', sock: 'XL' })
   step('record survives a server restart')
 
+  // AMEND ROSTER: gate, validation, persistence
+  const amend = (token: string | undefined, body: unknown) => call('POST', '/api/basics/roster/amend', token, body)
+  const moved = { ...shipping, line1: '78 Leakcheck Road' }
+  assert.equal((await amend(undefined, {})).status, 401)
+  assert.equal((await amend(free.token, { shipping, sizing: { tee: 'L', brief: 'M', sock: 'XL' } })).status, 400)
+  assert.equal((await amend(op.token, { shipping: moved })).status, 400)
+  assert.equal((await amend(op.token, { shipping: moved, sizing: { tee: 'S', brief: 'M', sock: 'S' } })).status, 200)
+  const amended = (await call('GET', '/api/basics', op.token)).json
+  assert.equal(amended.basic.rosterRev, 2); assert.equal(amended.basic.nextIssue, start)
+  assert(amended.card.includes('2 PR S') && amended.card.includes('78 LEAKCHECK'))
+  step('AMEND ROSTER: gated, validated, stored, card recut')
+
   // Month 3 engine
   const dispatch = (userId: string, tracking = 'TRK1') => call('POST', '/api/basics/admin/dispatch', s2.token, { userId, tracking })
   assert.equal((await dispatch('not-a-uuid')).status, 404)
@@ -147,6 +159,8 @@ try {
   await db.query(`UPDATE users SET metadata = jsonb_set(metadata, '{basics,nextIssue}', to_jsonb(to_char(date_trunc('month', now() at time zone 'utc'), 'YYYY-MM-DD'))) WHERE id = :id`, { replacements: { id: op.id } })
   const q = await call('GET', '/api/basics/admin/queue', s2.token)
   assert.equal(q.json.length, 1); assert.equal(q.json[0].due, true)
+  const stale = await call('POST', '/api/basics/admin/dispatch', s2.token, { userId: op.id, tracking: 'OLD', rosterRev: 1 })
+  assert.equal(stale.status, 409); assert(/ROSTER CHANGED/.test(stale.json.error))
   // Many clicks at once must ship one box.
   const burst = await Promise.all(Array.from({ length: 12 }, (_, i) => dispatch(op.id, 'T' + i)))
   assert.equal(burst.filter((r) => r.status === 200).length, 1, 'double dispatch: ' + burst.map((r) => r.status))
@@ -169,6 +183,11 @@ try {
   assert.deepEqual(u.tags, ['Usership']); assert.equal(u.metadata.theme, 'keep-me')
   assert.equal(JSON.stringify(u.metadata).includes('Leakcheck'), false)
   step('STAND DOWN: Usership kept, other metadata kept, address deleted')
+
+  await call('POST', '/api/basics/upgrade', op.token, {})
+  const again = await call('POST', '/api/basics/roster', op.token, { shipping, sizing: { tee: 'L', brief: 'M', sock: 'XL' }, cadenceStart: start })
+  assert.equal(again.status, 200); assert(again.json.card.includes('ISSUE 01') && !again.json.card.includes('HANDLE, RAZOR'))
+  step('rejoin: razor handle not issued twice')
   console.log('basics-live: ALL PASS')
 } catch (e) {
   console.error('basics-live: FAIL', e)

@@ -83,9 +83,12 @@ export const serviceMonth = (n: number): number => ((n - 1) % SCHEDULE_HORIZON) 
 export const isIssued = (item: RationItem, n: number): boolean =>
   n >= 1 && (!item.once || n <= SCHEDULE_HORIZON) && item.months.includes(serviceMonth(n))
 
-/** Month-by-month load engine: the lines that ship in issue `n`. */
-export const issueLoad = (n: number): RationItem[] =>
-  RATION_MANIFEST.filter((i) => isIssued(i, n))
+/**
+ * Month-by-month load engine: the lines that ship in issue `n`.
+ * `onceIssued`: ONLY lines this operator already holds from earlier service. Never issued twice.
+ */
+export const issueLoad = (n: number, onceIssued: readonly string[] = []): RationItem[] =>
+  RATION_MANIFEST.filter((i) => isIssued(i, n) && !(i.once && onceIssued.includes(i.line)))
 
 /** Back-compat label used by the ledger + RFQ: the §2.1 cadence string. */
 export const cadenceLabel = (item: RationItem): string => item.cadence

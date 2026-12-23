@@ -26,7 +26,7 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 import type { Page } from 'playwright'
 import {
-  applyEvent, baselineState, normalizeRecord, validateRoster, addMonth,
+  amendRoster, applyEvent, baselineState, normalizeRecord, validateRoster, addMonth,
   type BasicRecord, type RationEvent,
 } from '../../src/shared/basics/engine.ts'
 import { nextIssueCard } from '../../src/shared/basics/card.ts'
@@ -78,15 +78,21 @@ const api = (method: string, url: string, body: any): [number, unknown] => {
     stored = r.record
     return [200, { ok: true, ...view(r.record) }]
   }
+  if (url === '/api/basics/roster/amend' && method === 'POST') {
+    const a = amendRoster(load(), body ?? {}, clock)
+    if (!a.ok) return [400, { ok: false, errors: a.errors }]
+    stored = a.record
+    return [200, { ok: true, ...view(a.record) }]
+  }
   if (url === '/api/basics/admin/queue') {
     const r = load()
     if (r.state !== 'ON_STRENGTH' && r.state !== 'STEADY_STATE') return [200, []]
     const today = clock.toISOString().slice(0, 10)
-    return [200, [{ userId: USER_ID, issue: r.issuesDispatched + 1, nextIssue: r.nextIssue,
+    return [200, [{ userId: USER_ID, issue: r.issuesDispatched + 1, rosterRev: r.rosterRev, nextIssue: r.nextIssue,
       due: !!r.nextIssue && r.nextIssue <= today, card: nextIssueCard(r) }]]
   }
   if (url === '/api/basics/admin/dispatch' && method === 'POST') {
-    const r = applyEvent(load(), 'ISSUE_DISPATCHED', { now: clock, hasUsership: true, tracking: body?.tracking })
+    const r = applyEvent(load(), 'ISSUE_DISPATCHED', { now: clock, hasUsership: true, tracking: body?.tracking, rosterRev: body?.rosterRev })
     if (!r.ok) return [409, { ok: false, error: r.error }]
     stored = r.record
     return [200, { ok: true, basic: r.record }]
@@ -176,11 +182,28 @@ srv.listen(0, async () => {
     await page.reload()
     await expectText(page, 'ON STRENGTH — FIRST ISSUE PENDING', '5 reload: state rehydrated from GET /api/basics')
 
+    // 5b. amend roster: form is prefilled, one size changes, card is recut
+    await btn(page, 'AMEND ROSTER').click()
+    if ((await page.getByLabel('ADDRESS 1', { exact: true }).inputValue()) !== '1 Main St') fail('5b amend form not prefilled')
+    await page.getByRole('group', { name: 'SIZE SOCK' }).getByRole('button', { name: 'S', exact: true }).click()
+    await page.screenshot({ path: path.resolve(import.meta.dirname, '../../dist/basics-amend.png'), fullPage: true })
+    await btn(page, 'CONFIRM AMENDMENT').click()
+    await expectText(page, 'SOCK XL TO S', '5b AMEND ROSTER: change logged')
+    if (!(await body(page)).includes('ROSTER REV 02') || load().roster?.sizing?.sock !== 'S') fail('5b card not recut')
+    else step('5b card recut at ROSTER REV 02')
+
     // 6. S-2 dispatch on the due date
     clock = new Date(first + 'T12:00:00Z')
     await page.reload()
     await expectText(page, '— DUE', '6a dispatch queue shows issue 01 DUE')
     await page.getByPlaceholder('TRACKING').fill('1Z999SMOKE01')
+    // The operator amends after S-2's screen loaded: the stale card must be refused, then re-read.
+    const a = amendRoster(load(), { shipping: load().roster!.shipping, sizing: { ...load().roster!.sizing!, tee: 'XL' } }, clock)
+    if (a.ok) stored = a.record; else fail('6 amend setup')
+    await btn(page, 'DISPATCH').click()
+    await expectText(page, 'ROSTER CHANGED', '6a stale card refused')
+    if (load().issuesDispatched !== 0) fail('6 stale card dispatched')
+    await page.getByText('ROSTER REV 03').first().waitFor({ timeout: 5000 })
     await btn(page, 'DISPATCH').click()
     await expectText(page, 'DISPATCHED', '6b DISPATCH accepted')
     // No reload: operator view must re-read after S-2 dispatch (F2, SR-20261201).
