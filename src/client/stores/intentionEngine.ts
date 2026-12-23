@@ -196,11 +196,21 @@ function deferHeavy(fn: () => void): void {
 // write of the latest signals array instead of stringifying up to 1000 objects
 // synchronously on every recordSignal call.
 let persistScheduled = false
+
+// Whose signals are in memory. Until the logged-in user is known they may belong
+// to the previous account, so nothing uploads; once another account takes over
+// this browser, nothing is written back either (see utils/deviceOwner.ts).
+let signalOwner: 'unknown' | 'confirmed' | 'replaced' = 'unknown'
+export function setSignalOwner(state: 'confirmed' | 'replaced'): void {
+  signalOwner = state
+}
+
 function schedulePersist(): void {
   if (persistScheduled) return
   persistScheduled = true
   const write = () => {
     persistScheduled = false
+    if (signalOwner === 'replaced') return
     try {
       localStorage.setItem(
         'intention-signals',
@@ -3736,7 +3746,7 @@ let syncInFlight = false
  */
 export async function syncToServer(): Promise<boolean> {
   if (typeof window === 'undefined') return false
-  if (syncInFlight) return false
+  if (syncInFlight || signalOwner !== 'confirmed') return false
 
   const state = intentionEngine.get()
   const now = Date.now()

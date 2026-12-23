@@ -30,6 +30,9 @@ import { sync } from '../sync'
 import { initRecipeWidget } from '#client/stores/recipeWidget'
 import { hydrateBadgesFromServer } from '#client/utils/badges'
 import { initPerfObserver } from '#client/utils/perf'
+import { claimDevice, onDeviceOwnerChange } from '#client/utils/deviceOwner'
+import { setSignalOwner } from '#client/stores/intentionEngine'
+import type { UserProfile } from '#shared/types'
 
 // Error boundary to prevent blank page when a widget crashes
 class AppErrorBoundary extends React.Component<
@@ -112,8 +115,42 @@ sync.listen('users_online', (data) => {
 sync.listen('live_message', (data) => {
   stores.liveMessage.set(data.message)
 })
+// First profile load. Only a 401 means logged out. A rate limit (429), a cold start
+// or a dropped connection used to send logged-in users to /login, which redirects
+// to / and reloads everything, burning more of the same rate limit.
+async function loadMe(): Promise<UserProfile> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await getMe()
+    } catch (err: any) {
+      if (err?.response?.status === 401) throw err
+      const wait = Number(err?.response?.headers?.['retry-after']) || Math.min(2 ** attempt, 30)
+      console.warn(`[App] Profile load failed, retrying in ${wait}s:`, err?.message)
+      await new Promise((resolve) => setTimeout(resolve, wait * 1000))
+    }
+  }
+}
+
+function reloadForNewAccount() {
+  setSignalOwner('replaced')
+  window.location.reload()
+}
+
+// Every fetched profile goes through here. Returns false when this page holds
+// another account's data and is reloading; the caller must stop.
+function acceptUser(user: UserProfile): boolean {
+  const current = stores.me.get()
+  if (claimDevice(user.id) || (current && current.id !== user.id)) {
+    reloadForNewAccount()
+    return false
+  }
+  setSignalOwner('confirmed')
+  stores.me.set(user)
+  return true
+}
+
 sync.listen('settings_updated', () => {
-  getMe().then((user) => stores.me.set(user)).catch(() => {})
+  getMe().then(acceptUser).catch(() => {})
 })
 
 // Retry policy: react-query's default (3 retries on ANY error) turned each
@@ -258,8 +295,8 @@ const App = () => {
         stores.appVersion.set('0.0.3')
       })
 
-    getMe().then((user) => {
-      stores.me.set(user)
+    loadMe().then((user) => {
+      if (!acceptUser(user)) return
 
       // Seed counters immediately so System widget never shows 0 on first paint
       if ((user as any).usersTotal) stores.usersTotal.set((user as any).usersTotal)
@@ -326,13 +363,15 @@ const App = () => {
     // Refetch profile when tab becomes visible (cross-device sync fallback)
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
-        getMe().then((user) => stores.me.set(user)).catch(() => {})
+        getMe().then(acceptUser).catch(() => {})
       }
     }
     document.addEventListener('visibilitychange', onVisibilityChange)
+    const unbindOwner = onDeviceOwnerChange(reloadForNewAccount)
 
     return () => {
       unbindRouter()
+      unbindOwner()
       document.removeEventListener('visibilitychange', onVisibilityChange)
     }
   }, [])

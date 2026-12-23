@@ -28,7 +28,13 @@ const MONTH_MESSAGES: Record<number, string> = {
   10: 'Ten months. Almost there.',
   11: 'Eleven months. One more.',
   12: 'One year with LOT. The portrait is complete — and still evolving.',
+  13: 'Thirteen months. The second year begins quietly.',
+  14: 'Fourteen months. Fewer signals, clearer ones.',
+  15: 'Fifteen months. The interface is fully revealed. The practice is yours.',
 }
+
+// The interface reveal runs month by month for 15 months.
+const REVEAL_MONTHS = 15
 
 const DISMISS_PHRASES = [
   'Onward.',
@@ -103,10 +109,9 @@ export const MonthlyPulseWidget: React.FC = () => {
 
   if (!visible) return null
 
-  const message = MONTH_MESSAGES[Math.min(monthNumber, 12)] ??
+  const message = MONTH_MESSAGES[monthNumber] ??
     `Month ${monthNumber}. The journey continues.`
-  const capped = Math.min(monthNumber, 12)
-  const label = `Month ${capped}:`
+  const label = `Month ${monthNumber}:`
 
   return (
     <div
@@ -130,9 +135,11 @@ export const MonthlyPulseWidget: React.FC = () => {
               )}
             >
               <div>{message}</div>
-              <div className="opacity-30 mt-4 text-sm">
-                {capped} / 12 months
-              </div>
+              {monthNumber <= REVEAL_MONTHS && (
+                <div className="opacity-30 mt-4 text-sm">
+                  {monthNumber} / {REVEAL_MONTHS} months
+                </div>
+              )}
             </div>
           )}
         </div>

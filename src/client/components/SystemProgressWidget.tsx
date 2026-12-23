@@ -1587,7 +1587,7 @@ export function SystemProgressWidget() {
   // Load OS journal (vitals snapshots + signal reports) when view is active
   React.useEffect(() => {
     if (view !== 'os-journal') return
-    fetch('/api/logs?events=os_vitals_snapshot,os_signal_report&limit=10')
+    fetch('/api/logs?events=physiological_cohort,os_vitals_snapshot,os_signal_report&limit=10')
       .then(res => res.json())
       .then((data: any[]) => {
         if (!Array.isArray(data)) return

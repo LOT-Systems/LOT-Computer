@@ -230,7 +230,11 @@ export const ContextualPromptsWidget = () => {
 
     try {
       await axios.post('/api/logs', {
-        text: `Skipped prompt: ${topPrompt.message}`
+        text: `Skipped prompt: ${topPrompt.message}`,
+        // Typed, so it is not stored as the user's own note: notes show in the
+        // Log and are quoted by the AI Story as the user's words.
+        event: 'prompt_skipped',
+        metadata: { type: topPrompt.type, triggeredBy: topPrompt.triggeredBy },
       })
     } catch (error) {
       console.error('Failed to log skip action:', error)

@@ -1316,7 +1316,7 @@ export default async (fastify: FastifyInstance) => {
         const eventTypeCount = distinctEvents.length
         const totalLogs = await models.Log.count({ where: { userId: user.id } })
         const [activeDaysRow] = await sequelize.query(
-          `SELECT COUNT(DISTINCT DATE("createdAt")) as count FROM "Logs" WHERE "userId" = :userId`,
+          `SELECT COUNT(DISTINCT DATE("createdAt")) as count FROM logs WHERE "userId" = :userId`,
           { replacements: { userId: user.id }, type: 'SELECT' as any }
         ) as any[]
         const activeDays = activeDaysRow?.count ? Number(activeDaysRow.count) : 0

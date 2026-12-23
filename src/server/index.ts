@@ -46,6 +46,11 @@ const fastify = Fastify({
   genReqId: () => crypto.randomBytes(8).toString('hex'),
   // Reject excessively large payloads (1MB default)
   bodyLimit: 1_048_576,
+  // Number of reverse proxies in front of this server. Unset (0) keeps req.ip as
+  // the socket address: behind Caddy or App Platform that is the proxy, so ALL
+  // visitors share one rate-limit bucket. Set to the exact hop count only: a value
+  // that is too high lets clients spoof X-Forwarded-For and dodge the limits.
+  trustProxy: Math.max(0, Number.parseInt(process.env.TRUST_PROXY_HOPS || '0', 10) || 0),
 })
 
 const KNOWN_CLIENT_ROUTES = ['/', '/settings', '/sync', '/log']

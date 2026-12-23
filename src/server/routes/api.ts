@@ -1079,7 +1079,7 @@ export default async (fastify: FastifyInstance) => {
     }
   })
 
-  fastify.get('/logs', async (req: FastifyRequest, reply) => {
+  fastify.get('/logs', async (req: FastifyRequest<{ Querystring: { events?: string; limit?: string } }>, reply) => {
     // Only return user-facing log events (exclude raw QIE signal events)
     const displayableEvents = [
       'note', 'answer', 'chat_message', 'chat_message_like',
@@ -1214,6 +1214,21 @@ export default async (fastify: FastifyInstance) => {
       'total_field_coherence',
       'recovery_intelligence_arc',
     ]
+
+    // Filtered read (?events=a,b&limit=n), used by the OS Journal view. Read-only:
+    // it skips the empty-note bookkeeping below, which belongs to the Log tab.
+    if (typeof req.query.events === 'string') {
+      const readable = new Set([...displayableEvents, 'os_vitals_snapshot', 'os_signal_report'])
+      const events = req.query.events.split(',').filter((e) => readable.has(e))
+      const limit = Math.min(Math.max(Number.parseInt(req.query.limit || '', 10) || 50, 1), 500)
+      if (!events.length) return []
+      return fastify.models.Log.findAll({
+        where: { userId: req.user.id, event: { [Op.in]: events } },
+        order: [['createdAt', 'DESC']],
+        limit,
+      })
+    }
+
     const logs = await fastify.models.Log.findAll({
       where: {
         userId: req.user.id,
@@ -1833,6 +1848,28 @@ export default async (fastify: FastifyInstance) => {
     reply.header('Content-Type', 'text/csv')
     reply.header('Content-Disposition', `attachment; filename="self-care-${dayjs().format('YYYY-MM-DD')}.csv"`)
     return csv
+  })
+
+  // Export every log row of the current user as CSV (listed on the API page)
+  fastify.get('/export/all-logs', async (req, reply) => {
+    const rows = await fastify.models.Log.findAll({
+      where: { userId: req.user.id },
+      attributes: ['createdAt', 'event', 'text'],
+      order: [['createdAt', 'ASC']],
+      raw: true,
+    })
+    // A leading = + - @ would run as a formula when opened in a spreadsheet.
+    const cell = (value: string) =>
+      `"${(/^[=+\-@\t\r]/.test(value) ? `'${value}` : value).replace(/"/g, '""')}"`
+    const csvRows = ['Date,Time,Event,Text']
+    rows.forEach((log: any) => {
+      if (log.event === 'note' && !(log.text || '').trim()) return
+      const at = dayjs(log.createdAt)
+      csvRows.push(`${at.format('YYYY-MM-DD')},${at.format('HH:mm:ss')},${cell(log.event)},${cell(log.text || '')}`)
+    })
+    reply.header('Content-Type', 'text/csv; charset=utf-8')
+    reply.header('Content-Disposition', `attachment; filename="lot-all-logs-${dayjs().format('YYYY-MM-DD')}.csv"`)
+    return csvRows.join('\n')
   })
 
   // Export complete training dataset for AI (humanoids, cars, personal AI)

@@ -1777,6 +1777,38 @@ export default async (fastify: FastifyInstance) => {
   })
 
   /**
+   * GET /admin-api/widget-usage?days=30
+   * Widget usage across all users, from data already stored: Quantum Intent
+   * signals per source widget, and log entries per event. Counts only: no text
+   * and no user ids. Admins only, since /admin-api is open to every Usership member.
+   */
+  fastify.get('/widget-usage', async (req: FastifyRequest<{ Querystring: { days?: string } }>, reply) => {
+    if (!req.user?.isAdmin()) return reply.status(403).send({ error: 'Admin access required' })
+
+    const days = Math.min(Math.max(Number.parseInt(req.query.days || '', 10) || 30, 1), 365)
+    const createdAt = { [Op.gte]: dayjs().subtract(days, 'day').toDate() }
+    const usage = (key: any, event: any) =>
+      fastify.models.Log.findAll({
+        attributes: [
+          [key, 'name'],
+          [Sequelize.literal('COUNT(*)::int'), 'count'],
+          [Sequelize.literal('COUNT(DISTINCT "userId")::int'), 'users'],
+          [Sequelize.fn('MAX', Sequelize.col('createdAt')), 'lastUsedAt'],
+        ],
+        where: { event, createdAt },
+        group: [key],
+        order: [[Sequelize.literal('COUNT(*)'), 'DESC']],
+        raw: true,
+      })
+
+    const [widgets, events] = await Promise.all([
+      usage(Sequelize.literal(`metadata->>'source'`), 'quantum_intent_signal'),
+      usage(Sequelize.col('event'), { [Op.ne]: 'quantum_intent_signal' }),
+    ])
+    return { days, widgets, events }
+  })
+
+  /**
    * GET /admin-api/widget-diagnostic
    * Diagnostic endpoint to check why community/stats widgets aren't showing
    */
