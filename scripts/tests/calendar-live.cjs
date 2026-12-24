@@ -3,7 +3,7 @@
  *
  * Creates throwaway users, so run it against a DISPOSABLE local database only:
  *   DATABASE_URL=postgres://…@127.0.0.1/lot BASE_URL=http://127.0.0.1:4455 \
- *     [SHOTS=dir] node scripts/tests/calendar-live.cjs [api|alerts|devices|clock|repeat|phone …]
+ *     [SHOTS=dir] node scripts/tests/calendar-live.cjs [api|alerts|devices|clock|repeat|series|phone …]
  * Needs the built server running (NODE_ENV not "production") and Playwright installed.
  */
 const { randomUUID } = require('crypto')
@@ -15,7 +15,7 @@ const BASE = process.env.BASE_URL || 'http://127.0.0.1:4455'
 const SHOTS = process.env.SHOTS
 // The server allows 100 requests/min per IP (static files included), so run one part per
 // server start, or wait a minute between parts.
-const PARTS = process.argv.length > 2 ? process.argv.slice(2) : ['api', 'alerts', 'devices', 'clock', 'repeat', 'phone']
+const PARTS = process.argv.length > 2 ? process.argv.slice(2) : ['api', 'alerts', 'devices', 'clock', 'repeat', 'series', 'phone']
 const dbUrl = new URL(process.env.DATABASE_URL)
 if (!['127.0.0.1', 'localhost'].includes(dbUrl.hostname)) throw new Error('Refusing: DATABASE_URL is not local')
 
@@ -421,6 +421,75 @@ async function ui(part) {
       check('… and it is logged once', (await rows(v.id, 'calendar_alert')).length === 2)
       check('no page errors', !w.page.errors.length, w.page.errors)
       await w.ctx.close()
+    }
+    if (part === 'series') {
+      const u = await makeUser()
+      const { ctx, page } = await open(browser, u, { width: 1280, height: 900 })
+      let down = false
+      await page.route('**/api/logs', (r) =>
+        down && r.request().method() === 'POST' ? r.fulfill({ status: 503, body: '{}' }) : r.fallback()
+      )
+      await page.goto(BASE)
+      // Weekly task from today, through the form.
+      await page.getByRole('button', { name: 'Add date' }).click({ timeout: 20000 })
+      await page.locator('button.font-bold', { hasText: new RegExp(`^[MTWFS]${now.getDate()}$`) }).click()
+      await page.getByRole('button', { name: 'Note / Task / Call' }).locator('visible=true').click()
+      await page.getByRole('button', { name: /^task$/i }).click()
+      await page.getByRole('button', { name: /^weekly$/i }).click()
+      await page.getByPlaceholder('Add task...').fill('Review')
+      await page.getByRole('button', { name: 'Add', exact: true }).click()
+      const [series] = (await until(async () => ((await rows(u.id, 'calendar_entry')).length ? rows(u.id, 'calendar_entry') : null))) || []
+      check('form saves a weekly entry', series?.metadata.repeat === 'weekly', series)
+      await page.getByRole('button', { name: 'Close', exact: true }).click()
+
+      const plus = (n) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + n)
+      const label = (d) => d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+      const row = page.locator('button', { hasText: /Review|Audit/ })
+      const box = row.first().locator('xpath=..')
+      const act = (name) => box.getByRole('button', { name, exact: true })
+      const shows = (...parts) => until(async () => { const t = await row.first().innerText().catch(() => ''); return parts.every((p) => t.includes(p)) })
+      const edits = () => rows(u.id, 'calendar_edit')
+      await row.first().click()
+      await act('Skip day').click()
+      check('Skip day rolls on to next week', await shows(label(plus(7))), await row.allInnerTexts())
+      const [skip] = await rows(u.id, 'calendar_status')
+      check('… and logs SKIPPED for that day only', skip?.metadata.entryId === `${series.id}#${dateKey(now)}` && skip.text.startsWith('[SKIPPED]'), skip)
+
+      // One day: moved by a day.
+      await row.first().click()
+      await act('Edit').click()
+      await box.getByLabel('Date', { exact: true }).fill(dateKey(plus(8)))
+      await box.getByLabel('Time (optional)').fill('10:00')
+      await act('Save').click()
+      check('This day: moves that day only', (await shows(label(plus(8)), '10:00')) && (await edits())[0]?.metadata.entryId === `${series.id}#${dateKey(plus(7))}`, await row.allInnerTexts())
+
+      // Whole series, first with the server down.
+      if (!(await act('Edit').count())) await row.first().click()
+      await act('Edit').click()
+      await act('This and later').click()
+      check('This and later: no date field', !(await box.getByLabel('Date', { exact: true }).count()))
+      await box.getByLabel('Entry text').fill('Audit')
+      await box.getByLabel('Time (optional)').fill('14:00')
+      if (SHOTS) {
+        await box.evaluate((e) => e.scrollIntoView({ block: 'center' })) // clear of the fixed tab bar
+        await box.screenshot({ path: path.join(SHOTS, 'series-edit.png') })
+      }
+      down = true
+      await act('Save').click()
+      check('server down: form stays open with the input', await until(async () => (await box.getByText('Not saved — retry').count()) && (await box.getByLabel('Entry text').inputValue()) === 'Audit'))
+      down = false
+      await act('Save').click()
+      check('retry saves; the moved day keeps its date', await shows(label(plus(8)), '14:00', 'Audit'), await row.allInnerTexts())
+      const se = (await edits()).find((r) => r.metadata.editFrom)
+      check('… as one series row in Log', (await edits()).length === 2 && se?.metadata.entryId === series.id && se.metadata.editFrom === dateKey(plus(7)) && se.text.startsWith('[SERIES AMENDED]'), se)
+      if (!(await act('Done').count())) await row.first().click()
+      await act('Done').click()
+      check('the week after has the new text and time', await shows(label(plus(14)), '14:00', 'Audit'), await row.allInnerTexts())
+      await page.goto(`${BASE}/log`)
+      check('Log shows SERIES AMENDED', await until(async () => /SERIES AMENDED\s+Audit\s+from \S+ · 10:00 → 14:00/i.test(await page.locator('body').innerText())))
+      if (SHOTS) await page.getByText('SERIES AMENDED').first().locator('xpath=ancestor::div[3]').screenshot({ path: path.join(SHOTS, 'log-series.png') })
+      check('no page errors', !page.errors.length, page.errors)
+      await ctx.close()
     }
     if (part === 'phone') {
       // Phone: open calendar + add form must fit.

@@ -2129,7 +2129,9 @@ export const Logs: React.FC = React.memo(function LogsInner() {
           const toLabel = `${md.date || ''}${md.time ? ` · ${md.time}` : ''}`
           const fromLabel = from.date ? `${from.date}${from.time ? ` · ${from.time}` : ''}` : ''
           const moved = !!fromLabel && fromLabel !== toLabel
-          const verb = md.reason === 'snooze' ? 'SNOOZED' : moved ? 'RESCHEDULED' : 'AMENDED'
+          const verb = md.editFrom
+            ? 'SERIES AMENDED'
+            : md.reason === 'snooze' ? 'SNOOZED' : moved ? 'RESCHEDULED' : 'AMENDED'
           return (
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
               <Block label="CAL:" blockView>
@@ -2137,7 +2139,9 @@ export const Logs: React.FC = React.memo(function LogsInner() {
                 {md.text && <div className="mt-8">{md.text}</div>}
                 {toLabel && (
                   <div className="opacity-40 mt-8 tabular-nums">
-                    {moved ? `${fromLabel} → ` : ''}{toLabel}
+                    {md.editFrom
+                      ? `from ${md.editFrom}${moved ? ` · ${from.time || 'all day'} → ${md.time || 'all day'}` : ''}`
+                      : `${moved ? `${fromLabel} → ` : ''}${toLabel}`}
                   </div>
                 )}
               </Block>

@@ -332,4 +332,55 @@ ok('clock check: due at 4 h, only while running', () => {
   assert.equal(clockLogText(run!, L(2026, 12, 23, 13)), '[PRIORITY] CLOCK CHECK · TASK: A · 04:00:00 · DTG 231300J DEC 26')
 })
 
+// ── v8 ──────────────────────────────────────────────────────────
+const seriesEdit = (id: string, editFrom: string, set: Record<string, any>, at: Date): CalendarLogLike => ({
+  id: `x${++seq}`, event: 'calendar_edit', createdAt: iso(at), metadata: { entryId: id, editFrom, set, reason: 'edit' },
+})
+const byDay = (logs: CalendarLogLike[], now = NOW) =>
+  new Map(buildEntries(logs, now).map((e) => [e.id.split('#')[1], e]))
+ok('series edit: from its day on, earlier and closed days keep theirs', () => {
+  const e = daily({ text: 'Old' })
+  const m = byDay([e, status(`${e.id}#2026-12-24`, 'done', NOW), seriesEdit(e.id, '2026-12-23', { text: 'New', time: '15:00' }, NOW)])
+  const got = (k: string) => `${m.get(k)!.text} ${m.get(k)!.time}`
+  assert.deepEqual(['2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25'].map(got), ['Old 09:00', 'New 15:00', 'Old 09:00', 'New 15:00'])
+  assert.equal(m.get('2026-12-25')!.at, +L(2026, 12, 25, 15))
+})
+ok('series edit: a new time alerts again; a rename does not', () => {
+  const e = daily()
+  const d23 = `${e.id}#2026-12-23`
+  const t0 = alertRow(d23, 't0', L(2026, 12, 23, 9))
+  assert.deepEqual(due([e, t0, seriesEdit(e.id, '2026-12-23', { time: '12:30' }, NOW)], L(2026, 12, 23, 12, 30)), [`${d23}:t0`])
+  assert.deepEqual(due([e, t0, seriesEdit(e.id, '2026-12-23', { text: 'X' }, L(2026, 12, 23, 9, 5))], L(2026, 12, 23, 9, 10)), [])
+})
+ok('series edit: a rename leaves a moved day where it is; a snooze does not undo the rename', () => {
+  const e = daily({ text: 'Old' })
+  const d24 = `${e.id}#2026-12-24`
+  const move = edit(d24, '2026-12-26', '11:00', L(2026, 12, 23, 10))
+  const rename = seriesEdit(e.id, '2026-12-23', { text: 'New' }, NOW)
+  const snz = edit(d24, '2026-12-26', '11:10', L(2026, 12, 23, 13), 'snooze')
+  snz.metadata!.text = 'Old'
+  const d = byDay([e, move, rename, snz]).get('2026-12-24')!
+  assert.deepEqual([d.text, d.date, d.time], ['New', '2026-12-26', '11:10'])
+})
+ok('series edit: latest wins; a day snoozed past midnight returns to its day; time can be removed', () => {
+  const e = entry('2026-12-20', '23:55', L(2026, 12, 19), { repeat: 'daily', entryType: 'task' })
+  const snz = edit(`${e.id}#2026-12-23`, '2026-12-24', '00:05', L(2026, 12, 23, 23, 55), 'snooze')
+  const a = seriesEdit(e.id, '2026-12-23', { time: '22:00' }, L(2026, 12, 23, 23, 56))
+  const d = byDay([e, snz, a]).get('2026-12-23')!
+  assert.deepEqual([d.date, d.time, d.snoozed], ['2026-12-23', '22:00', false])
+  const b = seriesEdit(e.id, '2026-12-25', { time: null }, L(2026, 12, 23, 23, 57))
+  const m = byDay([b, a, e])
+  assert.deepEqual([m.get('2026-12-24')!.time, m.get('2026-12-25')!.time, m.get('2026-12-25')!.at], ['22:00', null, null])
+})
+ok('upcoming: 23:30 stays listed past midnight until it is overdue', () => {
+  const e = entry('2026-12-23', '23:30', L(2026, 12, 23, 9), { entryType: 'task' })
+  const where = (now: Date) => {
+    const list = buildEntries([e], now)
+    return [getUpcoming(list, now).length, getOverdue(list, now).length]
+  }
+  assert.deepEqual(where(L(2026, 12, 23, 23, 59)), [1, 0])
+  assert.deepEqual(where(L(2026, 12, 24, 0, 10)), [1, 0])
+  assert.deepEqual(where(L(2026, 12, 24, 0, 30)), [0, 1])
+})
+
 console.log(`\n${n}/${n} PASS`)

@@ -210,7 +210,16 @@ export function buildEntries(
         const end = seriesEnds.get(log.id)
         if (end && day >= end && item.status !== 'done') continue
       }
-      for (const edit of editsById.get(item.id) || []) applyEdit(item, edit)
+      const edits = editsById.get(item.id) || []
+      if (!day) edits.forEach((edit) => applyEdit(item, edit))
+      else {
+        // Day edits and series edits apply in the order they were made: the latest wins.
+        const later = item.status === 'open' ? (editsById.get(log.id) || []).filter((e) => day >= e.metadata?.editFrom) : []
+        for (const edit of [...edits, ...later].sort((a, b) => ms(a.createdAt) - ms(b.createdAt))) {
+          if (edit.metadata?.editFrom) applySeriesEdit(item, day, edit)
+          else applyEdit(item, edit)
+        }
+      }
       entries.push(item)
     }
   }
@@ -220,7 +229,9 @@ export function buildEntries(
 /** Apply one calendar_edit row to an entry in place. Invalid fields are ignored. */
 function applyEdit(entry: CalendarEntry, edit: CalendarLogLike): void {
   const m = edit.metadata || {}
-  const nextText = typeof m.text === 'string' && m.text.trim() ? m.text.trim() : entry.text
+  // A snooze only moves the time; its copy of the text must not undo a later rename.
+  const nextText =
+    m.reason !== 'snooze' && typeof m.text === 'string' && m.text.trim() ? m.text.trim() : entry.text
   const nextDate = typeof m.date === 'string' && DATE_RE.test(m.date) ? m.date : entry.date
   let nextTime: string | null = entry.time
   if (m.time === null || m.time === '') nextTime = null
@@ -245,6 +256,26 @@ function applyEdit(entry: CalendarEntry, edit: CalendarLogLike): void {
   }
 }
 
+/**
+ * Apply a series edit to one of its days. Only the fields in `set` change, so renaming a
+ * series leaves a day that was moved on its own where it is.
+ */
+function applySeriesEdit(entry: CalendarEntry, day: string, edit: CalendarLogLike): void {
+  const set = edit.metadata?.set || {}
+  if (typeof set.text === 'string' && set.text.trim()) entry.text = set.text.trim()
+  entry.edits += 1
+  if (set.time !== null && !(typeof set.time === 'string' && TIME_RE.test(set.time))) return
+  // A snooze may have pushed the day past midnight; a new time puts it back on its own day.
+  const date = entry.snoozed ? day : entry.date
+  if (date === entry.date && set.time === entry.time) return
+  entry.date = date
+  entry.time = set.time
+  entry.at = set.time ? parseLocal(date, set.time)?.getTime() ?? null : null
+  entry.rev = edit.id
+  entry.snoozed = false
+  entry.scheduledAt = ms(edit.createdAt)
+}
+
 /** Snooze target: T-0 re-armed SNOOZE_MS from now (or from the event, if still ahead). */
 export function snoozeTarget(e: CalendarEntry, now: Date): Date {
   const base = Math.max(now.getTime(), e.at ?? now.getTime())
@@ -266,14 +297,17 @@ export function compareEntries(a: CalendarEntry, b: CalendarEntry): number {
   return a.createdAt - b.createdAt
 }
 
-/** Open entries from today onward, a series once. Timed entries today drop off 60 min after their time. */
+/**
+ * Open entries from today onward, a series once. Timed entries drop off 60 min after their
+ * time, also across midnight: 23:30 stays listed until 00:30, when it turns overdue.
+ */
 export function getUpcoming(entries: CalendarEntry[], now: Date, limit = 10): CalendarEntry[] {
   const todayKey = toDateKey(now)
   const t = now.getTime()
   const seen = new Set<string>()
   return entries
-    .filter((e) => e.status === 'open' && e.date >= todayKey)
-    .filter((e) => e.at === null || e.date > todayKey || e.at + T0_GRACE_MS > t)
+    .filter((e) => e.status === 'open')
+    .filter((e) => (e.at === null ? e.date >= todayKey : e.date > todayKey || e.at + T0_GRACE_MS > t))
     .filter((e) => !e.seriesId || (!seen.has(e.seriesId) && !!seen.add(e.seriesId)))
     .slice(0, limit)
 }
@@ -535,6 +569,8 @@ export function clockLogText(run: Run, now: Date): string {
 // calendar_entry  — metadata.repeat: 'daily' | 'weekly' makes the row a series starting on `date`
 // calendar_status — { entryId: '<series id>#<day>', … } closes one day
 //                 | { entryId: '<series id>', status: 'cancelled', endFrom: 'YYYY-MM-DD' } ends the series
+// calendar_edit   — { entryId: '<series id>', editFrom: 'YYYY-MM-DD', set: { text?, time? } } (v8) changes
+//                   that day and every later open day
 
 export const REPEATS: Repeat[] = ['daily', 'weekly']
 export const REPEAT_AHEAD_DAYS = 35

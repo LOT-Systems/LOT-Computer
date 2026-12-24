@@ -42,7 +42,7 @@ import {
   trackedMs,
   trackedToday,
 } from '#client/utils/calendar'
-import { EntryPatch, useEditEntry, useEndSeries, useSetEntryStatus, useTrackTime } from './CalendarAlerts'
+import { EntryPatch, useEditEntry, useEditSeries, useEndSeries, useSetEntryStatus, useTrackTime } from './CalendarAlerts'
 
 const INPUT_CLS =
   'bg-transparent border border-acc/20 text-acc px-4 py-2 outline-none focus:border-acc/40 tabular-nums'
@@ -54,12 +54,13 @@ function EditForm({
   onClose,
 }: {
   entry: CalendarEntry
-  onSave: (patch: EntryPatch) => Promise<void>
+  onSave: (patch: EntryPatch, wholeSeries: boolean) => Promise<void>
   onClose: () => void
 }) {
   const [text, setText] = React.useState(entry.text)
   const [date, setDate] = React.useState(entry.date)
   const [time, setTime] = React.useState(entry.time || '')
+  const [wholeSeries, setWholeSeries] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [saving, setSaving] = React.useState(false)
 
@@ -69,10 +70,11 @@ function EditForm({
     if (!t || saving) return
     if (tm && !isValidTime(tm)) return setError('Time must be HH:MM')
     if (!parseLocal(date, tm || null)) return setError('Invalid date')
-    if (t === entry.text && date === entry.date && (tm || null) === entry.time) return onClose()
+    const sameDate = wholeSeries || date === entry.date // a series edit has no date
+    if (t === entry.text && sameDate && (tm || null) === entry.time) return onClose()
     setSaving(true)
     setError(null)
-    onSave({ text: t, date, time: tm || null })
+    onSave({ text: t, date, time: tm || null }, wholeSeries)
       .then(onClose)
       .catch(() => {
         setSaving(false)
@@ -97,14 +99,16 @@ function EditForm({
           className={cn(INPUT_CLS, 'flex-1 min-w-[8em]')}
           autoFocus
         />
-        <input
-          type="date"
-          value={date}
-          onChange={(e) => setDate(e.target.value)}
-          onKeyDown={onKey}
-          aria-label="Date"
-          className={cn(INPUT_CLS, 'w-[9.5em]')}
-        />
+        {!wholeSeries && (
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            onKeyDown={onKey}
+            aria-label="Date"
+            className={cn(INPUT_CLS, 'w-[9.5em]')}
+          />
+        )}
         <input
           type="time"
           value={time}
@@ -114,6 +118,20 @@ function EditForm({
           className={cn(INPUT_CLS, 'w-[6.5em]')}
         />
       </div>
+      {entry.repeat && (
+        <div className="flex gap-8 mt-8">
+          {[false, true].map((v) => (
+            <button
+              key={String(v)}
+              onClick={() => setWholeSeries(v)}
+              aria-pressed={wholeSeries === v}
+              className={cn('transition-opacity', wholeSeries === v ? 'text-acc' : 'text-acc/40 hover:text-acc/60')}
+            >
+              {v ? 'This and later' : 'This day'}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="flex gap-16 mt-8 text-acc/40">
         <button
           className="text-acc hover:opacity-60 transition-opacity disabled:opacity-40"
@@ -166,7 +184,7 @@ function EntryRow({
   onToggle: () => void
   onStart: () => Promise<void>
   onStatus: (s: 'done' | 'cancelled' | 'open') => Promise<void>
-  onEdit: (patch: EntryPatch) => Promise<void>
+  onEdit: (patch: EntryPatch, wholeSeries: boolean) => Promise<void>
   onEndSeries: () => Promise<void>
 }) {
   const [editing, setEditing] = React.useState(false)
@@ -233,7 +251,7 @@ function EntryRow({
           )}
           {!closed && (
             <button className="hover:text-acc transition-opacity" onClick={() => setEditing(true)}>
-              {entry.repeat ? 'Edit day' : 'Edit'}
+              Edit
             </button>
           )}
           {!closed && entry.type !== 'note' && (
@@ -273,6 +291,7 @@ export function CalendarWidget() {
   const setStatus = useSetEntryStatus()
   const track = useTrackTime()
   const editEntry = useEditEntry()
+  const editSeries = useEditSeries()
   const endSeries = useEndSeries()
   const systemAlerts = useStore($calendarSystemAlerts)
 
@@ -317,7 +336,7 @@ export function CalendarWidget() {
     onToggle: () => setExpandedId(expandedId === e.id ? null : e.id),
     onStart: () => track.start(e),
     onStatus: (s: 'done' | 'cancelled' | 'open') => setStatus(e, s),
-    onEdit: (patch: EntryPatch) => editEntry(e, patch),
+    onEdit: (patch: EntryPatch, wholeSeries: boolean) => (wholeSeries ? editSeries(e, patch) : editEntry(e, patch)),
     onEndSeries: () => endSeries(e),
   })
   const [clockState, setClockState] = React.useState<'idle' | 'saving' | 'failed'>('idle')

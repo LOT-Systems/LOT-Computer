@@ -32,6 +32,8 @@
  * v6: START acknowledges the alert and starts the entry's clock (calendar_track).
  *
  * v7: CLOCK CHECK — a clock running for 4 hours asks once whether it was forgotten.
+ *
+ * v8: a series can be edited from a given day on (calendar_edit with editFrom).
  */
 
 import * as React from 'react'
@@ -271,6 +273,40 @@ export function useEndSeries() {
 }
 
 export type EntryPatch = { text: string; date: string; time: string | null }
+
+/** Change the text and/or time of a series from this day on. Rejects on failure. */
+export function useEditSeries() {
+  const save = useSaveCalendarLog()
+  return React.useCallback(
+    async (entry: CalendarEntry, patch: EntryPatch): Promise<void> => {
+      if (!entry.seriesId) return
+      const set: { text?: string; time?: string | null } = {}
+      if (patch.text !== entry.text) set.text = patch.text
+      if (patch.time !== entry.time) set.time = patch.time
+      if (!Object.keys(set).length) return
+      const editFrom = entry.id.split('#')[1]
+      const label = (time: string | null) => time || 'all day'
+      const move = 'time' in set ? ` · ${label(entry.time)} → ${label(patch.time)}` : ''
+      await save({
+        text: `[SERIES AMENDED] ${TYPE_CODE[entry.type]}: ${patch.text}${move} · from ${editFrom} · DTG ${formatDTG(new Date())}`,
+        event: 'calendar_edit',
+        metadata: {
+          entryId: entry.seriesId,
+          reason: 'edit',
+          editFrom,
+          set,
+          entryType: entry.type,
+          repeat: entry.repeat,
+          text: patch.text,
+          date: editFrom,
+          time: patch.time,
+          from: { date: editFrom, time: entry.time, text: entry.text },
+        },
+      })
+    },
+    [save]
+  )
+}
 
 /**
  * Shared edit mutation — logs a calendar_edit row (event-sourced; original entry untouched).
