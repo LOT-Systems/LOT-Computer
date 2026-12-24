@@ -3247,6 +3247,9 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
     }
   })
 
+  const isSuspended = (user: { tags?: string[] | null }) =>
+    !!user.tags?.some((tag) => tag.toLowerCase() === 'suspended')
+
   // Find cohort matches
   fastify.get('/cohorts', async (req, reply) => {
     try {
@@ -3277,16 +3280,18 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
       }
 
       // Get recent active users with location data (for cohort matching)
-      const allUsers = await User.findAll({
+      const recentUsers = await User.findAll({
         where: {
           city: { [Op.not]: null },
           country: { [Op.not]: null },
           id: { [Op.not]: req.user.id }
         },
-        attributes: ['id', 'firstName', 'lastName', 'city', 'country', 'metadata'],
+        attributes: ['id', 'firstName', 'lastName', 'city', 'country', 'tags', 'metadata'],
         order: [['lastSeenAt', 'DESC']],
         limit: 200,
       })
+      // Suspended members can't receive mail, so never offer them as a match
+      const allUsers = recentUsers.filter((x) => !isSuspended(x))
 
       // Cache for pattern lookups (to avoid re-analyzing same user)
       const patternCache = new Map<string, PatternInsight[]>()
@@ -3980,9 +3985,6 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
     }
   })
 
-  const isSuspended = (user: { tags?: string[] | null }) =>
-    !!user.tags?.some((tag) => tag.toLowerCase() === 'suspended')
-
   // First name + last initial, the same form the Cohort widget shows
   const mailName = (user: { firstName?: string | null; lastName?: string | null }) =>
     [user.firstName?.trim(), user.lastName?.trim() && `${user.lastName.trim()[0]}.`]
@@ -4127,7 +4129,9 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
       if (isSuspended(req.user)) {
         return reply.status(403).send({ error: 'Account suspended' })
       }
-      if (!receiverId || isBlankMessage(message)) {
+      // A malformed id would otherwise fail inside Postgres and answer 500
+      const isValidReceiver = typeof receiverId === 'string' && /^[0-9a-f-]{36}$/i.test(receiverId)
+      if (!isValidReceiver || typeof message !== 'string' || isBlankMessage(message)) {
         return reply.status(400).send({ error: 'Receiver and message are required' })
       }
       if (receiverId === req.user.id) {
