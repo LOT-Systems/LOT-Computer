@@ -851,6 +851,17 @@ entry — never editing or removing a prior one.
   than more readings, and that near hot water the pad is the right place.
   Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R30.md, Section 09.
 
+  USE CASE 31 — THE LIFE-DRAWING ROOM                       2026-12-24
+  An illustrator, 52, Usership tier, who hosts a weekly life-drawing
+  evening: poses of 1 to 20 minutes, charcoal hands, a quiet room. The
+  cube sits on the wooden platform beside the person posing, who cannot
+  look at a clock. One HOP ends a pose; one NUDGE two minutes before the
+  end of a long one is felt only by the model. R31 shows why the HOP must
+  be a single clean tap: if the coil lets go after the stroke, the moving
+  mass falls back and knocks again up to 26 ms after landing. Proves that
+  the person who most needs the time may be the one who cannot look.
+  Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R31.md, Section 08.
+
 --------------------------------------------------------------------------------
 08 // BRAND
 --------------------------------------------------------------------------------
