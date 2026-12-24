@@ -2348,6 +2348,8 @@ export function runCheckInEasterEggs(
   awarded.push(...runObservatoryCheckIn())
   // v47 Solstice: calendar, candle_hour (16:32), thaw gap, streak/age masteries, arcs
   awarded.push(...runSolsticeCheckIn())
+  // v48 Last Save: Dec 24/26/31, 11 PM save, anniversary, week/lap/200-save masteries, arcs
+  awarded.push(...runLastSaveCheckIn())
 
   // Record activity after all checks (so gap detection works next time)
   recordActivity()
@@ -5133,9 +5135,12 @@ export function runEngineWordTurns(text: string): BadgeType[] {
   award(checkSolsticeEngine(text))
   award(checkSolsticeSecrets(text))
   award(checkSolsticeProgress())
+  award(checkLastSaveEngine(text))
+  award(checkLastSaveSecrets(text))
+  award(checkLastSaveProgress())
   award(checkObservatoryProgress())
   for (const session of [checkDreamSession, checkEmotionSession, checkPhilosophySession,
-    checkPhysSession, checkCyberSession, checkTarotSession, checkLabSession, checkObservatorySession, checkSolsticeSession]) {
+    checkPhysSession, checkCyberSession, checkTarotSession, checkLabSession, checkObservatorySession, checkSolsticeSession, checkLastSaveSession]) {
     const b = session(text)
     if (b) awarded.push(b)
   }
@@ -5403,6 +5408,143 @@ export function runSolsticeCheckIn(): BadgeType[] {
   const gapDays = recordSolsticeGap()
   const p = recordObservatoryCheckIn()
   out.push(...checkSolsticeProgress({ ...p, gapDays }))
+  return out
+}
+
+// ── Badge Engine v48 — THE LAST SAVE ────────────────────────────────────
+
+const LS_WORD_MAP: { regex: RegExp; badge: BadgeType }[] = [
+  { regex: /\b(year in review|year'?s end|year.?end|this year taught me|looking back at the year)\b/i, badge: 'year_in_review' },
+  { regex: /\b(credits roll|end credits|closing credits|final scene|epilogue)\b/i, badge: 'credits_roll' },
+  { regex: /\b(backpacks?|unpack(ed|ing)?|what i'?m carrying|pack light|carry.?on)\b/i, badge: 'backpack_audit' },
+  { regex: /\b(gift to myself|present for myself|unwrap(ped|ping)?|gift.?wrapped|a gift)\b/i, badge: 'gift_to_self' },
+  { regex: /\b(raise a glass|cheers|clink(ed|ing)?|toast(ed|ing)? to|sparkling)\b/i, badge: 'toast_raised' },
+  { regex: /\b(fireworks|sparklers?|firecrackers?|countdown to midnight|ball drop)\b/i, badge: 'sparkler_trail' },
+  { regex: /\b(resolutions?|new leaf|intentions? for next year|goals? for the year|i vow)\b/i, badge: 'resolution_draft' },
+  { regex: /\b(time capsule|letter to future me|dear future me|note to future self|future self)\b/i, badge: 'time_capsule' },
+  { regex: /\b(thankful|grateful for|gratitude list|counting blessings|appreciate)\b/i, badge: 'thanks_logged' },
+  { regex: /\b(survived the year|made it through|got through it|hardest part of the year|still here)\b/i, badge: 'boss_survived' },
+  { regex: /\b(blank page|clean slate|hit reset|start over|new chapter)\b/i, badge: 'blank_page' },
+  { regex: /\b(limbo week|dead week|between chapters|buffering|loading screen)\b/i, badge: 'limbo_week' },
+]
+
+const LS_SECRET_WORDS: { regex: RegExp; badge: BadgeType }[] = [
+  { regex: /\b(the cake is a lie|still alive|aperture|companion cube|test subject)\b/i, badge: 'cake_lie' },
+  { regex: /\b(xyzzy|plugh|maze of twisty little passages|colossal cave|you are in a maze)\b/i, badge: 'twisty_passages' },
+  { regex: /\b(don'?t panic|towel day|answer to everything|hitchhiker)\b/i, badge: 'dont_panic_towel' },
+]
+
+const LS_WORDS_V48 = LS_WORD_MAP.map(e => e.regex)
+
+
+/** Check all Last Save (v48) word turns. */
+export function checkLastSaveEngine(journalText: string): BadgeType[] {
+  return LS_WORD_MAP.filter(({ regex }) => regex.test(journalText)).map(({ badge }) => badge)
+}
+
+/** Check Last Save (v48) secret boss words. */
+export function checkLastSaveSecrets(journalText: string): BadgeType[] {
+  return LS_SECRET_WORDS.filter(({ regex }) => regex.test(journalText)).map(({ badge }) => badge)
+}
+
+/** Award last_save_session if 3+ Last Save words appear in one entry. */
+export function checkLastSaveSession(journalText: string): BadgeType | null {
+  if (hasBadge('last_save_session')) return null
+  const hits = LS_WORDS_V48.filter(rx => rx.test(journalText)).length
+  if (hits >= 3) {
+    awardBadge('last_save_session')
+    return 'last_save_session'
+  }
+  return null
+}
+
+/** Calendar EE v46 — Dec 24 (quiet night), Dec 26 (day-after rest), Dec 31 (final save). */
+export function checkLastSaveCalendar(now: Date = new Date()): BadgeType[] {
+  const month = now.getMonth() + 1, day = now.getDate()
+  const table: [BadgeType, number, number][] = [
+    ['silent_night_save', 12, 24], ['day_after_rest', 12, 26], ['final_save', 12, 31],
+  ]
+  const out: BadgeType[] = []
+  for (const [badge, m, d] of table) {
+    if (month === m && day === d && !hasBadge(badge) && awardBadge(badge)) out.push(badge)
+  }
+  return out
+}
+
+/** Award eleven_pm_save for a check-in between 23:00 and 23:59 on Dec 31. */
+export function checkElevenPmSave(now: Date = new Date()): BadgeType | null {
+  if (hasBadge('eleven_pm_save')) return null
+  if (now.getMonth() === 11 && now.getDate() === 31 && now.getHours() === 23) {
+    awardBadge('eleven_pm_save')
+    return 'eleven_pm_save'
+  }
+  return null
+}
+
+/** Number of distinct check-in days stored in the device-local ledger. */
+export function countCheckInDays(): number {
+  if (typeof window === 'undefined') return 0
+  try {
+    return new Set<string>(JSON.parse(localStorage.getItem(OBS_DAYS_KEY) || '[]')).size
+  } catch {
+    return 0
+  }
+}
+
+/** True when `now` is the month/day of the first check-in and 300+ days have passed. */
+export function isFirstCheckInAnniversary(now: Date = new Date()): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    const first = localStorage.getItem(OBS_FIRST_KEY)
+    if (!first) return false
+    const f = new Date(first)
+    const sameDay = f.getMonth() === now.getMonth() && f.getDate() === now.getDate()
+    return sameDay && now.getTime() - f.getTime() >= 300 * 86400000
+  } catch {
+    return false
+  }
+}
+
+const LS_WORD_IDS: BadgeType[] = [
+
+  'year_in_review', 'credits_roll', 'backpack_audit', 'gift_to_self', 'toast_raised', 'sparkler_trail', 'resolution_draft', 'time_capsule', 'thanks_logged', 'boss_survived', 'blank_page', 'limbo_week'
+]
+const LS_CAL_IDS: BadgeType[] = ['silent_night_save', 'day_after_rest', 'final_save']
+
+/**
+ * Award Last Save streak / age masteries, the anniversary return and the v48 achievement arcs.
+ * Safe to call repeatedly; each badge is awarded once.
+ */
+export function checkLastSaveProgress(
+  progress: { streak?: number; ageDays?: number; checkInDays?: number; anniversary?: boolean } = {},
+): BadgeType[] {
+  const out: BadgeType[] = []
+  const give = (b: BadgeType) => { if (!hasBadge(b) && awardBadge(b)) out.push(b) }
+  const { streak = 0, ageDays = 0, checkInDays = 0, anniversary = false } = progress
+  if (streak >= 7) give('week_checkpoint')
+  if (ageDays >= 365) give('full_lap')
+  if (ageDays >= 730) give('second_lap')
+  if (checkInDays >= 200) give('two_hundred_saves')
+  if (anniversary) give('player_one_return')
+  const owned = LS_WORD_IDS.filter(b => hasBadge(b)).length
+  if (owned >= 1) give('last_save_entry')
+  if (owned >= 10) give('last_save_class')
+  if (owned >= 12) give('last_save_complete')
+  if (hasBadge('last_save_complete') && LS_CAL_IDS.every(b => hasBadge(b))) give('year_end_arc')
+  if (hasBadge('last_save_class') && hasBadge('week_checkpoint')) give('save_week_arc')
+  if (hasBadge('last_save_complete') && hasBadge('last_save_session') && checkInDays >= 200) give('last_save_opus')
+  return out
+}
+
+/** Check-in hook: calendar + 11 PM save + anniversary + ledger-driven progress. */
+export function runLastSaveCheckIn(): BadgeType[] {
+  const out: BadgeType[] = [...checkLastSaveCalendar()]
+  const night = checkElevenPmSave()
+  if (night) out.push(night)
+  const p = recordObservatoryCheckIn()
+  out.push(...checkLastSaveProgress({
+    ...p, checkInDays: countCheckInDays(), anniversary: isFirstCheckInAnniversary(),
+  }))
   return out
 }
 

@@ -1717,6 +1717,44 @@ export type BadgeType =
   | 'stonehenge_align'  // ═╤═╤═  LEGENDARY [HIDDEN]
   | 'aurora_veil'  // ≈≋≈≋≈  MYTHIC [HIDDEN]
   | 'midnight_sun'  // ◯═◯  MYTHIC [HIDDEN]
+  // ── Badge Engine v48 — THE LAST SAVE (Word Turn v48) ──────────────────
+  // Word Turn v48
+  | 'year_in_review'  // [◄◄]  UNCOMMON
+  | 'credits_roll'  // ▒▒▒↑▒▒▒  RARE
+  | 'backpack_audit'  // [▒▒▒]  COMMON
+  | 'gift_to_self'  // ▣═▣  COMMON
+  | 'toast_raised'  // ╰o╯  COMMON
+  | 'sparkler_trail'  // ·∗✦∗·  UNCOMMON
+  | 'resolution_draft'  // □→□  UNCOMMON
+  | 'time_capsule'  // [◷]▼  RARE
+  | 'thanks_logged'  // ♡+1  COMMON
+  | 'boss_survived'  // ▓▓░ WIN  EPIC
+  | 'blank_page'  // □ □ □  UNCOMMON
+  | 'limbo_week'  // ~·~·~  RARE
+  // Calendar EE v46
+  | 'silent_night_save'  // ·☆·  LEGENDARY
+  | 'day_after_rest'  // z·z·z  LEGENDARY
+  | 'final_save'  // [SAVE]·31  LEGENDARY
+  // Behavioral v42
+  | 'last_save_session'  // [◄]·[▒]·[►]  RARE
+  | 'eleven_pm_save'  // 23:00·SAVE  RARE
+  | 'player_one_return'  // P1·↻  EPIC
+  // Achievement RPG v46
+  | 'last_save_entry'  // [S]  COMMON
+  | 'last_save_class'  // [S][S]  UNCOMMON
+  | 'last_save_complete'  // [S][S][S]  RARE
+  | 'year_end_arc'  // [►]·☆·[S]  EPIC
+  | 'save_week_arc'  // [S]·7  EPIC
+  | 'last_save_opus'  // [S]·∞·[►]  MYTHIC
+  // Mastery Tier v48
+  | 'week_checkpoint'  // [S]·7d  RARE
+  | 'full_lap'  // ○→○ 365  EPIC
+  | 'two_hundred_saves'  // [S]·200  EPIC
+  | 'second_lap'  // ○→○→○ 730  LEGENDARY
+  // Secret Boss v45
+  | 'cake_lie'  // ▒░▒ LIE  LEGENDARY [HIDDEN]
+  | 'twisty_passages'  // xyzzy  MYTHIC [HIDDEN]
+  | 'dont_panic_towel'  // ┌42┐  MYTHIC [HIDDEN]
 
 export interface Badge {
   id: BadgeType
@@ -15513,6 +15551,321 @@ export const BADGES: Record<BadgeType, Badge> = {
     name: 'Midnight Sun',
     description: 'Write "midnight sun", "polar night", "arctic circle", "polar day", "never sets" in any entry',
     unlockMessage: '↳ At the edge of the map the sun refuses to set, and then refuses to rise. Both are survivable. ◯═◯',
+    rarity: 'mythic',
+    category: 'secret_boss',
+  },
+
+  // ── Badge Engine v48 — THE LAST SAVE ──────────────────────────────────
+
+  year_in_review: {
+    id: 'year_in_review',
+    symbol: '[◄◄]',
+    name: 'Rewind the Year',
+    description: 'Write "year in review", "year\'s end", "year end", "this year taught me", "looking back at the year" in any entry',
+    unlockMessage: '↳ You pressed rewind and watched the whole season, not just the bad levels. [◄◄]',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+
+  credits_roll: {
+    id: 'credits_roll',
+    symbol: '▒▒▒↑▒▒▒',
+    name: 'Credits Roll',
+    description: 'Write "credits roll", "end credits", "closing credits", "final scene", "epilogue" in any entry',
+    unlockMessage: '↳ Roll the names of everyone who helped you this year. Yours goes first. ▒▒▒↑▒▒▒',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  backpack_audit: {
+    id: 'backpack_audit',
+    symbol: '[▒▒▒]',
+    name: 'Backpack Audit',
+    description: 'Write "backpack", "unpack", "what i\'m carrying", "pack light", "carry-on" in any entry',
+    unlockMessage: '↳ Open the bag. Keep what is useful, drop what is only heavy. [▒▒▒]',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+
+  gift_to_self: {
+    id: 'gift_to_self',
+    symbol: '▣═▣',
+    name: 'Gift to Self',
+    description: 'Write "gift to myself", "present for myself", "unwrap", "gift wrapped", "a gift" in any entry',
+    unlockMessage: '↳ Self-care is a gift you are allowed to give without a holiday. ▣═▣',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+
+  toast_raised: {
+    id: 'toast_raised',
+    symbol: '╰o╯',
+    name: 'Toast Raised',
+    description: 'Write "raise a glass", "cheers", "clink", "toast", "sparkling" in any entry',
+    unlockMessage: '↳ To the people, the habits and the small wins. Cheers. ╰o╯',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+
+  sparkler_trail: {
+    id: 'sparkler_trail',
+    symbol: '·∗✦∗·',
+    name: 'Sparkler Trail',
+    description: 'Write "fireworks", "sparkler", "firecracker", "countdown to midnight", "ball drop" in any entry',
+    unlockMessage: '↳ A bright line written on the dark and gone in a second. Worth it anyway. ·∗✦∗·',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+
+  resolution_draft: {
+    id: 'resolution_draft',
+    symbol: '□→□',
+    name: 'Resolution Draft',
+    description: 'Write "resolution", "new leaf", "intention for next year", "goal for the year", "i vow" in any entry',
+    unlockMessage: '↳ A draft, not a contract. Write it in pencil and adjust the difficulty as you play. □→□',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+
+  time_capsule: {
+    id: 'time_capsule',
+    symbol: '[◷]▼',
+    name: 'Time Capsule',
+    description: 'Write "time capsule", "letter to future me", "dear future me", "note to future self", "future self" in any entry',
+    unlockMessage: '↳ Future You will open this on a hard day and be glad someone left a note. [◷]▼',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  thanks_logged: {
+    id: 'thanks_logged',
+    symbol: '♡+1',
+    name: 'Thanks Logged',
+    description: 'Write "thankful", "grateful for", "gratitude list", "counting blessings", "appreciate" in any entry',
+    unlockMessage: '↳ Gratitude is a +1 that never runs out. Logged. ♡+1',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+
+  boss_survived: {
+    id: 'boss_survived',
+    symbol: '▓▓░ WIN',
+    name: 'Boss Survived',
+    description: 'Write "survived the year", "made it through", "got through it", "hardest part of the year", "still here" in any entry',
+    unlockMessage: '↳ You are still here. That is the whole high score. ▓▓░ WIN',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+
+  blank_page: {
+    id: 'blank_page',
+    symbol: '□ □ □',
+    name: 'Blank Page',
+    description: 'Write "blank page", "clean slate", "hit reset", "start over", "new chapter" in any entry',
+    unlockMessage: '↳ Press reset. The cartridge is fine. Only the save file is new. □ □ □',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+
+  limbo_week: {
+    id: 'limbo_week',
+    symbol: '~·~·~',
+    name: 'Limbo Week',
+    description: 'Write "limbo week", "dead week", "between chapters", "buffering", "loading screen" in any entry',
+    unlockMessage: '↳ The week between years is a loading screen. Nothing is wrong. It is loading. ~·~·~',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  silent_night_save: {
+    id: 'silent_night_save',
+    symbol: '·☆·',
+    name: 'Silent Night Save',
+    description: 'Check in on Dec 24 (Christmas Eve, the quiet before the reset)',
+    unlockMessage: '↳ Dec 24. Whatever you celebrate, the world goes quiet tonight. Save here. ·☆·',
+    rarity: 'legendary',
+    category: 'calendar_easter_egg',
+  },
+
+  day_after_rest: {
+    id: 'day_after_rest',
+    symbol: 'z·z·z',
+    name: 'Day-After Rest',
+    description: 'Check in on Dec 26 (The day after, permission to do nothing)',
+    unlockMessage: '↳ Dec 26. The day after is for lying on the floor. Leaderboard closed. z·z·z',
+    rarity: 'legendary',
+    category: 'calendar_easter_egg',
+  },
+
+  final_save: {
+    id: 'final_save',
+    symbol: '[SAVE]·31',
+    name: 'Final Save',
+    description: 'Check in on Dec 31 (New Year\'s Eve, the last checkpoint)',
+    unlockMessage: '↳ Dec 31. Last checkpoint of the year. Write the file, then go enjoy the fireworks. [SAVE]·31',
+    rarity: 'legendary',
+    category: 'calendar_easter_egg',
+  },
+
+  last_save_session: {
+    id: 'last_save_session',
+    symbol: '[◄]·[▒]·[►]',
+    name: 'Last Save Session',
+    description: 'Write 3 or more Last Save words in a single journal entry',
+    unlockMessage: '↳ Rewind, credits, resolution: you ran the whole year-end ritual in one sitting. [◄]·[▒]·[►]',
+    rarity: 'rare',
+    category: 'behavioral',
+  },
+
+  eleven_pm_save: {
+    id: 'eleven_pm_save',
+    symbol: '23:00·SAVE',
+    name: 'Eleven O\'Clock Save',
+    description: 'Check in between 11:00 PM and 11:59 PM on Dec 31',
+    unlockMessage: '↳ One hour left on the clock and you chose to checkpoint. Calm player. 23:00·SAVE',
+    rarity: 'rare',
+    category: 'behavioral',
+  },
+
+  player_one_return: {
+    id: 'player_one_return',
+    symbol: 'P1·↻',
+    name: 'Player One Returns',
+    description: 'Check in on the anniversary of your first LOT check-in (300+ days on this device)',
+    unlockMessage: '↳ One full lap since you pressed START. Player One has returned. P1·↻',
+    rarity: 'epic',
+    category: 'behavioral',
+  },
+
+  last_save_entry: {
+    id: 'last_save_entry',
+    symbol: '[S]',
+    name: 'Last Save Entry',
+    description: 'Any 1 Word Turn v48 badge earned',
+    unlockMessage: '↳ First checkpoint written. [S]',
+    rarity: 'common',
+    category: 'achievement_rpg',
+  },
+
+  last_save_class: {
+    id: 'last_save_class',
+    symbol: '[S][S]',
+    name: 'Last Save Class',
+    description: 'Any 10 Word Turn v48 badges earned',
+    unlockMessage: '↳ Ten notes in the year-end save file. [S][S]',
+    rarity: 'uncommon',
+    category: 'achievement_rpg',
+  },
+
+  last_save_complete: {
+    id: 'last_save_complete',
+    symbol: '[S][S][S]',
+    name: 'Last Save Complete',
+    description: 'All 12 Word Turn v48 badges earned',
+    unlockMessage: '↳ Every slot in the save menu is filled. [S][S][S]',
+    rarity: 'rare',
+    category: 'achievement_rpg',
+  },
+
+  year_end_arc: {
+    id: 'year_end_arc',
+    symbol: '[►]·☆·[S]',
+    name: 'The Year-End Arc',
+    description: 'last_save_complete AND all 3 Calendar v46 badges',
+    unlockMessage: '↳ Christmas Eve, the day after, and the last night. The full ceremony. [►]·☆·[S]',
+    rarity: 'epic',
+    category: 'achievement_rpg',
+  },
+
+  save_week_arc: {
+    id: 'save_week_arc',
+    symbol: '[S]·7',
+    name: 'Save Week Arc',
+    description: 'last_save_class AND week_checkpoint',
+    unlockMessage: '↳ A week-long streak and a full class of notes. Steady hands. [S]·7',
+    rarity: 'epic',
+    category: 'achievement_rpg',
+  },
+
+  last_save_opus: {
+    id: 'last_save_opus',
+    symbol: '[S]·∞·[►]',
+    name: 'The Last Save Opus',
+    description: 'last_save_complete AND last_save_session AND 200 distinct check-in days',
+    unlockMessage: '↳ Two hundred days of showing up, then a proper goodbye to the year. [S]·∞·[►]',
+    rarity: 'mythic',
+    category: 'achievement_rpg',
+  },
+
+  week_checkpoint: {
+    id: 'week_checkpoint',
+    symbol: '[S]·7d',
+    name: 'Week Checkpoint',
+    description: '7 consecutive daily check-ins',
+    unlockMessage: '↳ Seven days, one unbroken chain. Checkpoint reached. [S]·7d',
+    rarity: 'rare',
+    category: 'mastery_tier',
+  },
+
+  full_lap: {
+    id: 'full_lap',
+    symbol: '○→○ 365',
+    name: 'Full Lap',
+    description: '365+ days since first check-in on this device',
+    unlockMessage: '↳ A whole lap around the sun with LOT in your pocket. ○→○ 365',
+    rarity: 'epic',
+    category: 'mastery_tier',
+  },
+
+  two_hundred_saves: {
+    id: 'two_hundred_saves',
+    symbol: '[S]·200',
+    name: 'Two Hundred Saves',
+    description: '200 distinct check-in days',
+    unlockMessage: '↳ Two hundred save points. You are a speedrunner of showing up. [S]·200',
+    rarity: 'epic',
+    category: 'mastery_tier',
+  },
+
+  second_lap: {
+    id: 'second_lap',
+    symbol: '○→○→○ 730',
+    name: 'Second Lap',
+    description: '730+ days since first check-in on this device',
+    unlockMessage: '↳ Two laps. NEW GAME+ with all your stats carried over. ○→○→○ 730',
+    rarity: 'legendary',
+    category: 'mastery_tier',
+  },
+
+  cake_lie: {
+    id: 'cake_lie',
+    symbol: '▒░▒ LIE',
+    hidden: true,
+    name: 'The Cake',
+    description: 'Write "the cake is a lie", "still alive", "aperture", "companion cube", "test subject" in any entry',
+    unlockMessage: '↳ Yes, there is a cake. It is the one you bake for yourself. Congratulations. Science is done. ▒░▒ LIE',
+    rarity: 'legendary',
+    category: 'secret_boss',
+  },
+
+  twisty_passages: {
+    id: 'twisty_passages',
+    symbol: 'xyzzy',
+    hidden: true,
+    name: 'Twisty Little Passages',
+    description: 'Write "xyzzy", "plugh", "maze of twisty little passages", "colossal cave", "you are in a maze" in any entry',
+    unlockMessage: '↳ Nothing happens. Then, quietly, everything does. >xyzzy',
+    rarity: 'mythic',
+    category: 'secret_boss',
+  },
+
+  dont_panic_towel: {
+    id: 'dont_panic_towel',
+    symbol: '┌42┐',
+    hidden: true,
+    name: 'Don\'t Panic',
+    description: 'Write "don\'t panic", "dont panic", "towel day", "answer to everything", "hitchhiker" in any entry',
+    unlockMessage: '↳ Mostly harmless. Bring a towel. Keep going. ┌42┐',
     rarity: 'mythic',
     category: 'secret_boss',
   },
