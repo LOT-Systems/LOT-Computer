@@ -89,7 +89,7 @@ const api = (method: string, url: string, body: any): [number, unknown] => {
     if (r.state !== 'ON_STRENGTH' && r.state !== 'STEADY_STATE') return [200, []]
     const today = clock.toISOString().slice(0, 10)
     return [200, [{ userId: USER_ID, issue: r.issuesDispatched + 1, rosterRev: r.rosterRev, nextIssue: r.nextIssue,
-      due: !!r.nextIssue && r.nextIssue <= today, card: nextIssueCard(r) }]]
+      due: !!r.nextIssue && r.nextIssue <= today, lapsed: !user.tags.length, card: nextIssueCard(r) }]]
   }
   if (url === '/api/basics/admin/dispatch' && method === 'POST') {
     const r = applyEvent(load(), 'ISSUE_DISPATCHED', { now: clock, hasUsership: true, tracking: body?.tracking, rosterRev: body?.rosterRev })
@@ -194,6 +194,14 @@ srv.listen(0, async () => {
 
     // 6. S-2 dispatch on the due date
     clock = new Date(first + 'T12:00:00Z')
+    // Usership lapsed: operator sees the hold, S-2 cannot press DISPATCH.
+    user.tags = []
+    await page.reload()
+    await expectText(page, 'ISSUE HELD — USERSHIP / AI LAPSED', '6 lapsed Usership: operator sees ISSUE HELD')
+    await expectText(page, 'USERSHIP LAPSED, DO NOT SHIP', '6 lapsed Usership: queue says DO NOT SHIP')
+    if (await btn(page, 'DISPATCH').isEnabled()) fail('6 DISPATCH enabled for a lapsed operator')
+    await page.screenshot({ path: path.resolve(import.meta.dirname, '../../dist/basics-lapsed.png'), fullPage: true })
+    user.tags = ['Usership']
     await page.reload()
     await expectText(page, '— DUE', '6a dispatch queue shows issue 01 DUE')
     await page.getByPlaceholder('TRACKING').fill('1Z999SMOKE01')

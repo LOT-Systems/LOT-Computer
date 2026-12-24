@@ -6,7 +6,7 @@
 import * as React from 'react'
 import { Bar } from './Ledger'
 
-type Row = { userId: string; issue: number; rosterRev: number; nextIssue: string | null; due: boolean; card: string | null }
+type Row = { userId: string; issue: number; rosterRev: number; nextIssue: string | null; due: boolean; lapsed: boolean; card: string | null }
 
 type Props = {
   /** Operator-side state version; queue re-reads when it changes. */
@@ -64,7 +64,7 @@ export const AdminQueue: React.FC<Props> = ({ version = 0, onDispatched }) => {
         <div key={r.userId} className="pt-8 border-b-2 border-acc pb-8">
           <div className="flex justify-between uppercase">
             <span>{r.userId.slice(0, 8)} / ISSUE {String(r.issue).padStart(2, '0')}</span>
-            <span className={r.due ? 'font-bold' : ''}>{r.nextIssue}{r.due ? ' — DUE' : ''}</span>
+            <span className={r.due ? 'font-bold' : ''}>{r.nextIssue}{r.lapsed ? ' — USERSHIP LAPSED, DO NOT SHIP' : r.due ? ' — DUE' : ''}</span>
           </div>
           <pre className="overflow-x-auto leading-[1.5rem]">{r.card}</pre>
           <div className="flex gap-x-8 pt-4">
@@ -76,7 +76,7 @@ export const AdminQueue: React.FC<Props> = ({ version = 0, onDispatched }) => {
             />
             <button
               className="bg-acc text-bac px-16 uppercase disabled:opacity-50"
-              disabled={busy}
+              disabled={busy || r.lapsed}
               onClick={() => dispatch(r)}
             >
               DISPATCH

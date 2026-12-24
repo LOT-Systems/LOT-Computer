@@ -21,7 +21,7 @@ import { Umzug, SequelizeStorage } from 'umzug'
 
 const ROOT = path.resolve(import.meta.dirname, '../..')
 const BIN = process.env.PG_BIN || '/usr/lib/postgresql/16/bin'
-const PG_PORT = 20000 + (process.pid % 20000)
+const PG_PORT = 20000 + (process.pid % 10000) * 2 // even: two runs never share a port
 const PORT = PG_PORT + 1
 const BASE = `http://127.0.0.1:${PORT}`
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lot-basics-pg-'))
@@ -177,12 +177,58 @@ try {
   assert(!/keep-me|STEADY_STATE/.test(serverLog), 'user metadata in server log')
   step('public profile view: no address in the response, no metadata in the server log')
 
-  const down = await call('POST', '/api/basics/stand-down', op.token, {})
+  // AI plan lapsed: nothing ships until Usership is back.
+  const setDue = () => db!.query(`UPDATE users SET metadata = jsonb_set(metadata, '{basics,nextIssue}', '"2026-01-01"') WHERE id = :id`, { replacements: { id: op.id } })
+  const setTags = (t: string) => db!.query('UPDATE users SET tags = ARRAY[:t]::varchar[] WHERE id = :id', { replacements: { t, id: op.id } })
+  await setDue(); await setTags('none')
+  assert.equal((await call('GET', '/api/basics/admin/queue', s2.token)).json[0].lapsed, true)
+  const lapsed = await dispatch(op.id, 'LAPSED')
+  assert.equal(lapsed.status, 409); assert(/LAPSED/.test(lapsed.json.error))
+  await setTags('Usership')
+  step('lapsed Usership: queue flags it, dispatch refused')
+
+  // Other features save a whole copy of user.metadata read earlier. Force the bad order:
+  // hold the row, queue a Basics write, then queue another save that has already read the
+  // old metadata. On release Basics commits first and the stale save lands last.
+  const waiting = async (n: number) => {
+    for (let i = 0; i < 100; i++) {
+      const [[r]] = (await db!.query(`SELECT count(*)::int AS n FROM pg_stat_activity WHERE wait_event_type = 'Lock'`)) as any
+      if (r.n >= n) return
+      await new Promise((ok) => setTimeout(ok, 50))
+    }
+    throw new Error(`race setup: ${n} blocked writers not seen`)
+  }
+  const saveTheme = (theme: string) => () => call('POST', '/api/theme-change', op.token, { theme, customThemeEnabled: false })
+  const staleSaveAfter = async (staleSave: () => ReturnType<typeof call>, basicsWrite: () => ReturnType<typeof call>) => {
+    const hold = await db!.transaction()
+    try {
+      await db!.query('SELECT 1 FROM users WHERE id = :id FOR UPDATE', { replacements: { id: op.id }, transaction: hold })
+      const first = basicsWrite(); await waiting(1)
+      const second = staleSave(); await waiting(2)
+      await hold.commit()
+      const [a, b] = await Promise.all([first, second])
+      assert.equal(a.status, 200, a.text); assert.equal(b.status, 200, b.text)
+      return a
+    } catch (e) { await hold.rollback().catch(() => {}); throw e }
+  }
+  const stored = async () => ((await db!.query('SELECT metadata FROM users WHERE id = :id', { replacements: { id: op.id } })) as any)[0][0].metadata
+  await staleSaveAfter(saveTheme('race-1'), () => dispatch(op.id, 'RACE'))
+  const m1 = await stored()
+  assert.equal(m1.basics.issuesDispatched, 2, 'dispatch erased by a stale metadata save')
+  assert.equal(m1.theme.theme, 'race-1')
+  await setDue()
+  await staleSaveAfter(() => call('GET', '/api/public/profile/' + op.id), () => dispatch(op.id, 'RACE2'))
+  const m2 = await stored()
+  assert.equal(m2.basics.issuesDispatched, 3, 'dispatch erased by a public profile view')
+  assert.equal(m2.profileVisits, (m1.profileVisits ?? 0) + 1)
+  step('stale metadata save (theme change, public profile view) cannot erase a dispatch, and its own change is kept')
+
+  const down = await staleSaveAfter(saveTheme('keep-me'), () => call('POST', '/api/basics/stand-down', op.token, {}))
   assert.equal(down.json.basic.state, 'USERSHIP'); assert.equal(down.json.basic.roster, null)
   const [[u]] = (await db.query('SELECT tags, metadata FROM users WHERE id = :id', { replacements: { id: op.id } })) as any
-  assert.deepEqual(u.tags, ['Usership']); assert.equal(u.metadata.theme, 'keep-me')
+  assert.deepEqual(u.tags, ['Usership']); assert.equal(u.metadata.theme.theme, 'keep-me')
   assert.equal(JSON.stringify(u.metadata).includes('Leakcheck'), false)
-  step('STAND DOWN: Usership kept, other metadata kept, address deleted')
+  step('STAND DOWN: Usership kept, other metadata kept, address deleted and not restored by a stale save')
 
   await call('POST', '/api/basics/upgrade', op.token, {})
   const again = await call('POST', '/api/basics/roster', op.token, { shipping, sizing: { tee: 'L', brief: 'M', sock: 'XL' }, cadenceStart: start })

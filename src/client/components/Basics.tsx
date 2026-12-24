@@ -38,6 +38,9 @@ export const Basics: React.FC = () => {
   const { basic, card, busy, errors, act, refresh, version } = useBasic(!!me)
   // Until the server record loads, fall back to the tag-derived baseline.
   const state = basic?.state ?? baselineState(hasUsership)
+  const onStrength = state === 'ON_STRENGTH' || state === 'STEADY_STATE'
+  // BASIC is additive to the AI plan: S-2 cannot dispatch while Usership is lapsed.
+  const lapsed = onStrength && !hasUsership
 
   return (
     <div
@@ -48,9 +51,9 @@ export const Basics: React.FC = () => {
     >
       <LedgerHead />
       <StatusLine
-        status={STATUS[state]}
+        status={lapsed ? 'ISSUE HELD — USERSHIP / AI LAPSED' : STATUS[state]}
         nextIssue={basic?.nextIssue}
-        tier={state === 'ON_STRENGTH' || state === 'STEADY_STATE' ? 'USERSHIP / AI + BASIC' : state === 'NONE' ? 'NONE' : 'USERSHIP / AI'}
+        tier={lapsed ? 'BASIC (HELD)' : onStrength ? 'USERSHIP / AI + BASIC' : state === 'NONE' ? 'NONE' : 'USERSHIP / AI'}
       />
       <Doctrine />
 

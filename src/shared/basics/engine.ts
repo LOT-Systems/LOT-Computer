@@ -263,7 +263,8 @@ export type ApplyResult =
 
 /**
  * Apply an event to a record. Pure: returns a new record or an error.
- * `hasUsership` is re-checked on UPGRADE so a lapsed AI plan cannot enter BASIC.
+ * `hasUsership` is re-checked on UPGRADE and on every dispatch: BASIC is additive, so a
+ * lapsed AI plan can neither enter BASIC nor be shipped an issue.
  */
 export const applyEvent = (
   record: BasicRecord,
@@ -275,6 +276,7 @@ export const applyEvent = (
   if (event === 'ROSTER_COMPLETE' && !ctx.roster)
     return { ok: false, error: 'ROSTER REQUIRED' }
   if (event === 'ISSUE_DISPATCHED') {
+    if (!ctx.hasUsership) return { ok: false, error: 'USERSHIP / AI LAPSED: DO NOT SHIP' }
     if (!record.nextIssue || ctx.now.toISOString().slice(0, 10) < record.nextIssue)
       return { ok: false, error: `NOT DUE: NEXT ISSUE ${record.nextIssue ?? 'NONE'}` }
     if (!ctx.tracking?.trim()) return { ok: false, error: 'TRACKING REQUIRED' }

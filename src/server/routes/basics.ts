@@ -9,11 +9,11 @@
  *   POST /basics/admin/dispatch     admin: { userId, tracking, rosterRev? } -> advance NEXT ISSUE
  *   GET  /basics/admin/envelope     admin: COGS envelope (COGS never leaves server otherwise)
  *
- * Record lives in user.metadata.basics. Billing is LEDGERED only: no payment
+ * Record lives in user.metadata.basics; User.save() keeps other metadata writers off it. Billing is LEDGERED only: no payment
  * processor is connected, nothing is charged.
  */
 import type { FastifyInstance, FastifyRequest } from 'fastify'
-import type { Transaction } from 'sequelize'
+import type { SaveOptions, Transaction } from 'sequelize'
 import {
   amendRoster, applyEvent, baselineState, normalizeRecord, validateRoster,
   type BasicRecord, type RationEvent, type Roster,
@@ -33,12 +33,10 @@ const load = (user: FastifyRequest['user']): BasicRecord =>
   )
 
 const save = async (user: FastifyRequest['user'], record: BasicRecord, transaction: Transaction) => {
-  await user.set({ metadata: { ...(user.metadata || {}), basics: record } }).save({ transaction })
+  await user.set({ metadata: { ...(user.metadata || {}), basics: record } }).save({ transaction, basicsWrite: true } as SaveOptions)
 }
 
-const nextCard = nextIssueCard
-
-const view = (r: BasicRecord) => ({ basic: r, card: nextCard(r) })
+const view = (r: BasicRecord) => ({ basic: r, card: nextIssueCard(r) })
 
 export default async (fastify: FastifyInstance) => {
   // Read-check-write under a row lock: simultaneous clicks must not apply an event twice.
@@ -104,7 +102,8 @@ export default async (fastify: FastifyInstance) => {
         rosterRev: r.rosterRev,
         nextIssue: r.nextIssue,
         due: !!r.nextIssue && r.nextIssue <= today,
-        card: nextCard(r),
+        lapsed: !hasUsership(u),
+        card: nextIssueCard(r),
       }))
       .sort((a, b) => String(a.nextIssue).localeCompare(String(b.nextIssue)))
   })
@@ -120,7 +119,7 @@ export default async (fastify: FastifyInstance) => {
       // the USD 40 landed ceiling or the 60% margin floor.
       const env = envelope()
       if (!env.ok) return reply.status(409).send({ ok: false, error: `ENVELOPE BREACH: ${env.breach}` })
-      const r = await applyLocked(userId, 'ISSUE_DISPATCHED', () => ({ now: new Date(), hasUsership: true, tracking, rosterRev }))
+      const r = await applyLocked(userId, 'ISSUE_DISPATCHED', (user) => ({ now: new Date(), hasUsership: hasUsership(user), tracking, rosterRev }))
       if (!r.ok) return reply.status(r.status).send({ ok: false, error: r.error })
       return { ok: true, basic: r.record, cogs: env.status }
     }

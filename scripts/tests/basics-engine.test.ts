@@ -33,6 +33,7 @@ assert.equal(monthlyTotalCents(r, 2000), 12000) // additive
 assert(!applyEvent(r, 'ISSUE_DISPATCHED', { now, hasUsership: true, tracking: 'T1' }).ok) // not due
 const due = new Date('2026-11-01T12:00:00Z')
 assert(!applyEvent(r, 'ISSUE_DISPATCHED', { now: due, hasUsership: true }).ok) // tracking required
+assert(/LAPSED/.test((applyEvent(r, 'ISSUE_DISPATCHED', { now: due, hasUsership: false, tracking: 'T' }) as any).error))
 step('ISSUE_DISPATCHED', { now: due, tracking: '9400 1' }); assert.equal(r.state, 'STEADY_STATE')
 assert.equal(r.issuesDispatched, 1); assert.equal(r.nextIssue, '2026-12-01'); assert.equal(r.dispatches[0].issue, 1)
 assert(!applyEvent(r, 'ISSUE_DISPATCHED', { now: due, hasUsership: true, tracking: 'T2' }).ok) // next not due

@@ -6,7 +6,7 @@
  * Made in the USA | brand.lot-systems.com
  */
 
-import { DataTypes, Model, CreationOptional, Op } from 'sequelize'
+import { DataTypes, Model, CreationOptional, Op, type SaveOptions, type Transaction } from 'sequelize'
 import config from '#server/config'
 import dayjs from '#server/utils/dayjs'
 import { sequelize } from '#server/utils/db'
@@ -38,6 +38,23 @@ export class User
   declare joinedAt: UserModel['joinedAt']
   declare stripeCustomerId: UserModel['stripeCustomerId']
   declare metadata: UserModel['metadata']
+
+  /**
+   * metadata.basics (LOT-FM-001 ration record) has one writer: routes/basics.ts, which
+   * passes `basicsWrite`. Every other feature saves a whole metadata copy it read earlier,
+   * so under a row lock the stored ration record replaces whatever that copy carries.
+   */
+  async save(options?: SaveOptions<any>): Promise<this> {
+    if (this.isNewRecord || (options as { basicsWrite?: boolean })?.basicsWrite || !this.changed('metadata')) return super.save(options)
+    const run = async (transaction: Transaction) => {
+      const current = await User.findByPk(this.id, { attributes: ['metadata'], transaction, lock: transaction.LOCK.UPDATE })
+      const { basics: _stale, ...rest } = (this.metadata || {}) as Record<string, unknown>
+      const basics = (current?.metadata as Record<string, unknown> | null)?.basics
+      this.set({ metadata: basics ? { ...rest, basics } : rest })
+      return super.save({ ...options, transaction } as SaveOptions<any>)
+    }
+    return options?.transaction ? run(options.transaction) : sequelize.transaction(run)
+  }
 
   toPublic(): UserModel {
     return this.toJSON() as UserModel
