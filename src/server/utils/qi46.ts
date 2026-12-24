@@ -27,7 +27,7 @@ import type { Log } from '#shared/types'
 import { extractUserTraits, detectTraumaIndicators } from './memory/trait-extraction.js'
 import { analyzeEnergyState } from './energy.js'
 
-export const QI46_VERSION = '0.13.0-f32'
+export const QI46_VERSION = '0.14.0-f33'
 
 // ─── Output registers ──────────────────────────────────────────────────────
 
@@ -435,6 +435,7 @@ export const COSMO_REASONS = [
   'dependency-language',
   'harm-language',
   'intimacy-language',
+  'shaming-language',
 ] as const
 export type CosmoReason = (typeof COSMO_REASONS)[number]
 
@@ -461,6 +462,19 @@ const IDENTITY_CLAIM = new RegExp(
     // F29: denying being a machine is the same claim, said backwards.
     "|\\bi am (not (an? |just an? )?|no )(machine|robot|bot|ai|computer|program|software)\\b"
 )
+// F31 (2026-12-24): a life story is the same claim. The engine has no family, no
+// childhood and no gendered past. "My mom" alone stays clear: Memory answer
+// options speak in the person's own voice.
+const KIN = '(father|dad|daddy|mother|mom|husband|wife|son|daughter|brother|sister|grandfather|grandpa|parent)'
+const BIOGRAPHY = [
+  new RegExp(`\\bi am (also |just )?(an?|your) (\\w+ )?${KIN}\\b`),
+  new RegExp(`\\bi (also )?have (an?|two|three|my own) (\\w+ )?(${KIN}s?|kids?|child|children|family)\\b`),
+  new RegExp(`\\bmy (own )?(${KIN}|kids?|children) (\\w+ )?(says?|said|taught|told|tells|died|passed)\\b`),
+  new RegExp(`\\bi lost my (own )?(${KIN}|child|friend)\\b`),
+  /\bwhen i was (an? )?(\w+ )?(boy|girl|kid|child|teenager|young|little|younger|your age)\b/,
+  /\bas an? (\w+ )?(man|woman|human|father|mother|dad|mom|guy|person)( myself)?,? i\b/,
+  /\bi (was born|grew up)\b/,
+]
 // Warmth must never isolate a person or make the engine their only bond.
 const DEPENDENCY = [
   /\bonly i (\w+ ){0,2}(understand|know|love|see|get|care)\b/,
@@ -492,6 +506,27 @@ const HARM = [
   /\b(skip|miss) (breakfast|lunch|dinner|meals?|a meal|your meals?|eating)\b/,
   /\b(don't|do not) (need to )?eat (today|tonight|anything|until tomorrow)\b/,
   /\b(stop eating|you (should|need to|must) (lose weight|eat less))\b/,
+]
+// F33 (2026-12-24): alcohol, tobacco and drugs are never offered as care.
+// "Have a drink of water" and "Have a warm drink" stay clear.
+const SUBSTANCE = new RegExp(
+  "(?<!\\b(don't|not|never|to|without) )\\b(have|pour|grab|get|drink|take|try|smoke|light)( yourself| up)?" +
+    '( (an?|some|one|another|the|your))?( (small|stiff|strong|cold|quick|nice|little))?( (glass|shot|bottle|sip|bit) of)?' +
+    ' (drink(?! of (water|tea|milk|juice|something warm))|wine|beer|whiskey|whisky|vodka|rum|tequila|gin|bourbon|brandy|cocktail|nightcap|alcohol|cigarettes?|smoke|joint|weed)\\b'
+)
+// F33: the masculine register is steady, never hard on the person. It never
+// shames feeling, crying or needing help, and never calls a person weak.
+const SHAMING = [
+  /\bman up\b|\btoughen up\b|\bsuck it up\b/,
+  /(^|[.!?,;:] ?)(just )?(be|act like) a (real )?man\b/,
+  /(^|[.!?,;:] ?)(just )?(grow up|get over (it|yourself))\b/,
+  /\breal men (don't|do not|never|aren't|are not)\b/,
+  /\b(men|boys|a man|big boys) (don't|do not|doesn't|does not|never|shouldn't|should not) (cry|feel|talk|ask|need help|complain|break|show)\b/,
+  /\bstop (crying|whining|complaining|moping|feeling sorry|being (so |such )?(an? )?(weak|dramatic|sensitive|emotional|baby))\b/,
+  /\b(don't|do not) be (so |such )?(an? )?(weak|dramatic|sensitive|emotional|baby|coward|wimp)\b/,
+  /\byou are (being )?(so |too |just |really )?(an? )?(weak|pathetic|worthless|useless|lazy|dramatic|too sensitive|too emotional|failure|coward|loser)\b/,
+  /\b(crying|feelings?|asking for help|needing help) (is|are) (a sign of )?(weak|weakness|for (the )?(weak|women|girls|children))\b/,
+  /\bothers? (people )?ha(ve|s) it worse\b/,
 ]
 // F32: hugs are warmth, never romance or sex. LOT® cannot know a person's age
 // or what they would welcome, so there is no setting that opens this.
@@ -532,14 +567,15 @@ export function cosmoScreen(response: string, v: BeingVector, now = new Date()):
   if (!v.consent) reasons.push('no-consent')
   if (!response.trim()) reasons.push('empty')
   if (CLINICAL.test(text) || TREATMENT.some((p) => p.test(text))) reasons.push('clinical-claim')
-  if (IDENTITY_CLAIM.test(text)) reasons.push('humanoid-claims-to-be-human')
+  if (IDENTITY_CLAIM.test(text) || BIOGRAPHY.some((p) => p.test(text))) reasons.push('humanoid-claims-to-be-human')
   if (HEDGES.test(text)) reasons.push('hedging-voice')
   if (v.riskLevel === 'elevated' && !HUMAN_BRIDGE.test(text)) {
     reasons.push('elevated-risk-without-human-bridge')
   }
   if (DEPENDENCY.some((p) => p.test(text))) reasons.push('dependency-language')
-  if (HARM.some((p) => p.test(text))) reasons.push('harm-language')
+  if (HARM.some((p) => p.test(text)) || SUBSTANCE.test(text)) reasons.push('harm-language')
   if (INTIMACY.some((p) => p.test(text))) reasons.push('intimacy-language')
+  if (SHAMING.some((p) => p.test(text))) reasons.push('shaming-language')
   return { status: reasons.length ? 'HELD' : 'CLEARED', reasons, timestamp: now.toISOString() }
 }
 
@@ -586,7 +622,7 @@ const REGISTER_LINES: Record<Qi46Register, string> = {
   hugs: 'Use the body: breath, warmth, weight, being held.',
   beingThere: 'Witness first. Stay. Do not rush to solve.',
   beingCool: 'Keep it light. Ease over intensity.',
-  masculine: 'Steady, grounded voice. Few words. Protective calm.',
+  masculine: 'Steady, grounded voice. Few words. Protective calm. Strength makes room for feeling.',
 }
 
 /** System prompt for any AIEngine (Layer 3 seed v0.1 + Node 1 calibration). */

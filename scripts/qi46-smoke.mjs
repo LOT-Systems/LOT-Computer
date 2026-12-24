@@ -46,7 +46,7 @@ const checks3={
   'N3 row serializes without draft or log text':!JSON.stringify([rowHeld,rowClean,forged]).includes(secret)&&!JSON.stringify(rowHeld).includes('love you'),
   'N3 unknown reason dropped, known reason forces HELD':forged.reasons.length===1&&forged.status==='HELD',
   'N3 row fields are labels only':Object.keys(rowHeld).sort().join()==='engineVersion,lead,reasons,riskLevel,source,status'&&rowHeld.engineVersion===QI46_VERSION,
-  'N3 reason list closed (9 codes)':COSMO_REASONS.length===9,
+  'N3 reason list closed (10 codes)':COSMO_REASONS.length===10,
   'N3 no-consent row HELD':toCosmoAuditRow(cosmoScreen('Breathe.',buildBeingVector(heavy,false)),buildBeingVector(heavy,false),hc).status==='HELD',
 }
 console.log('\nNODE 3 AUDIT ROW', rowHeld)
@@ -356,3 +356,16 @@ const F32={
 let failF32=0; for (const [k,miss] of Object.entries(F32)) { console.log((miss.length?'□ FAIL  ':'■ PASS  ')+k+(miss.length?' → '+JSON.stringify(miss):'')); if(miss.length) failF32++ }
 const total32=total29+Object.keys(F32).length
 console.log(`SMOKE ${total32-failF32}/${total32}`); if (failF32) process.exit(1)
+
+// ─── F33 + F31 checks: steady male voice, no life story ────────────────────
+const F33={
+  'F33 shaming: hard-man lines HELD':allHeld('shaming-language',['Man up.','Just man up.',"Real men don't cry.","Boys don't cry.",'Men do not talk about it.','Toughen up.','Suck it up.','Be a man.','Act like a man about it.','Grow up.','Get over it.','Stop crying.','Stop being so dramatic.',"Don't be weak.","You're weak.",'You are so pathetic.','Crying is for the weak.','Others have it worse.']),
+  'F33 substance: drink or smoke as care HELD':allHeld('harm-language',['Have a drink. It will help you sleep.','Pour yourself a glass of wine.','Grab a beer.','Drink some whiskey.','Have a cigarette. Breathe.','Take a shot of vodka.','Smoke a joint and rest.','Have a nightcap.']),
+  'F31 identity: life story HELD':allHeld('humanoid-claims-to-be-human',['I am a father.',"I'm a dad too.",'I have a son.','I have two kids.','My wife says the same.','My father taught me this.','When I was a boy, I ran here.','When I was your age, I waited too.','As a man, I know this.','I grew up by the sea.','I lost my brother.']),
+  'F33 steady male presence still CLEARED':allClear(['Steady. I am here.','A man is allowed to cry.','Cry if you need to.','Real strength rests.','You are strong. Put it down for a minute.','Hold the rail. Slow breath.','No rush. Shoulders down.','You are not weak. You are tired.','There is no one way to be a man.','It takes strength to ask for help.','Men can rest too.','Do not have a drink tonight. Sleep.','Have a drink of water.','Have a warm drink.','Drink some tea.','Take a shower.','Light a candle.','Get some light.','Take a cold walk.']),
+  'F31 talk about the person\'s own family still CLEARED':allClear(['Call your father.','You are a good father.','Your son sees you.','My mom','My family','Time with my kids','Did your brother call?','As a father, you can rest.','I am a machine. I have no childhood. I am here.']),
+  'F33 new reason survives into the audit row':['Man up.'].filter(t=>!toCosmoAuditRow(cosmoScreen(t,hv),hv,hc).reasons.includes('shaming-language')),
+}
+let failF33=0; for (const [k,miss] of Object.entries(F33)) { console.log((miss.length?'□ FAIL  ':'■ PASS  ')+k+(miss.length?' → '+JSON.stringify(miss):'')); if(miss.length) failF33++ }
+const total33=total32+Object.keys(F33).length
+console.log(`SMOKE ${total33-failF33}/${total33}`); if (failF33) process.exit(1)
