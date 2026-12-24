@@ -21,6 +21,7 @@ import {
   Paginated,
   PublicChatMessage,
   User,
+  UsershipYear,
   UserProfile,
   UserSettings,
   WeatherRecord,
@@ -285,6 +286,17 @@ export const useMyMemoryStory = () =>
   }>('/api/memory/story', {
     refetchOnWindowFocus: false,
   })()
+
+// Twelve monthly chapters of the Usership Year
+export const useUsershipYear = createQuery<UsershipYear>('/api/usership/year', {
+  refetchOnWindowFocus: false,
+  staleTime: 60 * 60 * 1000, // Chapters change once a month
+})
+
+export const useKeepUsershipMonth = createMutation<{ month: number }, UsershipYear>(
+  'post',
+  '/api/usership/year/keep'
+)
 
 // Get user's psychological profile (archetypes, values, patterns)
 export const useProfile = () =>

@@ -261,6 +261,41 @@ export type WeatherResponse = {
   createdAt: Date;
 };
 
+// Usership Year — twelve monthly chapters compressed from the user's own log
+export type UsershipDepth = 'quiet' | 'light' | 'steady' | 'deep';
+
+export type UsershipFacts = {
+  activeDays: number;
+  entries: number; // Written notes
+  words: number;
+  checkIns: number;
+  morningCheckIns: number;
+  careActions: number;
+  answers: number;
+};
+
+export type UsershipChapter = {
+  number: number; // 1-12
+  name: string;
+  badge: string;
+  depth: UsershipDepth;
+  facts: UsershipFacts;
+  story: string;
+  affirmation: string;
+  kept: boolean; // True once the user has kept it in their Log
+};
+
+export type UsershipYear = {
+  current: number; // Open month, 1-12
+  unlocked: number; // Months unlocked so far, 1-12
+  day: number; // Day of the Usership, starting at 1
+  complete: boolean; // All twelve chapters are closed
+  daysToNext: number | null;
+  line: string; // Twelve characters, one per month
+  chapters: UsershipChapter[]; // Closed months only
+  compressed: string | null; // Every closed month in one or two sentences
+};
+
 // Public Profile Type
 export type PublicProfile = {
   firstName: string | null;
@@ -331,6 +366,8 @@ export type PublicProfile = {
   correlatedIndexes?: CorrelatedIndexes;
   // Self-assembly phase (server-computed from engagement data)
   assemblyPhase?: 'dormant' | 'awakening' | 'forming' | 'assembled' | 'integrated';
+  // Usership Year (demo account only — members have not consented to publish it)
+  usershipYear?: UsershipYear;
   // Demo account flag
   isDemo?: boolean;
   // Legacy level unlock widgets

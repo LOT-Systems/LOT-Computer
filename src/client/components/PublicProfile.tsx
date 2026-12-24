@@ -14,6 +14,7 @@ import dayjs from '#client/utils/dayjs'
 import { getUserTagByIdCaseInsensitive } from '#shared/constants'
 import { joinWithDots, getLevelSymbol, getBadgeProgressionDisplay } from '#client/utils/badges'
 import { ProfileQRCode } from './ProfileQRCode'
+import { UsershipChapters, UsershipLine } from './UsershipYearWidget'
 
 export const PublicProfile = () => {
   const [profile, setProfile] = React.useState<PublicProfileType | null>(null)
@@ -358,6 +359,21 @@ export const PublicProfile = () => {
           <div>
             <Block label="Memory Story:" blockView>
               <div className="whitespace-pre-wrap">{profile.memoryStory}</div>
+            </Block>
+          </div>
+        )}
+
+        {/* Usership Year - twelve chapters, tap a month to read it */}
+        {profile.usershipYear && (
+          <div>
+            <Block label="Months unlocked:">
+              {profile.usershipYear.unlocked}/12
+            </Block>
+            <Block label="Year:" blockView>
+              <UsershipLine year={profile.usershipYear} />
+            </Block>
+            <Block label="Chapters:" blockView>
+              <UsershipChapters chapters={profile.usershipYear.chapters} />
             </Block>
           </div>
         )}

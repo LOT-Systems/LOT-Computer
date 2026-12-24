@@ -16,6 +16,7 @@ Welcome to the LOT Systems documentation. This directory contains all project do
 Core technical documentation about system architecture, engines, and implementation details.
 
 **Key Documents:**
+- [Usership Year](./technical/USERSHIP-YEAR.md) - Twelve-month evolution of the paid tier, from blank page to LOT® AI
 - AI Engine Guide - Setup and configuration for AI providers
 - Memory Engine Documentation - Complete Memory Engine system docs
 - Psychological Depth Analysis - User analysis engine documentation

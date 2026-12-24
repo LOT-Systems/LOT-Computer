@@ -36,6 +36,7 @@ import * as weather from '#server/utils/weather'
 import { getLogContext } from '#server/utils/logs'
 import { defaultQuestions, defaultReplies } from '#server/utils/questions'
 import { buildPrompt, completeAndExtractQuestion, generateMemoryStory, generateRecipeSuggestion, extractUserTraits, determineUserCohort, calculateIntelligentPacing } from '#server/utils/memory'
+import { KEPT_EVENT, YEAR_EVENTS, buildUsershipYear, getUsershipStart, type YearLog } from '#server/utils/usership-year'
 import { analyzeUserPatterns, findCohortMatches, type PatternInsight } from '#server/utils/patterns'
 import { generateContextualPrompts, generatePatternAwareQuestion, analyzePatternEvolution } from '#server/utils/contextual-prompts'
 import { analyzeEnergyState, generateEnergySuggestions } from '#server/utils/energy'
@@ -1128,6 +1129,8 @@ export default async (fastify: FastifyInstance) => {
       // v73: weekly LOT® AI story (Job 24 output) + archetype directive pulse (Job 25 output)
       'lot_ai_story',
       'archetype_directive_pulse',
+      // Usership Year: monthly chapter kept by the user
+      KEPT_EVENT,
       // v76: quantum learning spiral · accountability arc · full presence arc · pattern health scan
       'quantum_learning_spiral',
       'accountability_arc',
@@ -2709,6 +2712,72 @@ export default async (fastify: FastifyInstance) => {
       }
     }
   })
+
+  // Usership Year — twelve monthly chapters computed from the user's own log.
+  // Lives on the server because /logs is capped and cannot see a full year.
+  const loadUsershipYear = async (user: FastifyRequest['user']) => {
+    const start = getUsershipStart(user)
+    const logs = (await fastify.models.Log.findAll({
+      where: {
+        userId: user.id,
+        event: { [Op.in]: YEAR_EVENTS },
+        createdAt: { [Op.gte]: start },
+      },
+      attributes: ['event', 'text', 'metadata', 'context', 'createdAt'],
+      order: [['createdAt', 'ASC']],
+      raw: true,
+    })) as YearLog[]
+
+    return buildUsershipYear(start, user.timeZone, logs, {
+      archetypeOf: (xs) => {
+        const answers = xs.filter((x) => x.event === 'answer')
+        if (answers.length < 10) return null
+        const { traits, patterns, psychologicalDepth } = extractUserTraits(answers as any)
+        return determineUserCohort(traits, patterns, psychologicalDepth).archetype
+      },
+    })
+  }
+
+  const isUsershipMember = (user: FastifyRequest['user']) =>
+    user.tags.some((tag) => tag.toLowerCase() === UserTag.Usership.toLowerCase())
+
+  fastify.get('/usership/year', async (req, reply) => {
+    if (!isUsershipMember(req.user)) {
+      return reply.status(403).send({ error: 'Usership required' })
+    }
+    return loadUsershipYear(req.user)
+  })
+
+  // Keep a closed month: freezes its story as a permanent Log entry
+  fastify.post(
+    '/usership/year/keep',
+    async (req: FastifyRequest<{ Body: { month: number } }>, reply) => {
+      if (!isUsershipMember(req.user)) {
+        return reply.status(403).send({ error: 'Usership required' })
+      }
+      const year = await loadUsershipYear(req.user)
+      const chapter = year.chapters.find((x) => x.number === req.body?.month)
+      if (!chapter) {
+        return reply.status(400).send({ error: 'This month is not closed yet' })
+      }
+      if (!chapter.kept) {
+        await fastify.models.Log.create({
+          userId: req.user.id,
+          event: KEPT_EVENT,
+          text: chapter.story,
+          metadata: {
+            month: chapter.number,
+            name: chapter.name,
+            badge: chapter.badge,
+            depth: chapter.depth,
+            facts: chapter.facts,
+          },
+        })
+        chapter.kept = true
+      }
+      return year
+    }
+  )
 
   // Get user's cohort profile based on their answers
   fastify.get('/user-profile', async (req: FastifyRequest, reply) => {

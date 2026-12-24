@@ -13,6 +13,7 @@ import { models } from '#server/models'
 import * as weather from '#server/utils/weather'
 import { extractUserTraits, determineUserCohort, calculateCorrelatedIndexes } from '#server/utils/memory'
 import { generateMemoryStory } from '#server/utils/memory/story-generator'
+import { getDemoUsershipYear } from '#server/utils/usership-year-demo'
 import { aiEngineManager } from '#server/utils/ai-engines'
 import { AI_ENGINE_PREFERENCE } from '#server/utils/memory/constants'
 import config from '#server/config'
@@ -808,6 +809,7 @@ export default async (fastify: FastifyInstance) => {
           sunset: Math.floor(new Date(now.getFullYear(), now.getMonth(), now.getDate(), 18, 45).getTime() / 1000),
         },
         soundDescription: 'Renaissance courtyard — distant church bells, fountain water, quill on parchment',
+        usershipYear: getDemoUsershipYear(),
         memoryStory: 'The art of governance is the art of understanding human nature. Every morning in the Palazzo Vecchio, I observe the citizens below — their patterns of movement, their exchanges, their quiet rebellions. The weather shapes their temperament: rain brings introspection, sun brings ambition. A prince must read both the skies and the souls beneath them.',
         theme: {
           theme: 'dark',

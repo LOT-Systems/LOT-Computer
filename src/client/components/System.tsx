@@ -31,7 +31,7 @@ import { TimeWidget } from './TimeWidget'
 import { QuantumRandomWidget } from './QuantumRandomWidget'
 import { MemoryWidget } from './MemoryWidget'
 import { RecipeWidget } from './RecipeWidget'
-import { MonthlyPulseWidget } from './MonthlyPulseWidget'
+import { UsershipYearWidget } from './UsershipYearWidget'
 import { EmotionalCheckIn } from './EmotionalCheckIn'
 import { SelfCareMoments } from './SelfCareMoments'
 import { IntentionsWidget } from './IntentionsWidget'
@@ -549,15 +549,15 @@ export const System = React.memo(function SystemInner() {
         </div>
       </div>
 
+      <WidgetErrorBoundary name="UsershipYear">
+        <UsershipYearWidget />
+      </WidgetErrorBoundary>
+
       {/* Recipe / Fasting guidance — promoted to the top section so it
           reads as the first thing the user sees at mealtime. On
           Christian fasting days the widget gradually degrades from a
           light plant-based snack to water-only rest (see
           #client/utils/fasting.ts). */}
-      <WidgetErrorBoundary name="MonthlyPulse">
-        <MonthlyPulseWidget />
-      </WidgetErrorBoundary>
-
       <WidgetErrorBoundary name="Recipe">
         <RecipeWidget />
       </WidgetErrorBoundary>

@@ -818,6 +818,11 @@ function formatLog(log: Log): string {
       body = log.text || ''
       break
     }
+    case 'usership_month': {
+      // A kept chapter carries a whole month into the prompt in a few lines
+      body = log.text || ''
+      break
+    }
     case 'emotional_checkin': {
       const state = (log.metadata as any)?.emotionalState
       if (state) body = `Biofield check-in: ${state}`

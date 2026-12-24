@@ -368,6 +368,22 @@ export default async (fastify: FastifyInstance) => {
       if (body.tags) {
         body.tags = body.tags.map((tag: string) => tag.toLowerCase())
       }
+      // Month 1 of the Usership Year begins when the tag is first granted
+      const isMember = (tags: string[]) =>
+        tags.some((tag) => tag.toLowerCase() === 'usership')
+      if (
+        body.tags &&
+        isMember(body.tags) &&
+        !isMember(user.tags || []) &&
+        !user.metadata?.usershipStartedAt
+      ) {
+        user.set({
+          metadata: {
+            ...user.metadata,
+            usershipStartedAt: new Date().toISOString(),
+          },
+        })
+      }
       await user.set(body).save()
       return user
     }

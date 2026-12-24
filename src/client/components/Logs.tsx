@@ -2645,6 +2645,17 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'usership_month') {
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label={`Month ${log.metadata?.month}:`} blockView>
+                <div className="mb-8">
+                  {log.metadata?.name} {log.metadata?.badge}
+                </div>
+                <div>{log.text}</div>
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event === 'lot_ai_story') {
           const weekNumber    = log.metadata?.weekNumber    as number | undefined
           const weekTone      = log.metadata?.weekTone      as string | undefined
