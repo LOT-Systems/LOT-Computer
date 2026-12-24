@@ -1995,6 +1995,10 @@ export async function checkAndRunScheduledJobs(): Promise<void> {
   if (shouldRunDailyLogBridgeCheck()) {
     await executeDailyLogBridgeCheck()
   }
+  // Check daily log-gap check (21:00 UTC) — J101
+  if (shouldRunDailyLogGapCheck()) {
+    await executeDailyLogGapCheck()
+  }
 }
 
 // ─── Daily Morning Coherence Check (Job 38 — 06:00 UTC every day) ────────────
@@ -9563,6 +9567,68 @@ async function executeDailyLogBridgeCheck(): Promise<JobResult> {
   } catch (error: any) {
     console.error('Daily log bridge check failed:', error.message)
     isDailyLogBridgeRunning = false
+    return { jobName, executedAt, success: false, error: error.message }
+  }
+}
+
+// ─── J101: Daily Log-Gap Check (21:00 UTC) ───────────────────────────────────
+// Log-based dependency check, inverse of J100. Current calendar day: 3+ distinct non-note
+// event types AND zero free-text notes → writes log_gap (P239). Once per user per day.
+
+let isDailyLogGapRunning = false
+let lastDailyLogGapRun: Date | null = null
+
+function shouldRunDailyLogGapCheck(): boolean {
+  const now = dayjs()
+  if (isDailyLogGapRunning) return false
+  if (lastDailyLogGapRun && dayjs(lastDailyLogGapRun).isSame(now, 'day')) return false
+  return now.hour() === 21 // 21:00 UTC daily
+}
+
+async function executeDailyLogGapCheck(): Promise<JobResult> {
+  const jobName = 'daily-log-gap-check'
+  const executedAt = new Date().toISOString()
+  if (isDailyLogGapRunning) return { jobName, executedAt, success: false, error: 'Already running' }
+  isDailyLogGapRunning = true
+  console.log('DAILY LOG-GAP CHECK — 21:00 UTC')
+  try {
+    const { User } = await import('#server/models/user.js')
+    const { Log } = await import('#server/models/log.js')
+    const { Op } = await import('sequelize')
+    const dayStart = dayjs().startOf('day').toDate()
+    const activeUsers = await User.findAll({
+      where: { lastSeenAt: { [Op.gte]: dayjs().subtract(1, 'day').toDate() } },
+      order: [['lastSeenAt', 'DESC']],
+      limit: 2000,
+    })
+    let written = 0
+    for (const user of activeUsers) {
+      try {
+        const userId = (user as any).id
+        const rows = await (Log as any).findAll({
+          where: { userId, createdAt: { [Op.gte]: dayStart } },
+          attributes: ['event'],
+        })
+        const notes = rows.filter((l: any) => l.event === 'note').length
+        const widgetEvents = new Set(rows.map((l: any) => l.event).filter((e: string) => e !== 'note' && e !== 'log_gap' && e !== 'log_widget_bridge'))
+        if (notes === 0 && widgetEvents.size >= 3) {
+          await (Log as any).create({
+            userId,
+            event: 'log_gap',
+            text: `Log gap: today — ${widgetEvents.size} widget event types, 0 log entries.`,
+            metadata: { logCount: 0, widgetSourceCount: widgetEvents.size, gap: 'WIDGETS>LOG', window: 'today', hour: 21 },
+          })
+          written++
+        }
+      } catch {}
+    }
+    console.log(`  Log-gap events written: ${written}`)
+    lastDailyLogGapRun = new Date()
+    isDailyLogGapRunning = false
+    return { jobName, executedAt, success: true, signalsCreated: written }
+  } catch (error: any) {
+    console.error('Daily log gap check failed:', error.message)
+    isDailyLogGapRunning = false
     return { jobName, executedAt, success: false, error: error.message }
   }
 }

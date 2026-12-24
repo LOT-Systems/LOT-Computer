@@ -5548,6 +5548,19 @@ export function analyzeIntentions(): IntentionPattern[] {
     })
   }
 
+  // Pattern 239: Log Gap — 3+ distinct widget sources active in 24h but zero log entries.
+  // Inverse of P238. Log-based dependency: widgets move, the log is silent. Feeds Arch104 and J101.
+  const logGapWidgets239 = new Set(day238.filter(s => s.source !== 'log').map(s => s.source))
+  if (logSig238.length === 0 && logGapWidgets239.size >= 3) {
+    patterns.push({
+      pattern: 'log-gap',
+      confidence: Math.min(0.58 + (logGapWidgets239.size - 3) * 0.04, 0.8),
+      suggestedWidget: 'memory',
+      suggestedTiming: 'soon',
+      reason: `LOGGAP: ${logGapWidgets239.size} widget sources active in 24h. 0 log entries. Dependencies: ${Array.from(logGapWidgets239).slice(0, 4).join(' · ')} → log.`,
+    })
+  }
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
 
@@ -6427,6 +6440,9 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
 
   // ── v166 nodes (J100 · P238 · Arch103) ──────────────────────────────────────────
   logWidgetBridgeNode:             ['log', 'mood', 'journal', 'planner', 'intentions', 'selfcare', 'memory', 'energy'],
+
+  // ── v167 nodes (J101 · P239 · Arch104) ──────────────────────────────────────────
+  logGapNode:                      ['log', 'mood', 'planner', 'selfcare', 'energy', 'intentions', 'memory', 'qos'],
 }
 
 /**
@@ -7369,6 +7385,16 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['log-widget-bridge'],
     hourRange: [5, 23],
     directive: 'LOG AND WIDGETS BOUND. WRITE STATE DOWN AS IT MOVES. SHORT, DATED ENTRIES.',
+  },
+
+  // ── Arch104: Log Gap Sentinel (2026-12-24 v167) ─────────────────────────────
+  {
+    archetype: 'Log Gap Sentinel',
+    energyBands: ['low', 'moderate'],
+    dominantSources: ['planner', 'selfcare', 'energy', 'mood', 'intentions'],
+    patternConditions: ['log-gap'],
+    hourRange: [8, 23],
+    directive: 'WIDGETS ACTIVE. LOG SILENT. ONE LINE. TIME, STATE, ACTION. CLOSE THE GAP.',
   },
 ]
 
@@ -11838,4 +11864,9 @@ export function recordLucidOperatingWindow(thetaConf: number, qidcConf: number, 
 /** Record a log-widget-bridge event (P238 / Arch103 / J100). */
 export function recordLogWidgetBridge(logCount: number, widgetSourceCount: number) {
   recordSignal('log', 'log_widget_bridge', { logCount, widgetSourceCount, bridge: 'LOG↔WIDGETS', hour: new Date().getHours() })
+}
+
+/** Record a log-gap event (P239 / Arch104 / J101). */
+export function recordLogGap(widgetSourceCount: number) {
+  recordSignal('log', 'log_gap', { widgetSourceCount, gap: 'WIDGETS>LOG', hour: new Date().getHours() })
 }

@@ -200,6 +200,7 @@ const PATTERN_DISPLAY: Record<string, string> = {
   'reserve-floor':                'RESERVE',
   'supply-continuity':            'SUPPLYCONT',
   'log-widget-bridge':            'LOGBRIDGE',
+  'log-gap':                      'LOGGAP',
   // ── derived labels (audit 2026-12-20): first letters of each word, uppercased; fills fallback gap ──
   'anxiety-pattern': 'ANXPAT',
   'lack-of-structure': 'LACOFSTR',

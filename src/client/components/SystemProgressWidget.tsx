@@ -2032,6 +2032,22 @@ const SESSION_REPORTS: { date: string; session?: string; version?: string; title
       'Report: docs/benchmark/LOT-SR-20261223-01.md · docs/assembly/2026-12-23_LOT-assembly_qie-v166.md',
     ],
   },
+  {
+    version: 'v167',
+    date: '2026-12-24',
+    title: 'QIE Engineering — Log Gap (Self-Assembly Report 2026-12-24)',
+    assembled: [
+      'WIDGET DEPENDENCIES: logGapNode added to WIDGET_DEPENDENCY_MAP (log + 7 widget sources). Inverse of logWidgetBridgeNode.',
+      'LOG DEPENDENCIES: new log_gap event wired through the api.ts display list and a Logs.tsx handler.',
+      'P239 log-gap: 3+ distinct widget sources in 24h, 0 log entries. Confidence 0.58–0.80. Widget: memory · timing: soon.',
+      'Arch104 Log Gap Sentinel: energy low/moderate · dominant planner/selfcare/energy/mood/intentions. PHYSIOLOGICAL COHORT REPORT: 104 archetypes; low-energy cohort now has a log-silence path.',
+      'J101 daily-log-gap-check: 21:00 UTC. Today: 0 notes and 3+ widget event types → log_gap. 101 jobs.',
+      'LOG UPDATE (minimalist/military): LOGGAP: — LOG ENTRIES 0 / WIDGET SOURCES / WIDGETS > LOG · TODAY.',
+      'COUNTERS: About.tsx synced v165 → v167 (239 patterns · 104 archetypes · 101 jobs).',
+      '239 patterns · 104 archetypes · 101 jobs. Provisional: thresholds untested on live data. Not done: server tsc errors (39 pre-existing), company/site MD development.',
+      'Report: docs/benchmark/LOT-SR-20261224-01.md · docs/assembly/2026-12-24_LOT-assembly_qie-v167.md',
+    ],
+  },
 ]
 
 // Assembly transmissions — the system talking to the person
@@ -2852,8 +2868,12 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-12-23',
+  date: '2026-12-24',
   message: [
+    'SELF-ASSEMBLY REPORT — 2026-12-24 · QIE v167 · P239 LOGGAP · Arch104 · J101 21:00 UTC.',
+    'Dependencies: logGapNode added. 239 patterns · 104 archetypes · 101 jobs. Status: DEPLOYED.',
+    'Next: calibrate P238/P239 thresholds on live log density; fix server tsc baseline.',
+    '--- previous run ---',
     'SELF-ASSEMBLY REPORT — 2026-12-23 · QIE v166 · P238 LOGBRIDGE · Arch103 · J100 10:00 UTC.',
     'Dependencies: logWidgetBridgeNode added. 238 patterns · 103 archetypes · 100 jobs. Status: DEPLOYED.',
     'Next: calibrate P238 thresholds on live log density.',
