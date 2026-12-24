@@ -13,7 +13,7 @@ PCBWay PCBA (110) ─► flash + functional test (jig) ─► FPC loop + LCD + c
 
 | Step | Pass criterion |
 |------|----------------|
-| 3V3 rail | 3.30 V ± 2 % |
+| 3V3 rail | 3.30 V ± 2 %. **Measure on the first board before fitting anything else:** 1.8 V means the wrong R12 |
 | Flash firmware over USB pads | CRC OK |
 | BME688 read | T within 2 °C of reference; RH within 5 % |
 | LIS2DUX12 WHO_AM_I | OK |

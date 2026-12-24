@@ -96,6 +96,7 @@ The Sharp panel needs its VCOM polarity inverted about once a second, or the ima
 - **Ship mode** is how units leave the factory (doc 08 §2, < 1 µA). The chip enters it only when VIN goes away and
   leaves it only when VIN returns, so the first customer dock wakes the unit. The driver refuses to arm on the dock and
   reads the flag back, so a dropped write is caught on the jig.
+- **Never switch the SYS rail off** (register 0x05). Since Session 09 it enables the 3V3 regulator, so the device would turn itself off.
 
 ## 5b. Showing a note (Session 08, 0.1.3)
 
@@ -130,4 +131,5 @@ The Sharp panel needs its VCOM polarity inverted about once a second, or the ima
 | FW-14 | ✅ **Done (Session 05)**: `partitions_lot01.csv`, 2 × 3 MB OTA + 1.88 MB LittleFS, `check_partitions.py` in CI | 0.1.1 |
 | FW-15 | Check the RV-3028 register addresses (0x0E/0x0F/0x27/0x35) and the 1 Hz on TP-EXTCOMIN with a scope on the EVK | 0.2 |
 | FW-16 | Dev kit: confirm DISP held in deep sleep, the current with six held pins, and `LCD_ROTATION` 1 or 3 on the real panel | 0.2 |
+| FW-17 | BQ25120A EVM: confirm SYS is on by default on battery, enables U8, and drops in ship mode. Measure < 1 µA | 0.2 |
 | FW-10 | Fonts: LOT typeface bitmap at 16 px and 24 px (brand.lot-systems.com) | 0.3 |

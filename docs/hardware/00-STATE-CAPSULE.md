@@ -1,6 +1,6 @@
 # 00 · State capsule: LOT-01 (read this first, every session)
 
-**Updated:** 2026-12-23, Session 08 · **Phase:** P0 Definition · **Canonical line:** S02 `gd8maa` → S03 `o50qlv` → S04 `vh62z2` → S05 `h4wtf2` → S06 `v9y37t` → S07 `p25juh` → **S08 `claude/brave-lamport-sxex0u`**
+**Updated:** 2026-12-24, Session 09 · **Phase:** P0 Definition · **Canonical line:** S02 `gd8maa` → S03 `o50qlv` → S04 `vh62z2` → S05 `h4wtf2` → S06 `v9y37t` → S07 `p25juh` → S08 `sxex0u` → **S09 `claude/brave-lamport-pfdnh7`**
 
 This page is the compressed state of the whole project. Each session starts by reading it and ends by rewriting it.
 It replaces re-reading every document.
@@ -14,7 +14,7 @@ FACE  : bead-blasted steel plate; 36.6×28.4 mm glass over the Sharp LS013B7DH03
         steel strip below with the COPY key (steel cap on a metal dome) and the HM01B0 camera
 CORE  : ESP32-S3-PICO-1 · BME688 weather + AI gas · LIS2DUX12 ML-core accel · BQ25120A · RV-3028 RTC
 POWER : ≈50 mAh 2 mm Li-Po · TPS62840 3V3 (Rev A) · NFC wireless charging through the glass (PTX30W) on a LOT Dock (PTX130W)
-SHIP  : leaves the factory in BQ25120A ship mode (< 1 µA); first dock wakes it (FW-04, S06)
+SHIP  : leaves the factory in BQ25120A ship mode (< 1 µA; possible since the S09 wiring fix); first dock wakes it
 LINK  : Wi-Fi poll every 15 min → /api/device/v1/pull → buzz + show note ("Coffee time!")
 KEY   : Snaptron GX04200 dome (candidate) on a 12.2 mm PCB tongue; shim chosen at assembly
 COPY  : press → /api/device/v1/copy → Log tab entry "COPY: …"
@@ -48,21 +48,22 @@ every new run starts with this capsule in its checkout.
 | Settings → Devices | ✅ S03 code. Not yet seen in a browser against a live DB | `DevicesSettings.tsx` |
 | QR pairing format | ✅ S03, JS + C++ vectors, in CI | `pair_payload.h`, `tests/` |
 | Rev A pin map | ✅ S03/S04 | `pcb/rev-a-pinmap.csv` |
-| Rev A netlist + ERC | ✅ S04: 54 parts, 56 nets, 0 errors, 4 open warnings | `tools/gen_netlist.py` |
-| KiCad symbol library | ✅ S05: 19 symbols / 150 pins, opened by `kicad-cli` 8.0 in CI | `pcb/lib/lot01.kicad_sym` |
-| **Footprints** | 🟡 S08: 6 ✅ · 10 ⬜ vendor-drawn (now incl. SW1 dome) · 2 🔴 Q6 | `pcb/lib/LOT01.pretty/`, `footprint-status.md` |
+| Rev A netlist + ERC | ✅ **S09**: 57 parts, 56 nets, 0 errors, 4 open warnings. Five wiring faults fixed (03 §9); the check now covers them | `tools/gen_netlist.py` |
+| KiCad symbol library | ✅ S09: 18 symbols / 148 pins, opened by `kicad-cli` 8.0 in CI | `pcb/lib/lot01.kicad_sym` |
+| **Footprints** | 🟡 **S09**: 9 ✅ · 8 ⬜ · 2 🔴 Q6. New: U6, U7, U8 (U8 ball C1 to confirm) | `pcb/lib/LOT01.pretty/`, `footprint-status.md` |
 | **Firmware 0.1.3** | ✅ **S08 compile green**: DISP held on in sleep, 6 held pins, whole-word notes, rotation. Not yet run on hardware | CI run 51343156765 |
 | **FW-04 charger** | ✅ **S06**: charge state, dock detect, VBMON mV/%, ship mode + `ship` command; 19 host tests | `src/bq25120a.h` |
 | **FW-14 partition table** | ✅ **S05** 2 × 3 MB OTA + 1.88 MB LittleFS, size gate 85 % | `partitions_lot01.csv`, `check_partitions.py` |
 | **FW-03 RTC → LCD VCOM** | ✅ **S05** 7 host tests; register map to confirm on EVK (FW-15) | `src/rv3028.h` |
 | Host tool `lotctl` | ✅ | `tools/lotctl.py` |
-| Schematic capture + layout | ⬜ next, needs footprints | — |
+| **Component placement** | ✅ **S09**: all 57 parts fit, 54 % of the free area. Five sizes are assumed (LCD and camera connectors, wire pads) | `pcb/placement.csv`, `mech/placement-report.md` |
+| Schematic capture + routing | ⬜ next | — |
 | **Enclosure CAD (STEP)** | ✅ **S08 Rev M2**: 15 parts, 0 clashes; camera relief added. Flex cables and NFC loop not modelled | `hardware/lot-01/mech/`, doc 06 |
 | **Tolerance stack** | 🟡 **S08**: all gaps pass by RSS; cell and key miss in the worst case. Most part tolerances assumed | `mech/tolerance-report.md` |
 | **Body drawing (PCBWay)** | ✅ **S08**: 3 sheets, for quote and DFM only | `mech/drawing/LOT01-body-drawing.pdf` |
 | **PCB outline** | ✅ **S08**: generated from the CAD, opened by KiCad 8, DRC 0 violations. Board has no parts or tracks yet | `pcb/lot-01-rev-a.kicad_pcb` |
 | ECO from CAD | ✅ S08: SW1 dome in netlist, symbol, BOM; LCD rotation (1 or 3 open, FW-16) | doc 03 §7 |
-| Brand alignment | ⬜ blocked: lot-systems.com domains refused by the network settings (8th session) | — |
+| Brand alignment | ⬜ blocked: lot-systems.com domains refused by the network settings (9th session) | — |
 
 ## 4. Open decisions for Vadik
 
@@ -75,17 +76,21 @@ every new run starts with this capsule in its checkout.
 | Q5 | Allow `lot-systems.com`, `brand.lot-systems.com`, `institute.lot-systems.com` in this routine's network settings | Yes: unblocks the brand pass. (PlatformIO no longer needed: CI compiles) |
 | Q6 | Request the Renesas PTX30W datasheet / EVK (pinout + I²C address are placeholders in the netlist) | Yes, with the Q4 order |
 | Q7 | Accept Rev A power change: add TPS62840 for 3V3 (+$1.30/unit) | Yes: the BQ25120A 300 mA buck cannot carry the ≈505 mA Wi-Fi peak |
-| Q8 | Open a PR to merge this line (now `claude/brave-lamport-sxex0u`) into `master` | Yes: stops runs forking (one did on 12-19). Touches server routes + Settings UI, so review first |
+| Q8 | Open a PR to merge this line (now `claude/brave-lamport-pfdnh7`) into `master` | Yes: stops runs forking (one did on 12-19). Touches server routes + Settings UI, so review first |
 | Q9 | (S06) Allow `*.blob.core.windows.net` (GitHub artifact downloads) in this routine's network settings | Optional: today CI prints generated files as base64 in the log instead |
-| Q10 | (S06) Inductors: L1 (TPS62840) is 0.47 µH in the netlist; TI's reference design uses a 2.2 µH-class part. Confirm with the datasheet before the dev-kit order | Check during Q4; footprint (DFE201610P) fits either value |
 | **Q11** | (S07) Approve the new face: glass on top, a steel strip below with the key in the centre, camera on the right and 2 visible M1 screws ([picture](../../hardware/lot-01/mech/img/face.png)). Includes the dome switch in place of the KMR2 | Yes: the earlier layout does not fit in 40 mm. Alternative without screws: laser-welded seam, not serviceable |
 | **Q12** | (S08) Send the body files to PCBWay for a quote and a DFM review: 3 STEP files + the drawing, 10 sets then 110 | Yes: free, and it answers the open points (0.45 mm ledge, 0.40 mm wall, polish price). It does not commit to an order |
+| **Q13** | (S09) The PTX30W has its own battery charger (5–250 mA). Drop the BQ25120A in Rev B? | Decide with the PTX30W datasheet (Q6). It would save about $2 and several parts, but the camera rail, battery reading and ship mode need new homes |
 
-## 5. Next session (09)
+Closed: Q10 (S09): L1 is 2.2 µH, from TI's operating range of 1.5–2.9 µH.
+
+## 5. Next session (10)
 
 1. Generated schematic (`lot-01-rev-a.kicad_sch`) from netlist + symbols; `kicad-cli sch erc` in CI.
-2. Vendor footprints U1, U3, U4, U6, U7, U8 and the SW1 dome, from land patterns only. Several vendor sites are not
-   readable from the sandbox; the KiCad 8 stock library may already have some packages (check in CI first).
-3. Place the parts on the generated outline and check that everything fits in 1,211 mm² per side minus the cell area.
-4. LCD and camera flex cables in the CAD (R13): needs the Sharp and Himax drawings.
+2. Notch in the board edge for the LCD flex, then regenerate the outline (06 §6a). Space is already reserved in the placement.
+3. Footprints still open: U1, U3, U4, SW1 dome, ANT1. U3 can use the KiCad stock `LGA-12_2x2mm_P0.5mm` once its pin table is read.
+4. Put the placed footprints and nets into the KiCad board file, so routing can start.
 5. Brand pass when the brand site is reachable (Q5).
+
+**Git note:** do not fetch all branches with `--filter=tree:0` in the clone you push from. The push then downloads history tree
+by tree and hangs. Fetch only the canonical branch: `git fetch origin <branch>`.

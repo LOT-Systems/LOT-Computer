@@ -67,7 +67,7 @@ The source of truth is [`hardware/lot-01/pcb/rev-a-pinmap.csv`](../../hardware/l
 | **Total at a 15-min poll** | | | **≈ 7.7 → about 6 days on 50 mAh** |
 | At a 30-min poll | | | about 11 days |
 
-Peak current is 300–350 mA during Wi-Fi TX calibration. See risk R1. Mitigations: 2 × 100 µF bulk capacitors, TX power capped at 13 dBm, a cell rated ≥ 3C pulse.
+Peak current is 300–350 mA during Wi-Fi TX calibration. See risk R1. Mitigations: 2 × 100 µF bulk capacitors on VBAT, TX power capped at 13 dBm, a cell rated ≥ 3C pulse.
 
 ## 4. PCB stack and rules
 
@@ -102,7 +102,7 @@ Peak current is 300–350 mA during Wi-Fi TX calibration. See risk R1. Mitigatio
 `python3 hardware/lot-01/tools/gen_netlist.py --check` builds the whole Rev A connectivity from
 `rev-a-pinmap.csv` (MCU side) plus the power tree, peripherals and passives declared in the script. It writes:
 
-- [`pcb/lot-01-rev-a.net`](../../hardware/lot-01/pcb/lot-01-rev-a.net): KiCad netlist ("E" S-expression), 54 parts, 56 nets.
+- [`pcb/lot-01-rev-a.net`](../../hardware/lot-01/pcb/lot-01-rev-a.net): KiCad netlist ("E" S-expression), 57 parts, 56 nets.
   Pins are **logical** datasheet names; schematic capture maps them to pads.
 - [`pcb/lot-01-rev-a-nets.md`](../../hardware/lot-01/pcb/lot-01-rev-a-nets.md): readable net list, rail budget and ERC report.
 
@@ -122,13 +122,13 @@ and a rail whose peak load is above 80 % of its regulator. It runs in CI on ever
    a dead MCU still lets the dock charge; D2 TPD1E10B06 ESD on the COPY line (the steel key is touchable).
 
 **Open warnings (resolve with datasheets at capture):** PTX30W pinout and I²C address (Q6) · HM01B0 IOVDD maximum vs
-3.3 V IO · TPS62840 VSET resistor for 3.3 V · BQ25120A /MR and /RESET tie-off.
+3.3 V IO · TPS62840 ball C1 = EN · BQ25120A /MR and /RESET tie-off.
 
 ## 7. KiCad symbol library (Session 05)
 
 `python3 hardware/lot-01/tools/gen_kicad_sym.py --check` writes
 [`pcb/lib/lot01.kicad_sym`](../../hardware/lot-01/pcb/lib/lot01.kicad_sym) (KiCad 8 format) from the same part list as the
-netlist: **19 symbols, 150 pins**, one per active part (U1–U8, DS1, CAM1, ANT1/2, M1, BT1, SW1, D1, D2, L1, L2).
+netlist: **18 symbols, 148 pins**, one per active part (U1–U8, DS1, CAM1, ANT1/2, M1, BT1, SW1, D1, D2, L1, L2).
 Pin numbers equal the logical pin names in `lot-01-rev-a.net`, so a netlist import resolves every node; footprints map
 those names to pads. The check confirms the file is a balanced S-expression, has no duplicate pins, and that every
 netlist node has a symbol pin. CI also opens the library with the official `kicad/kicad:8.0` image
@@ -152,5 +152,38 @@ Snaptron land pattern. The KMR2 footprint is removed from `LOT01.pretty`.
 
 ## 8. Status
 
-Rev A pin map (S03), netlist + ERC (S04) and symbol library (S05) are generated and checked. Next: footprints for the
-custom parts once the datasheets/EVKs are in hand (Q6), schematic capture from the netlist, then layout (EVT).
+Pin map, netlist, symbols, board outline and a first placement are generated and checked. Next: schematic file, remaining
+footprints, then routing (EVT).
+
+## 9. Session 09: five configuration faults in Rev A
+
+The connections passed every check, but settings made by a resistor or a strap pin were never compared with the datasheets.
+
+| # | Fault | Effect | Fix |
+|---|-------|--------|-----|
+| 1 | U8 VSET tied to ground through 0 Ω | Selects **1.8 V**, not 3.3 V. The ESP32 would not start on any board | R12 = 267 k, 1 % |
+| 2 | U8 inductor 0.47 µH | Outside TI's 1.5–2.9 µH range | L1 = 2.2 µH |
+| 3 | 2 × 100 µF on the U8 output | Above the 40 µF limit | Both moved to VBAT; 22 µF on 3V3 |
+| 4 | U8 always enabled from the battery | Charger ship mode could not switch the ESP32 off, so "< 1 µA" was not possible | U8 EN driven by the BQ25120A SYS rail (1.8 V; EN needs 1.1 V) |
+| 5 | U7 strapped for an ERM motor; the BOM has an LRA | Weak or no buzz | LRA/ERM pin to 3V3 |
+
+U8 also had a MODE pin that its 6-ball package does not have. `gen_netlist.py` now fails on each of these.
+Fix 4 relies on the 1.8 V rail being on by default when the battery is connected. Confirm on the BQ25120A EVM (FW-17).
+
+Sources: [TPS62840](https://www.ti.com/lit/ds/symlink/tps62840.pdf), [BQ25120A](https://www.ti.com/lit/pdf/SLUSD08),
+[DRV2603](https://www.ti.com/lit/gpn/drv2603). They were read through search extracts, because ti.com is not reachable from
+the sandbox. **Someone should open the TPS62840 table and pinout once before the PCB order.**
+
+## 10. Placement (Session 09)
+
+![Placement](../../hardware/lot-01/mech/img/placement.png)
+
+All 57 parts fit: 55 on the underside beside the battery, the antenna and the Copy dome on the face side. They use 54 % of the free area
+([report](../../hardware/lot-01/mech/placement-report.md)). The checker enforces board edges, the cell, height, the antenna
+corner, overlaps and the distances that matter (regulator parts, decoupling). It does not check routing.
+
+- **Connectors.** A standard Hirose FH12 LCD connector is too long for the space beside the cell. The placement assumes a
+  low-profile 4.5 × 7.5 mm part for the LCD and 10 × 5 mm for the camera. Neither part is chosen yet.
+- **Wi-Fi feed.** The ESP32 is 16 mm from the antenna. The 50 Ω track has to run up the right side between the charger and the cell.
+- **Weather sensor.** 13.7 mm from the ESP32, and next to the charger. Take readings before Wi-Fi starts (the firmware does)
+  and expect a warm offset while charging.
