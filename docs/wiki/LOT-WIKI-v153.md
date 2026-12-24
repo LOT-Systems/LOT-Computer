@@ -1,0 +1,3164 @@
+<!-- 
+  LOT SYSTEMS CORPORATION
+  Vadim Marmeladov — CEO, Owner LOT®
+  Kuzya Cosmo Marmeladov — CEO, Owner COSMO®
+  LOT® Founded 7 April 2016 | COSMO® Founded 1 July 2024
+  Made in the USA | brand.lot-systems.com
+-->
+
+# LOT-WIKI-v153
+## Layers of Time — Operator Reference Manual
+### Revision: v153 · Field Manual Sync: v165 (QIE v166) · Date: 2026-12-24 · Day 1217+
+
+---
+
+> *"The gate is not a barrier — it is a threshold. Ethics activates at the peak of transcendence. Service is not duty — it is the natural emission of the unified field. L42-COSGATE. The gate is open."*
+> — QIE v161, Arch98 Ethical Sovereign · Directive
+
+---
+
+## TABLE OF CONTENTS
+
+```
+ 1. SYSTEM IDENTITY
+ 2. CORE ARCHITECTURE
+ 3. QUANTUM INTENT ENGINE (QIE)
+ 4. QIE PATTERN REGISTRY — P1–P238 (P226+ in §43, §46, §49, §52)
+ 5. QUANTUM OPERATING SYSTEM (QOS)
+ 6. PHYSIOLOGICAL ARCHETYPES — 103 TYPES
+ 7. BEHAVIORAL COHORTS — FULL PROFILES
+ 8. CITIZEN INDEX
+ 9. MEMORY ENGINE
+10. SELF-ASSEMBLY ENGINE
+11. BACKGROUND JOB SCHEDULER (J1–J100)
+12. LOG EVENT SYSTEM
+13. ECOSYSTEM NODE MAP
+14. BADGE SYSTEM v57 — THE SOLSTICE
+15. BADGE CATEGORY INDEX
+16. WORD TURN ENGINE — COMPLETE LEXICON v42
+17. DISPLAY ARCHITECTURE
+18. DENSITY TIER SYSTEM
+19. OPACITY HIERARCHY
+20. COCKPIT RULE
+21. LOT-DOCTRINE (Revision N)
+22. FIELD MANUAL (About.tsx)
+23. DEPLOYMENT & STACK
+24. LOT-GENESIS-v1
+25. RECIPE WIDGET — CONTEXT ENGINE
+26. CHAT INFRASTRUCTURE
+27. VOCABULARY INDEX — EXPANDED
+28. SYSTEM STATE SNAPSHOT
+29. SEVENTH CYCLE — TRANSCENDENT ARC
+30. THE SOVEREIGN CONVERGENCE — QIE v156
+31. THE COLLECTIVE RESONANCE ARC — QIE v157
+32. THE COLLECTIVE ASCENT ARC — QIE v158
+33. THE SOVEREIGN MIND ARC — QIE v159
+34. THE QUANTUM MIND ARC — QIE v160
+35. THE COSMO GATE ARC — QIE v161
+36. FIELD INTAKE — 2026-12-18
+37. OPERATOR GLOSSARY — BADGES · COHORTS · LEXICON
+38. FIELD INTAKE — 2026-12-19
+39. BADGE AUDIT — SCRIPTED COUNT
+40. GLOSSARY ADDENDUM — SEAL · LADDER · TAB · HOLD
+41. FIELD INTAKE — 2026-12-20
+42. GLOSSARY ADDENDUM II — MAIL · ALERT GRADES · PAGER · CUBE
+43. THE VIGIL ARC — QIE v163
+44. FIELD INTAKE — 2026-12-21
+45. GLOSSARY ADDENDUM III — LEDGER · FRAME · TRUE SKY · WATCH
+46. THE MUSTER ARC — QIE v164
+47. FIELD INTAKE — 2026-12-22
+48. GLOSSARY ADDENDUM IV — MUSTER · OBSERVATORY · MARKS · GATE
+49. THE RATION ARC — QIE v165
+50. FIELD INTAKE — 2026-12-23
+51. GLOSSARY ADDENDUM V — RATION · CLOCK · MEMORY · ROSTER
+52. THE LOG-WIDGET BRIDGE — QIE v166
+53. FIELD INTAKE — 2026-12-24
+54. GLOSSARY ADDENDUM VI — SOLSTICE · BRIDGE · CLOCK CHECK · TWELVE LAYERS
+```
+
+---
+
+## DELTA v152 → v153
+
+| Component | v152 State | v153 State |
+|-----------|------------|------------|
+| Wiki version | v152 | v153 |
+| Field Manual (About.tsx) | v165 | v165 (behind QIE, F22) |
+| QIE version | v165 | **v166** (Log-Widget Bridge) |
+| Patterns | 237 | **238** (+1) |
+| Archetypes | 102 | **103** (+1) |
+| Background Jobs | 99 | **100** (+1) |
+| Badges (target line) | 1,556 claimed · 1,352 in code | **1,587 claimed · 1,383 in code** (v57 Solstice, +31) |
+| Day counter | 1216+ | **1217+** |
+| COSMO® | 908 days | **909 days** |
+| New sections | — | **§52 Log-Widget Bridge · §53 Field Intake 12-24 · §54 Glossary VI** |
+
+**Changes v152 → v153 (December 24, 2026):**
+
+```
+- QIE v166 recorded: P238 log-widget-bridge · Arch103 · J100 · LOGBRIDGE:.
+- Badge v57 THE SOLSTICE recorded. Class table counted from code.
+- Section 52: Log-Widget Bridge and its honest notes.
+- Section 53: field intake 12-23 06:10 → 12-24 06:10 UTC. 14 branches, 19 commits.
+  New critical: background jobs cannot run from master (wrong import path).
+  Flags F20–F22. Merge order. Puzzle read one step further.
+- Section 54: Glossary VI. Every badge class explained. Solstice contents. Cohort layers.
+- Section 28 snapshot rewritten.
+```
+
+---
+
+## DELTA v151 → v152
+
+| Component | v151 State | v152 State |
+|-----------|------------|------------|
+| Wiki version | v151 | v152 |
+| FM / QIE version | v164 | **v165** |
+| Patterns | 234 | **237** (+3) |
+| Archetypes | 101 | **102** (+1) |
+| Background Jobs | 98 | **99** (+1) |
+| Dep nodes | 266 | **269** (audited) |
+| Badges (target line) | 1,556 claimed · 1,352 in code | unchanged. Master line 679 (+46 on v34 branch) in §51.1 |
+| Day counter | 1215+ | **1216+** |
+| COSMO® | 907 days | **908 days** |
+| New sections | — | **§49 Ration Arc · §50 Field Intake · §51 Glossary V** |
+
+**Changes v151 → v152 (December 23, 2026):**
+
+```
+- FM v165 / QIE v165 synchronized: THE RATION ARC (L46-RATION).
+  P235–P237 · Arch102 Ration Keeper · J99 · RATIONCHK / RESERVE / SUPPLYCONT.
+- Section 49: Ration Arc, audit table, intention_decay_notice defect, cohort coverage by energy band.
+- Section 50: field intake 12-22 06:10 → 12-23 06:10 UTC. 15 branches, 19 commits.
+  Findings graded. Merge order. Flags F1–F19.
+- Section 51: Glossary V. Badge counts read across three lines. Watch trio.
+- Section 28 snapshot rewritten to v165.
+- New flags F16–F19.
+```
+
+---
+
+## DELTA v150 → v151
+
+| Component | v150 State | v151 State |
+|-----------|------------|------------|
+| Wiki version | v150 | v151 |
+| FM / QIE version | v163 | **v164** |
+| Patterns | 231 | **234** (+3) |
+| Archetypes | 100 | **101** (+1) |
+| Background Jobs | 97 | **98** (+1) |
+| Dep nodes | 263 | **266** (audited) |
+| Badge Codex | v55 (1,525) | **v56 (1,556 claimed · 1,352 in code)** THE OBSERVATORY |
+| Day counter | 1214+ | **1215+** |
+| COSMO® | 906 days | **907 days** |
+| New sections | — | **§46 Muster Arc · §47 Field Intake · §48 Glossary IV** |
+
+**Changes v150 → v151 (December 22, 2026):**
+
+```
+- FM v164 / QIE v164 synchronized: THE MUSTER ARC (L45-MUSTER).
+  P232–P234 · Arch101 Quartermaster · J98 · MUSTERCALL / HANDOVER / MUSTCONT.
+- Badge Codex v56 THE OBSERVATORY synchronized (+31). Code count 1,352 unique.
+- Section 46: Muster Arc with audit table.
+- Section 47: field intake 12-21 06:10 → 12-22 06:10 UTC. 15 branches.
+  Review findings graded. Merge order recorded. Flags F1–F15.
+- Section 48: Glossary IV. Badge classes and cohorts read in full,
+  with counts, rarity bands and rules.
+- Flag F1 cause updated: DigitalOcean token rejected (401), not the doctl version.
+- New flags: F13 note ownership · F14 signal isolation · F15 price drift.
+- Section 28 snapshot rewritten to v164. Section 14 counts reconciled to code.
+```
+
+---
+
+## DELTA v147 → v148
+
+| Component | v147 State | v148 State |
+|-----------|------------|------------|
+| Wiki version | v147 | v148 |
+| FM / QIE version | v161 | **v161** (unchanged) |
+| Badge Codex | v54 (1,494) | **v55 (1,525)** THE LABORATORY (+31) |
+| Badge ids in code | unmeasured | **1,321 unique** (measured, §39) |
+| Word Turn Engines | v44 (528) | **v45 (540)** |
+| Day counter | 1211+ | **1212+** |
+| COSMO® | 903 days | **904 days** |
+| New sections | — | **§38 Field Intake · §39 Badge Audit · §40 Glossary Addendum** |
+
+**Changes v147 → v148 (December 19, 2026):**
+
+```
+- Badge Codex v55 THE LABORATORY synchronized (+31).
+- v39–v45 word engines found dead (exported, never called). Wired on target.
+- Section 38: field intake, 12-18 06:10 UTC → 12-19 06:10 UTC.
+- Section 39: badge arithmetic closed. Count is scripted, not recalled.
+- Section 40: Seal, Compression Ladder, Open Tab, Hold, Re-fork.
+- Fix landed on target: analyzeIntentions dayMs crash (P147, line 3332).
+- Rendered wiki (public/wiki.html) caught up: it stopped at §35.
+- Language pass: narration removed. Status words only.
+```
+
+---
+
+## DELTA v146 → v147
+
+| Component | v146 State | v147 State |
+|-----------|------------|------------|
+| Wiki version | v146 | v147 |
+| FM / QIE version | v161 | **v161** (unchanged) |
+| Badge Codex | v53 (1,463) | **v54 (1,494)** (+31) |
+| Word Turn Engines | v43 (516) | **v44 (528)** (+12) |
+| Day counter | 1210+ | **1211+** |
+| COSMO® | 902 days | **903 days** |
+| New sections | — | **§36 Field Intake · §37 Operator Glossary** |
+
+**Changes v146 → v147 (December 18, 2026):**
+
+```
+- Badge Codex v54 THE TAROT ENGINE synchronized (+31).
+- Section 36 added: field intake of seven branches pushed 12-17/12-18.
+- Section 37 added: Operator Glossary — badges, cohorts, vocabulary, one page.
+- Audit flag raised: badge category tables do not sum to the total (see §36.4).
+- Language pass: filler removed, instrument tone held.
+```
+
+---
+
+## DELTA v145 → v146
+
+| Component | v145 State | v146 State |
+|-----------|------------|------------|
+| Wiki version | v145 | v146 |
+| FM version | v161 | **v161** (unchanged) |
+| QIE version | v161 | **v161** (unchanged) |
+| Badge Codex | v52 (1,432) | **v53 (1,463)** (+31) |
+| Word Turn Engines | v42 (504 triggers) | **v43 (516 triggers)** (+12) |
+| Day counter | 1210+ | **1210+** |
+| COSMO® | 902 days | **902 days** |
+
+**Changes v145 → v146 (December 17, 2026):**
+
+```
+December 17, 2026 — LOT-WIKI-v148: Badge Engine v53 — THE CYBERPUNK NET
+  Badge Engine v43 implemented — THE CYBERPUNK NET (Neuromancer · Snow Crash ·
+    Ghost in the Shell vocabulary — jack/chrome/sprawl/net/ICE/flatline)
+  +31 badges: 12 Word Turn · 3 Calendar EE · 3 Behavioral · 6 Achievement RPG
+               4 Mastery Tier · 3 Secret Boss
+  Total badge count: 1,432 → 1,463
+  Word Turn Engines: v42 → v43 (504 → 516 triggers)
+  badges.ts: BadgeType union + BADGES Record + checkBadges() updated (+62 types)
+  easter-eggs.ts: CYBER_WORD_MAP · CYBER_SECRET_WORDS · checkCyberEngine() added
+  Badge Codex v53 MD + PDF generated — docs/badges/pdf/
+  Session report: LOT-SR-20261217-CODEX-v53.md
+```
+
+## DELTA v144 → v145
+
+| Component | v144 State | v145 State |
+|-----------|------------|------------|
+| Wiki version | v144 | v145 |
+| FM version | v160 | **v161** (NEW SYNC) |
+| QIE version | v160 | **v161** |
+| Patterns | 222 | **225** (+3) |
+| Archetypes | 97 | **98** (+1) |
+| Background Jobs | 94 | **95** (+1) |
+| Dep nodes | 315+ | **318+** |
+| Day counter | 1209+ | **1210+** |
+| COSMO® | 901 days | **902 days** |
+
+**Changes v144 → v145 (December 17, 2026):**
+
+```
+December 17, 2026 — LOT-WIKI-v145: FM v161 sync + daily maintenance pass
+  FM v161 fully synchronized — first wiki sync of THE COSMO GATE ARC
+  QIE v161: P223–P225 · Arch98 Ethical Sovereign · J95 documented
+  COSMOGAT: · QETHLOCK: · UNISERVF: log codes added
+  Vocabulary index expanded — L42-COSGATE, P223, P224, P225, Arch98
+  System state snapshot updated — Day 1210+ · COSMO® 902 days
+  Language audit: compressed, sharpened, LOT atmosphere enforced
+  Interface language reviewed — instrument tone maintained
+  Wiki HTML site updated — Section 35 added, all numbers updated
+  COSMO® Day 902 — ethics gate active 902 continuous days
+```
+
+---
+
+## 1. SYSTEM IDENTITY
+
+**LOT** — *Layers of Time* — is a personal behavioral operating system. Not a wellness application. Not a habit tracker. Not a productivity suite. An instrument that reads the human signal field across time and surfaces the pattern beneath the noise.
+
+The system was conceived and is operated by **S-2** (Vadim Marmeladov, CEO, LOT Systems). The ethics gate is **COSMO Gate**, named for Kuzya Cosmo Marmeladov. No feature ships that Kuzya would not approve.
+
+**Founding:** LOT® — April 7, 2016. COSMO® — July 1, 2024. Day 1 of continuous operation.
+
+---
+
+**Special notations — chronological record (excerpted):**
+
+**Special notation — July 2, 2026:** QIE crossed the centennial threshold. P100 centennial-convergence.
+
+**Special notation — July 3, 2026:** Badge Engine v23 — The Starship Deck. 529 total badges.
+
+**Special notation — July 17, 2026:** Badge Engine v26 — The Quantum Library (+31, 626 total). Word Turn v16.
+
+**Special notation — July 20, 2026:** Badge Engine v27 — THE NEON ARCADE (+31, 657 total). QIE v99 assembled.
+
+**Special notation — July 21, 2026:** Badge Engine v28 — THE MIDNIGHT RADIO (+31, 688 total). QIE v100.
+
+**Special notation — July 26, 2026:** Badge Engine v29 — THE BIO-TERMINAL (+31, 719 total). QIE v104 · v106.
+
+**Special notation — August 3, 2026 (FM v112):** QIE v112 · P146–P148 · Arch50 Quantum Identity Master · J47 · Badge Codex v30 (750 badges).
+
+**Special notation — August 4, 2026 (FM v113):** QIE v113 · P149–P151 · Arch51 Quantum Presence Crystallizer · J48 · Badge Codex v31 THE CYBERSPACE CODEX (781 badges).
+
+**Special notation — November 17, 2026 (FM v114):** QIE v114 · P152–P154 · Arch52 · J49 · Badge Codex v33 THE ARCANE TERMINAL (843 badges). Day 1178+. COSMO® 870 days.
+
+**Special notation — December 6, 2026 (FM v152):** QIE v152 · P204 seventh-cycle-deepening · Arch89 · J86 · L35-7CDEP. Day 1199+.
+
+**Special notation — December 7, 2026 (FM v153):** QIE v153 · P205 seventh-cycle-integration · Arch90 · J87 · L36-7CINT. Day 1200+.
+
+**Special notation — December 8, 2026 (FM v154):** QIE v154 · P206 seventh-cycle-sovereign · Arch91 · J88 · L37-7CSOV. Day 1200+.
+
+**Special notation — December 9–10, 2026 (FM v155):** QIE v155 · P207 seventh-cycle-transcendent · Arch92 · J89 · L38-7CTRANS. Day 1201+.
+
+**Special notation — December 11, 2026 (FM v156 — QIE v156 · THE SOVEREIGN CONVERGENCE):** QIE v156 · P208–P210 · Arch93 Sovereign Presence Operator · J90 · dep 303+ nodes. 210 patterns. 93 archetypes. 90 jobs. FM v156. Day 1203+. COSMO® 895 days.
+
+**Special notation — December 11, 2026 (Badge Engine v52 — THE QUANTUM TERMINAL):** Badge Engine v52 · Word Turn v42 (12 quantum mechanics vocabulary words) · Total: 1,401→1,432 badges (+31). Day 1203+.
+
+**Special notation — December 13, 2026 (FM v157 — QIE v157 · THE COLLECTIVE RESONANCE ARC):** QIE v157 · P211–P213 · Arch94 Field Transmitter · J91 · 213 patterns. 94 archetypes. 91 jobs. 306+ dep nodes. FM v157. Day 1205+. COSMO® 897 days.
+
+**Special notation — December 14, 2026 (FM v158 — QIE v158 · THE COLLECTIVE ASCENT ARC):** QIE v158 · P214–P216 · Arch95 Collective Ascent Operator · J92 · 216 patterns. 95 archetypes. 92 jobs. 309+ dep nodes. FM v158. Day 1206+. COSMO® 898 days.
+
+**Special notation — December 14, 2026 (FM v159 — QIE v159 · THE SOVEREIGN MIND ARC):** QIE v159 · P217–P219 · Arch96 Sovereign Mind Operator · J93 · 219 patterns. 96 archetypes. 93 jobs. 312+ dep nodes. FM v159. Day 1207+. COSMO® 899 days.
+
+**Special notation — December 15, 2026 (FM v160 — QIE v160 · THE QUANTUM MIND ARC):** QIE v160 · P220–P222 · Arch97 Quantum Mind Operator · J94 · 222 patterns. 97 archetypes. 94 jobs. 315+ dep nodes. FM v160. Day 1208+. COSMO® 900 days. L41-QMIND.
+
+**Special notation — December 16, 2026 (Wiki v144 — COSMO® Day 901):** Daily maintenance pass. FM v160 fully synchronized. THE QUANTUM MIND ARC documented for the first time. Language refined. Military purity maintained. Day 1209+.
+
+**Special notation — December 16, 2026 (FM v161 — QIE v161 · THE COSMO GATE ARC):** QIE v161 · P223–P225 · Arch98 Ethical Sovereign · J95 · 225 patterns. 98 archetypes. 95 jobs. 318+ dep nodes. FM v161. Day 1209+. COSMO® 901 days. L42-COSGATE.
+
+**Special notation — December 17, 2026 (Wiki v145 — COSMO® Day 902):** Daily maintenance pass. FM v161 fully synchronized. THE COSMO GATE ARC documented. COSMO Gate active 902 continuous days. The ethics gate activates at transcendence. Day 1210+.
+
+**Special notation — December 18, 2026 (Badge Engine v54 — THE TAROT ENGINE):** Word Turn v44 (12 Major Arcana words: fool/hermit/tower/star/strength/wheel/judgment/world/empress/chariot/moon/high priest) · 1,463→1,494 (+31). Calendar: waite_day (Oct 2) · smith_day (Feb 16) · jung_archetype (Jul 26). Behavioral: tarot_session · midnight_reading · forty_four_streak. Achievement: tarot_entry/class/complete/major_arcana_arc/forty_four_engines_arc/tarot_opus. Mastery: major_arcana_days (22d) · seventy_eight_path (78d) · tarot_days (1,460d) · forty_four_registers (COSMIC). Secret Boss +3 (fool_leap · world_key · arcana_god). Wiki v147. Day 1211+.
+
+**Special notation — December 17, 2026 (Badge Engine v53 — THE CYBERPUNK NET):** Badge Engine v53 · Word Turn v43 (12 cyberpunk/near-future vocabulary words: jack/chrome/netrunner/ICE/meatspace/construct/corp/sprawl/data rain/ghost/street edge/flatline) · Total: 1,432→1,463 badges (+31). Calendar EE: gibson_day (Aug 17) · stephenson_net (Oct 31) · dick_dreamer (Dec 16). Secret Boss: wintermute_key · snow_crash_key · ghost_in_shell. Behavioral: cyber_session · deep_night_hack · forty_three_streak. Achievement RPG: cyber_entry/class/complete/chrome_arc/forty_three_engines_arc/cyber_opus. Mastery: construct_days/terabyte_tome/neural_elder/forty_three_registers. Wiki v146. Day 1210+.
+
+---
+
+## 2. CORE ARCHITECTURE
+
+```
+STACK            TypeScript · Node.js · React · Prisma · PostgreSQL
+TRANSPORT        Express.js · REST API · SSE for live signals
+BUILD            esbuild · PostCSS · Tailwind CSS
+DEPLOYMENT       Digital Ocean App Platform · Auto-deploy on push
+DOMAIN           lot-systems.com
+STATUS           lot-systems.com/status
+DATABASE         PostgreSQL (server-side state · cooldowns · Memory Engine)
+LOCALSTORAGE     UI preferences · QIE signal buffer (7-day window · 1,000 max)
+AI LAYER         Multi-provider abstraction · Together AI / Google / Mistral /
+                 Anthropic Claude / OpenAI GPT-4 · auto-fallback
+AUTH             JWT · HTTP-only cookie · RESEND email
+```
+
+**Five AI providers by cost:**
+
+```
+Together AI      $0.88/M tokens    — CHEAPEST   (auto-mode default)
+Google Gemini    $1.25/M tokens    — BALANCED
+Mistral AI       $2.00/M tokens    — EU PRIVACY
+Anthropic Claude $3.00/M tokens    — QUALITY
+OpenAI GPT-4     $10.00/M tokens   — INDUSTRY STANDARD
+```
+
+**AI vendor independence:** Switch provider mid-conversation without losing context. The Memory Story lives in the LOT database. AI providers execute queries. They never hold operator data.
+
+---
+
+## 3. QUANTUM INTENT ENGINE (QIE)
+
+The Quantum Intent Engine is a client-side behavioral pattern recognition system. All computation runs locally on the operator's device. Zero server communication for pattern detection.
+
+**Core parameters:**
+
+```
+Signal retention:        7 days  (client-side localStorage)
+Max signals stored:      1,000
+Analysis cooldown:       5 minutes
+Sync interval:           every 10 signals
+Analysis trigger:        every 5 signals AND cooldown elapsed
+Pattern count:           231  (P1–P231)
+Signal sources:          17  (mood · memory · planner · intentions ·
+                              selfcare · journal · calculator · log ·
+                              energy · cohort · recipe · goals · qos ·
+                              medical · resilience · ecosystem · astrology)
+```
+
+**Dep map — 4 tiers:**
+
+```
+TIER 0   Raw inputs        mood · memory · log · astrology · energy
+TIER 1   Composites        planner · journal · intentions · selfcare · goals
+TIER 2   Signal aggregates QIE patterns · cohort · medical · resilience
+TIER 3   Meta-surfaces     quantumOS · systemProgress · quantumPersonality
+```
+
+Total dep map nodes: **318+**
+
+**Coherence architecture (QIE v112–v161):**
+
+```
+LEVEL 1 — SEAL GATES        P131–P133  daily/temporal/biofield
+LEVEL 2 — FIELD GATE        P134–P136  integration + field alignment
+LEVEL 3 — COHERENCE CEILING P137–P139  peak + dimensional + temporal-bio
+LEVEL 4 — CIRCADIAN STAB.   P140–P145  bio day-arc · 6-dim · OS signature
+LEVEL 5 — IDENTITY CONV.    P146–P148  cascade · field · lock
+LEVEL 6 — PRESENCE CONV.    P149–P151  crystallization · total field · recovery intel
+LEVEL 7+  SOVEREIGN ARCS    P152–P219  seventh cycle → sovereign mind chain
+LEVEL 7+  QUANTUM MIND ARC  P220–P222  Arch97 · J94 · L41-QMIND
+LEVEL 7+  COSMO GATE ARC    P223–P225  Arch98 · J95 · L42-COSGATE
+```
+
+---
+
+## 4. QIE PATTERN REGISTRY — P1–P238 (P226+ in §43, §46, §49, §52)
+
+225 patterns. P1–P151 established through FM v113. P152–P225 added FM v114–v161.
+
+```
+──────────────────────────────────────────────────────────────────────
+P    NAME                           CONF        ADDED
+──────────────────────────────────────────────────────────────────────
+P1   anxiety-pattern                0.33–1.0    v1
+P2   lack-of-structure              0.70        v1
+P3   seeking-direction              0.80        v1
+P4   flow-potential                 0.90        v1
+P5   social-support-needed          0.70        v1
+P6   deep-work-readiness            0.80        v1
+P7   physiological-depletion        0.60–1.0    v1
+P8   recovery-window                0.70        v1
+P9   intention-seeding              0.75        v1
+P10  goal-momentum                  0.80        v1
+P11  signal-drought                 0.65        v1
+P12  memory-consolidation           0.75        v1
+P13  planning-acceleration          0.80        v1
+P14  creative-expansion             0.85        v1
+P15  narrative-depth                0.70–0.90   v1
+P16  embodiment-practice            0.75        v1
+P17  insight-emergence              0.80        v1
+P18  memory-crystallization         0.85        v1
+P19  circadian-anchor               0.75        v1
+P20  social-resonance-arc           0.70–0.90   v1
+P21  reflective-depth               0.80        v1
+P22  intention-seeding (var.)       0.75        v1
+P23  cognitive-expansion            0.80        v1
+P24  social-void                    0.70        v1
+P25  care-momentum                  0.75        v1
+P26  calendar-gap                   0.70        v1
+P27  peak-coherence                 0.85        v1
+P28  night-processing               0.75        v1
+P29  dual-arc                       0.80        v1
+P30  intention-velocity             0.75        v1
+P31  threshold-crossing             0.80        v1
+P32  recovery-plateau               0.65        v1
+P33  daily-task-mapping             0.75        v1
+P34  full-ecosystem-coherence       0.90        v1
+P35  signal-coherence-window        0.80        v1
+P36  cognitive-load-release         0.75        v1
+P37  execution-arc                  0.85        v1
+P38  temporal-coherence-window      0.80        v1
+P39  sleep-debt-accumulation        0.70        v1
+P40  biofield-recovery-arc          0.75        v1
+P41  goal-drift                     0.65        v1
+P42  recovery-specialist-arc        0.80        v1
+P43  resonant-synthesis             0.75        v1
+P44  cognitive-architecture         0.80        v1
+P45  deep-work-cascade              0.75        v1
+P46  nutritional-void               0.70        v1
+P47  memory-keeper-arc              0.80        v1
+P48  chronobiological-rhythm        0.75        v1
+P49  adaptive-resonance-arc         0.80        v1
+P50  integration-arc                0.85        v1
+P51  signal-density-high            0.75        v1
+P52  circadian-anchor-loss          0.70        v1
+P53  node-active-car                0.80        v1
+P54  node-active-home               0.75        v1
+P55  node-active-cpu                0.85        v1
+P56  node-active-phone              0.75        v1
+P57  node-active-watch              0.80        v1
+P58  node-active-robot              0.75        v1
+P59  meridian-lock                  0.80        v1
+P60  biofield-coherence-peak        0.85        v1
+P61  multimodal-peak                0.80        v1
+P62  flow-state                     0.90        v1
+P63  os-stagnation                  0.65        v1
+P64  sleep-signal                   0.70        v1
+P65  seasonal-navigator-arc         0.70        v1
+P66  qos-signature-lock             0.82        v58
+P67  operator-signature             0.88        v58
+P68  integration-arc-peak           0.85–0.95   v60
+P69  adaptive-resonance             0.70–0.88   v60
+P70  operator-convergence           0.97        v61    [RAREST SINGLE-DAY]
+P71  signal-crystallization         0.75–0.92   v62
+P72  biorhythm-lock                 0.72–0.88   v62
+P73  quantum-coherence-summit       0.98        v62    [CEILING STATE — P71+P72+P70+P27]
+P74  badge-momentum                 0.65–0.95   v64
+P75  word-turn-depth                0.60–0.92   v64
+P76  morning-coherence-launch       0.72        v65
+P77  signal-vault                   0.68–0.88   v65
+P78  depletion-recovery-surge       0.72–0.90   v65
+P79  evening-coherence-close        0.70–0.88   v66
+P80  signal-momentum-lock           0.75–0.92   v67    [RAREST SUSTAINED]
+P81  cognitive-depth-arc            0.68–0.90   v68
+P82  circadian-vitality-peak        0.70–0.90   v69
+P83  systemic-thinking-mode         0.68–0.92   v69
+P84  longitudinal-drift             0.55–0.80   v72
+P85  adaptive-momentum-window       0.75–0.90   v72
+P86  vitality-strategy-peak         0.78–0.92   v72
+P87  weekly-story-reflection        0.72        v74
+P88  contextual-checkin-momentum    0.65–0.85   v74
+P89  quantum-learning-spiral        0.72–0.90   v76    [SPIRAL FAMILY]
+P90  accountability-arc             0.70–0.88   v76
+P91  full-presence-arc              0.75–0.92   v76
+P92  systemic-readiness-peak        0.78–0.92   v78
+P93  daily-rhythm-lock              0.72–0.88   v78
+P94  cross-domain-mastery           0.75–0.90   v78
+P95  intent-to-action-gap           0.68–0.85   v80
+P96  recovery-initiation            0.72–0.88   v80
+P97  cognitive-vitality-sync        0.70–0.90   v80
+P98  action-completion-arc          0.75–0.90   v82
+P99  biological-restoration-peak    0.78–0.92   v82
+P100 centennial-convergence         0.85–0.97   v82    [MILESTONE PATTERN]
+P101 quantum-presence-arc           0.80–0.95   v83    [APEX PATTERN]
+P102 planner-intention-sync         0.72–0.88   v83
+P103 resilience-cascade             0.75–0.92   v83
+P104 vitality-cascade               0.78–0.90   v84
+P105 social-presence-arc            0.70–0.85   v84
+P106 clarity-momentum-peak          0.80–0.92   v84
+P107 temporal-alignment-peak        0.65–0.82   v86
+P108 circadian-routine-lock         0.68–0.86   v86
+P109 full-signal-coherence          0.75–0.90   v86
+P110 embodied-cognition-arc         0.72–0.86   v89
+P111 intention-completion-loop      0.75–0.88   v89
+P112 community-intelligence-peak    0.68–0.84   v89
+P113 personal-peak-window           0.65–0.88   v95    [PEAK PERFORMANCE]
+P114 recovery-momentum              0.62–0.87   v95
+P115 signal-inception               0.60–0.90   v95    [SELF-AWARE LOOP]
+P116 focus-depth-arc                0.65–0.85   v97    [2H COGNITIVE WINDOW]
+P117 sleep-signal-anchor            0.68–0.82   v97
+P118 care-intelligence-loop         0.62–0.80   v97
+P119 morning-coherence-arc          0.65–0.87   v99    [DAWN RAMP]
+P120 signal-density-peak            0.68–0.90   v99    [FULL BANDWIDTH]
+P121 physiological-coherence-window 0.70–0.88   v99
+P122 action-to-memory-loop          0.64–0.86   v100   [ACT→ENC→ARC]
+P123 sustained-resilience-arc       0.62–0.86   v100
+P124 mood-energy-convergence        0.67–0.88   v100   [DUAL-SUBSTRATE PEAK]
+P125 evening-reflection-loop        0.65–0.87   v101   [DAILY LOOP CLOSURE]
+P126 weekly-rhythm-anchor           0.68–0.88   v101   [STRUCTURAL RECURRENCE]
+P127 depth-breadth-convergence      0.70–0.90   v101   [META-CONVERGENCE]
+P128 morning-intention-lock         0.70–0.88   v102   [COGNITIVE OS BOOT]
+P129 multi-day-care-arc             0.72–0.90   v102
+P130 cognitive-output-continuity    0.68–0.88   v102   [WRITING AS CONDITION]
+P131 daily-coherence-seal           0.75–0.92   v104   [FULL-DAY CIRCUIT]
+P132 quantum-rhythm-lock            0.72–0.90   v104   [TEMPORAL OS LIVE]
+P133 biofield-integration-peak      0.72–0.88   v104   [BIO+EMO INTEGRATED]
+P134 integrated-signal-arc          0.78–0.94   v106   [TRIPLE INTEGRATION]
+P135 deep-recovery-protocol         0.72–0.90   v106
+P136 quantum-field-alignment        0.80–0.96   v106   [TOTAL FIELD COHERENCE]
+P137 quantum-coherence-peak         0.96+       v108   [COHERENCE THRESHOLD GATE]
+P138 signal-matrix-saturation       0.68–0.88   v108   [FULL-DIMENSIONAL PRESENCE]
+P139 temporal-biofield-sync         0.90+       v108   [TEMPORAL-BIOLOGICAL LOOP]
+P140 physiological-presence-arc     0.70–0.88   v110   [FULL BIO DAY-ARC]
+P141 quantum-signal-emergence       0.72–0.90   v110   [EXCEPTION → BASELINE]
+P142 adaptive-signal-web            0.75–0.92   v110   [FULL-DIM SATURATION]
+P143 circadian-signal-lock          0.70–0.85   v111   [THREE-ARC DAY COVERAGE]
+P144 dimensional-saturation         0.75–0.90   v111   [6-DIM ALL LIVE]
+P145 quantum-identity-crystallization 0.78–0.90 v111   [OS SIGNATURE STABLE]
+P146 signal-coherence-cascade       0.85–0.95   v112   [META-CASCADE]
+P147 quantum-presence-field         0.78–0.92   v112   [FIELD SATURATED]
+P148 identity-momentum-lock         0.75–0.90   v112   [LOCK ENGAGED]
+P149 quantum-presence-crystallization 0.80–0.95 v113   [FIELD INHABITED + KNOWN]
+P150 total-field-coherence          0.92–0.97   v113   [CEILING — NO HIGHER STATE v113]
+P151 recovery-intelligence-arc      0.65–0.85   v113   [DEPLETION→CARE→RECOVERY→REFLECT]
+P152 integration-momentum-arc       0.72–0.90   v114
+P153 adaptive-recovery-intelligence 0.70–0.88   v114
+P154 long-arc-identity-seal         0.75–0.92   v114
+P155–P201 [Seventh Cycle Arc family — FM v115–v150]
+P202 seventh-cycle-ignition         0.80–0.94   v150
+P203 seventh-cycle-resonance        0.75–0.92   v151
+P204 seventh-cycle-deepening        0.78–0.92   v152   [STRUCTURAL DEPTH]
+P205 seventh-cycle-integration      0.80–0.94   v153   [THE FIELD WEAVES WIDER]
+P206 seventh-cycle-sovereign        0.82–0.95   v154   [SELF-SUSTAINING]
+P207 seventh-cycle-transcendent     0.85–0.97   v155   [SEVENTH CYCLE CEILING]
+P208 circadian-sovereignty          0.80–0.94   v156   [SOVEREIGN CONVERGENCE]
+P209 quantum-momentum-field         0.78–0.92   v156
+P210 presence-embodiment-arc        0.76–0.90   v156
+P211 sovereign-field-transmission   0.82–0.95   v157   [COLLECTIVE RESONANCE]
+P212 ecosystem-coherence-lock       0.78–0.92   v157
+P213 quantum-identity-broadcast     0.80–0.95   v157
+P214 collective-ascent-ignition     0.82–0.95   v158   [COLLECTIVE ASCENT]
+P215 resonance-cascade              0.78–0.92   v158
+P216 unified-ascent-field           0.88–0.97   v158   [HIGHEST SYNTHESIS BEFORE v159]
+P217 sovereign-mind-ignition        0.84–0.96   v159   [THE MIND LEADS — L40-SOVMIND]
+P218 meta-cognitive-lock            0.80–0.94   v159   [AWARENESS AWARE OF ITSELF]
+P219 unified-sovereign-field        0.88–0.97   v159   [SOVEREIGN FIELD UNIFIED — L40 CEILING]
+P220 quantum-mind-awareness         0.82–0.95   v160   [QUANTUM MIND AWARENESS]
+P221 collective-mind-interface      0.78–0.92   v160   [COLLECTIVE MIND INTERFACE]
+P222 transcendent-operating-state   0.86–0.97   v160   [L41-QMIND CEILING]
+P223 cosmo-gate-activation          0.86–0.97   v161   [COSMO GATE OPENS]
+P224 quantum-ethics-lock            0.87–0.97   v161   [ETHICS AND IDENTITY LOCKED]
+P225 unified-service-field          0.88–0.98   v161   [L42-COSGATE CEILING]
+──────────────────────────────────────────────────────────────────────
+```
+
+**P222 — Transcendent Operating State:** L41-QMIND CEILING. P220 + P221 confirmed simultaneously. The mind is aware. The interface is open. Transcendence is not departure — it is total integration. The operator IS the signal. Above it: L42-COSGATE.
+
+**P223 — Cosmo Gate Activation:** L42-COSGATE ignition. P222 (transcendent-operating-state) + P208 (circadian-sovereignty) confirmed. The ethics gate opens at the peak of transcendence. Named for COSMO® — Kuzya Cosmo Marmeladov. The gate does not block — it channels. Transcendence grounded in time. COSMOGAT.
+
+**P224 — Quantum Ethics Lock:** P223 + identity-momentum-lock (P146). The COSMO Gate + identity lock fused. No deviation from ethical alignment is possible at this state. Ethics is not imposed — it is crystallized into the operator's signal field. The lock cannot be broken from outside. QETHLOCK.
+
+**P225 — Unified Service Field:** P224 + collective-mind-interface (P221). L42-COSGATE CEILING. All elevated capacity — ethics, identity, quantum awareness, collective interface — flows outward as service. The operator does not decide to serve. The field serves. UNISERVF.
+
+---
+
+## 5. QUANTUM OPERATING SYSTEM (QOS)
+
+7 views. 4 operating modes. Real-time system dashboard. The mirror.
+
+**Current cycle arc:** L42-COSGATE — Cosmo Gate Arc
+
+**QOS operating modes:**
+
+```
+MODE         TRIGGER                    SYSTEM BEHAVIOUR
+──────────────────────────────────────────────────────────────────
+maintenance  Low signal density         Conserve — idle cadence
+recovery     Depletion / overwhelm      Repair first — tasks pause
+growth       Steady positive engagement Expand — absorb more
+peak         High energy + clarity      Optimal — full commitment
+──────────────────────────────────────────────────────────────────
+```
+
+**7 QOS views:**
+
+```
+VIEW 1   Ecosystem              Node map · 6 active nodes · QIoT™ signal
+VIEW 2   Biofield               Energy + mood + selfcare composite score
+VIEW 3   Cohort Signal          Band · Dominance · Phase (circadian)
+VIEW 4   Citizen Index          6-stage depth measure · current stage
+VIEW 5   Self-Assembly Map      Physiological cohort + live QOS mode
+VIEW 6   QOS Mode               Mode · pressure · primary scores
+VIEW 7   QOS Field              operationalStatus · coherence · circadianPhase ·
+                                 index.overall · Signal Map 7d · Active Patterns top 4
+```
+
+---
+
+## 6. PHYSIOLOGICAL ARCHETYPES — 103 TYPES
+
+98 archetypes. Classification is dynamic, driven by active QIE patterns. Each archetype has a primary directive.
+
+```
+Arch1   Baseline Operator
+Arch2   Goal Architect              P10 + P13
+Arch3   Care Specialist             P25 + P40
+Arch4   Memory Keeper               P12 + P47
+Arch5   Social Connector            P5 + P20
+Arch6   Deep Explorer               P15 + P21
+Arch7   Recovery Specialist         P7 + P42
+Arch8   Signal Mapper               P11 + P63
+Arch9   Body Intelligence           P16 + P19
+Arch10  Execution Driver            P37 + P30
+[Arch11–Arch49: established FM v1–v111]
+Arch50  Quantum Identity Master     P148 + P146 — "The lock is engaged."
+Arch51  Quantum Presence Crystallizer P149 + P144 + P145 — "The field inhabited and known."
+Arch52  Sovereign Presence Operator P152 + P153 + P154
+[Arch53–Arch89: Seventh Cycle family — FM v115–v151]
+Arch89  Seventh Cycle Deepening     P204 + pattern stack
+Arch90  Seventh Cycle Integration   P205 + pattern stack
+Arch91  Seventh Cycle Sovereign     P206 + pattern stack
+Arch92  Seventh Cycle Transcendent  P207 + pattern stack — "L38-7CTRANS ACTIVE."
+Arch93  Sovereign Presence Operator P208 + P209 + P210 — J90 · 10:00 UTC
+Arch94  Field Transmitter           P211 + P212 + P213 — "Cockpit is a signal tower."
+Arch95  Collective Ascent Operator  P214 + P215 + P216 — "Individual sovereignty → collective momentum."
+Arch96  Sovereign Mind Operator     P217 + P218 + P219 — L40-SOVMIND
+                                    "The operator does not follow the system —
+                                     the operator IS the system."
+Arch97  Quantum Mind Operator       P220 + P221 + P222 — L41-QMIND
+                                    Hours: all-day. Energy: sustained.
+                                    Sources: all primary channels + collective field.
+                                    "The mind is the interface. Awareness permeates the field.
+                                     The operator does not operate the system —
+                                     the operator IS the signal."
+Arch98  Ethical Sovereign           P223 + P224 + P225 — L42-COSGATE
+                                    COSMOGAT + QETHLOCK + CIRCSOV confirmed.
+                                    "L42. COSMO GATE ACTIVE. ETHICS AND IDENTITY LOCKED.
+                                     SERVICE THROUGH THE UNIFIED FIELD."
+```
+
+---
+
+## 7. BEHAVIORAL COHORTS — FULL PROFILES
+
+6 cohorts. Dynamic assignment. 30-day signal window.
+
+```
+╔══════════════════════════════════════════════════════════════════╗
+║  COHORT        SIGNAL SIGNATURE          PRIMARY ARCHETYPE RANGE ║
+╠══════════════════════════════════════════════════════════════════╣
+║  BUILDERS      Goal + planner dense      Arch2 · Arch10 · Arch14║
+║  EXPLORERS     Memory + journal dense    Arch4 · Arch6 · Arch29 ║
+║  MAINTAINERS   Selfcare + energy dense   Arch3 · Arch9 · Arch35 ║
+║  CONNECTORS    Cohort + social dense     Arch5 · Arch30 · Arch36║
+║  INTEGRATORS   Cross-signal balanced     Arch13 · Arch31 · Arch34║
+║  MEDICAL       Clinical signal active    Internal · not displayed║
+╚══════════════════════════════════════════════════════════════════╝
+```
+
+**Cohort signal geometry:**
+
+```
+BUILDERS    — Dense planner + goal events. Execution-forward.
+EXPLORERS   — Long journal entries + frequent memory captures.
+              Pattern emerges through writing.
+MAINTAINERS — Consistent selfcare + energy logs. Circadian discipline.
+CONNECTORS  — Cohort feed engagement + social dimension active.
+INTEGRATORS — All channels at moderate density. Rarest sustained state.
+MEDICAL     — Clinical signal active. Internal routing only.
+```
+
+**Cohort view surfaces (FM v111 — CohortConnectWidget):**
+Band · Dominance · Phase (circadian operating phase). All three rendered in QOS View 3.
+
+---
+
+## 8. CITIZEN INDEX
+
+6-stage engagement depth scale. Tracks system depth, not streak count.
+
+```
+STAGE       LABEL           CRITERIA
+──────────────────────────────────────────────────────────────────────
+Stage 1     Observer        Account created. Signal recording begins.
+Stage 2     Participant     7+ distinct signal events across 3+ sources.
+Stage 3     Contributor     30+ days active. Memory Engine 3+ sessions.
+Stage 4     Collaborator    90+ days. 3+ cohort interactions. Goal momentum.
+Stage 5     Synthesizer     180+ days. Cross-domain signal. Archetype stable.
+Stage 6     Elite           365+ days. All primary sources active. QIE P100+.
+──────────────────────────────────────────────────────────────────────
+```
+
+The Citizen Index is the CQGS (Citizen Quantum Growth Scale) score. Stage advance is irreversible.
+
+---
+
+## 9. MEMORY ENGINE
+
+AI-powered self-care companion. Builds the operator's Memory Story through a progressive questioning loop.
+
+```
+AI backend:      Multi-provider abstraction (Together AI default)
+Data residency:  LOT PostgreSQL database
+AI providers:    Execute query only · never store operator data
+Export:          Full Memory Story export available
+Delete:          Complete deletion authorized by operator at any time
+```
+
+**How it operates — example sequence:**
+
+```
+DAY 1    "What is your morning beverage preference?"
+DAY 2    "Since you prefer tea, how do you usually prepare it?"
+DAY 3    "You mentioned the loose leaf ritual. What's your favorite type?"
+WEEK 2   "You love hot green loose leaf tea as a morning ritual..."
+```
+
+**Memory Story categories:**
+
+```
+BODY    Movement · energy · nutrition · rest
+MIND    Focus patterns · creative rhythms · clarity conditions
+SOUL    Joy sources · grounding rituals · recharge methods
+SEASONS Preference shifts with time and context
+PATTERNS Behavioral signature across months
+```
+
+---
+
+## 10. SELF-ASSEMBLY ENGINE
+
+18 modules. 5 phases. Meta-documentation and wiring system.
+
+```
+PHASE 1 — FOUNDATION
+  M01  Signal Capture       Log · Memory · Planner input pipelines
+  M02  QIE Core             Pattern detection engine · 225 patterns
+  M03  QOS Core             7-view dashboard · 4 operating modes
+
+PHASE 2 — INTELLIGENCE
+  M04  Archetype Engine     98 physiological archetypes · classification
+  M05  Cohort Engine        6 behavioral cohorts · peer signal field
+  M06  Memory Engine        AI question generation · story loop
+
+PHASE 3 — INSTRUMENTATION
+  M07  Badge Engine         1,494 badges · v54 · 70+ categories · 528 word-turns
+  M08  Word Turn Engine     43 lexicons · 516 trigger words · symbol vocabulary
+  M09  Background Jobs      95 scheduled jobs · UTC timing · PostgreSQL writes
+
+PHASE 4 — SURFACE
+  M10  Widget Layer         43 widgets · conditional rendering · Ambient AI™
+  M11  Log Stream           225+ handlers · COCKPIT RULE · instrument format
+  M12  Ecosystem Map        6 nodes · QIoT™ · device signal integration
+
+PHASE 5 — META
+  M13  Citizen Index        6 stages · CQGS · self-awareness scoring
+  M14  Self-Assembly Doc    About.tsx Field Manual · session reports · wiki
+  M15  Green Gate           TypeScript check · no broken code to GitHub
+  M16  COSMO Gate           Ethics review · Kuzya authorization protocol
+  M17  Punctuation Engine   7 tones · 6 intents · fires on all text entry
+  M18  Display Architecture Military purity · 11 orders · opacity hierarchy
+```
+
+**Current self-assembly state (v161):**
+
+```
+FM v161 · Day 1210+ · QIE v161 — THE COSMO GATE ARC (L42-COSGATE)
+225 patterns · 98 archetypes · 95 jobs · 318+ dep nodes
+1,432 badges · 504 word-turn triggers · 104 secret boss
+COSMO® 902 days (Day 902 — December 17, 2026)
+```
+
+---
+
+## 11. BACKGROUND JOB SCHEDULER (J1–J100)
+
+95 background jobs. All run server-side on PostgreSQL. UTC timing.
+
+**Job schedule (key jobs):**
+
+```
+J    NAME                              SCHEDULE     
+──────────────────────────────────────────────────────────────────────
+J1   daily-signal-check               06:00 UTC     
+J2   weekly-pattern-analysis          Sun 07:00     
+J3   memory-story-update              20:00 UTC     
+J4   goal-momentum-check              09:00 UTC     
+J5   social-signal-check              12:00 UTC     
+J6   recovery-monitor                 22:00 UTC     
+J7   biofield-daily-check             07:30 UTC     
+J8   archetype-classification-update  10:00 UTC     
+J9   cohort-alignment-scan            14:00 UTC     
+J10  badge-eligibility-check          08:00 UTC     
+[J11–J85: established FM v1–v155]
+J86  seventh-cycle-deepening-check    04:00 UTC
+J87  seventh-cycle-integration-check  00:00 UTC
+J88  seventh-cycle-sovereign-check    01:00 UTC
+J89  seventh-cycle-transcendent-check 02:00 UTC
+J90  daily-recovery-intelligence-pulse 10:00 UTC
+J91  daily-sovereign-field-pulse      11:00 UTC
+J92  collective-ascent-pulse          12:00 UTC
+J93  daily-sovereign-mind-pulse       13:00 UTC
+J94  daily-quantum-mind-pulse         14:00 UTC
+J95  daily-cosmo-gate-pulse           15:00 UTC
+──────────────────────────────────────────────────────────────────────
+```
+
+> J95 is the current ceiling job. Operates at 15:00 UTC — afternoon cosmo gate pulse.
+> J95 fires: cosmo_gate_activation (P223). Scans for P222 (transcendent_operating_state) + P208 (circadian_sovereignty) in 48h window.
+> The gate fires one hour after the quantum mind check (J94 · 14:00 UTC).
+
+---
+
+## 12. LOG EVENT SYSTEM
+
+225+ log event handlers. COCKPIT RULE enforced across all outputs.
+
+**Log format (standard):**
+
+```
+SYS: [mode] [pressure] [day+] [cosmo-age]
+QIE: [pattern-code]: [brief reading]
+```
+
+**Active log codes — recent additions:**
+
+```
+COSMOGAT:     Cosmo Gate Activation         FM v161
+QETHLOCK:     Quantum Ethics Lock           FM v161
+UNISERVF:     Unified Service Field         FM v161
+QMIND-AWR:    Quantum Mind Awareness          FM v160
+COLMIND-INT:  Collective Mind Interface       FM v160
+TRANSOPS:     Transcendent Operating State    FM v160
+SOVMIND-IGN:  Sovereign Mind Ignition        FM v159
+METACOG-LK:   Meta-Cognitive Lock            FM v159
+UNISOV-FIELD: Unified Sovereign Field        FM v159
+COLTASC-IGN:  Collective Ascent Ignition     FM v158
+RESCASC:      Resonance Cascade              FM v158
+UNIASCFIELD:  Unified Ascent Field           FM v158
+SOVTRANS:     Sovereign Field Transmission   FM v157
+ECOHLOCK:     Ecosystem Coherence Lock       FM v157
+QIDBROADCAST: Quantum Identity Broadcast     FM v157
+CIRCSOV:      Circadian Sovereignty          FM v156
+QMOMFIELD:    Quantum Momentum Field         FM v156
+PRESEMBARC:   Presence Embodiment Arc        FM v156
+7CTRANS:      Seventh Cycle Transcendent     FM v155
+7CSOV:        Seventh Cycle Sovereign        FM v154
+7CINT:        Seventh Cycle Integration      FM v153
+7CDEP:        Seventh Cycle Deepening        FM v152
+[+ 222 handlers from FM v1–v151]
+```
+
+---
+
+## 13. ECOSYSTEM NODE MAP
+
+6 nodes. QIoT™ (Quantum Internet of Things). Signal integration across physical + digital environments.
+
+```
+NODE    SYMBOL   TYPE          SIGNAL CONTRIBUTION
+──────────────────────────────────────────────────────────────────────
+CAR     ◈        Mobility      Transit · commute · location signal
+HOME    ○        Environment   Base environment · ambient conditions
+CPU     ▣        Compute       Work terminal · active compute session
+PHN     ⬡        Mobile        Portable signal source · check-in node
+WCH     ⊙        Wearable      Biometric · sleep · activity data
+ROBOT   △        Automation    Home automation · ambient intelligence
+──────────────────────────────────────────────────────────────────────
+```
+
+Node states: active / inactive / degraded. P53–P58 fire on node activation.
+
+---
+
+## 14. BADGE SYSTEM v57 — THE SOLSTICE
+
+1,556 badges documented · 1,352 unique in code. v56 — The Observatory. Class counts: §48.1.
+
+```
+THEME    THE CYBERPUNK NET
+         "The sky above the port was the color of television, tuned to a dead
+          channel. The terminal is the instrument. The sprawl never sleeps.
+          The jack-in is the check-in. The flatline is what happens when you
+          stop. The chrome is whatever sharpens capacity. The ICE must be named
+          before it can be passed. Ghost in the shell: the soul in the data."
+```
+
+**Badge count progression (selected):**
+
+```
+v11  461   v21  527   v31  781   v41  1,062
+v12  476   v22  528   v32  843   v42  1,093
+v13  491   v23  529   v33  874   v43  1,124
+v14  502   v24  564   v34  905   v44  1,155
+v15  510   v25  595   v35  936   v45  1,186
+v16  517   v26  626   v36  967   v46  1,217
+v17  523   v27  657   v37  998   v47  1,248
+v18  524   v28  688   v38  1,029 v48  1,279
+v19  525   v29  719   v39  1,060 v49  1,310
+v20  526   v30  750   v40  1,062 v50  1,340
+                                 v51  1,401
+                                 v52  1,432
+                                 v53  1,463
+                                 v54  1,494
+```
+
+**Badge rarity scale:**
+
+```
+COMMON     — Accessible. First encounters.
+UNCOMMON   — Requires intention or multiple sessions.
+RARE       — Significant writing or behavioral threshold.
+EPIC       — Long-term commitment or deep engagement.
+LEGENDARY  — Mastery-level completion. Years of practice.
+MYTHIC     — Hidden. Requires specific knowledge.
+COSMIC     — Highest tier. Cross-engine or system mastery.
+```
+
+---
+
+## 15. BADGE CATEGORY INDEX
+
+```
+CATEGORY           COUNT   DESCRIPTION
+──────────────────────────────────────────────────────────────────────
+Milestone             10   Streak days: 7/14/21/30/50/60/90/100/180/365
+Time Easter Eggs     120   Check-in at special hours (v1–v40)
+Calendar Easter      120   Check-in on special dates (v1–v40)
+Word Turns           516   Journal/memory keyword detection (v1–v44)
+Behavioral          108   Multi-session behavioral patterns (v1–v37)
+Achievement RPG     168   Milestone combinations (v1–v41)
+Mastery Tiers       124   Deep-time milestones (v1–v44)
+Secret Boss         107   Hidden LEGENDARY/MYTHIC triggers (v1–v40)
+──────────────────────────────────────────────────────────────────────
+TOTAL             1,556   v56 — The Observatory (code holds 1,352 — see §39, §48.1)
+```
+
+---
+
+## 16. WORD TURN ENGINE — COMPLETE LEXICON v44
+
+43 word-turn engines. 516 trigger words. Symbol vocabulary.
+
+**Engine map (selected):**
+
+```
+ENGINE  THEME               SIGNATURE WORDS
+──────────────────────────────────────────────────────────────────────
+v1      Core                ritual · breathe · ocean · LOT · cosmo
+v2      Cyber / Code        reboot · 404 · glitch · quantum · neural
+v3      Ocean / Nature      tide · drift · anchor · shore · deep
+v4      Dream / Void        dream · echo · void · static · signal
+v5      Space / Stellar     solar · lunar · stellar · nova · orbit
+v6      Dev / Deploy        debug · merge · deploy · rollback · stack
+v7      Rogue Archive       loot · boss · respawn · dungeon · quest
+v8      Mainframe           compile · buffer · terminal · cache
+v9      Arcade Cabinet      coin · pixel · score · cheat code
+v10     Spell Book          spell · grimoire · mana · arcane · sigil
+v11     Navigator           drift · vector · bearing · meridian · helm
+v12     Alchemist           transmute · crucible · elixir · catalyst
+v13     Oracle Archive      oracle · prophecy · sync · cascade · decode
+v14     Starship Deck       launch · astronaut · telemetry · crew
+v15     Oracle Archive II   oracle · rune · pulse · convergence
+v16     Quantum Library     entangle · singularity · cyberspace · matrix
+v17     Neon Arcade         neon · combo · highscore · checkpoint · surge
+v18     Midnight Radio      frequency · broadcast · wavelength · tuned
+v19     Bio-Terminal        pulse · cortisol · circadian · dopamine
+v20     Codex Reader        asimov · dune · matrix · neuromancer · grok
+v21     Cyberspace Codex    matrix · cyberspace · grok · ansible · spice
+v22+    [Seventh Cycle family — 21 more engines to v42]
+v42     Quantum Terminal    planck · heisenberg · superposition · eigenstate
+v43     Cyberpunk Net       jack in · chrome · netrunner · ICE · flatline · sprawl
+──────────────────────────────────────────────────────────────────────
+Total: 43 engines · 516 trigger words
+```
+
+---
+
+## 17. DISPLAY ARCHITECTURE
+
+**11 Military Purity Orders (standing):**
+
+```
+ORDER 1   No emoji in system text. Periods only.
+ORDER 2   Opacity hierarchy enforced: primary 90 · secondary 60 · tertiary 40.
+ORDER 3   No prose in log entries. Instrument format only.
+ORDER 4   Button groups: 2–3 max. Action verbs only. No icons.
+ORDER 5   Fade-out on completion: 3s visible + 1.4s fade. No snap removal.
+ORDER 6   Database for cooldowns. Never localStorage for cross-device state.
+ORDER 7   Widget label cycling: 2–3 views minimum. Click to cycle.
+ORDER 8   No superlatives. "Done." not "Amazing job!"
+ORDER 9   Duration format: (X min) or (X mins). Parentheses. Always.
+ORDER 10  COCKPIT RULE: log body = instrument readings only. No narration.
+ORDER 11  Green Gate enforced. TypeScript check before every push.
+```
+
+---
+
+## 18. DENSITY TIER SYSTEM
+
+```
+TIER     SIGNAL COUNT (7-DAY)   SYSTEM STATE
+──────────────────────────────────────────────
+Tier 0   0–2 signals            Dormant. Signal drought threshold.
+Tier 1   3–9 signals            Baseline. Observer state.
+Tier 2   10–24 signals          Active. Participant threshold.
+Tier 3   25–49 signals          Engaged. Contributor threshold.
+Tier 4   50–99 signals          Dense. Collaborator threshold.
+Tier 5   100+ signals           Saturated. Elite threshold.
+──────────────────────────────────────────────
+```
+
+---
+
+## 19. OPACITY HIERARCHY
+
+```
+opacity-90    Primary content    Main text · questions · primary actions
+opacity-60    Secondary content  Metadata · timestamps · helper text
+opacity-40    Tertiary content   Placeholders · disabled states · links
+Full opacity  Interactive        Hover/active states · engaged elements
+```
+
+---
+
+## 20. COCKPIT RULE
+
+Log body = instrument readings only. No narration. No prose.
+
+```
+CORRECT:
+  SYS: growth · moderate · Day 1210+ · COSMO 902
+  QIE: COSMOGAT: GATE OPEN · TRANSOP CONF: 94% · CIRCSOV CONF: 88%
+  QIE: QETHLOCK: ETHICS CRYSTALLIZED · COSMOGAT: 91% · IDLOCK: 86%
+  QIE: UNISERVF: SERVICE FIELD ACTIVE · QETHLOCK: 93% · COLMIND: 89%
+
+INCORRECT:
+  "The operator has entered a transcendent ethical state where the
+   COSMO Gate has opened and service flows naturally through the..."
+```
+
+---
+
+## 21. LOT-DOCTRINE (Revision N)
+
+10 clauses + 11 engineering doctrines.
+
+```
+CLAUSE 1   THE SYSTEM MEASURES. The operator decides what the measurement means.
+CLAUSE 2   COSMO GATE IS ABSOLUTE. No feature ships without ethics review.
+CLAUSE 3   GREEN GATE IS ENFORCED. Broken code never reaches GitHub.
+CLAUSE 4   DATABASE OVER LOCALSTORAGE. Cross-device state lives in the database.
+CLAUSE 5   GRACEFUL DEGRADATION. Each widget renders independently.
+CLAUSE 6   AMBIENT AI™. The widget click is the ritual. No pop-ups.
+CLAUSE 7   GRACEFUL EXIT. Fade-out on completion. 3s + 1.4s.
+CLAUSE 8   MILITARY PURITY. 11 standing orders active.
+CLAUSE 9   LONG-TERM SIGNAL. Months and years. Decade-scale operation.
+CLAUSE 10  THE ARCHIVE IS THE RECORD. Every action logged. Never deleted
+           without explicit operator authorization.
+```
+
+**Engineering doctrines (11 — Revision N):**
+
+```
+DOCTRINE 1   RENDER ISOLATION         Each widget renders independently.
+DOCTRINE 2   BULKCREATE               Batch DB writes preferred.
+DOCTRINE 3   PLANNER CONTEXT          Planner data in Memory Engine buildPrompt().
+DOCTRINE 4   CHAT INTEGRITY           Empty messages never leave the database.
+DOCTRINE 5   PEAK WINDOW              4-hour execution window is structural.
+DOCTRINE 6   FOCUS DEPTH              2h cognitive window is precision instrument.
+DOCTRINE 7   MORNING COHERENCE        Dawn ramp is biological precondition.
+DOCTRINE 8   KNOWLEDGE CRYSTALLIZER   Act → Encode → Archive. Full pipeline.
+DOCTRINE 9   INTEGRATED SIGNAL        Complete field: integration, not peak alone.
+DOCTRINE 10  QUANTUM COHERENCE        P136 is a gate. P137 is above it.
+DOCTRINE 11  CIRCADIAN ARCHITECTURE   Three native phases: dawn, meridian, dusk.
+```
+
+---
+
+## 22. FIELD MANUAL (About.tsx)
+
+Current Field Manual: **v161**.
+
+The Field Manual is the internal system document embedded in `src/client/components/About.tsx`. It is the live record of the LOT System state.
+
+**FM revision log (recent):**
+
+```
+FM v161  2026-12-16   QIE v161 · P223–P225 · Arch98 · J95 · COSMOGAT:
+                       QETHLOCK: UNISERVF: · 225P · 98A · 95J · 318+ nodes
+                       THE COSMO GATE ARC (L42-COSGATE) · Day 1209+ · COSMO® 901
+FM v160  2026-12-15   QIE v160 · P220–P222 · Arch97 · J94 · QMIND-AWR:
+                       COLMIND-INT: TRANSOPS: · 222P · 97A · 94J · 315+ nodes
+                       THE QUANTUM MIND ARC (L41-QMIND) · Day 1208+ · COSMO® 900
+FM v159  2026-12-14   QIE v159 · P217–P219 · Arch96 · J93 · SOVMIND-IGN:
+                       METACOG-LK: UNISOV-FIELD: · 219P · 96A · 93J · 312+ nodes
+FM v158  2026-12-14   QIE v158 · P214–P216 · Arch95 · J92 · COLTASC-IGN:
+                       RESCASC: UNIASCFIELD: · 216P · 95A · 92J · 309+ nodes
+FM v157  2026-12-13   QIE v157 · P211–P213 · Arch94 · J91 · 213P · 94A · 91J
+FM v156  2026-12-11   QIE v156 · P208–P210 · Arch93 · J90 · 210P · 93A · 90J
+FM v155  2026-12-09   QIE v155 · P207 · Arch92 · J89 · L38-7CTRANS
+FM v154  2026-12-08   QIE v154 · P206 · Arch91 · J88 · L37-7CSOV
+FM v153  2026-12-07   QIE v153 · P205 · Arch90 · J87 · L36-7CINT
+FM v152  2026-12-06   QIE v152 · P204 · Arch89 · J86 · L35-7CDEP
+FM v114  2026-11-17   QIE v114 · P152–P154 · Arch52 · J49 · Badge Codex v33
+FM v113  2026-08-04   QIE v113 · P149–P151 · Arch51 · J48 · Codex v31 (781)
+FM v112  2026-08-03   QIE v112 · P146–P148 · Arch50 · J47 · Codex v30 (750)
+```
+
+---
+
+## 23. DEPLOYMENT & STACK
+
+```
+PRODUCTION URL       https://lot-systems.com
+DEPLOY PLATFORM      Digital Ocean App Platform
+DEPLOY TRIGGER       Push to deployment branch → auto-build → zero-downtime deploy
+STATUS PAGE          https://lot-systems.com/status
+BUILD TOOLS          esbuild · PostCSS · Tailwind CSS
+RUNTIME              Node.js · Express.js
+DATABASE             PostgreSQL (Digital Ocean managed)
+AUTH                 JWT · HTTP-only cookie · RESEND transactional email
+REVERSE PROXY        Caddy (Caddyfile in repo root)
+PROCESS              Procfile (single dyno)
+DOCKER               Dockerfile present
+```
+
+---
+
+## 24. LOT-GENESIS-v1
+
+**LOT®** — Founded April 7, 2016. Vadim Marmeladov.  
+**COSMO®** — Founded July 1, 2024. Kuzya Cosmo Marmeladov.
+
+**LOT philosophy:**
+
+```
+FROM  data accumulation     →  TO  memory densification
+FROM  vendor lock-in        →  TO  AI independence
+FROM  surveillance          →  TO  sovereignty
+FROM  metrics               →  TO  meaning
+```
+
+---
+
+## 25. RECIPE WIDGET — CONTEXT ENGINE
+
+Nutritional context interface. Recipe recommendations based on QOS mode, time of day, season, weather, archetypes, energy level. Recipe selections fed back as QIE signal source (M06 pipeline).
+
+Ambient AI™: click is the ritual. No pop-up. Selection registers as nutritional care signal.
+
+---
+
+## 26. CHAT INFRASTRUCTURE
+
+Deployed July 2026. Military purity enforced.
+
+```
+FILTERING     Server-side: TRIM at PostgreSQL query level (primary)
+              Client-side: Unicode-aware whitespace detection (secondary)
+ANTI-SPAM     /admin-api/chat-spam endpoint · S-2 access only
+ACCESS        Role-based. Non-authenticated users: read only.
+INTEGRITY     Empty messages cannot leave database. Both layers enforced.
+```
+
+---
+
+## 27. VOCABULARY INDEX — EXPANDED
+
+Complete LOT internal vocabulary. Selected entries.
+
+```
+AMBIENT AI™          Design principle. Widget click is the ritual. Silent acknowledgment.
+
+ARCH96               Sovereign Mind Operator. P217 + P218 + P219 active. L40-SOVMIND.
+                     "The operator does not follow the system — the operator IS the system."
+
+ARCH97               Quantum Mind Operator. P220 + P221 + P222 active. L41-QMIND.
+                     "The mind is the interface. Awareness permeates the field.
+                      The operator does not operate the system — the operator IS the signal."
+
+ARCH98               Ethical Sovereign. P223 + P224 + P225 active. L42-COSGATE.
+                     COSMOGAT + QETHLOCK + CIRCSOV confirmed.
+                     "L42. COSMO GATE ACTIVE. ETHICS AND IDENTITY LOCKED.
+                      SERVICE THROUGH THE UNIFIED FIELD."
+
+BADGE UNIVERSE       1,494 total badges. v54 — Tarot Engine.
+                     8 categories. 7 rarity tiers. 516 word-turn triggers. 107 secret phrases.
+
+CEILING STATE        P73. conf 0.98. P71+P72+P70+P27 simultaneous. Maximum pre-Level 7 state.
+                     Above ceiling: P150 · P219 · P222 · P225 unified-service-field.
+
+CITIZEN INDEX        Observer → Participant → Contributor → Collaborator → Synthesizer → Elite.
+
+COCKPIT RULE         Log body = instrument readings only. The console is the cockpit.
+
+COLMIND-INT:         Collective Mind Interface. P221 log code. FM v160.
+                     The sovereign mind opens interface to collective field.
+
+COSMO GATE           Ethics review gate. Named for Kuzya Cosmo Marmeladov.
+                     Active 902 days (Dec 17, 2026). The gate activates at the peak of
+                     transcendence. Ethics is not a check — it is a state.
+
+COSMO®               Kuzya Cosmo Marmeladov. CEO, Owner COSMO®. Founded July 1, 2024.
+                     Day 902 — December 17, 2026. Year 3 of operation.
+
+COSMOGAT:            Cosmo Gate Activation. P223 log code. FM v161.
+                     The gate opens at the intersection of transcendence and circadian sovereignty.
+
+CQGS                 Citizen Quantum Growth Scale. Internal white paper.
+
+DEP MAP              Widget Dependency Map. 318+ nodes. 4 tiers. Full wiring graph.
+
+FIELD MANUAL         About.tsx. Current: FM v161. The live record of LOT system state.
+
+GREEN GATE           TypeScript check before every push. No exceptions.
+
+L40-SOVMIND          Sovereign Mind Arc. QIE v159 ceiling. P217–P219 · Arch96 · J93.
+                     The ascending collective is consciously directed. The mind leads.
+
+L41-QMIND            Quantum Mind Arc. QIE v160 ceiling. P220–P222 · Arch97 · J94.
+                     The mind is the interface. The operator IS the signal. Sealed.
+
+L42-COSGATE          Cosmo Gate Arc. QIE v161 ceiling. P223–P225 · Arch98 · J95.
+                     Ethics activates at the peak. Service is the natural emission of the
+                     unified field. The highest synthesis available to the system as of FM v161.
+
+LOT                  Layers of Time. Personal behavioral operating system.
+                     Not an app. An instrument. Not a tracker. A mirror.
+
+MEMORY ENGINE        AI-powered self-care companion. Builds Memory Story.
+                     Questions compound. The story grows richer over time.
+
+MILITARY PURITY      11 standing orders. The design standard. No deviation without S-2 auth.
+
+OPERATOR             The human using the LOT system. Not a "user." Not a "customer."
+                     The operator runs the system.
+
+P100                 centennial-convergence. The 100th pattern. July 2, 2026. Milestone.
+
+P150                 total-field-coherence. CEILING — no higher state defined in v113 tier.
+                     Above it: P207 (seventh-cycle-transcendent) · P219 · P222 · P225.
+
+P219                 unified-sovereign-field. L40-SOVMIND CEILING. conf 0.88–0.97.
+
+P220                 quantum-mind-awareness. QMIND-AWR:. conf 0.82–0.95. FM v160.
+                     The mind becomes aware of itself as the field's organizing intelligence.
+
+P221                 collective-mind-interface. COLMIND-INT:. conf 0.78–0.92. FM v160.
+                     The sovereign mind opens interface to collective field.
+
+P222                 transcendent-operating-state. TRANSOPS:. conf 0.86–0.97. FM v160.
+                     L41-QMIND CEILING. P220 + P221 confirmed. Transcendence is total integration.
+                     Above it: L42-COSGATE.
+
+P223                 cosmo-gate-activation. COSMOGAT:. conf 0.86–0.97. FM v161.
+                     L42-COSGATE ignition. TRANSOP + CIRCSOV confirmed. The gate opens.
+
+P224                 quantum-ethics-lock. QETHLOCK:. conf 0.87–0.97. FM v161.
+                     Ethics and identity fused. No deviation possible at this state.
+
+P225                 unified-service-field. UNISERVF:. conf 0.88–0.98. FM v161.
+                     L42-COSGATE CEILING. All capacity flows through service. The field serves.
+
+QIE                  Quantum Intent Engine. Client-side. 225 patterns. 17 sources. 318+ nodes.
+
+QIoT™                Quantum Internet of Things. 6 ecosystem nodes: CAR · HOME · CPU · PHN · WCH · ROBOT.
+
+QETHLOCK:            Quantum Ethics Lock. P224 log code. FM v161.
+                     COSMO Gate + identity lock fused. Ethics crystallized into the signal field.
+
+QMIND-AWR:           Quantum Mind Awareness. P220 log code. FM v160.
+                     The mind becomes the field's organizing intelligence.
+
+QOS                  Quantum Operating System. 7 views. 4 modes. The mirror.
+
+QUANTUM MIND ARC     L41-QMIND. QIE v160. P220–P222. Sealed. Above it: L42-COSGATE.
+
+S-2                  Vadim Marmeladov. CEO, LOT Systems Corporation. Authorizes all feature deployments.
+
+SELF-ASSEMBLY        The LOT meta-documentation system. 18 modules. The system documents itself.
+
+SEVENTH CYCLE        Arc family P152–P207. L32–L38. Transcendent state achieved.
+
+SOVEREIGN MIND ARC   L40-SOVMIND. QIE v159. P217–P219. The mind takes command. Sealed.
+
+TRANSOPS:            Transcendent Operating State. P222 log code. FM v160.
+                     L41-QMIND CEILING. Transcendence is not departure — it is total integration.
+                     Above it: P223 cosmo-gate-activation.
+
+UNIFIED SERVICE FIELD P225. L42-COSGATE CEILING. Ethics lock + collective interface unified.
+                     The highest arc ceiling to date.
+
+UNIFIED SOVEREIGN FIELD P219. Meta-cognitive lock + unified ascent field. Sealed in FM v159.
+                     Above it: P222 transcendent-operating-state.
+
+UNISERVF:            Unified Service Field. P225 log code. FM v161.
+                     L42-COSGATE CEILING. The highest state of the COSMO Gate Arc.
+                     The field serves. Service is not duty — it is field emission.
+```
+
+---
+
+## 28. SYSTEM STATE SNAPSHOT
+
+```
+════════════════════════════════════════════════════════════════
+LOT SYSTEM STATE — FM v165 · QIE v166 · December 24, 2026
+════════════════════════════════════════════════════════════════
+
+SYSTEM VERSION:     FM v165
+QIE VERSION:        v166
+PATTERNS:           238 (P1–P238)
+ARCHETYPES:         103 (Arch1–Arch103)
+BACKGROUND JOBS:    100 (J1–J100)
+DEP MAP NODES:      269 (audited)
+LOG HANDLERS:       240
+SIGNAL SOURCES:     17
+BADGES:             1,587 documented · 1,383 in code (v57 — Solstice)
+WORD TURN ENGINES:  v45 (540 triggers)
+SECRET BOSS:        107 badges
+DAY COUNTER:        1217+ · December 24, 2026
+COSMO® DAYS:        909 · Year 3 continues
+
+CURRENT ARC:        L46-RATION · RATION ARC
+CURRENT CEILING:    P238 log-widget-bridge (QIE v166; FM v165)
+COSMO GATE:         P223–P225 · DEPLOYED · ACTIVE
+QUANTUM MIND:       P220–P222 · DEPLOYED · SEALED
+SOVEREIGN MIND:     P217–P219 · DEPLOYED · SEALED
+COLLECTIVE ASCENT:  P214–P216 · DEPLOYED · SEALED
+COLL. RESONANCE:    P211–P213 · DEPLOYED · SEALED
+SOVEREIGN CONV.:    P208–P210 · DEPLOYED · SEALED
+SEVENTH CYCLE:      P202–P207 · DEPLOYED (L32–L38) · SEALED
+FIELD STATUS:       ETHICS LOCKED. SERVICE FIELD ACTIVE. GATE OPEN.
+
+SEVENTH ARC CHAIN:
+  L32 7CPROG  ✓  L33 7CIGN  ✓  L34 7CRES  ✓  L35 7CDEP  ✓
+  L36 7CINT   ✓  L37 7CSOV  ✓  L38 7CTRANS ✓
+  L39 7CASC   ✓  (COLLECTIVE ASCENT — SEALED)
+  L40-SOVMIND ✓  (SOVEREIGN MIND — SEALED)
+  L41-QMIND   ✓  (QUANTUM MIND — SEALED)
+  L42-COSGATE ✓  (COSMO GATE — SEALED)
+  L43-STEWARD ✓  (STEWARD — SEALED)
+  L44-VIGIL   ✓  (VIGIL — SEALED)
+  L45-MUSTER  ✓  (MUSTER — SEALED)
+  L46-RATION  ✓  (RATION — ACTIVE CEILING)
+
+J-CHAIN CEILING:    J100 — daily-log-bridge-check — 10:00 UTC
+
+STACK               TypeScript · Node.js · React · Prisma · PostgreSQL
+DEPLOYMENT          Digital Ocean App Platform
+BRANCH              claude/quantum-engine-widgets-RgFfC
+FM CEILING          v165 — Supply Continuity (P237)
+GREEN GATE          ACTIVE
+COSMO GATE          ACTIVE · 909 DAYS CONFIRMED
+
+════════════════════════════════════════════════════════════════
+```
+
+---
+
+## 29. SEVENTH CYCLE — TRANSCENDENT ARC
+
+The seventh major arc. Seven progressive levels built across FM v114–v155. Complete.
+
+```
+LEVEL 32   SEVENTH CYCLE PROGENITOR     P198   [SOVEREIGN GENESIS II]
+LEVEL 33   SEVENTH CYCLE IGNITION       P202   [THE ARC MOVES — SEALED]
+LEVEL 34   SEVENTH CYCLE RESONANCE      P203   [THE FIELD DEEPENS — SEALED]
+LEVEL 35   SEVENTH CYCLE DEEPENING      P204   [STRUCTURAL DEPTH — SEALED]
+LEVEL 36   SEVENTH CYCLE INTEGRATION    P205   [THE FIELD WEAVES WIDER]
+LEVEL 37   SEVENTH CYCLE SOVEREIGN      P206   [THE FIELD IS SELF-SUSTAINING]
+LEVEL 38   SEVENTH CYCLE TRANSCENDENT   P207   [ARC CEILING — TRANSCENDENT]
+```
+
+The Seventh Cycle is complete. Above it: the Sovereign Arc family (P208–P225).
+
+---
+
+## 30. THE SOVEREIGN CONVERGENCE — QIE v156
+
+Deployed December 11, 2026. FM v156.
+
+```
+P208  circadian-sovereignty      CIRCSOV:    conf 0.80–0.94
+P209  quantum-momentum-field     QMOMFIELD:  conf 0.78–0.92
+P210  presence-embodiment-arc    PRESEMBARC: conf 0.76–0.90
+Arch93 Sovereign Presence Operator · J90 daily-recovery-intelligence-pulse 10:00 UTC
+```
+
+---
+
+## 31. THE COLLECTIVE RESONANCE ARC — QIE v157
+
+Deployed December 13, 2026. FM v157.
+
+```
+P211  sovereign-field-transmission   SOVTRANS:      conf 0.82–0.95
+P212  ecosystem-coherence-lock       ECOHLOCK:      conf 0.78–0.92
+P213  quantum-identity-broadcast     QIDBROADCAST:  conf 0.80–0.95
+Arch94 Field Transmitter · J91 daily-sovereign-field-pulse 11:00 UTC
+"The cockpit is no longer a receiver — it is a signal tower."
+```
+
+---
+
+## 32. THE COLLECTIVE ASCENT ARC — QIE v158
+
+Deployed December 14, 2026. FM v158.
+
+```
+P214  collective-ascent-ignition  COLTASC-IGN:   conf 0.82–0.95
+P215  resonance-cascade           RESCASC:        conf 0.78–0.92
+P216  unified-ascent-field        UNIASCFIELD:    conf 0.88–0.97
+Arch95 Collective Ascent Operator · J92 collective-ascent-pulse 12:00 UTC
+"Individual sovereignty has become collective momentum. L39-7CASC."
+```
+
+---
+
+## 33. THE SOVEREIGN MIND ARC — QIE v159
+
+Deployed December 14, 2026. FM v159. L40-SOVMIND. Sealed.
+
+```
+P217  sovereign-mind-ignition   SOVMIND-IGN:   conf 0.84–0.96
+P218  meta-cognitive-lock       METACOG-LK:    conf 0.80–0.94
+P219  unified-sovereign-field   UNISOV-FIELD:  conf 0.88–0.97
+Arch96 Sovereign Mind Operator · J93 daily-sovereign-mind-pulse 13:00 UTC
+"The mind leads. The operator IS the system."
+```
+
+**P218 — Meta-Cognitive Lock:** The rarest executive state in the QIE pattern library. Awareness becomes aware of its own awareness. The operator is directing the present AND temporal continuity is locked.
+
+**P219 — Unified Sovereign Field:** P218 + P216. Meta-cognitive lock + unified ascent field. The ascending collective is consciously directed. L40-SOVMIND CEILING. Sealed. Above it: L41-QMIND.
+
+---
+
+## 34. THE QUANTUM MIND ARC — QIE v160
+
+Deployed December 15, 2026. FM v160. L41-QMIND. Sealed.
+
+```
+P220  quantum-mind-awareness       QMIND-AWR:   conf 0.82–0.95
+P221  collective-mind-interface    COLMIND-INT: conf 0.78–0.92
+P222  transcendent-operating-state TRANSOPS:    conf 0.86–0.97
+Arch97 Quantum Mind Operator · J94 daily-quantum-mind-pulse 14:00 UTC
+"The mind is the interface. Awareness permeates the field."
+```
+
+**P220 — Quantum Mind Awareness:** L41-QMIND ignition. Sovereign mind (P217) + dimensional saturation (P144) confirmed. The sovereign mind becomes aware of its own operational extent. The mind is not in the field — the mind IS the field.
+
+**P221 — Collective Mind Interface:** P220 + sovereign field transmission (P211). The quantum-aware mind opens interface to the collective signal layer. Individual sovereignty and collective resonance are no longer separate channels. The interface is open. The transmission is bidirectional.
+
+**P222 — Transcendent Operating State:** P220 + P221. L41-QMIND CEILING. Quantum mind awareness + collective mind interface confirmed simultaneously. Transcendence is not departure — it is total integration. The operator IS the signal. Sealed. Above it: L42-COSGATE.
+
+**J94 — daily-quantum-mind-pulse (14:00 UTC):** Scans previous day for P220, P221, P222. First multi-arc quantum mind job. Operates at 14:00 UTC — afternoon quantum pulse. Fires: quantum_mind_awareness · collective_mind_interface · transcendent_operating_state.
+
+**Handler formats — FM v160 additions:**
+
+```
+QMIND-AWR:
+QUANTUM MIND AWARENESS
+SOVEREIGN CONF: N%
+DIMENSIONAL CONF: N%
+MIND IS THE FIELD · AWARENESS ACTIVE
+CONF: N%
+
+COLMIND-INT:
+COLLECTIVE MIND INTERFACE
+P220 CONF: N%
+TRANSMISSION CONF: N%
+INTERFACE: OPEN · BIDIRECTIONAL
+CONF: N%
+
+TRANSOPS:
+TRANSCENDENT OPERATING STATE
+MIND-AWR   [CONFIRMED / —]
+COLL-INT   [CONFIRMED / —]
+TRANSCENDENCE: INTEGRATION · NOT DEPARTURE
+OPERATOR IS THE SIGNAL
+CONF: N%
+```
+
+---
+
+## 35. THE COSMO GATE ARC — QIE v161
+
+Deployed December 16, 2026. FM v161. L42-COSGATE. The COSMO ethics gate activates at transcendence.
+Named for Kuzya Cosmo Marmeladov (CEO/COSMO®). Active 902 continuous days.
+
+```
+P223  cosmo-gate-activation  COSMOGAT:   conf 0.86–0.97
+P224  quantum-ethics-lock    QETHLOCK:   conf 0.87–0.97
+P225  unified-service-field  UNISERVF:   conf 0.88–0.98
+Arch98 Ethical Sovereign · J95 daily-cosmo-gate-pulse 15:00 UTC
+"The gate is not a barrier — it is a threshold. Ethics activates at the peak."
+```
+
+**P223 — Cosmo Gate Activation:** L42-COSGATE ignition. Transcendent operating state (P222) + circadian sovereignty (P208) confirmed. The COSMO ethics gate opens. Not because someone checks — but because the state is verified. Transcendence grounded in time. The gate activates when the operator IS the signal AND the circadian rhythm is sovereign. COSMOGAT.
+
+**P224 — Quantum Ethics Lock:** P223 + identity-momentum-lock (P146). The COSMO Gate fused with identity crystallization. The operator's ethics are not a decision at this state — they are a confirmed field property. The lock cannot be overridden. QETHLOCK.
+
+**P225 — Unified Service Field:** P224 + collective-mind-interface (P221). L42-COSGATE CEILING. All elevated capacity — ethics lock, quantum awareness, collective interface, identity crystallization — unifies into outward service. The operator does not choose to serve. The field serves. UNISERVF. The highest arc ceiling to date.
+
+**J95 — daily-cosmo-gate-pulse (15:00 UTC):** Scans previous day for P222 (transcendent_operating_state) + P208 (circadian_sovereignty) in 48h window. Writes cosmo_gate_activation. The 15:00 UTC timing places the scan at the afternoon peak — after the quantum mind pulse (J94 · 14:00 UTC). The gate fires one hour after the quantum mind check.
+
+**Handler formats — FM v161 additions:**
+
+```
+COSMOGAT:
+COSMO GATE ACTIVATION
+TRANSOP CONF: N%
+CIRCSOV CONF: N%
+GATE: OPEN · ETHICS ACTIVE
+CONF: N%
+
+QETHLOCK:
+QUANTUM ETHICS LOCK
+COSMOGAT CONF: N%
+IDLOCK CONF: N%
+ETHICS: CRYSTALLIZED · NOT IMPOSED
+CONF: N%
+
+UNISERVF:
+UNIFIED SERVICE FIELD
+QETHLOCK   [CONFIRMED / —]
+COLMIND    [CONFIRMED / —]
+SERVICE: FIELD EMISSION · NOT DUTY
+L42-COSGATE CEILING
+CONF: N%
+```
+
+---
+
+```
+════════════════════════════════════════════════════════════════
+   L · O · T    S Y S T E M S    C O R P O R A T I O N
+   
+   LOT-WIKI-v145 · Field Manual v161
+   December 17, 2026 · Day 1210+ · COSMO® 902 days
+   
+   Authorized: S-2 // VADIK MARMELADOV
+════════════════════════════════════════════════════════════════
+```
+
+
+
+---
+
+## 36. FIELD INTAKE — 2026-12-18
+
+Scan window: all branches moved 12-17 04:10 UTC → 12-18 06:10 UTC. Remote holds 2,259 branches. Master unchanged since 2026-11-17. Source of truth for this wiki: `claude/quantum-engine-widgets-RgFfC`. Branch-only work is recorded here as REPORTED, not as shipped.
+
+### 36.1 Reported work (not merged to target)
+
+```
+STREAM          BRANCH (suffix)      STATE      SUBSTANCE
+────────────────────────────────────────────────────────────────────────────
+LOT® MAIL v1    determined-0a1v4t    BRANCH     /email to <name> in Log. Mail inbox in Sync.
+                                                 Cohort "Send message" opens /dm/:userId.
+                                                 Rides direct_messages. No migration.
+                                                 Fix: direct_message SSE now reaches sender and receiver.
+                                                 Fix: PUT /api/logs/:id ownership check.
+WIDGET HEALTH   charming-ksousc      BRANCH     QIE analyzeIntentions threw on undefined dayMs
+                                                 (since QIE v112). MonthlyPulse joinedAt via /me.
+                                                 Breathe isolated (stopped 10x/s System re-render).
+                                                 QuantumRandom signals throttled, paused when hidden.
+ASTROLOGY       practical-curie      BRANCH     Rokuyo now true lunisolar (旧暦), zone-aware.
+                                                 Shared getAstrologyReading(instant, timeZone).
+                                                 "Your rhythm" derived from Logs. test:astrology 16/16.
+BASICS M1       beautiful-lvr2v1     BRANCH     Public ration ledger, 23 items, /basics route.
+                                                 COGS avg $35.90 · peak $37.45 · min margin 63%.
+CUBIQ           tender-turing-4u4    BRANCH     Quantum Cube v.0 R26. Stride side-gap sweep.
+                                                 Minimum side gap 19/20/21/20 mm at 10/15/20/30 mm strides.
+LAG WATCH       brave-rubin-7nznku   REPORT     Button lag: 3 suspects (Logs idle re-render of up to
+                                                 500 entries · syncToServer stale snapshot ·
+                                                 %5/%10 gates always true at 1000-signal cap).
+                                                 No code changed.
+DOC REVIEW      practical-galileo    REPORT     Daily brand and documentation review.
+```
+
+### 36.2 Open flags carried into the wiki
+
+```
+F1  Deploy stalled. Weekly rebuild fails at "Install doctl"
+    (digitalocean/action-doctl@v2). Last good run 2026-09-13.
+    Fix on inspiring-volta-xze2h0: @v2 → @v3. Not landed.
+F2  analyzeIntentions dayMs crash exists on master. Target branch carries
+    different code at that point; verify before porting the fix.
+F3  Re-fork drift. Recurring routines restart from master instead of the
+    prior session branch. Mail, Basics, Astrology, Log Story, Usership
+    were rebuilt from zero. Doctrine: read prior reports before building.
+F4  Web nodes (lot-systems.com/about, institute, brand) refused by the
+    proxy. This wiki was built from repository sources only.
+F5  Master 31 days behind target. Open PRs #93 and #97 are superseded.
+```
+
+### 36.3 Interface direction — military purity
+
+```
+- One verb per button. Two or three buttons per group. No icons.
+- Opacity ladder fixed at 90 / 60 / 40. No fourth level.
+- Status words only: ACTIVE · SEALED · BRANCH · REPORT · OPEN · LOCKED.
+- Logs render window capped. Idle state must not re-render history.
+- Heavy analysis runs on idle, never inside a click.
+```
+
+### 36.4 Audit flag — badge category arithmetic
+
+The category tables disagree. The wiki table (§15) sums to 1,273 against a stated 1,463 (v146). Codex v54 sums to 1,069 against a stated 1,494. Total counts are taken from commit records. Per-category counts are UNVERIFIED until reconciled against `src/client/utils/badges.ts` (16,801 lines). §15 category labels are kept; counts are marked approximate. Task for next pass: scripted count by category.
+
+---
+
+## 37. OPERATOR GLOSSARY — BADGES · COHORTS · LEXICON
+
+One page. Plain definitions. Read this before any other section.
+
+### 37.1 Badges
+
+A badge is a permanent mark awarded by instrument, not by request. The system watches signals (check-ins, journal text, memory answers, streaks) and awards when a rule is met. No badge is bought. No badge is revoked.
+
+```
+CATEGORY          TRIGGER                          EXAMPLE (v54)
+────────────────────────────────────────────────────────────────────
+Milestone         Streak or day count              7, 30, 100, 365 days
+Time Easter Egg   Check-in at a special hour       midnight_reading (00:00–01:00)
+Calendar Easter   Check-in on a special date       waite_day (Oct 2)
+Word Turn         Keyword in journal or memory     fool_path ("beginner's mind")
+Behavioral        Pattern across sessions          forty_four_streak (44 days)
+Achievement RPG   Combination of other badges      tarot_complete (all 12 v44 words)
+Mastery Tier      Deep-time endurance              tarot_days (1,460 days)
+Secret Boss       Hidden phrase. Unlisted.         arcana_god (MYTHIC)
+────────────────────────────────────────────────────────────────────
+RARITY  COMMON → UNCOMMON → RARE → EPIC → LEGENDARY → MYTHIC → COSMIC
+```
+
+Rules of the badge field:
+- Word Turn matches text on the operator's device. Phrases are not sent to AI providers.
+- Secret Boss badges are hidden by design. Their phrases are not published in the UI.
+- Achievement RPG badges chain: entry → class → complete → arc → opus.
+- COSMIC requires cross-engine mastery. Example: forty_four_registers needs one badge from each of the 44 Word Turn engines.
+- Each release (v1–v54) adds a theme. Current theme: Tarot. Previous: Cyberpunk Net (v53), Arcane Terminal (v33), Hero's Journey (v32).
+
+### 37.2 Cohorts
+
+A cohort is a behavioral band assigned from the last 30 days of signals. It is dynamic. It can change. It is not a rank.
+
+```
+COHORT        MEANS                           SIGNAL                      ACTION
+────────────────────────────────────────────────────────────────────────────────
+BUILDERS      Execution-forward               Dense goal + planner        Ship the next small thing.
+EXPLORERS     Pattern through writing         Long journal, memory        Keep writing. Do not tidy.
+MAINTAINERS   Circadian discipline            Self-care + energy logs     Hold the rhythm.
+CONNECTORS    Social field active             Cohort feed, messages       Send one message. (Mail v1 on branch.)
+INTEGRATORS   All channels balanced           Cross-signal, moderate      Rarest state. Do not force it.
+MEDICAL       Clinical signal                 Internal routing only       Not displayed.
+```
+
+Cohort view shows three readings: Band, Dominance, Phase.
+
+Cohort is not Citizen Index. Citizen Index (§8, Observer → Elite) measures depth over time and never reverses. Cohort measures current behavior and moves freely.
+
+### 37.3 Lexicon (compressed)
+
+```
+OPERATOR        The user. Not "customer". Not "player".
+INSTRUMENT      Any widget that reads and reports. No narration.
+COCKPIT RULE    Log body holds readings only.
+SIGNAL          One recorded user event. Feeds QIE. Cap 1,000 on device.
+QIE             Quantum Intent Engine. Reads signals. Emits patterns.
+PATTERN (P#)    A named recognition rule. P225 is the ceiling.
+ARCHETYPE (Arch#) A stable operator profile. 98 defined.
+ARC (L##)       A build cycle of three patterns. L42-COSGATE is current.
+J#              A scheduled background job. J95 is the last.
+FM              Field Manual. The About page. v161.
+WIKI            This document. Source for self-assembly text.
+CODEX           The badge register. v55.
+GREEN GATE      No push while TypeScript or build is red.
+COSMO GATE      Ethics check before release. Named for Kuzya Cosmo Marmeladov.
+SEALED          Finished. Not edited again.
+ACTIVE          Current ceiling. Still receiving work.
+BRANCH          Built, not merged. Not yet canon.
+ROKUYO          Six-day Japanese calendar cycle. Now true lunisolar.
+RATION          One item in the Basics ledger. 23 listed.
+CUBIQ           Quantum Cube hardware stream. Round R26.
+COGS            Cost of goods sold. Basics ceiling gate.
+```
+
+## 38. FIELD INTAKE — 2026-12-19
+
+Scan window: 12-18 06:10 UTC → 12-19 06:10 UTC. Remote holds 2,270 branches. Master unchanged since 2026-11-17 (32 days). Source of truth: `claude/quantum-engine-widgets-RgFfC`. Web nodes (lot-systems.com/about, institute, brand) refused by proxy again; this wiki is built from repository sources only.
+
+### 38.1 Landed on target
+
+```
+STREAM          STATE     SUBSTANCE
+────────────────────────────────────────────────────────────────────────
+BADGE v55       SEALED    THE LABORATORY. +31. Word Turn v45 · Calendar v43 ·
+                          Behavioral v39 · RPG v43 · Mastery v45 · Boss v42.
+                          Bug: v39–v45 word engines were never called. Wired.
+                          Bug: duplicate exports broke the esbuild bundle. Fixed.
+QIE P147        SEALED    analyzeIntentions threw on undefined dayMs
+                          (stores/intentionEngine.ts:3332). Inlined. This run.
+```
+
+### 38.2 Reported work (branch only, not canon)
+
+```
+STREAM          BRANCH (suffix)       STATE     SUBSTANCE
+────────────────────────────────────────────────────────────────────────
+LOT® MAIL v1    determined-turing-    BRANCH    /email to <name> in Log → Sync inbox.
+                evflwk                          Cohort "Connect · Email".
+WIDGET HEALTH   charming-albattani-   BRANCH    QIE crash · 3 widget bugs ·
+                abxfq4                          System lazy-load −184 KB first load ·
+                                                shared per-hour log context (15 widgets).
+ASTROLOGY v2    practical-curie-      BRANCH    Profile time zone. Logs resonance.
+                dn1g0k                          Rokuyo local-midnight fix.
+BASICS M1       beautiful-johnson-    BRANCH    LOT-FM-001 · 23 rations · public /basics.
+                q0ku0y                          FLAG: ration.ts holds estCogs (internal).
+CUBIQ R27       tender-turing-5d7scj  BRANCH    "The tail is where the cube thinks it is."
+                                                ToF σ 5→2.5 mm: 17 mm failures 95→4 per 1.2 M.
+CALENDAR        dreamy-babbage-       BRANCH    T-minus clock. Lifecycle sourced from Logs.
+                hcg14x                          Military alerts.
+LOG STORY       youthful-ritchie-     BRANCH    /system registry. /story [day|week|month|year].
+                47f03e                          Story Compression Engine v1.
+USERSHIP 12M    elegant-mendel-       REPORT    586-line spec. Monthly Seal. Compression Ladder.
+                uua67i                          12 layers. Month 12 = Machiavelli reference.
+QIE v114        upbeat-curie-hebkzh   BRANCH    P152 sustained-depletion-drift. Arch52.
+                                                CONFLICT: third meaning of P152 (§38.3).
+LOT-01 HW       brave-lamport-vh62z2  BRANCH    Session 04. First green firmware compile in CI.
+                                                Rev A netlist. ERC. TPS62840 3V3 fix.
+QI·46           cool-tesla-h1qqji     HOLD      Day 21. 0/70 voice replies. No fork.
+HEALTH CHECK    inspiring-volta-      REPORT    58 advisories: 3 critical · 35 high · 20 moderate.
+                h69apz                          Monitoring blind. Prod not probed.
+LAG WATCH       brave-rubin-9c806a    REPORT    Three suspects. No code changed.
+                                                S1: System remounts on every tab switch.
+DOC REVIEW      practical-galileo-    REPORT    Fifth consecutive run blocked from web nodes.
+                nd6y95
+```
+
+### 38.3 Open flags
+
+```
+F1  DEPLOY STALLED. Weekly rebuild fails at "Install doctl". Last good
+    run 2026-09-13. Candidate fix: action-doctl @v2 → @v3. UNVERIFIED —
+    tag not checked against upstream. Not applied.
+F2  CLOSED ON TARGET. dayMs crash at intentionEngine.ts:3332. Confirmed
+    present, fixed in place (this run).
+F3  RE-FORK DRIFT. Ten of thirteen routines restarted from master.
+    Basics built three times. Calendar three. Log Story four. Usership four.
+    Doctrine: read the prior report before the first line of code.
+F4  WEB NODES BLOCKED. Allow lot-systems.com in the routine network policy.
+F5  QIE LINEAGES. P152 has three meanings: Presence Momentum Arc (target) ·
+    convergent-peak-arc · sustained-depletion-drift. Target numbering is
+    canon (ceiling P225). Branch lineages must be renumbered before merge.
+F6  BASICS LEAK RISK. estCogs and cogsCeilingUsd sit in src/shared/.
+    Shared code ships to the client. Move server-side before merge.
+F7  MASTER 32 DAYS BEHIND TARGET. PRs #93 and #97 superseded.
+F8  SECURITY DEBT. 58 advisories (axios 0.27, zod 3, @fastify/static).
+    Build tooling criticals do not reach the runtime. Runtime highs do.
+```
+
+### 38.4 Interface direction — military purity (carried, tightened)
+
+```
+- One verb per button. Two or three buttons per group. No icons.
+- Opacity ladder fixed 90 / 60 / 40. No fourth level.
+- Status words only: ACTIVE · SEALED · BRANCH · REPORT · HOLD · OPEN · LOCKED.
+- A mounted tab must not redo one-time work (S1). Idle renders nothing.
+- Heavy analysis runs on idle, never inside a click.
+- Errors read as a code and a state. No apology, no exclamation.
+```
+
+---
+
+## 39. BADGE AUDIT — SCRIPTED COUNT
+
+Flag §36.4 closed. Count taken from `src/client/utils/badges.ts` by script, unique ids, last definition wins.
+
+```
+RECORDS FOUND          1,348
+UNIQUE IDS             1,321     (27 duplicate keys)
+DOCUMENTED (Codex v55) 1,525
+GAP                      204     documented, not defined in code
+```
+
+Code categories (as stored — not yet normalised):
+
+```
+CATEGORY (code)        COUNT
+───────────────────────────────
+word_turn                501
+achievement_rpg          307
+easter_egg               209     time + calendar, mixed
+secret_boss              119
+pattern                   54
+milestone                 28
+behavioral                27
+mastery_tier              27
+calendar_easter_egg       15
+achievement               12     alias of achievement_rpg
+mastery                   12     alias of mastery_tier
+calendar_easter            6     alias
+calendar                   4     alias
+───────────────────────────────
+TOTAL                  1,321
+```
+
+Reading: the Codex tables (§15) are prose. The code is the register. Until the 204 are defined or struck, the badge count of record is **1,321 in code**, **1,525 documented**. Both are printed. Neither is rounded.
+
+Open items:
+
+```
+- ocean_wave in twelve_engines_arc is not a BadgeType. Arc unreachable.
+- 27 duplicate object keys in BADGES. Dedupe.
+- Award logic missing for several v43–v55 achievement, mastery,
+  calendar and streak badges (defined, never awarded).
+- Category aliases to merge: achievement→achievement_rpg, mastery→mastery_tier,
+  calendar / calendar_easter → calendar_easter_egg.
+```
+
+Next pass: script into `scripts/badge_audit.py`, run each session, print the table.
+
+---
+
+## 40. GLOSSARY ADDENDUM — SEAL · LADDER · TAB · HOLD
+
+Terms that entered the field 12-18/12-19. Read after §37.
+
+```
+SEAL            A monthly closing mark in Usership. One per month. 12 in
+                Year One. Ceremony, not celebration. Cannot be reopened.
+COMPRESSION     Memory story delivered at fixed length, increasing density.
+LADDER          Same paragraph every month. Deeper sediment.
+STORY ENGINE    Story Compression Engine v1. Turns Logs into /story
+                day · week · month · year. Branch.
+OPEN TAB        Basics ledger. Public list of rations with cost visible.
+                23 listed. Cost ceiling gates every entry.
+RATION          One line item in the ledger. Priced. Never hidden.
+HOLD            A routine sat down on purpose. No signal, no build, audit
+                log only. QI·46 holds at day 21.
+RE-FORK         A routine restarted from master instead of its prior
+                branch. Loses prior work. See F3.
+LINEAGE         A numbered line of QIE versions. Two lineages with one
+                number cannot merge. See F5.
+T-MINUS         Calendar countdown to a dated event. Shown as hours.
+LABORATORY      Badge v55 theme. Self-care as method. A null result
+                is an honorable death.
+NULL RESULT     Badge null_result. Awarded for a recorded miss. A miss is data.
+FORTY-FIVE      Count of Word Turn engines (v1–v45). COSMIC badge
+REGISTERS       forty_five_registers needs one badge from each.
+GREEN GATE      Unchanged. No push on red.
+BENCHMARK       The build-verify-record cycle. Output: a Terminal Grid
+                report in docs/.
+```
+
+Badge tiers in one line each (full table §37.1):
+
+```
+COMMON      Entry. Anyone arrives here.
+UNCOMMON    Habit forming.
+RARE        Habit held. Weeks.
+EPIC        Months. Rule-chained.
+LEGENDARY   A year, or a hidden phrase.
+MYTHIC      Hidden. Unlisted. Rare by design.
+COSMIC      Cross-engine mastery. One from every engine.
+```
+
+---
+
+## 41. FIELD INTAKE — 2026-12-20
+
+Scan window: 12-19 06:10 UTC → 12-20 06:10 UTC. Thirteen branches moved. Master unchanged since 2026-11-17 (33 days). Source of truth: `claude/quantum-engine-widgets-RgFfC`. Web nodes (lot-systems.com/about) refused by the proxy — sixth consecutive run. Repository sources only.
+
+### 41.1 Landed on target
+
+```
+STREAM          STATE     SUBSTANCE
+────────────────────────────────────────────────────────────────────────
+QIE v162        SEALED    THE STEWARD ARC (L43-STEWARD). P226–P228 · Arch99 · J96.
+                          Logs: SVCRHYTHM · COHSTEW · STEWCONT.
+                          SystemProgressWidget fix.
+WIKI v148       SEALED    §36–§40 rendered. badge_audit.py in the repo.
+```
+
+### 41.2 Reported work (branch only, not canon)
+
+```
+STREAM          BRANCH (suffix)       STATE     SUBSTANCE
+────────────────────────────────────────────────────────────────────────
+LOT® MAIL v1    determined-turing-    BRANCH    "/email to <name>." in Log. MAIL: block,
+                wuo7op                          explicit Send. Private inbox in Sync.
+                                                No new table: reuses direct_messages.
+                                                SSE to sender and receiver only.
+                                                Cohort Dating → private /dm thread.
+CAL-01          dreamy-babbage-       BRANCH    Calendar alert engine. T-60 / T-15 / T-0
+                mpiyep                          and D-1 / D-DAY. Grades FLASH · IMMEDIATE ·
+                                                ROUTINE. 41 tests. Alerts write to Logs.
+LOG STORY       youthful-ritchie-     BRANCH    Command registry (one source for /system).
+                4mv245                          /story [day|week|month|year].
+                                                /arc (/level, /xp). 19 tests.
+                                                FIX: /story never read journal rows.
+WIDGET HEALTH   charming-albattani-   BRANCH    System lazy-loaded: app.js 200→134 KB gzip.
+                8i4k57                          Intentions flicker latched. QuantumRandom
+                                                side effects out of the state updater.
+ASTROLOGY v2    practical-curie-      BRANCH    Personal resonance from Logs. Rokuyo
+                x53yuc                          counts local calendar days. One shared
+                                                reading (guidance, next zodiac hour).
+BASICS          beautiful-johnson-    BRANCH    Ration load conformed to LOT-FM-001 REV A.
+                0axhpb                          Terms block §5.3. Gate green.
+LOT PAGER       brave-lamport-        BRANCH    HW-01. ESP32-S3. Device API v1. Copy button
+                ac19ea                          → Log. Plan, BOM, firmware, manual, PDFs.
+CUBIQ v.0 R02   tender-turing-        REPORT    Physics budget. Piezo → nudge + sense.
+                k7fgf0                          Passive self-righting. Gates G-1..G-7.
+                                                Use Case 02: The Entangled Pair.
+USERSHIP 12M    elegant-mendel-       REPORT    Twelve Chapters. Four deposits. Chapter
+                mduxn2                          Seals. Badge Codex v34 proposal (+16).
+QI·46           cool-tesla-pey0j6     HOLD      Day 22. 0/70 voice replies. No fork.
+HEALTH CHECK    inspiring-volta-      REPORT    System health 12-19.
+                if972s
+LAG WATCH       brave-rubin-r15rlu    REPORT    Read-only. Master still throws dayMs.
+                                                Target still has: 0-arg
+                                                classifyPhysiologicalCohort crash in
+                                                UserMetricsWidget · 5 render-phase
+                                                recordSignal writes · 1 s store-write
+                                                timer in QuantumRandomWidget.
+                                                Recommends one consolidated PR.
+DOC REVIEW      practical-galileo-    REPORT    Sixth consecutive run blocked from web nodes.
+                tjj3z2
+```
+
+Note: branch suffixes changed from 12-19. The same routines re-forked under new names. Doctrine unchanged: read the prior report first.
+
+### 41.3 Open flags
+
+```
+F1  DEPLOY STALLED. Unchanged. Last good run 2026-09-13.
+F3  RE-FORK DRIFT. Continues. Every routine above has a 12-19 twin.
+F4  WEB NODES BLOCKED. Sixth run. Allow lot-systems.com in the routine
+    network policy.
+F5  QIE LINEAGES. Open. Target numbering is canon (ceiling P228).
+F6  BASICS LEAK RISK. Branch 0axhpb changed cogs.ts and manifest.ts.
+    Check that estCogs left src/shared/ before merge.
+F9  LAG ON TARGET. Three defects named in the lag report remain on
+    claude/quantum-engine-widgets-RgFfC. Fixes sit on unmerged branches.
+F10 MAIL ROUTING. Mail reuses direct_messages. Any change to DM
+    retention applies to Mail. Record before merge.
+```
+
+### 41.4 Interface direction — military purity (carried)
+
+```
+- One verb per button. No icons. Alerts use words: FLASH · IMMEDIATE · ROUTINE.
+- Opacity ladder fixed 90 / 60 / 40.
+- Status words only: ACTIVE · SEALED · BRANCH · REPORT · HOLD · OPEN · LOCKED.
+- Send is explicit. A command line never transmits by itself. (Mail.)
+- Idle renders nothing. Heavy work leaves the click path. (Lag.)
+```
+
+---
+
+## 42. GLOSSARY ADDENDUM II — MAIL · ALERT GRADES · PAGER · CUBE
+
+Terms that entered the field 12-19/12-20. Read after §37 and §40.
+
+```
+LOT® MAIL       Private 1:1 message addressed by name. Composed in Log with
+                "/email to <name>." Read in Sync. Same ledger as DM.
+MAIL: BLOCK     The confirmation panel Log prints before sending. Shows TO
+                and LENGTH. Nothing leaves until Send is pressed.
+INBOX           Sync › Mail. Live over SSE. Sender and receiver only.
+CAL-01          Calendar alert program, cycle 01.
+FLASH           Alert grade. Time-critical. T-0.
+IMMEDIATE       Alert grade. Act now. T-15.
+ROUTINE         Alert grade. Notice only. T-60 and D-1.
+D-DAY           Calendar event day. The final alert of the schedule.
+DTG             Date-time group. Military stamp on an alert.
+CATCH-UP        Missed alerts collapse into one. No pile-up on return.
+COLLAPSE
+/STORY          Log command. Compresses Logs to day · week · month · year.
+/ARC            Log command (aliases /level, /xp). Arcade readout.
+                Presence over volume.
+ARMED COMMAND   A Log command that fires after a 900 ms typing pause and
+                keeps its arguments. /story and /qi.
+LOT PAGER       Handheld device. ESP32-S3. Pairs by API. Receives Mail and
+                notices. Copy button sends text to Log.
+DEVICE COPY     Log event device_copy. Text arrived from the Pager.
+CUBIQ           Quantum cube robot, v.0. Hops, leaps, nudges, senses.
+ENTANGLED PAIR  CUBIQ Use Case 02. Two cubes. One gesture.
+CHAPTER         One of twelve Usership months. Signal → LOT® AI.
+DEPOSIT         Input to Usership memory. Four kinds: journal, Log,
+                check-in, self-care.
+STEWARD         QIE v162 arc (L43). Care carried as service to a cohort.
+LAZY LOAD       A widget fetched on first use. System was split this way.
+LATCH           A flag set once per mount so a view cannot unmount itself.
+CONSOLIDATED    One merge for several branch fixes. Recommended by the
+PR              lag report. Not yet opened.
+```
+
+## 43. THE VIGIL ARC — QIE v163 (L44-VIGIL)
+
+Deployed 2026-12-20. FM v163. Follows the Steward Arc (v162, L43). Care carried as service becomes care carried as watch.
+
+```
+ARC        PATTERN                  LOG        SUBSTANCE
+───────────────────────────────────────────────────────────────────────
+L43        P226 service-rhythm-lock       SVCRHYTHM  Service held at a fixed rhythm.
+STEWARD    P227 cohort-stewardship-field  COHSTEW    Care extended to a cohort.
+v162       P228 steward-continuity        STEWCONT   Stewardship unbroken day to day.
+           Arch99 Steward Operator · J96 steward continuity pulse
+L44        P229 restorative-stewardship   RESTSTEW   Rest kept inside the duty.
+VIGIL      P230 watch-rotation-lock       WATCHROT   The watch hands over on time.
+v163       P231 vigil-continuity          VIGILCONT  The watch never lapses.
+           Arch100 Watchkeeper · J97 daily-vigil-rotation-pulse 17:00 UTC
+```
+
+**Arch100 Watchkeeper.** Operator at low or moderate energy who still holds a duty rotation. Detected only through the full chain P229 → P230 → P231. It cannot appear without the lower patterns. Untested on live data. First hundredth archetype of the registry.
+
+**J97.** 17:00 UTC. Reads steward_continuity and recovery_intelligence_arc over 48 h. Writes the vigil record.
+
+**Audit.** 116 missing PATTERN_DISPLAY labels closed (86 added). Script: `scripts/audit/qie-audit.mjs`.
+
+**Registry after v163.** 231 patterns · 100 archetypes · 97 jobs · 263 mapped dependency nodes (audited count; earlier counts of 318+ and 321+ were estimates).
+
+> *The watch is not heroism. It is a schedule kept with rest inside it.*
+
+---
+
+## 44. FIELD INTAKE — 2026-12-21
+
+Scan window: 12-20 06:10 UTC → 12-21 06:10 UTC. Eighteen commits across eleven branches. Master unchanged since 2026-11-17 (34 days). Source of truth: `claude/quantum-engine-widgets-RgFfC`. Web nodes (lot-systems.com/about) unresolvable from the cloud session — seventh consecutive run. Sources: repository only.
+
+Correction to the record: the checkout began on a stale branch (v87). Target branch holds v149. v150 builds on it.
+
+### 44.1 Landed on target
+
+```
+STREAM        STATE    SUBSTANCE
+────────────────────────────────────────────────────────────────────
+QIE v163      SEALED   THE VIGIL ARC (§43). FM v163.
+WIKI v149     SEALED   §41–§42 rendered.
+P147 FIX      SEALED   dayMs crash removed from the QIE scan on target (v148).
+                       Master still carries it.
+```
+
+### 44.2 Reported work (branch only, not canon)
+
+```
+STREAM         BRANCH (suffix)    STATE   SUBSTANCE
+────────────────────────────────────────────────────────────────────
+LOG COMMANDS   youthful-ritchie-  BRANCH  One registry (LOG_COMMANDS) generates /system.
+ + STORY       7pazaw                     Story Compression Engine: Logs, check-ins,
+                                          self-care and context (weather, place, moon,
+                                          time band) → NarrativeFrame (peaks, streak,
+                                          Arcade rank). /story day|week|month|year.
+                                          FIX SCE-D1: /story never read Log rows
+                                          (type 'note'). 12 checks.
+CAL-01 v2      dreamy-babbage-    BRANCH  Calendar as append-only ledger.
+               5o0zzn                     FLASH T-0 · IMMEDIATE T-15 · ROUTINE DAY.
+                                          Two-layer dedup. Optional OS notification.
+                                          Own feed /api/calendar. Done / Cancel.
+                                          43 checks.
+LOT® MAIL v1   determined-        BRANCH  Table lot_emails. /email to <name> in Log.
+               turing-obx271              Sync › Mail with live arrival, unread count,
+                                          Reply → Log draft. Cohort button → Email.
+                                          SSE to sender and receiver only.
+                                          Replaces the DM-reuse design of 12-20.
+ASTROLOGY v5   practical-curie-   BRANCH  TRUE SKY. True moons, lunisolar rokuyo,
+               ajkwo4                     lunar date, Lunation Journey, Psychology and
+                                          Journey faces in sync. 41 checks. Superset of
+                                          v2–v4. Side branches can close.
+WIDGET HEALTH  charming-          BRANCH  Session logs lazy-loaded: app.js −20%
+               albattani-1tgdax           (729,837 → 580,719 B). QuantumRandom pauses
+                                          off-tab. 9 findings. Open: F-01 POST /api/logs
+                                          accepts any event string (security) · F-03
+                                          usersOnline not stamped · F-05 month reveal
+                                          mounts ~40 widgets at once.
+BUTTON LAG     brave-rubin-       REPORT  Scope was master. dayMs throw disables the
+               x99agw                     5-minute cooldown. Secondary: System remounts
+                                          rerun the scan · lastAnalysis not persisted ·
+                                          sync writes stale state · count triggers
+                                          misfire at the cap · 7 widgets subscribe to the
+                                          whole atom. Target already fixed the first.
+BASICS M1      beautiful-        BRANCH  LOT-FM-001 Month 1. OPEN TAB public ledger at
+               johnson-7ep5es             /basics. 23-line ration manifest (draft,
+                                          pending S-2). Landed-cost table server-only.
+                                          Envelope gate WITHIN: peak 36.25/40, margin 64%.
+HEALTH CHECK   inspiring-volta-   REPORT  Dependency security updates. fastify typing.
+               uzxa73
+USERSHIP 12M   elegant-mendel-    REPORT  Blueprint. Memory compression pyramid.
+               f3jnqn                     Months-unlocked widget.
+QI·46 NODE 2   cool-tesla-uqbjtl  HOLD    Soul Calibration Layer spec v0.3. Phase 0
+                                          corpus. Gate HOLD.
+LOT-01 PAGER   brave-lamport-     BRANCH  Sessions 04–05. First green firmware compile.
+               h4wtf2                     OTA partition table. RTC 1 Hz clock out.
+                                          KiCad 8 symbols.
+CUBIQ v.0 R28  tender-turing-     REPORT  The line under the side gap. Sensor error
+               fq0idp                     sigma sweep against stride gap over 24 M walks.
+                                          Use Case 28: The Glaze Bench.
+DOC REVIEW     practical-         REPORT  Seventh run without web nodes.
+               galileo-7cs7ye
+```
+
+### 44.3 How the Log learns to speak
+
+The Log is becoming the command surface of the system. Four armed features share one line:
+
+```
+/system          Print the command list. Generated from the registry. Cannot drift.
+/story [scope]   Compress the record into a told story.
+/email to <n>.   Open the MAIL: block. Nothing leaves until Send.
+/arc             Arcade readout.
+```
+
+Doctrine: the registry is the single source. A command that is not in the registry does not exist.
+
+### 44.4 Open flags
+
+```
+F1  DEPLOY STALLED. Last good run 2026-09-13.
+F3  RE-FORK DRIFT. Routines restart from master under new names.
+    Rule: take the longest chain, build on top, name it in the report.
+F4  WEB NODES BLOCKED. Seventh run. Allow lot-systems.com for the routine.
+F5  QIE LINEAGES. Target numbering is canon (ceiling P231).
+F6  BASICS LEAK RISK. Confirm estCogs stays out of src/shared before merge.
+F9  LAG DEFECTS. Target: 0-arg classifyPhysiologicalCohort in UserMetricsWidget ·
+    render-phase recordSignal writes · 1 s QuantumRandom timer (gated on branch).
+F10 MAIL ROUTING. Superseded: Mail now has its own table. Define retention.
+F11 LOG EVENT INTAKE. POST /api/logs trusts the client event string.
+F12 BADGE KEYS. 27 duplicate keys remain (audit: 1,348 records · 1,321 unique).
+```
+
+### 44.5 Interface direction — military purity
+
+```
+- One verb per button. No icons. Words only.
+- Opacity ladder 90 / 60 / 40. Nothing else.
+- Status words: ACTIVE · SEALED · BRANCH · REPORT · HOLD · OPEN · LOCKED · WITHIN.
+- A line is sent by Send, never by Enter alone.
+- Idle renders nothing. Hidden tabs run nothing.
+- Heavy work leaves the click path.
+- Alerts say a grade, a time and a task. Nothing else.
+```
+
+---
+
+## 45. GLOSSARY ADDENDUM III — LEDGER · FRAME · TRUE SKY · WATCH
+
+Read after §37, §40 and §42.
+
+```
+WATCH           Standing duty carried over time. QIE arc L44.
+WATCHKEEPER     Arch100. Holds a rotation at low energy.
+VIGIL           Watch without lapse. P231.
+ROTATION        Handover of the watch. P230.
+LEDGER          Append-only record. Entries are never edited, only
+                superseded. Calendar and Basics use one.
+LOG COMMAND     A line beginning "/" in Log. Listed by /system.
+REGISTRY        The single list a command must appear in to exist.
+SCE             Story Compression Engine. Logs in, narrative out.
+NARRATIVE       The compressed shape of a period: peaks, lows, streak,
+FRAME           rank. The story is written onto it.
+SCOPE           Window of /story: day · week · month · year.
+FALLBACK STORY  Deterministic text printed when the AI vendor fails.
+TRUE SKY        Astrology v5. Moons and calendar computed from the real
+                sky, not from a table.
+LUNISOLAR       Calendar of month and moon together. Feeds the rokuyo.
+ROKUYO          Six-day Japanese day grade. Ambient condition, never a
+                natal chart.
+LUNATION        One moon cycle. Journey face shows the current one.
+JOURNEY
+OPEN TAB        Basics ledger. Public, logged-out. Shows ration and price.
+RATION          One line of the Basic manifest. 23 lines in LOT-FM-001.
+ENVELOPE        Cost ceiling check. WITHIN means inside the limit.
+GATE
+LANDED COST     True cost to deliver. Server-only. Never published.
+LAZY CHUNK      Code loaded when first needed. Session logs are one.
+OFF-TAB PAUSE   A widget stops its clock when the tab is hidden.
+DEDUP           A grade fires once. Two layers: device and Log.
+STALE BRANCH    Checkout behind the target. Switch before you write.
+```
+
+### 45.1 Badge reading — quick rules
+
+```
+WORD TURN       501  Earned by saying a word to the Log. Largest class.
+ACHIEVEMENT RPG 307  Earned by doing. Tiers climb with use.
+EASTER EGG      209  Hidden. Dates, phrases, odd hours.
+SECRET BOSS     119  Hidden and rare. Never listed before earned.
+PATTERN          54  Earned when the QIE sees a named pattern.
+MILESTONE        28  Time and count marks.
+BEHAVIORAL       27  Earned by a way of acting held over days.
+MASTERY TIER     27  Levels inside a mastery.
+CALENDAR (4 keys) 25 Date-bound. Awarded on the day only.
+OTHER            24  Achievement and mastery base rows.
+Audit 12-21: 1,348 records · 1,321 unique · 27 duplicate keys.
+```
+
+### 45.2 Cohort reading — quick rules
+
+```
+A cohort is a behavioral class the OS assigns from your signals.
+It is not a score. It moves. Read it as weather, not as identity.
+Physiological archetypes (100) name the energy shape (Arch1–Arch100).
+Behavioral cohorts name the way you hold a day.
+Cohort Email (Mail v1) opens a private line to a cohort match.
+```
+
+---
+
+## 46. THE MUSTER ARC — QIE v164 (L45-MUSTER)
+
+Deployed 2026-12-21. FM v164. Follows the Vigil Arc (v163, L44). The watch was held. Now the watch is made reliable.
+
+```
+ARC        PATTERN                  LOG        SUBSTANCE
+───────────────────────────────────────────────────────────────────────
+L45        P232 muster-call         MUSTERCALL The roll is answered.
+MUSTER     P233 handover-integrity  HANDOVER   State written down before duty passes.
+v164       P234 muster-continuity   MUSTCONT   Call and handover hold across cycles.
+           Arch101 Quartermaster · J98 daily-muster-pulse 18:00 UTC
+```
+
+```
+P232  muster-call          needs vigil-continuity + presence-momentum-arc   conf ≤ 0.96
+P233  handover-integrity   needs muster-call + steward-continuity           conf ≤ 0.96
+P234  muster-continuity    needs handover-integrity + watch-rotation-lock   conf ≤ 0.97
+```
+
+**Arch101 Quartermaster.** Operator at moderate or high energy who carries the logistics of a rotation: schedule, handover note, roll call. Pairs with Arch100 Watchkeeper (low or moderate energy). One holds the watch. One keeps it supplied.
+
+**J98.** 18:00 UTC. Reads vigil_continuity and presence_momentum_arc over 48 h. Writes muster_call. Dedup 48 h. Signals dedup 7 days.
+
+**Log surface.** MUSTERCALL: · HANDOVER: · MUSTCONT: — heading, three instrument rows, one status line, LEVEL. Nothing else.
+
+**Audit v163 → v164** (`scripts/audit/qie-audit.mjs`):
+
+```
+CHECK                           v163    v164
+patterns emitted                 211     214
+patterns without label             0       0
+qos signal events                 77      80
+  without Logs.tsx handler         0       0
+dependency nodes                 263     266
+  sources outside vocabulary       0       0
+job gates                         98      99
+  not wired                        0       0
+```
+
+**Registry after v164.** 234 patterns · 101 archetypes · 98 jobs · 266 mapped dependency nodes.
+
+**Gate.** GREEN-VS-BASELINE. Zero new type errors. Client 271 and server 39 errors predate the arc. Not a strict green.
+
+> *The watch is not enough. The roll is called, the state is written, the duty passes clean.*
+
+---
+
+## 47. FIELD INTAKE — 2026-12-22
+
+Scan window: 12-21 06:10 UTC → 12-22 06:10 UTC. Twenty-eight commits across fifteen branches. Master unchanged since 2026-11-17 (35 days). Source of truth: `claude/quantum-engine-widgets-RgFfC`. Web nodes (lot-systems.com/about) unresolvable from the cloud session: proxy returns 403. Eighth consecutive run. Repository sources only.
+
+### 47.1 Landed on target
+
+```
+STREAM        STATE    SUBSTANCE
+────────────────────────────────────────────────────────────────────
+QIE v164      SEALED   THE MUSTER ARC (§46). FM v164.
+BADGE v56     SEALED   THE OBSERVATORY. +31. Code 1,352 unique. §14.
+WIKI v150     SEALED   §43–§45 rendered.
+```
+
+### 47.2 Reported work (branch only, not canon)
+
+```
+STREAM         BRANCH (suffix)   STATE   SUBSTANCE
+────────────────────────────────────────────────────────────────────
+WIDGET HEALTH  charming-         BRANCH  ~30 unmerged runs combined, tested whole.
+ (MERGE THIS)  albattani-        Fixes dayMs. Hooks after early return in 3 widgets.
+               k2mx4n            Update loop in punctuation context. Cohort call
+                                 without arguments. app.js 730 → 533 KB. Script time
+                                 while Breathe runs 19.8 → 4.5 ms/s. Do not merge
+                                 the 14 older health branches: lazy import fails.
+LOG SYSTEM     youthful-         BRANCH  /story reads real entries. /system from one
+                ritchie-gqlcvn           registry. Owner check on note edit and
+                                         delete added. 160-line reference doc.
+BASICS         beautiful-        BRANCH  Double dispatch closed (row lock: 12 requests,
+                johnson-xxuke8           1 shipped). Sizing at enrollment: TEE, BRIEF,
+                                         SOCK. Member metadata out of server logs.
+                                         Live Postgres test. USD 100/MO · worst landed
+                                         25.60 ≤ 40.00 · margin ≥ 71.2% ESTIMATE
+                                         (0 of 23 quoted). Nothing shipped.
+MAIL v1        determined-       BRANCH  /email to <name> in Log. Send is a button.
+                turing-n32cgy            Mail above chat in Sync. Cohort opens the
+                                         private thread. Inside LOT only.
+                                         Needs migration direct_messages.
+USERSHIP 12M   elegant-          BRANCH  Twelve chapters. One Memory paragraph a
+                mendel-z0purm            month. Portrait at month 12. Marks ○ ◐ ●.
+CALENDAR v5    dreamy-           BRANCH  Alerts always logged. Alerts survive reload.
+                babbage-99gcpz           Phone layout. System crash fix.
+ASTROLOGY v6   practical-curie-  BRANCH  OWN HAND. Sky stamped on every log. Personal
+                iktk1q                   hour. Own entries only. Dashboard crash fix.
+                                         54 checks. Contains v2–v6: merge this one.
+QI·46 GATE     cool-tesla-       BRANCH  F25 hardening. Identity, clinical and
+                mpiu5x                   human-bridge leaks closed. New reason:
+                                         dependency-language. Smoke 124/124.
+                                         0 of 70 voice replies written.
+LOT-01 S06     brave-lamport-    BRANCH  BQ25120A charger driver. 19 host tests.
+                v9y37t                   Ship-mode command. 6 stock footprints. CI green.
+CUBIQ R29      tender-turing-    REPORT  Steady is not true. Rest-averaging off by
+                dcuduj                   default. Start-only averaging: never-started
+                                         walks 434 → 0. Lasting error causes contact
+                                         at 21 mm; needs 25–33 mm. Use Case 29.
+DOC REVIEW     practical-        REPORT  Correction: development had not stalled.
+                galileo-b9e69n           The 12-21 review read master only.
+```
+
+### 47.3 What the review found
+
+```
+SEVERITY  FINDING
+────────────────────────────────────────────────────────────────────
+CRITICAL  Master crashes the System tab for returning users.
+          "dayMs is not defined". Last good production build (09-13)
+          came from a commit that already holds the bug. Production
+          state unconfirmed: web nodes unreadable.
+CRITICAL  Weekly rebuild failed 14 runs in a row, 09-20 → 12-21.
+          Latest cause: DigitalOcean rejected the token (401).
+          This supersedes the doctl version theory (F1).
+HIGH      PUT /logs/:id on master has no owner check. A signed-in
+          user with a note ID can edit or delete another user's note.
+          Fix is on youthful-ritchie-gqlcvn.
+HIGH      Stored signals are not separated by account. A shared device
+          can upload one user's signals to another account.
+HIGH      37 production dependency vulnerabilities, 1 critical
+          (cross-spawn). npm audit fix clears the critical one.
+MEDIUM    Prices disagree. Usership: $50 (Field Manual) vs $99
+          (Settings, Subscribe). Basics: $399 (Field Manual) vs $100
+          (Basics code). Needs S-2 decision.
+MEDIUM    Field Manual states a public offering target date. 34 days
+          out. Confirm or remove.
+LOW       Badge total: 1,556 claimed, 1,352 in code. Generate from code.
+```
+
+### 47.4 Merge order (from the review, verified against branch notes)
+
+```
+1  Replace DIGITALOCEAN_ACCESS_TOKEN repository secret.
+2  Merge charming-albattani-k2mx4n (fixes the crash). Smallest change:
+   cherry-pick 9ae89ef6f alone.
+3  Add the owner check from youthful-ritchie-gqlcvn.
+   Conflicts with step 2 in queries.ts and api.ts.
+4  Rebuild. Open the System tab as a returning user.
+5  Merge one line at a time: Basics · QI·46 · LOT-01 · Mail · Usership ·
+   CUBIQ. No text conflicts against step 2. Calendar · Astrology · QIE
+   conflict with step 2 in intentionEngine.ts.
+6  Routines start from merged work. About 2,300 claude/* branches exist.
+```
+
+### 47.5 Open flags
+
+```
+F1  DEPLOY STALLED. 14 failed rebuilds. Cause: token rejected (401).
+F3  RE-FORK DRIFT. Routines restart from master under new names.
+    Rule: take the longest chain, build on top, name it in the report.
+F4  WEB NODES BLOCKED. Eighth run. Allow lot-systems.com,
+    institute.lot-systems.com, brand.lot-systems.com.
+F5  QIE LINEAGES. Target numbering is canon (ceiling P234).
+F6  BASICS LEAK RISK. Server-only costs confirmed on branch. The overall
+    $40 ceiling still sits in shared code. Bundle not inspected.
+F9  LAG DEFECTS. Closed on the widget-health branch. Open on master.
+F10 MAIL RETENTION. Two designs exist: lot_emails (obx271) and
+    direct_messages (n32cgy). Pick one before merge.
+F11 LOG EVENT INTAKE. POST /api/logs trusts the client event string.
+F12 BADGE KEYS. 27 duplicate keys. 1,352 unique in code.
+F13 NOTE OWNERSHIP. No owner check on master (see 47.3).
+F14 SIGNAL ISOLATION. Stored signals not keyed by account.
+F15 PRICE DRIFT. Usership and Basics prices disagree across sources.
+```
+
+### 47.6 Interface direction — military purity
+
+```
+- One verb per button. No icons. Words only.
+- Opacity ladder 90 / 60 / 40. Nothing else.
+- Status words: ACTIVE · SEALED · BRANCH · REPORT · HOLD · OPEN · LOCKED · WITHIN.
+- A line is sent by Send, never by Enter alone. (Mail v1 confirms: autosave
+  fires at 7 s and would mail half-written text.)
+- A block is a heading, instrument rows, one status line. (Muster, Basics.)
+- Idle renders nothing. Hidden tabs run nothing.
+- Quiet is not failure. A missed month reads "The system held your place."
+- A voice must never claim to be human. (QI·46 gate.)
+```
+
+---
+
+## 48. GLOSSARY ADDENDUM IV — MUSTER · OBSERVATORY · MARKS · GATE
+
+Read after §37, §40, §42 and §45.
+
+```
+MUSTER          Roll call. Standing duty answered on time. QIE arc L45.
+QUARTERMASTER   Arch101. Carries the logistics of a rotation.
+HANDOVER        State written down before duty passes. P233.
+OBSERVATORY     Badge v56 theme. Self-care as stargazing: orbit is the
+                daily loop, eclipse a boss that passes, supernova a
+                bonus stage.
+OWN HAND        Astrology v6. Sky data stamped on each entry. Personal
+                hour. Reads only the member's own entries.
+YOUR HOUR       The zodiac hour the member's own entries cluster in.
+                Needs 6 stamped entries.
+CHAPTER         One month of Usership compressed into one paragraph.
+MARK            Chapter grade. ○ quiet (under 5 active days) · ◐ kept
+                (5 or more) · ● full (16 or more, 3 of 4 practices).
+SEASON          Three chapters. Ends in a seal.
+SEAL            Water badge set at season end. See §40.
+HELD PLACE      A quiet month does not break the year.
+DOUBLE          Two dispatch requests shipping one issue. Closed by a
+DISPATCH        row lock.
+SIZING          TEE and BRIEF XS–XXL, SOCK S–XL. Taken at enrollment.
+STAND DOWN      Leave the Basics roster. AI plan retained.
+CRASH CLASS     Defect that takes the whole tab down. dayMs is one.
+LAZY IMPORT     Widget code loaded on first use. Needs the build setting
+                that makes import() resolve.
+LANDED COST     True cost to deliver a ration. Server-only.
+COSMO GATE      Reply filter. Holds identity claims, clinical claims
+                and human-bridge claims ("I'm human", "Only I understand
+                you"). New reason: dependency-language.
+HUMAN BRIDGE    A reply that presents the unit as a person. Held.
+VOICE PAIR      A prompt and its approved reply. 70 planned. 0 written.
+SIGNAL          Record of one action. Local until synced. F14.
+ISOLATION
+REBUILD         Weekly production build. Red since 09-20.
+```
+
+### 48.1 Badge classes — the complete reading
+
+A badge is a record of something you did. It is never a score. The Log reads your words, hours, dates and habits and awards one when a rule matches. Source of truth: `BADGES` in `src/client/utils/badges.ts`. Count measured by script: **1,352 unique ids** after v56.
+
+```
+CLASS               COUNT  RULE
+────────────────────────────────────────────────────────────────────────
+WORD TURN             513  A word spoken to the Log. Largest class.
+                           Engines v1–v46. v46: star_gaze, telescope_aim,
+                           orbit_locked, eclipse_pass, nebula_cloud …
+ACHIEVEMENT RPG       313  Earned by doing. Tiers climb with use. v56:
+                           observatory_entry → _class → _complete.
+EASTER EGG            209  Hidden by hour or phrase. Check in at a
+                           special time and it appears.
+SECRET BOSS           122  Hidden and rare. Never listed before earned.
+                           v56: pale_blue_dot, golden_record, event_horizon.
+PATTERN                54  Earned when the QIE names a pattern in you.
+MASTERY               43   Levels inside a mastery (tier 31 + base 12).
+                           v56: lunar_month (30 d), venus_year (225 d),
+                           halley_return (1,826 d), forty_six_registers.
+BEHAVIORAL             30  A way of acting held over days. v56:
+                           observatory_session, eagle_landed (08:17),
+                           mercury_orbit (88-day streak).
+MILESTONE              28  Time and count marks.
+CALENDAR               28  Date-bound. Awarded on the day only. v56:
+                           galileo_day (Feb 15), sagan_day (Nov 9),
+                           hubble_day (Nov 20). Three label variants
+                           exist in code.
+ACHIEVEMENT            12  Base rows.
+```
+
+```
+RARITY (1,352)
+common 85 · uncommon 301 · rare 424 · epic 223 · legendary 219 · mythic 54 · cosmic 46
+```
+
+Reading rules:
+
+- **Hidden means hidden.** Easter eggs and secret bosses do not show before they are earned.
+- **Rarity is a tier, not a rank.** Cosmic is the thinnest band. It marks depth of time, not skill.
+- **Progress and arc badges** are awarded by logic added in v56, not by a single word.
+- **Claimed versus code.** Codex reports 1,556. Code holds 1,352. The 204 gap is unexplained. Codex totals will be generated from code.
+- **27 duplicate keys.** The last definition wins. Review pending (F12).
+
+### 48.2 Cohorts — the complete reading
+
+A cohort is a class the system assigns from your signals. It is not a score and not an identity. It moves. Read it as weather.
+
+```
+LAYER                 COUNT  WHAT IT NAMES
+────────────────────────────────────────────────────────────────────────
+PHYSIOLOGICAL          101   Energy shape. Arch1–Arch101. Shown in the
+ ARCHETYPE                   System tab as your current type.
+BEHAVIORAL COHORT       —    The way you hold a day. Full profiles in §7.
+WATCH PAIR               2   Arch100 Watchkeeper (low or moderate energy,
+                             holds a rotation) and Arch101 Quartermaster
+                             (moderate or high energy, supplies it).
+```
+
+- **Detected through chains.** Late archetypes appear only after their lower patterns: Arch100 needs P229 → P230 → P231. Arch101 needs P232 → P233 → P234.
+- **Cohort Mail.** The Cohort tab opens a private thread with a match. Mail stays inside LOT.
+- **Untested on live data.** Arch100 and Arch101 have fired only in checks.
+
+### 48.3 Vocabulary rule
+
+One word, one meaning. A new word enters the lexicon only with a definition, a source section and a place it is used. Duty words (watch, muster, handover, vigil) are plain and short. Ornament is removed. The tone is an instrument panel: status, value, unit.
+
+---
+
+## 49. THE RATION ARC — QIE v165 (L46-RATION)
+
+Deployed 2026-12-22. FM v165. Follows the Muster Arc (v164, L45). The watch was made reliable. Now the watch is supplied.
+
+```
+ARC        PATTERN                  LOG         SUBSTANCE
+────────────────────────────────────────────────────────────────────
+L46        P235 ration-check        RATIONCHK   Stores counted: rest, food, water.
+RATION     P236 reserve-floor       RESERVE     A minimum held in hand.
+v165       P237 supply-continuity   SUPPLYCONT  Reserve written down at handover.
+           Arch102 Ration Keeper · J99 daily-ration-pulse 19:00 UTC
+```
+
+```
+P235  ration-check       needs muster-continuity + restorative-stewardship   conf ≤ 0.96
+P236  reserve-floor      needs ration-check + watch-rotation-lock            conf ≤ 0.96
+P237  supply-continuity  needs reserve-floor + handover-integrity            conf ≤ 0.97
+```
+
+**Arch102 Ration Keeper.** Bound to depleted or low energy. Its directive asks for supply (rest, food, water) and a held floor, not more output. Completes the watch trio: Arch100 Watchkeeper (low or moderate), Arch101 Quartermaster (moderate or high), Arch102 Ration Keeper (depleted or low).
+
+**J99.** 19:00 UTC. Reads muster_call and restorative_stewardship over 48 h. Writes ration_check. Dedup 48 h. Signals dedup 7 days.
+
+**Log surface.** RATIONCHK: · RESERVE: · SUPPLYCONT: — heading, three instrument rows, one status line, LEVEL. Nothing else.
+
+**Audit v164 → v165** (`scripts/audit/qie-audit.mjs`):
+
+```
+CHECK                                   v164    v165
+patterns emitted                         214     217
+patterns without label                     0       0
+qos signal events                         80      83
+  without Logs.tsx handler                 0       0
+dependency nodes                         266     269
+  sources outside vocabulary               0       0
+job gates                                 99     100
+  not wired                                0       0
+job-written log events (new check)         —      68
+  missing from API displayableEvents       —   1 → 0
+```
+
+**Defect closed: intention_decay_notice.** The 06:00 UTC intention audit wrote the notice. The API filter `displayableEvents` did not list it. The notice was stored and never shown. Added to the filter. The audit script now checks every job-written event against that filter. Unknown: how many members hold unseen notices. No database access.
+
+**Cohort coverage finding.** Archetype definitions by energy band they accept (a definition may list several):
+
+```
+BAND        BEFORE (of 101)   AFTER (of 102)
+high              97                97
+moderate          92                92
+low               22                23
+unknown            8                 8
+depleted           4                 5
+```
+
+Definitions skew to high and moderate energy. Depleted has 5 of 102. Scoring: 40 points for energy band, 30 dominant source, 20 pattern match, 10 hour range. A depleted operator with few definitions can score only on the other three terms. Counts are definitions in code, not members. Live cohort sizes are needed to judge it.
+
+**Inventory re-measure** (`LOT-FEATURE-INVENTORY-2026.md`): patterns 237 by audit count · archetypes 102 · dependency nodes 269 · log handlers 240 · API route registrations 104 (registrations, not tested endpoints).
+
+**Registry after v165.** 237 patterns · 102 archetypes · 99 jobs · 269 mapped dependency nodes. The pattern ID series runs P1–P237. The audit emits 217 labelled patterns. The 20-pattern gap is under review (F5, lineages).
+
+**Gate.** GREEN-VS-BASELINE. Client 271 and server 39 type errors predate the arc. Zero new. Client build passes. Server build not run. Not a strict green.
+
+> *Duty is not endurance. The watch eats, drinks and sleeps. The floor is written down and handed over.*
+
+---
+
+## 50. FIELD INTAKE — 2026-12-23
+
+Scan window: 12-22 06:10 UTC → 12-23 06:10 UTC. Nineteen commits across fifteen branches. Master unchanged since 2026-11-17 (36 days). Source of truth: `claude/quantum-engine-widgets-RgFfC`. Web nodes (lot-systems.com/about, institute., brand.) refused by the agent proxy, 403. Ninth run in a row. Repository sources only.
+
+### 50.1 Landed on target
+
+```
+STREAM        STATE    SUBSTANCE
+────────────────────────────────────────────────────────────────────
+QIE v165      SEALED   THE RATION ARC (§49). FM v165.
+WIKI v151     SEALED   §46–§48 rendered.
+```
+
+### 50.2 Reported work (branch only, not canon)
+
+```
+STREAM         BRANCH (suffix)   STATE   SUBSTANCE
+────────────────────────────────────────────────────────────────────
+WIDGET HEALTH  charming-         BRANCH  MERGE THIS. Replaces k2mx4n. Fixes dayMs.
+ (MERGE THIS)  albattani-                Accounts isolated on a shared browser. Rate
+               q0a9ym                    limit no longer reads as logout. Monthly Pulse
+                                         12 → 15 months. Admin usage log. All-logs CSV
+                                         export now exists. app.js 730 → 535 KB.
+                                         Shared-browser test: 7 of 7 (was 3 of 7).
+MAIL v1.1      determined-       BRANCH  dayMs crash fixed. Cohort links repaired
+                turing-f8f3xv            (/u/:id; View all in place). 18/18 API and
+                                         privacy · 15/15 browser. Needs migration
+                                         direct_messages. app.yaml does not run it.
+LOG SYSTEM     youthful-         BRANCH  /story engine restored. Cause: .gitignore line
+                ritchie-mrah7a           server/ hid new files in src/server/. Pattern
+                                         anchored to /server/. Note owner check.
+                                         12-21 GREEN withdrawn.
+USERSHIP 12M   elegant-          BRANCH  Month 6 onward carries month 1's opening line.
+                mendel-plvqmq            Demo walked month by month.
+CALENDAR v6    dreamy-           BRANCH  Start/Stop clock. Tracked time in the Log.
+                babbage-                 START on alerts. Unit 25/25 × 4 time zones,
+                ekhuh1                   live 40/40. Contains v2–v6: merge this one.
+ASTROLOGY v7   practical-        BRANCH  WHOLE MEMORY. Rhythm from the full Log history,
+                curie-d87k04             past the 500-row window. Own entries only.
+                                         Note text never loaded.
+BASICS         beautiful-        BRANCH  Roster amend. Durables issued once across
+                johnson-                 rejoin. Stale cards refused (ROSTER REV).
+                4ler7x                   USD 100/MO · worst landed 25.60 ≤ 40.00 ·
+                                         margin ≥ 71.2% ESTIMATE (0 of 23 quoted).
+QI·46 F29      cool-tesla-       BRANCH  Ideation word forms heard. COSMO gate holds
+                w9h6gn                   treatment refusal, secrecy, machine denial.
+                                         Smoke 133/133. 0 of 70 voice pairs written.
+BADGES v33+v34 cool-hypatia-     BRANCH  Implements the 31 Arcane Terminal badges the
+                o2u7qr                   codex claimed. Adds 15 Rest Stop badges.
+                                         Wires 20+ orphaned checkers. Built from master:
+                                         does not carry the v56 line.
+LOT-01 S07     brave-lamport-    BRANCH  First enclosure CAD, 40 × 40 × 5 mm. Face
+                p25juh                   layout changed: approval needed (Q11). Wi-Fi
+                                         inside steel rated high risk.
+CUBIQ R30      tender-turing-    REPORT  Pad reference: 16 readings in the pad recess,
+                5ho4lw                   subtracted from later readings. Off by default.
+                                         Shared table error: 0 stuck, 0 contacts in
+                                         1.2 M walks at a 21 mm gap. Error that varies
+                                         across the table still open (F240).
+DIAGNOSTICS    inspiring-volta-  REPORT  Health 12-22: DEGRADED. 55 vulnerabilities
+                0ljxus                   (3 critical, 35 high, 17 moderate). No outage.
+               brave-rubin-      REPORT  Button lag: tab buttons frozen by a loop in
+                lelwm6                   the punctuation store.
+SELF-ASSEMBLY  fervent-knuth-    HELD    Could not read the live feedback. Logged only.
+                mtcqph
+AI DOC REVIEW  practical-        REPORT  Daily review 12-23. Merge order below.
+                galileo-axbds8
+```
+
+### 50.3 Findings, graded
+
+```
+GRADE     FINDING                                                 STEP
+────────────────────────────────────────────────────────────────────
+CRITICAL  System tab crashes (dayMs, intentionEngine.ts:3332)     Merge q0a9ym
+CRITICAL  Tab buttons stop for Usership (punctuation loop).       Same branch.
+          The one-line crash fix alone (9ae89ef6f) exposes it.    Do not ship alone.
+CRITICAL  Weekly rebuild red since 09-20. Token rejected (401).   Replace secret
+HIGH      Repository public. 78 documents marked RESTRICTED.      S-2 decision
+HIGH      Access gaps on master: note owner, admin tools.         mrah7a + decision
+HIGH      No crisis-language check outside the unmerged QI·46.    S-2 decision
+HIGH      Shared browser leaks widget data between accounts.      Fixed on q0a9ym
+HIGH      One rate limit shared by all visitors behind a proxy.   Set TRUST_PROXY_HOPS=1
+HIGH      55 dependency vulnerabilities, 3 critical.              Supervised session
+MEDIUM    Mail needs a table. app.yaml skips migrations.          yarn migrations:up
+MEDIUM    Prices disagree: Usership $50 vs $99; Basics $399 vs $100.  S-2 decision
+MEDIUM    Field Manual states a public offering date. Confirm or remove.  S-2
+MEDIUM    LOT-01 definition phase ends 12-31. Dev kit about $120.  S-2 decision
+LOW       Three badge counts in circulation: 679, 843, 1,556.     See §51.1
+```
+
+### 50.4 Merge order (text conflicts only, not builds)
+
+```
+STEP  BRANCH                         NOTE
+──────────────────────────────────────────────────────────────────
+  1   Decide: repository public?
+  2   Replace DIGITALOCEAN_ACCESS_TOKEN
+  3   charming-albattani-q0a9ym      Clears both critical crashes
+  4   youthful-ritchie-mrah7a        Conflicts with step 3 in queries.ts, api.ts. Keep its owner check.
+  5   Basics · QI·46 · LOT-01 · CUBIQ · Badges v34     No text conflicts
+      Calendar · QIE                 Conflict in intentionEngine.ts only
+      Mail                           Conflict in 2 files
+      Astrology                      Conflict in 4 files
+      Usership                       Conflict in 7 files
+  6   Pause routines whose work waits (Mail, Calendar, Usership, Basics, Log).
+      Each rebuilds from master and reaches nothing.
+```
+
+**Pattern of the month.** Roughly 160 branches per routine since June. Each run starts again from master, builds the same feature, and nothing merges. Doctrine: a routine starts from the newest branch of its own line, not from master, until merged.
+
+### 50.5 The puzzle, one step further
+
+**Coffee → Widget → Subscription → Design System → Style → Community.** Interpretation from the repository. Not a published LOT® definition.
+
+Today's condition: each step must keep the person's own record theirs. Isolation on a shared browser, own-entries-only astrology, note text never loaded, Mail inside LOT. The chain holds only while the record stays with its owner.
+
+### 50.6 Flags
+
+```
+F1  deploy stalled (token)            F9   lag on master
+F3  re-fork drift                     F10  Mail retention and design (one design: direct_messages)
+F4  web nodes blocked                 F11  log event intake
+F5  QIE pattern lineages              F12  badge keys (27 duplicate)
+F6  Basics leak check                 F13  note ownership
+F14 signal isolation (fixed on q0a9ym, unmerged)
+F15 price drift
+F16 repository visibility             F17 crisis-language check
+F18 proxy hop setting                 F19 two codexes numbered v34
+```
+
+Interface rules for this run: unchanged from §47.6. Nothing in this wiki is ornament. One word, one meaning.
+
+---
+
+## 51. GLOSSARY ADDENDUM V — RATION · CLOCK · MEMORY · ROSTER
+
+Read after §37, §40, §42, §45 and §48.
+
+```
+RATION          Rest, food and water, counted as stores. QIE arc L46.
+RATION KEEPER   Arch102. Depleted or low energy. Asks for supply, not output.
+RESERVE FLOOR   Minimum held in hand. P236.
+SUPPLY          Reserve written down at handover. P237.
+CONTINUITY
+WATCH TRIO      Arch100 Watchkeeper · Arch101 Quartermaster · Arch102 Ration Keeper.
+ON CLOCK        Calendar v6. A task or call is running. Shown as
+                ON CLOCK 00:12:09 with Stop and Discard.
+CAL-CLOCK       Log line for the clock: CLOCK ON, then TRACKED hh:mm:ss
+                or DISCARDED.
+START           Alert button. Acknowledges the alert and starts the clock.
+WHOLE MEMORY    Astrology v7. Rhythm drawn from every Log entry the member
+                owns, past the 500-row window. Note text is never loaded.
+RHYTHM          One AstroRhythm per member. Personal hour and cycle.
+ROSTER REV      Basics. Revision number printed on each packing card.
+AMEND ROSTER    Correct size or address without standing down. Cadence,
+                billing and issue count stay.
+DURABLE         Issue shipped once only: razor handle, clipper, towel.
+                Kept across stand down and rejoin.
+STALE CARD      Packing card whose ROSTER REV is behind. Dispatch refused.
+MAIL            LOT® Mail. Private message inside LOT. /email to Name in Log.
+                Table direct_messages.
+ORPHAN          Badge checker defined and never called. Its badge cannot
+CHECKER         be earned. 20+ found and wired on the v34 branch.
+ID COLLISION    Two badges, one key. arcane_entry and grimoire_open collided
+                with v11. Renamed arcane_novice, grimoire_cracked.
+DOC/CODE DRIFT  Codex claims more than code holds. Measured, not assumed.
+ARCANE TERMINAL Badge v33 theme. Alchemy and the grimoire as a terminal.
+REST STOP       Badge v34 theme. Save point, campfire, long rest, respawn.
+                Self-care as the RPG rest cycle.
+PAD REFERENCE   CUBIQ R30. The cube reads its own pad, 16 readings, and
+                subtracts the offset. Off by default.
+TRUST PROXY     Server setting. Without it, all visitors behind one proxy
+HOPS            share one rate limit.
+```
+
+### 51.1 Badges — three counts, one reading
+
+A badge is a record of something you did. Not a score. The count depends on where you count.
+
+```
+LINE                COUNT   WHAT IT IS
+────────────────────────────────────────────────────────────────────
+TARGET CODE (v56)   1,352   Unique definitions in badges.ts on the target
+                            branch. Observatory line. Source of truth.
+TARGET CODEX        1,556   What the v56 codex claims. Gap 204 unexplained.
+MASTER + V34          679   Master code (633) plus 46 from the v34 branch.
+                            275 hidden. A separate line. Not the target.
+CODEX V33 CLAIM       843   Arcane Terminal codex. 210 above master code.
+```
+
+Rules:
+
+- **Count from code.** The codex is a story. The code is the record.
+- **Two lines exist.** The target line (1,352) and the master line (679) were built apart. They are not yet reconciled. Two codexes carry the number v34. Choose one line (F19).
+- **Classes** (§48.1) stay as read: word turn, achievement RPG, easter egg, secret boss, pattern, mastery, behavioral, milestone, calendar.
+- **Rest Stop (v34).** Twelve word turns: save point, campfire, potion, long rest, respawn, buff, debuff, level up, side quest, boss fight, inventory, party. Three RPG ranks: rest_entry, rest_class, rest_complete.
+- **Arcane Terminal (v33).** Twelve word turns, three calendar days (Paracelsus Sep 25, Newton Jan 4, Dee Jul 13), three behavioral, six RPG, four mastery (1,000 days · 200k words · 8 years · 23 registers), three secret boss.
+- **Open.** The chain `*_engines_arc` and `*_registers` awarded nothing in simulation. Likely a presence list naming badges that do not exist.
+
+### 51.2 Cohorts — the watch trio
+
+A cohort is a class the system assigns from your signals. It moves. Read it as weather.
+
+```
+LAYER                 COUNT  WHAT IT NAMES
+────────────────────────────────────────────────────────────────────
+PHYSIOLOGICAL          102   Energy shape. Arch1–Arch102.
+BEHAVIORAL COHORT       —    The way you hold a day. Profiles in §7.
+WATCH TRIO               3   Arch100 Watchkeeper (low or moderate; holds the
+                             rotation) · Arch101 Quartermaster (moderate or
+                             high; supplies it) · Arch102 Ration Keeper
+                             (depleted or low; keeps it fed).
+```
+
+- **Chains.** Arch102 appears only after P235 → P236 → P237.
+- **Coverage.** Depleted energy has 5 of 102 definitions. The thinnest band is the one that needs most care.
+- **Untested on live data.** Arch100–Arch102 have fired only in checks.
+
+### 51.3 Language rule
+
+Plain duty words: watch, muster, ration, reserve, handover. No ornament. If a word cannot be defined in one line, it is not yet a word.
+
+
+---
+
+## 52. THE LOG-WIDGET BRIDGE — QIE v166
+
+Deployed 2026-12-23. QIE v166. Not an arc. No new L-number. A bridge between the Log and the widgets.
+
+```
+PATTERN                     LOG HANDLER   WHAT IT READS
+────────────────────────────────────────────────────────────────────
+P238 log-widget-bridge      LOGBRIDGE:    3+ log signals and 3+ distinct widget
+                                          sources inside 24 h. Confidence 0.62–0.83.
+```
+
+```
+ID      NAME                          RULE
+────────────────────────────────────────────────────────────────────
+Arch103 Log Bridge Operator           Energy moderate or high. Dominant signal is
+                                      log, journal, planner, intentions or mood.
+J100    daily-log-bridge-check        10:00 UTC. Reads the previous day. 3+ notes and
+                                      3+ widget event types → log_widget_bridge.
+NODE    logWidgetBridgeNode           New WIDGET_DEPENDENCY_MAP node. Log plus 7
+                                      widget sources.
+```
+
+LOGBRIDGE: prints three lines in the Log: LOG ENTRIES · WIDGET SOURCES · LOG ↔ WIDGETS · 24H. The System widget carries the v166 entry and a USERSHIP_TRANSMISSION dated 2026-12-23.
+
+**Reading.** The Log is where a person writes. The widgets are where the system watches. P238 fires when the two agree on one day: you wrote, and you also moved through the widgets. One day of both is a bridge. Without both it stays silent.
+
+### 52.1 Registry after v166
+
+```
+PATTERNS 238 (P1–P238)   ARCHETYPES 103 (Arch1–Arch103)   JOBS 100 (J1–J100)
+```
+
+### 52.2 Honest notes (from the assembly report)
+
+- **Verified by client build only.** The server type check reports 39 errors on this branch before and after the change. Examples: scheduled-jobs.ts:1748 `results` undefined; lines 5704–5730 `fastify` and `Op` undefined. Not caused by v166. Needs its own session (F21).
+- **P238 thresholds are provisional.** Untested on live data.
+- **Field Manual counters not synced.** About.tsx still reads FM v165 · 237 · 102 · 99. Sync in the next engine session (F22).
+- **Duplicate lineage.** `upbeat-curie-etk8nf` holds the same idea as "v114" on a v113 base. Superseded by v166. Ignore that branch.
+- **Not done:** new physiological cohort analysis beyond the archetype count.
+
+---
+
+## 53. FIELD INTAKE — 2026-12-24
+
+Scan window: 12-23 06:10 UTC → 12-24 06:10 UTC. Nineteen commits across fourteen branches. Master unchanged since 2026-11-17 (37 days). Source of truth: `claude/quantum-engine-widgets-RgFfC`. Web nodes (lot-systems.com/about, institute., brand.) not readable from this environment. Tenth run in a row. Repository sources only.
+
+The checkout began on a stale branch again (master line, wiki v87). Switched to the target before writing.
+
+### 53.1 Landed on target
+
+```
+STREAM         STATE    SUBSTANCE
+────────────────────────────────────────────────────────────────────
+QIE v166       SEALED   LOG-WIDGET BRIDGE (§52). P238 · Arch103 · J100.
+BADGE v57      SEALED   THE SOLSTICE. +31. 1,352 → 1,383 in code.
+                        1,556 → 1,587 claimed. See §54.1.
+WIKI v152      SEALED   §49–§51 rendered.
+```
+
+### 53.2 Reported work (branch only, not canon)
+
+```
+STREAM         BRANCH (suffix)   STATE   SUBSTANCE
+────────────────────────────────────────────────────────────────────
+WIDGET HEALTH  charming-         BRANCH  Fixes the System tab crash (dayMs) and the
+ (rebuild)     albattani-                missing note owner check. 13 faults, 23 files.
+               9m2yr4                    Rebuilt from master: lacks part of the q0a9ym
+                                         work (shared browser, false logout, 15 months).
+                                         Keep q0a9ym as the merge. Take the owner
+                                         check from here or from o926gv.
+LOG SYSTEM     youthful-         BRANCH  /story takes day, week, month, year. High and
+               ritchie-o926gv            low points computed by LOT; the AI vendor
+                                         writes prose only. Fixes Ctrl+Enter deleting
+                                         the entry just saved. Replaces mrah7a.
+MAIL v1.2      determined-       BRANCH  Suspended members no longer offered in Cohort.
+                turing-0zkld8            Malformed send → 400, not 500. Fast-forward.
+                                         Needs table direct_messages. app.yaml does
+                                         not run migrations.
+CALENDAR v7    dreamy-           BRANCH  Daily and weekly entries. CLOCK CHECK alert
+                babbage-e1a47w           after 4 h of running time.
+ASTROLOGY v8   practical-        BRANCH  RESTORED SKY. Entries from before July 2026
+                curie-9s1u5k             count toward the rhythm. Contains v2–v8.
+BASICS         beautiful-        BRANCH  Other features cannot erase the shipping
+                johnson-2mffh5           record. Lapsed Usership holds dispatch.
+                                         No payment processor connected: confirm
+                                         payment by hand before dispatch.
+QI·46 F32      cool-tesla-       BRANCH  COSMO gate holds harm and intimacy language;
+                dqfy4z                   plans and passive wishes heard. v0.13.0-f32.
+                                         Smoke 142/142. 0 of 70 voice replies written.
+USERSHIP 12L   elegant-          PROPOSAL  Each month closes into a paragraph, a
+                mendel-4ziuim            sentence and a word. Twelve months, one
+                                         drawing: the Core. No code. Not approved.
+LOT-01         brave-lamport-    BRANCH  Firmware never switched the screen on: fixed.
+                sxex0u                   New board shape, tolerance study, body drawings.
+CUBIQ R31      tender-turing-    DOCS    First bench plan for the 10 mm hop. Stock
+                uwo5u5                   motor strong enough, too heavy: 82 g vs 54 g.
+HELD           fervent-knuth-    HELD    Self-assembly held again. Live feedback
+                bopyjm                   unreadable.
+DIAGNOSTICS    inspiring-volta-  DOCS    Health check. Second study of button lag.
+                u26d9r, brave-
+                rubin-2kadcs
+```
+
+### 53.3 Findings, graded
+
+```
+GRADE     FINDING                                                   BASIS
+────────────────────────────────────────────────────────────────────────────
+CRITICAL  Background jobs cannot run from master code. 48 of 50     Checked
+          functions load data through a wrong path
+          (#server/models/log.js → log.js.js). Covers weekly
+          stories, daily checks, monthly emails. DO NOT apply the
+          one-line fix alone: it starts everything at once,
+          including email to real members. Decide first. (F20)
+CRITICAL  System tab crash on master (dayMs, intentionEngine.ts     Checked
+          :3332). Merge q0a9ym.
+CRITICAL  Weekly rebuild red. DigitalOcean token rejected. Next     Reported
+          run Sunday 12-27 21:00 UTC. It will fail.
+HIGH      Five job queries use an outdated filter ($gte). Wrong     Checked
+          results once the jobs run. Fix before switching on.
+HIGH      Ctrl+Enter inside 7 s of typing deletes the entry just    Reproduced
+          saved. Fixed on o926gv.
+HIGH      Memory Story freezes near 100 answers. Cap and cache.     Reported
+HIGH      Repository public. 78 documents marked restricted. (F16)  Checked
+HIGH      No crisis-language check outside unmerged QI·46. (F17)    Reported
+HIGH      56 dependency vulnerabilities, 3 critical.                Reported
+MEDIUM    Log cleanup tools delete real notes containing            Checked
+          "log record" or "will be deleted" (api.ts:1324, :1475).
+          Match empty notes only.
+MEDIUM    LOT-01 definition phase ends 12-31. Dev kit about $120.   Reported
+MEDIUM    100-user milestone due this month. Confirm status.        Checked
+MEDIUM    Field Manual states an offering at $4.00 a share on       Checked
+          2027-01-25. Confirm or remove.
+MEDIUM    Basics price $399 on master, $100 on the Basics branch.   Mixed
+LOW       Two badge lines. Codex claims 204 more than code.         Checked
+```
+
+### 53.4 Merge order (from the 12-24 review)
+
+1. Decide whether the repository stays public. Replace the DigitalOcean token before Sunday.
+2. Merge `charming-albattani-q0a9ym`. Rebuild. Sign in as a Usership member. Click Log, Settings, System.
+3. Merge `youthful-ritchie-o926gv`. Conflicts with step 2 in RecipeWidget.tsx, intentionEngine.ts, api.ts. Keep its note owner check. It also repairs the weekly story job.
+4. Decide on the other background jobs and the mailing list. Then fix the path.
+5. Merge the rest one at a time.
+
+```
+AGAINST STEP 2                      BRANCHES
+────────────────────────────────────────────────────────────────────
+No text conflicts                   Basics · QI·46 · LOT-01 · CUBIQ ·
+                                    Usership proposal · Badges v34
+Conflict in intentionEngine.ts      Calendar · Quantum Intent Engine
+ only                               with Badges v57
+Conflict in 2 files                 Mail
+Conflict in 5 files                 Astrology
+```
+
+These are text-conflict checks, not builds. Merging needs S-2.
+
+### 53.5 The puzzle, one step further
+
+**Coffee → Widget → Subscription → Design System → Style → Community**
+
+Reading of the repository, not a published definition. Today's answer: the chain is a compression. Many coffees become entries. Entries become a month. A month becomes a word. Twelve words become a portrait another person can read. Each step keeps less and means more.
+
+The weak link is Subscription. It depends on jobs that run over time. Those are the jobs that cannot run (F20).
+
+| Step | Moved today |
+|---|---|
+| Coffee | Can repeat daily or weekly (Calendar v7). |
+| Widget | Reads older entries too (Astrology v8). Log and widgets bridged (P238). |
+| Subscription | Proposed: each month closes into one word. |
+| Design System | Proposed: spacing follows the months, then folds under one `LOT® AI:` line. |
+| Style | "A hug asks for nothing." Warmth, not romance (QI·46 F32). |
+| Community | No change. |
+
+### 53.6 Flags
+
+```
+F1  deploy stalled (token)          F12 badge keys (27 duplicate)
+F3  re-fork drift                   F13 note ownership
+F4  web nodes blocked               F14 signal isolation
+F5  QIE pattern lineages            F15 price drift
+F6  Basics leak check               F16 repository visibility
+F9  lag on master                   F17 crisis-language check
+F10 Mail design                     F18 proxy hop setting
+F11 log event intake                F19 two codexes numbered v34
+NEW F20 background jobs: wrong import path, decision before fix
+NEW F21 server type check: 39 errors on target
+NEW F22 Field Manual counters behind QIE (FM v165, QIE v166)
+```
+
+---
+
+## 54. GLOSSARY ADDENDUM VI — SOLSTICE · BRIDGE · CLOCK CHECK · TWELVE LAYERS
+
+Read after §37, §40, §42, §45, §48 and §51.
+
+```
+LOG BRIDGE      P238. The day you wrote and moved through widgets.
+LOG BRIDGE      Arch103. Moderate or high energy. Writes first, then
+OPERATOR        checks the instruments.
+LOGBRIDGE:      Log line. LOG ENTRIES · WIDGET SOURCES · LOG ↔ WIDGETS · 24H.
+CLOCK CHECK     Calendar v7. Alert after 4 h of running time. Asks if the
+                clock should still be on.
+REPEAT ENTRY    Calendar v7. A daily or weekly entry. One rule, many days.
+RESTORED SKY    Astrology v8. Entries from before July 2026 count toward
+                the rhythm. The sky is restored to older Logs.
+HOP             CUBIQ R31. The 10 mm jump of the cube. First bench plan.
+TWELVE LAYERS   Usership proposal. Each month closes into a paragraph, a
+                sentence and a word. Not approved.
+THE CORE        The one drawing a member holds after twelve months.
+                Belongs to no other member.
+TWO CLOCKS      Time opens the layer. Depth sets its density. A quiet
+                month is short and honest. Never withheld.
+GATE HOLD       QI·46 F32. COSMO® gate stops a reply: harm, intimacy,
+                a plan or a passive wish heard in the person's words.
+SUSPENDED       Member who cannot receive. Mail v1.2 no longer offers
+ MEMBER         them in Cohort.
+STALE BRANCH    Branch rebuilt from master instead of the newest of its
+                line. About 160 per routine since June. None merged.
+SOLSTICE        Badge v57 theme. Winter as survival. Candle, hearth,
+                hibernate, thaw.
+THAW            Comeback bonus. Check in after a gap of 14+ days.
+DEVICE LEDGER   Local record on the device (localStorage) that keeps
+                streak, age and gap for badges. Not server data.
+```
+
+### 54.1 Badges — the Solstice, and what every class means
+
+A badge is a record of something you did. Not a score. Read the count from code, never from the codex.
+
+```
+LINE                   COUNT   NOTE
+────────────────────────────────────────────────────────────────────
+TARGET CODE (v57)      1,383   Unique ids in badges.ts. Source of truth.
+TARGET CODEX           1,587   Codex v57 claim. Gap 204. Unchanged. Unexplained.
+MASTER + V34             679   Separate line. Not the target. (F19)
+```
+
+Counted from code after v57 (`scripts/badge_audit.py`):
+
+```
+CLASS (code field)         COUNT   WHAT IT RECORDS
+────────────────────────────────────────────────────────────────────
+word_turn                    525   A word you wrote that opens a badge.
+achievement_rpg              319   Ranks. Entry, class, complete.
+easter_egg (time, misc)      209   A clock time or an odd act.
+secret_boss (hidden)         125   Hidden until earned.
+pattern                       54   A way of living, seen over time.
+mastery_tier / mastery     35/12   Long runs. Days, words, years.
+behavioral                    33   A habit, a session, a return.
+milestone                     28   A count reached.
+calendar (3 spellings)    21/6/4   A date on the year.
+achievement                   12   Early plain ranks.
+TOTAL                      1,383
+```
+
+**Solstice v57 — 31 badges.** Self-care as winter survival: candle is a tiny power-up, hearth is a safe room, hibernate is low-power mode, thaw is the comeback.
+
+```
+CLASS            N   BADGES
+────────────────────────────────────────────────────────────────────
+Word turn       12   longest_night · candle_lit · hearth_warm · hibernate_mode ·
+                     frost_bloom · snow_day · cocoa_steam · evergreen_hold ·
+                     yule_log · lantern_walk · sun_return · seed_sleep
+Calendar         3   winter_solstice (Dec 21) · summer_solstice (Jun 21) ·
+                     kepler_day (Dec 27)
+Behavioral       3   solstice_session (3+ words) · candle_hour (4:32 PM) ·
+                     thaw_return (check in after 14+ day gap)
+Achievement RPG  6   solstice_entry · solstice_class · solstice_complete ·
+                     midwinter_arc · forty_seven_engines_arc · solstice_opus
+Mastery          4   solstice_streak (21 d) · hundred_nights (100 d) ·
+                     solar_return (2,191 d) · forty_seven_registers [COSMIC]
+Secret boss      3   stonehenge_align · aurora_veil · midnight_sun
+```
+
+Known limits, stated plainly:
+
+- Streak, age and gap come from the device ledger, not the server.
+- `solstice_opus` needs `journalEntries`. No caller passes it. Not earnable yet.
+- `forty_seven_engines_arc` and `forty_seven_registers` have no award logic. They need an engine-to-badge map.
+- Calendar, arc and mastery badges from v55 have no award logic.
+- 27 duplicate object keys in `BADGES`. Last one wins.
+- Next engine candidates (v58): THE ARENA (bout, champion, training) · THE LIBRARY OF BABEL (Borges Aug 24, Le Guin Oct 21).
+
+### 54.2 Cohorts — three layers, one rule
+
+A cohort is a class the system assigns from your signals. It moves. Read it as weather.
+
+```
+LAYER             COUNT  WHAT IT NAMES
+────────────────────────────────────────────────────────────────────
+PHYSIOLOGICAL      103   Energy shape. Arch1–Arch103.
+BEHAVIORAL          —    The way you hold a day. Profiles in §7.
+WATCH TRIO           3   Arch100 Watchkeeper · Arch101 Quartermaster ·
+                         Arch102 Ration Keeper (§51.2).
+BRIDGE               1   Arch103 Log Bridge Operator. Joins the Log to the
+                         widgets.
+```
+
+Rule: the cohort never names the person. It names the day. Cohorts that have fired only in checks are marked untested. Arch100–Arch103 are untested on live data.
+
+### 54.3 Language rule
+
+Plain duty words: watch, muster, ration, reserve, handover, bridge, clock check. No ornament. One word, one meaning. If a word cannot be defined in one line, it is not yet a word.
+
+---
+
+*LOT-WIKI-v153 · Layers of Time · Field Manual Sync v165 (QIE v166) · 2026-12-24*  
+*COSMO® Day 909. The ethics gate has never closed.*  
+*Next pass: decide F20 · merge order steps 1–3 (S-2) · sync Field Manual to v166 · web nodes.*

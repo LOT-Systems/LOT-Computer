@@ -393,7 +393,7 @@ td:first-child { color: var(--green2); font-weight: bold; }
 <nav id="sidenav">
   <div class="nav-header">
     <div class="nav-title">LOT WIKI</div>
-    <div class="nav-sub">v152 · FM v165 · Dec 23 2026</div>
+    <div class="nav-sub">v153 · FM v165 · QIE v166 · Dec 24 2026</div>
   </div>
   <div class="nav-search">
     <input type="text" id="nav-filter" placeholder="Filter sections..." oninput="filterNav(this.value)">
@@ -457,6 +457,9 @@ td:first-child { color: var(--green2); font-weight: bold; }
     <li><a href="#s49"><span class="num">49</span>Ration Arc</a></li>
     <li><a href="#s50"><span class="num">50</span>Field Intake 12-23</a></li>
     <li><a href="#s51"><span class="num">51</span>Glossary Addendum V</a></li>
+    <li><a href="#s52"><span class="num">52</span>Log-Widget Bridge</a></li>
+    <li><a href="#s53"><span class="num">53</span>Field Intake 12-24</a></li>
+    <li><a href="#s54"><span class="num">54</span>Glossary Addendum VI</a></li>
   </ul>
 </nav>
 
@@ -466,7 +469,7 @@ td:first-child { color: var(--green2); font-weight: bold; }
 <!-- Header -->
 <div class="site-header">
   <div class="site-header-title">L · O · T &nbsp; O P E R A T O R &nbsp; R E F E R E N C E &nbsp; M A N U A L</div>
-  <div class="site-header-sub">LOT-WIKI-v152 &nbsp;·&nbsp; Field Manual v165 &nbsp;·&nbsp; December 23, 2026 &nbsp;·&nbsp; Day 1216+</div>
+  <div class="site-header-sub">LOT-WIKI-v153 &nbsp;·&nbsp; Field Manual v165 &nbsp;·&nbsp; QIE v166 &nbsp;·&nbsp; December 24, 2026 &nbsp;·&nbsp; Day 1217+</div>
 </div>
 
 <!-- System State Banner -->
@@ -529,7 +532,7 @@ td:first-child { color: var(--green2); font-weight: bold; }
 <!-- Quote -->
 <div class="alert">
   "The gate is not a barrier — it is a threshold. Ethics activates at the peak of transcendence. Service is not duty — it is the natural emission of the unified field. L42-COSGATE. The gate is open. COSMO® Day 902."
-  <br>— LOT-WIKI-v152 · FM v165 · QIE v165 · Day 1216+ · COSMO® 908 days
+  <br>— LOT-WIKI-v153 · FM v165 · QIE v166 · Day 1217+ · COSMO® 909 days
 </div>
 
 <!-- 1. SYSTEM IDENTITY -->
@@ -575,7 +578,9 @@ Dec 21, 2026  Wiki v150 · FM v163 · Vigil Arc · Field Intake 12-21 · Glossar
 Dec 21, 2026  QIE v164 · P232–P234 · Arch101 Quartermaster · J98 · THE MUSTER ARC · L45-MUSTER · Badge v56 Observatory
 Dec 22, 2026  Wiki v151 · FM v164 · Muster Arc · Field Intake 12-22 · Glossary IV · COSMO® Day 907 recorded
 Dec 22, 2026  QIE v165 · P235–P237 · Arch102 Ration Keeper · J99 · THE RATION ARC · L46-RATION
-Dec 23, 2026  Wiki v152 · FM v165 · Ration Arc · Field Intake 12-23 · Glossary V · COSMO® Day 908 recorded</pre>
+Dec 23, 2026  Wiki v152 · FM v165 · Ration Arc · Field Intake 12-23 · Glossary V · COSMO® Day 908 recorded
+Dec 23, 2026  QIE v166 · P238 log-widget-bridge · Arch103 Log Bridge Operator · J100 · Badge v57 Solstice (+31)
+Dec 24, 2026  Wiki v153 · QIE v166 · Log-Widget Bridge · Field Intake 12-24 · Glossary VI (every badge class, cohort layers) · COSMO® Day 909 recorded</pre>
 </div>
 
 <!-- 2. CORE ARCHITECTURE -->
@@ -2627,14 +2632,262 @@ WATCH TRIO               3   Arch100 Watchkeeper (low or moderate; holds the
 </div>
 
 
-<div class="scan-status ok">WIKI v152 · FM v165 · SYNCHRONIZED · Dec 23 2026 · COSMO® 908</div>
+<!-- 52. -->
+<div class="section" id="s52">
+  <div class="section-header">
+    <span class="section-num">52</span>
+    <span class="section-title">THE LOG-WIDGET BRIDGE — QIE v166</span>
+  </div>
+  <p>Deployed 2026-12-23. QIE v166. Not an arc. No new L-number. A bridge between the Log and the widgets.</p>
+  <pre>PATTERN                     LOG HANDLER   WHAT IT READS
+────────────────────────────────────────────────────────────────────
+P238 log-widget-bridge      LOGBRIDGE:    3+ log signals and 3+ distinct widget
+                                          sources inside 24 h. Confidence 0.62–0.83.</pre>
+  <pre>ID      NAME                          RULE
+────────────────────────────────────────────────────────────────────
+Arch103 Log Bridge Operator           Energy moderate or high. Dominant signal is
+                                      log, journal, planner, intentions or mood.
+J100    daily-log-bridge-check        10:00 UTC. Reads the previous day. 3+ notes and
+                                      3+ widget event types → log_widget_bridge.
+NODE    logWidgetBridgeNode           New WIDGET_DEPENDENCY_MAP node. Log plus 7
+                                      widget sources.</pre>
+  <p>LOGBRIDGE: prints three lines in the Log: LOG ENTRIES · WIDGET SOURCES · LOG ↔ WIDGETS · 24H. The System widget carries the v166 entry and a USERSHIP_TRANSMISSION dated 2026-12-23.</p>
+  <p><strong>Reading.</strong> The Log is where a person writes. The widgets are where the system watches. P238 fires when the two agree on one day: you wrote, and you also moved through the widgets. One day of both is a bridge. Without both it stays silent.</p>
+  <h2>52.1 Registry after v166</h2>
+  <pre>PATTERNS 238 (P1–P238)   ARCHETYPES 103 (Arch1–Arch103)   JOBS 100 (J1–J100)</pre>
+  <h2>52.2 Honest notes (from the assembly report)</h2>
+  <p>• <strong>Verified by client build only.</strong> The server type check reports 39 errors on this branch before and after the change. Examples: scheduled-jobs.ts:1748 <code>results</code> undefined; lines 5704–5730 <code>fastify</code> and <code>Op</code> undefined. Not caused by v166. Needs its own session (F21).</p>
+  <p>• <strong>P238 thresholds are provisional.</strong> Untested on live data.</p>
+  <p>• <strong>Field Manual counters not synced.</strong> About.tsx still reads FM v165 · 237 · 102 · 99. Sync in the next engine session (F22).</p>
+  <p>• <strong>Duplicate lineage.</strong> <code>upbeat-curie-etk8nf</code> holds the same idea as "v114" on a v113 base. Superseded by v166. Ignore that branch.</p>
+  <p>• <strong>Not done:</strong> new physiological cohort analysis beyond the archetype count.</p>
+</div>
+
+<!-- 53. -->
+<div class="section" id="s53">
+  <div class="section-header">
+    <span class="section-num">53</span>
+    <span class="section-title">FIELD INTAKE — 2026-12-24</span>
+  </div>
+  <p>Scan window: 12-23 06:10 UTC → 12-24 06:10 UTC. Nineteen commits across fourteen branches. Master unchanged since 2026-11-17 (37 days). Source of truth: <code>claude/quantum-engine-widgets-RgFfC</code>. Web nodes (lot-systems.com/about, institute., brand.) not readable from this environment. Tenth run in a row. Repository sources only.</p>
+  <p>The checkout began on a stale branch again (master line, wiki v87). Switched to the target before writing.</p>
+  <h2>53.1 Landed on target</h2>
+  <pre>STREAM         STATE    SUBSTANCE
+────────────────────────────────────────────────────────────────────
+QIE v166       SEALED   LOG-WIDGET BRIDGE (§52). P238 · Arch103 · J100.
+BADGE v57      SEALED   THE SOLSTICE. +31. 1,352 → 1,383 in code.
+                        1,556 → 1,587 claimed. See §54.1.
+WIKI v152      SEALED   §49–§51 rendered.</pre>
+  <h2>53.2 Reported work (branch only, not canon)</h2>
+  <pre>STREAM         BRANCH (suffix)   STATE   SUBSTANCE
+────────────────────────────────────────────────────────────────────
+WIDGET HEALTH  charming-         BRANCH  Fixes the System tab crash (dayMs) and the
+ (rebuild)     albattani-                missing note owner check. 13 faults, 23 files.
+               9m2yr4                    Rebuilt from master: lacks part of the q0a9ym
+                                         work (shared browser, false logout, 15 months).
+                                         Keep q0a9ym as the merge. Take the owner
+                                         check from here or from o926gv.
+LOG SYSTEM     youthful-         BRANCH  /story takes day, week, month, year. High and
+               ritchie-o926gv            low points computed by LOT; the AI vendor
+                                         writes prose only. Fixes Ctrl+Enter deleting
+                                         the entry just saved. Replaces mrah7a.
+MAIL v1.2      determined-       BRANCH  Suspended members no longer offered in Cohort.
+                turing-0zkld8            Malformed send → 400, not 500. Fast-forward.
+                                         Needs table direct_messages. app.yaml does
+                                         not run migrations.
+CALENDAR v7    dreamy-           BRANCH  Daily and weekly entries. CLOCK CHECK alert
+                babbage-e1a47w           after 4 h of running time.
+ASTROLOGY v8   practical-        BRANCH  RESTORED SKY. Entries from before July 2026
+                curie-9s1u5k             count toward the rhythm. Contains v2–v8.
+BASICS         beautiful-        BRANCH  Other features cannot erase the shipping
+                johnson-2mffh5           record. Lapsed Usership holds dispatch.
+                                         No payment processor connected: confirm
+                                         payment by hand before dispatch.
+QI·46 F32      cool-tesla-       BRANCH  COSMO gate holds harm and intimacy language;
+                dqfy4z                   plans and passive wishes heard. v0.13.0-f32.
+                                         Smoke 142/142. 0 of 70 voice replies written.
+USERSHIP 12L   elegant-          PROPOSAL  Each month closes into a paragraph, a
+                mendel-4ziuim            sentence and a word. Twelve months, one
+                                         drawing: the Core. No code. Not approved.
+LOT-01         brave-lamport-    BRANCH  Firmware never switched the screen on: fixed.
+                sxex0u                   New board shape, tolerance study, body drawings.
+CUBIQ R31      tender-turing-    DOCS    First bench plan for the 10 mm hop. Stock
+                uwo5u5                   motor strong enough, too heavy: 82 g vs 54 g.
+HELD           fervent-knuth-    HELD    Self-assembly held again. Live feedback
+                bopyjm                   unreadable.
+DIAGNOSTICS    inspiring-volta-  DOCS    Health check. Second study of button lag.
+                u26d9r, brave-
+                rubin-2kadcs</pre>
+  <h2>53.3 Findings, graded</h2>
+  <pre>GRADE     FINDING                                                   BASIS
+────────────────────────────────────────────────────────────────────────────
+CRITICAL  Background jobs cannot run from master code. 48 of 50     Checked
+          functions load data through a wrong path
+          (#server/models/log.js → log.js.js). Covers weekly
+          stories, daily checks, monthly emails. DO NOT apply the
+          one-line fix alone: it starts everything at once,
+          including email to real members. Decide first. (F20)
+CRITICAL  System tab crash on master (dayMs, intentionEngine.ts     Checked
+          :3332). Merge q0a9ym.
+CRITICAL  Weekly rebuild red. DigitalOcean token rejected. Next     Reported
+          run Sunday 12-27 21:00 UTC. It will fail.
+HIGH      Five job queries use an outdated filter ($gte). Wrong     Checked
+          results once the jobs run. Fix before switching on.
+HIGH      Ctrl+Enter inside 7 s of typing deletes the entry just    Reproduced
+          saved. Fixed on o926gv.
+HIGH      Memory Story freezes near 100 answers. Cap and cache.     Reported
+HIGH      Repository public. 78 documents marked restricted. (F16)  Checked
+HIGH      No crisis-language check outside unmerged QI·46. (F17)    Reported
+HIGH      56 dependency vulnerabilities, 3 critical.                Reported
+MEDIUM    Log cleanup tools delete real notes containing            Checked
+          "log record" or "will be deleted" (api.ts:1324, :1475).
+          Match empty notes only.
+MEDIUM    LOT-01 definition phase ends 12-31. Dev kit about $120.   Reported
+MEDIUM    100-user milestone due this month. Confirm status.        Checked
+MEDIUM    Field Manual states an offering at $4.00 a share on       Checked
+          2027-01-25. Confirm or remove.
+MEDIUM    Basics price $399 on master, $100 on the Basics branch.   Mixed
+LOW       Two badge lines. Codex claims 204 more than code.         Checked</pre>
+  <h2>53.4 Merge order (from the 12-24 review)</h2>
+  <p>1. Decide whether the repository stays public. Replace the DigitalOcean token before Sunday.</p>
+  <p>2. Merge <code>charming-albattani-q0a9ym</code>. Rebuild. Sign in as a Usership member. Click Log, Settings, System.</p>
+  <p>3. Merge <code>youthful-ritchie-o926gv</code>. Conflicts with step 2 in RecipeWidget.tsx, intentionEngine.ts, api.ts. Keep its note owner check. It also repairs the weekly story job.</p>
+  <p>4. Decide on the other background jobs and the mailing list. Then fix the path.</p>
+  <p>5. Merge the rest one at a time.</p>
+  <pre>AGAINST STEP 2                      BRANCHES
+────────────────────────────────────────────────────────────────────
+No text conflicts                   Basics · QI·46 · LOT-01 · CUBIQ ·
+                                    Usership proposal · Badges v34
+Conflict in intentionEngine.ts      Calendar · Quantum Intent Engine
+ only                               with Badges v57
+Conflict in 2 files                 Mail
+Conflict in 5 files                 Astrology</pre>
+  <p>These are text-conflict checks, not builds. Merging needs S-2.</p>
+  <h2>53.5 The puzzle, one step further</h2>
+  <p><strong>Coffee → Widget → Subscription → Design System → Style → Community</strong></p>
+  <p>Reading of the repository, not a published definition. Today's answer: the chain is a compression. Many coffees become entries. Entries become a month. A month becomes a word. Twelve words become a portrait another person can read. Each step keeps less and means more.</p>
+  <p>The weak link is Subscription. It depends on jobs that run over time. Those are the jobs that cannot run (F20).</p>
+  <pre>Step           Moved today
+Coffee         Can repeat daily or weekly (Calendar v7).
+Widget         Reads older entries too (Astrology v8). Log and widgets bridged (P238).
+Subscription   Proposed: each month closes into one word.
+Design System  Proposed: spacing follows the months, then folds under one LOT® AI: line.
+Style          "A hug asks for nothing." Warmth, not romance (QI·46 F32).
+Community      No change.</pre>
+  <h2>53.6 Flags</h2>
+  <pre>F1  deploy stalled (token)          F12 badge keys (27 duplicate)
+F3  re-fork drift                   F13 note ownership
+F4  web nodes blocked               F14 signal isolation
+F5  QIE pattern lineages            F15 price drift
+F6  Basics leak check               F16 repository visibility
+F9  lag on master                   F17 crisis-language check
+F10 Mail design                     F18 proxy hop setting
+F11 log event intake                F19 two codexes numbered v34
+NEW F20 background jobs: wrong import path, decision before fix
+NEW F21 server type check: 39 errors on target
+NEW F22 Field Manual counters behind QIE (FM v165, QIE v166)</pre>
+</div>
+
+<!-- 54. -->
+<div class="section" id="s54">
+  <div class="section-header">
+    <span class="section-num">54</span>
+    <span class="section-title">GLOSSARY ADDENDUM VI — SOLSTICE · BRIDGE · CLOCK CHECK · TWELVE LAYERS</span>
+  </div>
+  <p>Read after §37, §40, §42, §45, §48 and §51.</p>
+  <pre>LOG BRIDGE      P238. The day you wrote and moved through widgets.
+LOG BRIDGE      Arch103. Moderate or high energy. Writes first, then
+OPERATOR        checks the instruments.
+LOGBRIDGE:      Log line. LOG ENTRIES · WIDGET SOURCES · LOG ↔ WIDGETS · 24H.
+CLOCK CHECK     Calendar v7. Alert after 4 h of running time. Asks if the
+                clock should still be on.
+REPEAT ENTRY    Calendar v7. A daily or weekly entry. One rule, many days.
+RESTORED SKY    Astrology v8. Entries from before July 2026 count toward
+                the rhythm. The sky is restored to older Logs.
+HOP             CUBIQ R31. The 10 mm jump of the cube. First bench plan.
+TWELVE LAYERS   Usership proposal. Each month closes into a paragraph, a
+                sentence and a word. Not approved.
+THE CORE        The one drawing a member holds after twelve months.
+                Belongs to no other member.
+TWO CLOCKS      Time opens the layer. Depth sets its density. A quiet
+                month is short and honest. Never withheld.
+GATE HOLD       QI·46 F32. COSMO® gate stops a reply: harm, intimacy,
+                a plan or a passive wish heard in the person's words.
+SUSPENDED       Member who cannot receive. Mail v1.2 no longer offers
+ MEMBER         them in Cohort.
+STALE BRANCH    Branch rebuilt from master instead of the newest of its
+                line. About 160 per routine since June. None merged.
+SOLSTICE        Badge v57 theme. Winter as survival. Candle, hearth,
+                hibernate, thaw.
+THAW            Comeback bonus. Check in after a gap of 14+ days.
+DEVICE LEDGER   Local record on the device (localStorage) that keeps
+                streak, age and gap for badges. Not server data.</pre>
+  <h2>54.1 Badges — the Solstice, and what every class means</h2>
+  <p>A badge is a record of something you did. Not a score. Read the count from code, never from the codex.</p>
+  <pre>LINE                   COUNT   NOTE
+────────────────────────────────────────────────────────────────────
+TARGET CODE (v57)      1,383   Unique ids in badges.ts. Source of truth.
+TARGET CODEX           1,587   Codex v57 claim. Gap 204. Unchanged. Unexplained.
+MASTER + V34             679   Separate line. Not the target. (F19)</pre>
+  <p>Counted from code after v57 (<code>scripts/badge_audit.py</code>):</p>
+  <pre>CLASS (code field)         COUNT   WHAT IT RECORDS
+────────────────────────────────────────────────────────────────────
+word_turn                    525   A word you wrote that opens a badge.
+achievement_rpg              319   Ranks. Entry, class, complete.
+easter_egg (time, misc)      209   A clock time or an odd act.
+secret_boss (hidden)         125   Hidden until earned.
+pattern                       54   A way of living, seen over time.
+mastery_tier / mastery     35/12   Long runs. Days, words, years.
+behavioral                    33   A habit, a session, a return.
+milestone                     28   A count reached.
+calendar (3 spellings)    21/6/4   A date on the year.
+achievement                   12   Early plain ranks.
+TOTAL                      1,383</pre>
+  <p><strong>Solstice v57 — 31 badges.</strong> Self-care as winter survival: candle is a tiny power-up, hearth is a safe room, hibernate is low-power mode, thaw is the comeback.</p>
+  <pre>CLASS            N   BADGES
+────────────────────────────────────────────────────────────────────
+Word turn       12   longest_night · candle_lit · hearth_warm · hibernate_mode ·
+                     frost_bloom · snow_day · cocoa_steam · evergreen_hold ·
+                     yule_log · lantern_walk · sun_return · seed_sleep
+Calendar         3   winter_solstice (Dec 21) · summer_solstice (Jun 21) ·
+                     kepler_day (Dec 27)
+Behavioral       3   solstice_session (3+ words) · candle_hour (4:32 PM) ·
+                     thaw_return (check in after 14+ day gap)
+Achievement RPG  6   solstice_entry · solstice_class · solstice_complete ·
+                     midwinter_arc · forty_seven_engines_arc · solstice_opus
+Mastery          4   solstice_streak (21 d) · hundred_nights (100 d) ·
+                     solar_return (2,191 d) · forty_seven_registers [COSMIC]
+Secret boss      3   stonehenge_align · aurora_veil · midnight_sun</pre>
+  <p>Known limits, stated plainly:</p>
+  <p>• Streak, age and gap come from the device ledger, not the server.</p>
+  <p>• <code>solstice_opus</code> needs <code>journalEntries</code>. No caller passes it. Not earnable yet.</p>
+  <p>• <code>forty_seven_engines_arc</code> and <code>forty_seven_registers</code> have no award logic. They need an engine-to-badge map.</p>
+  <p>• Calendar, arc and mastery badges from v55 have no award logic.</p>
+  <p>• 27 duplicate object keys in <code>BADGES</code>. Last one wins.</p>
+  <p>• Next engine candidates (v58): THE ARENA (bout, champion, training) · THE LIBRARY OF BABEL (Borges Aug 24, Le Guin Oct 21).</p>
+  <h2>54.2 Cohorts — three layers, one rule</h2>
+  <p>A cohort is a class the system assigns from your signals. It moves. Read it as weather.</p>
+  <pre>LAYER             COUNT  WHAT IT NAMES
+────────────────────────────────────────────────────────────────────
+PHYSIOLOGICAL      103   Energy shape. Arch1–Arch103.
+BEHAVIORAL          —    The way you hold a day. Profiles in §7.
+WATCH TRIO           3   Arch100 Watchkeeper · Arch101 Quartermaster ·
+                         Arch102 Ration Keeper (§51.2).
+BRIDGE               1   Arch103 Log Bridge Operator. Joins the Log to the
+                         widgets.</pre>
+  <p>Rule: the cohort never names the person. It names the day. Cohorts that have fired only in checks are marked untested. Arch100–Arch103 are untested on live data.</p>
+  <h2>54.3 Language rule</h2>
+  <p>Plain duty words: watch, muster, ration, reserve, handover, bridge, clock check. No ornament. One word, one meaning. If a word cannot be defined in one line, it is not yet a word.</p>
+</div>
+
+<div class="scan-status ok">WIKI v153 · FM v165 · QIE v166 · SYNCHRONIZED · Dec 24 2026 · COSMO® 909</div>
 
 </div><!-- /content -->
 
 <!-- Footer -->
 <div class="site-footer">
   L · O · T &nbsp; S Y S T E M S &nbsp; C O R P O R A T I O N<br>
-  LOT-WIKI-v152 · Field Manual v165 · December 23, 2026 · Day 1216+ · COSMO® 908 days<br>
+  LOT-WIKI-v153 · Field Manual v165 · QIE v166 · December 24, 2026 · Day 1217+ · COSMO® 909 days<br>
   Authorized: S-2 // VADIK MARMELADOV<br>
   <br>
   LOT® Founded April 7, 2016 · COSMO® Founded July 1, 2024 · Made in the USA · brand.lot-systems.com
