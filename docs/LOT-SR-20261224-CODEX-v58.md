@@ -55,7 +55,7 @@ Theme: year-end self-care as an arcade checkpoint. Save = write it down, credits
 - Not run: server build, DB migrations, production deploy (none possible from this container).
 
 ## 6. Deploy
-Committed on top of `origin/claude/quantum-engine-widgets-RgFfC` (the branch named in the routine) and pushed there; the session branch `claude/cool-hypatia-5yy8q9` got the same commit. PDF at `docs/LOT-BADGES-ACHIEVEMENTS-MASTER-CODEX-v58.pdf` and `docs/badges/`. No PR created.
+Committed on top of `origin/claude/quantum-engine-widgets-RgFfC` (the branch named in the routine) and pushed there. The session branch `claude/cool-hypatia-5yy8q9` was not updated (its remote history diverges; no force-push). PDF at `docs/LOT-BADGES-ACHIEVEMENTS-MASTER-CODEX-v58.pdf` and `docs/badges/`. No PR created.
 
 ## 7. Next engine candidates (v59)
 THE ARENA (bout/champion/training; Brené Brown Nov 18, Bruce Lee Nov 27, Ali Jan 17) · New Year's Day / "New Game+" Jan 1 calendar pair · build the engine-to-badge map and wire the all-engines arcs · pass `journalEntries` to the opus badges · reconcile the 204 gap and dedupe `BADGES`.
