@@ -48,11 +48,12 @@ export function EnergyCapacitor() {
 
   // Record energy signal once per mount
   if (!hasRecordedRef.current && energyState) {
-    recordSignal('selfcare', `energy_${energyState.status}`, {
+    // Deferred: writing the engine atom during render re-renders its subscribers mid-render
+    queueMicrotask(() => recordSignal('selfcare', `energy_${energyState.status}`, {
       level: energyState.currentLevel,
       trajectory: energyState.trajectory,
       hour: new Date().getHours()
-    })
+    }))
     hasRecordedRef.current = true
   }
 

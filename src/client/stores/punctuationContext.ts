@@ -122,6 +122,8 @@ export function updatePunctuationFromLogs(
     .slice(0, 20) // analyze the last 20 texted entries — enough signal, bounded cost
 
   if (withText.length === 0) {
+    const current = punctuationContext.get()
+    if (current.sampleSize === 0) return current
     const next: PunctuationContextState = {
       ...DEFAULT_STATE,
       lastUpdated: Date.now(),

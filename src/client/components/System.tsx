@@ -26,7 +26,7 @@ import { getHourlyZodiac, getWesternZodiac, getMoonPhase, getRokuyo } from '#sha
 import { useBreathe } from '#client/utils/breathe'
 import { useProfile, useLogs, useCommunityEmotion } from '#client/queries'
 import { useEvolutionSync } from '#client/hooks/useEvolutionSync'
-import { UserTag } from '#shared/types'
+import { UserTag, type Log } from '#shared/types'
 import { TimeWidget } from './TimeWidget'
 import { QuantumRandomWidget } from './QuantumRandomWidget'
 import { MemoryWidget } from './MemoryWidget'
@@ -92,6 +92,21 @@ function LazyMount({ children }: { children: React.ReactNode }) {
   return <div ref={ref}>{inViewport ? children : null}</div>
 }
 
+// Stable fallback: an inline `= []` is a new array every render, which re-ran
+// every [logs] memo and effect until the logs request resolved.
+const NO_LOGS: Log[] = []
+
+// Owns the 100ms breathing tick so it re-renders one row, not the whole tab.
+function BreatheBlock() {
+  const [isOn, setIsOn] = React.useState(false)
+  const breathe = useBreathe(isOn)
+  return (
+    <Block label="Breathe:" onClick={() => setIsOn(!isOn)}>
+      {isOn ? breathe.display : 'Off'}
+    </Block>
+  )
+}
+
 function LoadingDots() {
   const [dots, setDots] = React.useState(1)
   React.useEffect(() => {
@@ -113,7 +128,7 @@ export const System = React.memo(function SystemInner() {
   const myProfileVisits: number = (me as any)?.metadata?.profileVisits ?? 0
 
   const { data: profile } = useProfile()
-  const { data: logs = [] } = useLogs()
+  const { data: logs = NO_LOGS } = useLogs()
   const { data: communityEmotion } = useCommunityEmotion()
 
 
@@ -128,8 +143,6 @@ export const System = React.memo(function SystemInner() {
   // Layout density — progressive condensation from breathable to instrument
   const density = useStore($layoutDensity)
 
-  const [isBreatheOn, setIsBreatheOn] = React.useState(false)
-  const breatheState = useBreathe(isBreatheOn)
   const [showRadio, setShowRadio] = React.useState(false)
   const [astrologyView, setAstrologyView] = React.useState<'astrology' | 'psychology' | 'journey' | 'quantum'>('astrology')
   const [showWeatherSuggestion, setShowWeatherSuggestion] = React.useState(false)
@@ -280,7 +293,8 @@ export const System = React.memo(function SystemInner() {
   // Accumulative User Index - holistic score from all widget signals
   const userIndex = React.useMemo(() => {
     return getUserIndex()
-  }, [logs])
+    // quantumState changes when analysis commits a fresh index
+  }, [logs, quantumState])
 
   // Calculate streak for evolution system
   const evolutionStreak = React.useMemo(() => {
@@ -369,7 +383,8 @@ export const System = React.memo(function SystemInner() {
     else options = suggestions.mild
 
     // Use temperature as seed for stable randomization (same temp = same suggestion)
-    const seed = Math.floor(celsius * 10)
+    // abs: a negative seed indexed out of range below 0℃
+    const seed = Math.abs(Math.floor(celsius * 10))
     const index = seed % options.length
     return options[index]
   }, [weather])
@@ -506,9 +521,7 @@ export const System = React.memo(function SystemInner() {
               : (isSoundOn ? (soundDescription ? `On (${soundDescription})` : 'On') : 'Off')
             }
           </Block>
-          <Block label="Breathe:" onClick={() => setIsBreatheOn(!isBreatheOn)}>
-            {isBreatheOn ? breatheState.display : 'Off'}
-          </Block>
+          <BreatheBlock />
         </div>
 
         {!!liveMessage && (
@@ -810,9 +823,7 @@ export const System = React.memo(function SystemInner() {
             : (isSoundOn ? (soundDescription ? `On (${soundDescription})` : 'On') : 'Off')
           }
         </Block>
-        <Block label="Breathe:" onClick={() => setIsBreatheOn(!isBreatheOn)}>
-          {isBreatheOn ? breatheState.display : 'Off'}
-        </Block>
+        <BreatheBlock />
       </div>
 
       {!!liveMessage && (

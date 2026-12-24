@@ -62,11 +62,12 @@ export function ChakraErgonomicsWidget() {
   if (!hasInitRef.current) {
     const weakest = [...state.chakras].sort((a, b) => a.charge - b.charge)[0]
     if (weakest) {
-      recordSignal('selfcare', `chakra_scan_${weakest.id}`, {
+      // Deferred: writing the engine atom during render re-renders its subscribers mid-render
+      queueMicrotask(() => recordSignal('selfcare', `chakra_scan_${weakest.id}`, {
         weakestCharge: weakest.charge,
         coherence: state.session.coherence,
         durationMinutes: state.session.durationMinutes,
-      })
+      }))
     }
     hasInitRef.current = true
   }

@@ -35,11 +35,12 @@ export function InterventionsWidget() {
 
   // Record intervention signal once per mount
   if (!hasRecordedRef.current) {
-    recordSignal('mood', `intervention_${intervention.severity}`, {
+    // Deferred: writing the engine atom during render re-renders its subscribers mid-render
+    queueMicrotask(() => recordSignal('mood', `intervention_${intervention.severity}`, {
       type: intervention.type,
       severity: intervention.severity,
       hour: new Date().getHours()
-    })
+    }))
     hasRecordedRef.current = true
   }
 

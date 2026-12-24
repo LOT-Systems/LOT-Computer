@@ -26,7 +26,7 @@ import { atom } from 'nanostores'
 // Intention signals collected from all widgets and background monitors
 export type IntentionSignal = {
   timestamp: number
-  source: 'mood' | 'memory' | 'planner' | 'intentions' | 'selfcare' | 'journal' | 'calculator' | 'log' | 'energy' | 'cohort' | 'recipe' | 'goals' | 'qos' | 'medical' | 'resilience' | 'badges' | 'astrology'
+  source: 'mood' | 'memory' | 'planner' | 'intentions' | 'selfcare' | 'journal' | 'calculator' | 'log' | 'energy' | 'cohort' | 'recipe' | 'goals' | 'qos' | 'medical' | 'resilience' | 'badges' | 'astrology' | 'micro_game'
   signal: string
   metadata?: Record<string, any>
 }
@@ -78,6 +78,7 @@ const MAX_SIGNALS = 1000 // Prevent unbounded growth
 const ANALYSIS_COOLDOWN = 5 * 60 * 1000 // 5 minutes
 const SYNC_INTERVAL = 10 // Sync every 10 signals
 const SYNC_COOLDOWN = 5 * 60 * 1000 // Don't sync more than once per 5 minutes
+const LAST_SYNC_KEY = 'intention-last-synced'
 
 const DEFAULT_USER_INDEX: UserIndex = {
   overall: 0,
@@ -112,6 +113,9 @@ export const intentionEngine = atom<IntentionEngineState>({
 if (typeof window !== 'undefined') {
   const stored = localStorage.getItem('intention-signals')
   const storedIndex = localStorage.getItem('user-index')
+  // Without this every reload re-uploaded the full 7-day history as new log rows.
+  const lastSyncedTimestamp = Number(localStorage.getItem(LAST_SYNC_KEY)) || 0
+  intentionEngine.set({ ...intentionEngine.get(), lastSyncedTimestamp })
   let loadedIndex = DEFAULT_USER_INDEX
 
   if (storedIndex) {
@@ -219,8 +223,8 @@ export function recordSignal(
   // Enforce MAX_SIGNALS limit (keep most recent)
   if (recentSignals.length > MAX_SIGNALS) {
     recentSignals = recentSignals
-      .sort((a, b) => b.timestamp - a.timestamp)
-      .slice(0, MAX_SIGNALS)
+      .sort((a, b) => a.timestamp - b.timestamp)
+      .slice(-MAX_SIGNALS)
   }
 
   intentionEngine.set({
@@ -3329,7 +3333,7 @@ export function analyzeIntentions(): IntentionPattern[] {
   // active OS dimension contributing signal at the same time. The field is not building — it is saturated.
   const hasPresenceP142 = patterns.some(p => p.pattern === 'adaptive-signal-web')
   const hasPresenceP137 = patterns.some(p => p.pattern === 'quantum-coherence-peak')
-  const daySignals147 = signals.filter(s => now - s.timestamp < dayMs)
+  const daySignals147 = signals.filter(s => s.timestamp > dayAgo)
   const uniqueSources147 = new Set(daySignals147.map(s => s.source)).size
   if (hasPresenceP142 && hasPresenceP137 && uniqueSources147 >= 7) {
     const presenceBonus = Math.min((uniqueSources147 - 7) * 0.02, 0.14)
@@ -3709,8 +3713,12 @@ export function getUserState(): UserState {
 /**
  * Sync signals to server for persistence and cross-device continuity
  */
+// At the signal cap every new signal is sync-eligible, so without this guard each
+// one recorded during a request started another full upload.
+let syncInFlight = false
+
 export async function syncToServer(): Promise<boolean> {
-  if (typeof window === 'undefined') return false
+  if (typeof window === 'undefined' || syncInFlight) return false
 
   const state = intentionEngine.get()
   const now = Date.now()
@@ -3729,6 +3737,7 @@ export async function syncToServer(): Promise<boolean> {
     return false
   }
 
+  syncInFlight = true
   try {
     console.log(`Syncing ${unsyncedSignals.length} Quantum Intent signals to server...`)
 
@@ -3753,16 +3762,22 @@ export async function syncToServer(): Promise<boolean> {
     const result = await response.json()
 
     // Update last synced timestamp
+    // Re-read state: signals recorded while the request was in flight must survive.
     intentionEngine.set({
-      ...state,
+      ...intentionEngine.get(),
       lastSyncedTimestamp: now
     })
+    try {
+      localStorage.setItem(LAST_SYNC_KEY, String(now))
+    } catch {}
 
     console.log(`Synced ${result.savedSignals}/${result.totalSignals} signals successfully`)
     return true
   } catch (error: any) {
     console.error('Failed to sync Quantum Intent signals:', error.message)
     return false
+  } finally {
+    syncInFlight = false
   }
 }
 
