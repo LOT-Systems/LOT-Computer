@@ -20,6 +20,7 @@ Core technical documentation about system architecture, engines, and implementat
 - Memory Engine Documentation - Complete Memory Engine system docs
 - Psychological Depth Analysis - User analysis engine documentation
 - Quantum Intent Engine - Intent pattern recognition system
+- [Log System](./technical/LOG-SYSTEM.md) - Log entries, commands, `/story`, `/system` and the follow-up loop
 
 ### [Deployment Documentation](./deployment/)
 Guides for deploying and managing the application in production.
@@ -98,4 +99,4 @@ When adding new documentation:
 
 ---
 
-**Last Updated**: January 29, 2026
+**Last Updated**: December 24, 2026

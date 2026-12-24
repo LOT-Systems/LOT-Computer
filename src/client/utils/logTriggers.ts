@@ -22,64 +22,30 @@
  *  - Triggers are additive: a single log can contain several.
  */
 
-export type LogTrigger =
-  | 'toggle-synth'      // 🎹  or  /synth
-  | 'ai-scan'           // /scan
-  | 'silent-mode'       // /silent
-  | 'breathe'           // /breathe
-  | 'force-fast'        // /fast
-  | 'radio-toggle'      // 🎧  or  /radio
-  | 'night-mode'        // 🌙  or  /night
-  | 'prayer-mode'       // 🕯️  or  /prayer
-  | 'freeze-widgets'    // 🧊  or  /freeze
-  | 'cohort-support'    // ❗  (heavy exclamation, distinct from regular '!')
-  | 'qos-report'        // /qos — surface Quantum OS state in current log session
-  | 'assembly-check'    // /assembly — trigger self-assembly module status check
-  | 'phys-report'       // /phys — generate physiological cohort report
-  | 'sil-check'         // /sil — check for signal silence pattern
-  | 'qi-rfi'            // /qi — Quantum Intelligence RFI (Request for Information)
-  | 'system-help'       // /system — list all available slash commands
-  | 'story-mode'        // /story — generate contextual story from recent data
-  | 'how-checkin'       // /how — open LOT AI check-in (navigates to System tab)
+import {
+  DEFAULT_STORY_PERIOD,
+  LOG_COMMANDS,
+  type LogCommandGroup,
+  type LogTrigger,
+  type StoryPeriod,
+} from '#shared/constants/log-commands'
 
-interface TriggerRule {
-  trigger: LogTrigger
-  emojis: string[]
-  keywords: string[] // lower-case slash commands (without leading slash)
-}
-
-const RULES: TriggerRule[] = [
-  { trigger: 'toggle-synth',   emojis: ['🎹'],    keywords: ['synth', 'keyboard'] },
-  { trigger: 'ai-scan',        emojis: [],       keywords: ['scan', 'ai'] },
-  { trigger: 'silent-mode',    emojis: [],       keywords: ['silent', 'quiet'] },
-  { trigger: 'breathe',        emojis: [],       keywords: ['breathe', 'breath'] },
-  { trigger: 'force-fast',     emojis: [],       keywords: ['fast'] },
-  { trigger: 'radio-toggle',   emojis: ['🎧'],    keywords: ['radio'] },
-  { trigger: 'night-mode',     emojis: ['🌙'],    keywords: ['night'] },
-  { trigger: 'prayer-mode',    emojis: ['🕯️', '🕯'], keywords: ['prayer', 'candle'] },
-  { trigger: 'freeze-widgets', emojis: ['🧊'],    keywords: ['freeze', 'pause'] },
-  { trigger: 'cohort-support', emojis: ['❗', '‼️', '‼'], keywords: [] },
-  { trigger: 'qos-report',     emojis: [],        keywords: ['qos', 'os-report'] },
-  { trigger: 'assembly-check', emojis: [],        keywords: ['assembly', 'assemble'] },
-  { trigger: 'phys-report',    emojis: [],        keywords: ['phys', 'cohort-report'] },
-  { trigger: 'sil-check',      emojis: [],        keywords: ['sil', 'silence-check'] },
-  { trigger: 'qi-rfi',         emojis: [],        keywords: ['qi'] },
-  { trigger: 'system-help',    emojis: [],        keywords: ['system', 'commands'] },
-  { trigger: 'story-mode',     emojis: ['📖'],    keywords: ['story'] },
-  { trigger: 'how-checkin',    emojis: [],        keywords: ['how'] },
-]
+export type { LogTrigger, StoryPeriod }
 
 /**
- * Returns every trigger present in `text`. An empty array means the
- * text is ordinary. Order reflects the order of `RULES`, not the
- * text — call sites that need "first occurrence" can scan manually.
+ * Returns every immediate trigger present in `text`. An empty array means
+ * the text is ordinary. Commands that take an argument are not reported
+ * here; see parseInvocations. Order reflects the order of `LOG_COMMANDS`,
+ * not the text — call sites that need "first occurrence" can scan manually.
  */
 export function detectTriggers(text: string): LogTrigger[] {
   if (!text) return []
   const hits: LogTrigger[] = []
   const lower = text.toLowerCase()
 
-  for (const rule of RULES) {
+  for (const rule of LOG_COMMANDS) {
+    if (rule.takesArgument) continue
+
     // Emoji check — literal includes, no boundary. Emojis are already
     // atomic enough that a substring match is the correct behavior.
     const hasEmoji = rule.emojis.some(e => text.includes(e))
@@ -114,4 +80,46 @@ export function detectNewTriggers(
   const fresh: LogTrigger[] = []
   current.forEach(t => { if (!prior.has(t)) fresh.push(t) })
   return fresh
+}
+
+/**
+ * Commands that take an argument: /story [period] and /qi [question].
+ *
+ * They cannot fire on the keystroke that completes the word, because the
+ * argument is still to come. The call site passes text that has settled
+ * (debounced) and fires when the value differs from the last one it ran.
+ *
+ * A bare 📖 is the command; 📖 followed by prose is a story already told.
+ */
+export function parseInvocations(text: string): {
+  story: StoryPeriod | null
+  qi: string | null
+} {
+  const story =
+    text.match(/(?:^|\s)\/story(?![\w-])(?:[ \t]+(day|week|month|year)(?![\w-]))?/i) ||
+    text.match(/📖[ \t]*(day|week|month|year)?[ \t]*$/imu)
+  const qi = text.match(/(?:^|\s)\/qi[ \t]+(\S.+)/i)
+  return {
+    story: story
+      ? ((story[1]?.toLowerCase() as StoryPeriod | undefined) ?? DEFAULT_STORY_PERIOD)
+      : null,
+    qi: qi ? qi[1].trim() : null,
+  }
+}
+
+/** The /system screen, generated from the registry so it cannot go stale. */
+export function formatCommandList(): string {
+  const groups: LogCommandGroup[] = ['NARRATIVE', 'SELF-CARE', 'STATUS', 'ENVIRONMENT']
+  const lines: string[] = []
+  for (const group of groups) {
+    if (lines.length) lines.push('')
+    lines.push(group)
+    for (const c of LOG_COMMANDS.filter((x) => x.group === group)) {
+      const name = `/${c.keywords[0]}${c.usage ? ` ${c.usage}` : ''}`
+      const also = [...c.keywords.slice(1).map((k) => `/${k}`), ...c.emojis.slice(0, 1)]
+      lines.push(`${name.padEnd(16)}${c.description}${also.length ? ` (${also.join(', ')})` : ''}`)
+    }
+  }
+  lines.push('', 'SHORTCUTS', 'Ctrl+Enter      Save log immediately')
+  return lines.join('\n')
 }

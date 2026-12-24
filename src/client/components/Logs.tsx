@@ -21,6 +21,7 @@ import {
   COUNTRY_BY_ALPHA3,
   USER_SETTING_NAMES,
   USER_SETTING_NAME_BY_ID,
+  MAX_LOG_TEXT_LENGTH,
 } from '#shared/constants'
 import { toCelsius } from '#shared/utils'
 import {
@@ -28,7 +29,7 @@ import {
   playSynthActivationChime,
   playSynthDeactivationChime,
 } from '#client/utils/sovietKeyboard'
-import { detectNewTriggers, type LogTrigger } from '#client/utils/logTriggers'
+import { detectNewTriggers, formatCommandList, parseInvocations, type LogTrigger } from '#client/utils/logTriggers'
 import { runJournalEasterEggs } from '#client/utils/easter-eggs'
 import { recordLogSignal, recordJournalSignal, recordBadgeSignal, analyzeIntentions, getUserState, getUserIndex, intentionEngine } from '#client/stores/intentionEngine'
 import { getAssemblyState } from '#client/stores/selfAssembly'
@@ -3706,6 +3707,8 @@ const NoteEditor = ({
   const [prayerLoading, setPrayerLoading] = React.useState(false)
   const [storyResponse, setStoryResponse] = React.useState<string | null>(null)
   const [storyLoading, setStoryLoading] = React.useState(false)
+  const [storyHeader, setStoryHeader] = React.useState<string | null>(null)
+  const [qosResult, setQosResult] = React.useState<string | null>(null)
   const [systemHelp, setSystemHelp] = React.useState<string | null>(null)
   const [breatheEnabled, setBreatheEnabled] = React.useState(false)
   const breatheState = useBreathe(breatheEnabled)
@@ -3741,27 +3744,26 @@ const NoteEditor = ({
   })
   const { mutate: submitStory } = useStoryGeneration({
     onSuccess: (data) => {
-      setStoryResponse(data.story)
       setStoryLoading(false)
+      setStoryHeader(data.header)
       const current = valueRef.current
       const separator = current.trim() ? '\n\n' : ''
       const updated = current + separator + '📖 ' + data.story
+      // Only a stored story joins the journal, and only if it fits: the
+      // server cuts text at the limit. Otherwise it is shown below the entry.
+      if (!data.logId || updated.length > MAX_LOG_TEXT_LENGTH) {
+        setStoryResponse(data.story)
+        return
+      }
       setValue(updated)
       valueRef.current = updated
       onChangeRef.current(updated)
       setIsSaved(true)
     },
-    onError: () => {
-      const fallback = 'The system holds your data quietly. When the engine returns, your story will be here.'
-      setStoryResponse(fallback)
+    onError: (error) => {
+      const message = (error.response?.data as { story?: string } | undefined)?.story
+      setStoryResponse(message || 'Story unavailable. Type /story again in a minute.')
       setStoryLoading(false)
-      const current = valueRef.current
-      const separator = current.trim() ? '\n\n' : ''
-      const updated = current + separator + '📖 ' + fallback
-      setValue(updated)
-      valueRef.current = updated
-      onChangeRef.current(updated)
-      setIsSaved(true)
     },
   })
   const debounceTime = 7000  // 7s for all logs
@@ -3793,6 +3795,10 @@ const NoteEditor = ({
   // Timeline: finish typing > wait 7s > save > opacity fades to 20% > push
   React.useEffect(() => {
     if (log.text === debouncedValue) return
+    // This effect also runs when log.text changes, e.g. after Ctrl+Enter or
+    // /story saved early. The debounced value is then up to 7s old; saving it
+    // would undo that save, and when it is still '' it deletes the entry.
+    if (debouncedValue !== valueRef.current) return
 
     // Save the log
     onChange(debouncedValue)
@@ -3972,7 +3978,21 @@ const NoteEditor = ({
           }
         }
       } else if (trigger === 'qos-report') {
-        try { analyzeIntentions() } catch {}
+        try {
+          const patterns = analyzeIntentions()
+          const state = getUserState()
+          const index = getUserIndex()
+          setQosResult([
+            `ENERGY          ${state.energy.toUpperCase()}`,
+            `CLARITY         ${state.clarity.toUpperCase()}`,
+            `ALIGN           ${state.alignment.toUpperCase()}`,
+            `SUPPORT         ${state.needsSupport.toUpperCase()}`,
+            `INDEX           ${index.overall}/100`,
+            `PATTERNS        ${patterns.length} ACTIVE`,
+          ].join('\n'))
+        } catch {
+          setQosResult('QOS STATE UNAVAILABLE')
+        }
       } else if (trigger === 'assembly-check') {
         if (!asmLoading) {
           setAsmLoading(true)
@@ -4032,24 +4052,6 @@ const NoteEditor = ({
           setScanResult(lines.join('\n'))
         } catch {
           setScanResult('SCAN FAILED — Unable to read system state.')
-        }
-      } else if (trigger === 'qi-rfi') {
-        const qiMatch = value.match(/\/qi\s+(.+)/i)
-        if (qiMatch && qiMatch[1].trim().length >= 2 && !qiLoading) {
-          const query = qiMatch[1].trim()
-          setQiLoading(true)
-          setQiResponse(null)
-          try {
-            const state = getUserState()
-            const index = getUserIndex()
-            submitQi({
-              query,
-              quantumState: state,
-              userIndex: index,
-            })
-          } catch {
-            submitQi({ query })
-          }
         }
       } else if (trigger === 'breathe') {
         setBreatheEnabled(prev => !prev)
@@ -4121,52 +4123,52 @@ const NoteEditor = ({
           setPhysResult('PHYS STATE UNAVAILABLE')
         }
       } else if (trigger === 'system-help') {
-        const lines = [
-          'AVAILABLE COMMANDS',
-          '',
-          '/prayer       Generate contextual scripture',
-          '/story        Generate a personal story from recent data',
-          '/scan         System status overview',
-          '/qi [query]   Ask the Quantum Intelligence engine',
-          '/assembly     Self-assembly module status',
-          '/phys         Physiological cohort report',
-          '/qos          Quantum OS state analysis',
-          '/fast         Orthodox fasting calendar',
-          '/breathe      4-2-6 breathing exercise',
-          '/freeze       Pause and reflect protocol',
-          '/silent       Signal silence check',
-          '/synth        Toggle keyboard sound',
-          '/radio        Toggle radio',
-          '/night        Dark mode',
-          '/how          Open LOT AI check-in (System tab)',
-          '/system       This help screen',
-          '',
-          'SHORTCUTS',
-          'Ctrl+Enter    Save log immediately',
-        ]
-        setSystemHelp(lines.join('\n'))
+        setSystemHelp(formatCommandList())
       } else if (trigger === 'how-checkin') {
         stores.goTo('system')
-      } else if (trigger === 'story-mode') {
-        if (!storyLoading) {
-          setStoryLoading(true)
-          setStoryResponse(null)
-          try {
-            const logText = value.replace(/\/story/i, '').replace(/📖/g, '').trim()
-            const state = getUserState()
-            const index = getUserIndex()
-            submitStory({
-              logText,
-              quantumState: state,
-              userIndex: index,
-            })
-          } catch {
-            submitStory({ logText: value })
-          }
-        }
       }
     }
   }, [value])
+
+  // --------------------------------------------------------------------
+  // Commands with an argument (/story month, /qi why am I tired) wait for
+  // a pause in typing. A command written while another is in flight is
+  // picked up when that one returns.
+  // --------------------------------------------------------------------
+  const settledValue = useDebounce(value, 1500)
+  const lastInvocationRef = React.useRef(parseInvocations(log.text || ''))
+  React.useEffect(() => {
+    const { story, qi } = parseInvocations(settledValue)
+    const last = lastInvocationRef.current
+
+    if (!story) {
+      last.story = null
+    } else if (story !== last.story && !storyLoading) {
+      last.story = story
+      setStoryLoading(true)
+      setStoryResponse(null)
+      setStoryHeader(null)
+      submitStory({
+        logText: settledValue,
+        period: story,
+        quantumState: getUserState(),
+        userIndex: getUserIndex(),
+      })
+    }
+
+    if (!qi) {
+      last.qi = null
+    } else if (qi !== last.qi && !qiLoading) {
+      last.qi = qi
+      setQiLoading(true)
+      setQiResponse(null)
+      submitQi({
+        query: qi,
+        quantumState: getUserState(),
+        userIndex: getUserIndex(),
+      })
+    }
+  }, [settledValue, storyLoading, qiLoading])  // eslint-disable-line react-hooks/exhaustive-deps
 
   const contextText = React.useMemo(() => {
     if (!log?.context) return ''
@@ -4414,18 +4416,29 @@ const NoteEditor = ({
             </Block>
           </div>
         )}
-        {(storyLoading || storyResponse) && (
+        {qosResult && (
           <div className="mt-8">
-            <Block label="📖" blockView>
-              {storyLoading && !storyResponse && (
-                <div className="opacity-40 tracking-widest">...</div>
-              )}
-              {storyResponse && (
-                <div className="opacity-60">
-                  {storyResponse.split('\n').map((line, idx) => (
-                    <div key={idx}>{line || <br />}</div>
+            <Block label="QOS:" blockView>
+              <div className="opacity-60 whitespace-pre-wrap">{qosResult}</div>
+            </Block>
+          </div>
+        )}
+        {(storyLoading || storyHeader || storyResponse) && (
+          <div className="mt-8">
+            <Block label="STORY:" blockView>
+              {storyLoading && <div className="opacity-40 tracking-widest">...</div>}
+              {storyHeader && (
+                <div className="opacity-40 tabular-nums">
+                  {storyHeader.split('\n').map((line) => (
+                    <div key={line} className="flex gap-x-[1.5rem]">
+                      <span className="min-w-[80px]">{line.slice(0, 12).trim()}</span>
+                      <span>{line.slice(12)}</span>
+                    </div>
                   ))}
                 </div>
+              )}
+              {storyResponse && (
+                <div className="opacity-60 whitespace-pre-wrap">{storyResponse}</div>
               )}
             </Block>
           </div>

@@ -28,6 +28,8 @@ import {
   UserTag,
 } from '#shared/types'
 import { toCelsius } from '#shared/utils'
+import { MACHINE_TEXT_EVENTS, operatorText } from '#server/utils/log-story'
+import { getJournalSignals } from '#server/utils/log-story-data'
 import { getLogContext } from './logs.js'
 import { aiEngineManager, type EnginePreference } from './ai-engines.js'
 import { extractGoals, type ExtractedGoal } from './goal-understanding.js'
@@ -423,8 +425,34 @@ Work stress → Creative outlets (different focus)
 
 ${topicDiversityWarning}` : ''
 
-  // Extract journal entries for deeper persona research
-  const journalLogs = logs.filter((log) => log.event === 'note' && log.text && log.text.length > 20)
+  // Extract journal entries for deeper persona research. Stories and scripture
+  // the machine appended to a note are not the user's words, so they come out.
+  const machineTexts = logs
+    .filter((log) => MACHINE_TEXT_EVENTS.includes(log.event) && log.text)
+    .map((log) => (log.text as string).trim())
+  const journalLogs = logs
+    .filter((log) => log.event === 'note' && log.text)
+    .map((log) => ({
+      text: operatorText(log.text as string, machineTexts),
+      context: log.context || {},
+      createdAt: log.createdAt,
+    }))
+    .filter((log) => log.text.length > 20)
+
+  // Follow-up loop: when the Log shows a spike or a pattern change, let the
+  // next question reach for it.
+  let journalSignalContext = ''
+  try {
+    const signals = await getJournalSignals(user.id, user.timeZone)
+    if (signals.length > 0) {
+      journalSignalContext = `\n\n**What changed in their Log this week:**
+${signals.map((s) => `- ${s}`).join('\n')}
+
+**Follow-Up Guidance:** Consider a gentle question that gives them room to say more about this. Do not quote their journal back, do not mention tracking or detection, and do not assume a cause.`
+    }
+  } catch (error: any) {
+    console.warn('Journal signals unavailable:', error?.message)
+  }
 
   // Extract traits and determine psychological archetype + behavioral cohort
   let cohortInfo = ''
@@ -765,23 +793,23 @@ ${
 
 Recent activity logs (for additional context):
   `.trim()
-  const formattedLogs = logs.map(formatLog).filter(Boolean).join('\n\n')
+  const formattedLogs = logs.map((log) => formatLog(log, machineTexts)).filter(Boolean).join('\n\n')
 
-  const fullPrompt = head + quantumContext + plannerContext + goalContext + '\n\n' + formattedLogs
+  const fullPrompt = head + quantumContext + plannerContext + journalSignalContext + goalContext + '\n\n' + formattedLogs
 
   console.log(`📨 Prompt built: ${fullPrompt.length} chars total`)
   console.log(`   - Head section: ${head.length} chars`)
   console.log(`   - Quantum context: ${quantumContext.length} chars`)
   console.log(`   - Planner context: ${plannerContext.length} chars${recentPlanLog ? ' (plan found)' : ''}`)
   console.log(`   - Goal context: ${goalContext.length} chars`)
-  console.log(`   - Formatted logs: ${formattedLogs.length} chars (${logs.map(formatLog).filter(Boolean).length} logs)`)
+  console.log(`   - Formatted logs: ${formattedLogs.length} chars (${logs.map((log) => formatLog(log, machineTexts)).filter(Boolean).length} logs)`)
   console.log(`   - User story included: ${userStory.length > 0 ? 'YES' : 'NO'}`)
   console.log(`   - Recent questions list: ${recentQuestions.length} questions`)
 
   return fullPrompt
 }
 
-function formatLog(log: Log): string {
+function formatLog(log: Log, machineTexts: string[]): string {
   let body = ''
   switch (log.event) {
     case 'answer': {
@@ -799,7 +827,7 @@ function formatLog(log: Log): string {
       break
     }
     case 'note': {
-      body = log.text || ''
+      body = operatorText(log.text || '', machineTexts)
       break
     }
     case 'settings_change': {
@@ -1049,7 +1077,7 @@ export async function generateUserSummary(user: User, logs: Log[]): Promise<stri
 
   // Extract memory/answer logs specifically
   const answerLogs = logs.filter((log) => log.event === 'answer')
-  const formattedAnswers = answerLogs.slice(0, 20).map(formatLog).filter(Boolean).join('\n\n')
+  const formattedAnswers = answerLogs.slice(0, 20).map((log) => formatLog(log, [])).filter(Boolean).join('\n\n')
 
   // Extract subscription info from metadata
   const hasSubscription = user.stripeCustomerId || (user.metadata as any)?.subscription

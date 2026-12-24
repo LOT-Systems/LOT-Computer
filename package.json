@@ -45,6 +45,7 @@
     "production:run": "npx run-p build migrations:up start",
     "fix": "prettier --write ./src",
     "start": "node ./dist/server/server/index.js",
+    "test:log": "esbuild scripts/tests/test-log-story.ts --bundle --platform=node --format=esm --packages=external --alias:#server=./src/server --alias:#shared=./src/shared --outfile=node_modules/.cache/test-log-story.mjs --log-level=warning && node node_modules/.cache/test-log-story.mjs",
     "test:cold-start": "npx esr ./scripts/tests/test-cold-start.ts",
     "test:cold-start:prod": "APP_HOST=https://lot-systems.com npx esr ./scripts/tests/test-cold-start.ts"
   },
