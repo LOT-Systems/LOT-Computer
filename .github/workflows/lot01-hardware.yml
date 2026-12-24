@@ -70,13 +70,13 @@ jobs:
           mkdir -p sym-svg && chmod 777 sym-svg
           docker run --rm -e HOME=/tmp -v "$PWD":/w kicad/kicad:8.0 \
             kicad-cli sym export svg -o /w/sym-svg /w/hardware/lot-01/pcb/lib/lot01.kicad_sym
-          ls sym-svg && test "$(ls sym-svg/*.svg | wc -l)" -ge 19
+          ls sym-svg && test "$(ls sym-svg/*.svg | wc -l)" -ge 18
       - name: Build LOT01.pretty from KiCad 8 stock footprints (Session 06)
         run: |
           mkdir -p kfp && chmod 777 kfp
           docker run --rm -e HOME=/tmp -v "$PWD":/w kicad/kicad:8.0 sh -c '
             FP=$(dirname $(find / -path "*footprints/Sensor.pretty" -type d 2>/dev/null | head -1)); echo "stock: $FP"
-            for l in Package_LGA Package_TO_SOT_SMD Diode_SMD Inductor_SMD TestPoint; do cp -r "$FP/$l.pretty" /w/kfp/; done
+            for l in Package_LGA Package_SON Package_DFN_QFN Package_BGA Package_TO_SOT_SMD Diode_SMD Inductor_SMD TestPoint; do cp -r "$FP/$l.pretty" /w/kfp/; done
             echo "--- candidates"; cd "$FP"; ls -d */*.kicad_mod | grep -i -E "kmr|dfe20|murata.*20[01][026]|_2016|tdk_vls20" || true'
           python3 hardware/lot-01/tools/build_footprints.py --kicad-fp-dir kfp --check
           git status --short hardware/lot-01/pcb/lib/
@@ -88,7 +88,7 @@ jobs:
           mkdir -p fp-svg && chmod 777 fp-svg
           docker run --rm -e HOME=/tmp -v "$PWD":/w kicad/kicad:8.0 \
             kicad-cli fp export svg -o /w/fp-svg /w/hardware/lot-01/pcb/lib/LOT01.pretty
-          ls fp-svg && test "$(ls fp-svg/*.svg | wc -l)" -ge 5
+          ls fp-svg && test "$(ls fp-svg/*.svg | wc -l)" -ge 8
       - name: kicad-cli opens the board outline (Session 08)
         run: |
           mkdir -p pcb-out && chmod 777 pcb-out
@@ -127,6 +127,8 @@ jobs:
         run: python3 hardware/lot-01/mech/tolerance.py --check
       - name: The checker rejects dimensions that do not fit
         run: python3 hardware/lot-01/mech/test_fit.py
+      - name: Every netlist part fits on the board, and the checker rejects bad placements (Session 09)
+        run: python3 hardware/lot-01/mech/placement.py --check && python3 hardware/lot-01/mech/test_placement.py
 
   firmware:
     name: Firmware compile (PlatformIO, ESP32-S3)

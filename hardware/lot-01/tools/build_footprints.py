@@ -31,6 +31,16 @@ FOOTPRINTS = {
     # 0806 (2016 metric) power inductors L1/L2: KiCad 8 has no generic L_0806_2016Metric (CI, Session 06), so the part
     # is fixed to the Murata DFE201610P series (2.0 × 1.6 × 1.0 mm), which has a stock footprint. Pads stay 1/2.
     "0806": ("Inductor_SMD", "L_Murata_DFE201610P.kicad_mod", {}, "L1 TPS62840, L2 BQ25120A (Murata DFE201610P)"),
+    # Session 09. Pinouts: RV-3028-C7 from the KiCad symbol + Micro Crystal manual; DRV2603 from TI SLOS754C.
+    "C7_3.2x1.5": ("Package_SON", "MicroCrystal_C7_SON-8_1.5x3.2mm_P0.9mm.kicad_mod",
+                   {"1": "CLKOUT", "2": "INT_N", "3": "SCL", "4": "SDA", "5": "VSS", "6": "VBACKUP", "7": "VDD", "8": "EVI"},
+                   "U6 RV-3028-C7"),
+    "QFN10_2x2": ("Package_DFN_QFN", "Texas_RUN0010A_WQFN-10_2x2mm_P0.5mm.kicad_mod",
+                  {"1": "EN", "2": "PWM", "3": "LRA_ERM", "4": "NC", "5": "GND", "6": "OUTN", "7": "VDD", "8": "GND",
+                   "9": "OUTP", "10": "GND"}, "U7 DRV2603RUN"),
+    # Same TI package code (YBG) and 0.4 mm ball grid as the TPS62840YBG. C1 = EN is by elimination: confirm.
+    "DSBGA6": ("Package_BGA", "Texas_DSBGA-6_0.95x1.488mm_Layout2x3_P0.4mm.kicad_mod",
+               {"A1": "GND", "A2": "VOS", "B1": "VIN", "B2": "SW", "C1": "EN", "C2": "VSET"}, "U8 TPS62840YBG"),
     # Test pads TP1–TP10.
     "TP_1.0mm": ("TestPoint", "TestPoint_Pad_D1.0mm.kicad_mod", {}, "TP1–TP10"),
 }

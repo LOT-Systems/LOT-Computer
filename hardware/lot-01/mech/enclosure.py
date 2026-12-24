@@ -94,9 +94,9 @@ def build():
     p["CAM1"] = slab(CAM_X - 4, CAM_X + 4, STRIP_Y - 4, STRIP_Y + 4, FLOOR + 0.05, FLOOR + 3.44)
     p["BT1"] = slab(-17.2, 12.8, -0.8, 17.2, FLOOR + 0.05, FLOOR + 2.05)
     b = PCB_Z                                                                             # bottom-side parts hang here
-    p["U1"] = slab(4.0, 11.0, -8.9, -1.9, b - 1.11, b)
+    p["U1"] = slab(-5.55, 1.45, -9.15, -2.15, b - 1.11, b)          # U1, U2, U4 as in pcb/placement.csv (Session 09)
     p["U2"] = slab(15.6, 18.6, -6.5, -3.5, b - 0.93, b)
-    p["U4"] = slab(-6.0, -3.5, -6.5, -4.0, b - 0.63, b)
+    p["U4"] = slab(13.25, 15.75, -1.0, 1.5, b - 0.63, b)
     p["ANT1"] = slab(15.45, 16.25, 6.0, 7.6, PCB_Z + PCB_T, PCB_Z + PCB_T + 0.65)
     return p
 

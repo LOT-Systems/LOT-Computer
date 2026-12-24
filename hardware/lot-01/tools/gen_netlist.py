@@ -13,7 +13,7 @@ Usage
   python3 hardware/lot-01/tools/gen_netlist.py           write outputs, print report
   python3 hardware/lot-01/tools/gen_netlist.py --check   also exit 1 on any ERC error (CI)
 """
-import csv, pathlib, sys, datetime
+import csv, pathlib, re, sys
 from collections import defaultdict
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -35,8 +35,8 @@ PARTS = {
              "IRQ": "od", "TEST": P, "GND": "gnd"}),
     "U6":  ("RV-3028-C7", "C7_3.2x1.5", {"VDD": "pwr_in", "VSS": "gnd", "SDA": "io", "SCL": "in", "INT_N": "nc",
              "CLKOUT": "out", "EVI": "in", "VBACKUP": "pwr_in"}),
-    "U7":  ("DRV2603", "QFN10_2x2", {"VDD": "pwr_in", "GND": "gnd", "EN": "in", "PWM": "in", "LRA_ERM": "in", "OUTP": "out", "OUTN": "out"}),
-    "U8":  ("TPS62840", "DSBGA6", {"VIN": "pwr_in", "SW": P, "VOS": P, "EN": "in", "MODE": "in", "VSET": P, "GND": "gnd"}),
+    "U7":  ("DRV2603", "QFN10_2x2", {"VDD": "pwr_in", "GND": "gnd", "EN": "in", "PWM": "in", "LRA_ERM": "in", "OUTP": "out", "OUTN": "out", "NC": "nc"}),
+    "U8":  ("TPS62840", "DSBGA6", {"VIN": "pwr_in", "SW": P, "VOS": P, "EN": "in", "VSET": P, "GND": "gnd"}),
     "DS1": ("LS013B7DH03", "FPC10_0.5", {"SCLK": "in", "SI": "in", "SCS": "in", "EXTCOMIN": "in", "DISP": "in",
              "VDDA": "pwr_in", "VDD": "pwr_in", "EXTMODE": "in", "VSS": "gnd", "VSSA": "gnd"}),
     "CAM1": ("HM01B0-MNA", "FPC_module", {**{f"D{i}": "out" for i in range(8)}, "PCLK": "out", "VSYNC": "out", "HSYNC": "out",
@@ -48,7 +48,7 @@ PARTS = {
     "ANT2": ("NFC_loop_FPC", "FPC", {"A": P, "B": P}),
     "D1":  ("BAT54C", "SOT-523", {"A1": P, "A2": P, "K": P}),     # diode-OR for EXTCOMIN
     "D2":  ("TPD1E10B06", "0402", {"IO": P, "GND": "gnd"}),         # ESD on the Copy key line
-    "L1":  ("0.47uH", "0806", {"1": P, "2": P}),                    # U8 buck
+    "L1":  ("2.2uH", "0806", {"1": P, "2": P}),                     # U8 buck: TI range 1.5-2.9 uH (S09, was 0.47)
     "L2":  ("2.2uH", "0806", {"1": P, "2": P}),                     # U4 buck
 }
 # passives: ref → (value, net_a, net_b)
@@ -57,12 +57,13 @@ PASSIVES = {
     "R4": ("10k", "CHG_INT_N", "3V3"), "R5": ("10k", "NFC_IRQ", "3V3"), "R6": ("100k", "LCD_EXTCOMIN", "GND"),
     "R7": ("10k", "EN", "3V3"), "R8": ("1k", "U4_ISET", "GND"), "R9": ("1k1", "U4_ILIM", "GND"),
     "R10": ("5k6", "U4_IPRETERM", "GND"), "R11": ("100k", "CHG_CD", "GND"),  # /CD defaults LOW (charge) if MCU is dead
-    "R12": ("0R", "U8_VSET", "GND"),       # TPS62840 VSET resistor selects 3.3 V (value per datasheet table, verify)
-    "C1": ("100u", "3V3", "GND"), "C2": ("100u", "3V3", "GND"), "C3": ("1u", "EN", "GND"),
-    "C4": ("10u", "VBAT", "GND"), "C5": ("4.7u", "VRECT", "GND"), "C6": ("10u", "V1P8", "GND"),
+    "R12": ("267k", "U8_VSET", "GND"),     # TPS62840 VSET: 267k 1 % = 3.3 V. 0 R would give 1.8 V (S09)
+    "C1": ("100u", "VBAT", "GND"), "C2": ("100u", "VBAT", "GND"), "C3": ("1u", "EN", "GND"),
+    "C4": ("22u", "3V3", "GND"), "C5": ("4.7u", "VRECT", "GND"), "C6": ("10u", "V1P8", "GND"),
     "C7": ("1u", "V2P8", "GND"), "C8": ("100n", "3V3", "GND"), "C9": ("100n", "3V3", "GND"),
     "C10": ("100n", "3V3", "GND"), "C11": ("100n", "3V3", "GND"), "C12": ("1u", "U4_PMID", "GND"),
     "C13": ("NFC tune", "NFC_ANT_P", "NFC_ANT_N"),
+    "C14": ("10u", "VBAT", "GND"), "C15": ("1u", "3V3", "GND"), "C16": ("1u", "3V3", "GND"),   # U8 input, U1, DS1 (S09)
 }
 for r, (v, a, b) in PASSIVES.items():
     PARTS[r] = (v, "0402" if r[0] == "R" else "0402/0805", {"1": P, "2": P})
@@ -70,12 +71,12 @@ for r, (v, a, b) in PASSIVES.items():
 # ---------------------------------------------------------------- wiring (non-MCU)
 WIRES = [  # (net, [ref.pin, ...])
     ("GND", ["U1.GND", "U2.GND", "U2.SDO", "U3.GND", "U3.SA0", "U4.GND", "U5.GND", "U6.VSS", "U6.VBACKUP", "U7.GND",
-             "U8.GND", "U8.MODE", "U7.LRA_ERM", "DS1.VSS", "DS1.VSSA", "CAM1.GND", "BT1.-", "ANT1.GND", "D2.GND", "SW1.2", "TP2.1"]),
-    ("VBAT", ["BT1.+", "U4.BAT", "U4.VINLS", "U8.VIN", "U8.EN", "TP3.1"]),
+             "U8.GND", "DS1.VSS", "DS1.VSSA", "CAM1.GND", "BT1.-", "ANT1.GND", "D2.GND", "SW1.2", "TP2.1"]),
+    ("VBAT", ["BT1.+", "U4.BAT", "U4.VINLS", "U8.VIN", "TP3.1"]),
     ("VRECT", ["U5.VOUT", "U4.IN"]),
     ("3V3", ["U8.VOS", "L1.2", "U1.3V3", "U2.VDD", "U2.VDDIO", "U2.CSB", "U3.VDD", "U3.VDD_IO", "U3.CS", "U5.VDDIO",
-             "U6.VDD", "U6.EVI", "U7.VDD", "U7.PWM", "DS1.VDD", "DS1.VDDA", "DS1.EXTMODE", "CAM1.IOVDD", "TP1.1"]),
-    ("V1P8", ["U4.SYS", "L2.2"]),                    # BQ25120A buck kept on, lightly loaded (spare rail, Rev B: remove)
+             "U6.VDD", "U6.EVI", "U7.VDD", "U7.PWM", "U7.LRA_ERM", "DS1.VDD", "DS1.VDDA", "DS1.EXTMODE", "CAM1.IOVDD", "TP1.1"]),
+    ("V1P8", ["U4.SYS", "L2.2", "U8.EN"]),           # enables U8, so BQ25120A ship mode really cuts 3V3 (S09)
     ("V2P8", ["U4.LSLDO", "CAM1.AVDD"]),             # camera analog rail
     ("U8_SW", ["U8.SW", "L1.1"]), ("U4_SW", ["U4.SW", "L2.1"]), ("U8_VSET", ["U8.VSET"]), 
     ("U4_ISET", ["U4.ISET"]), ("U4_ILIM", ["U4.ILIM"]), ("U4_IPRETERM", ["U4.IPRETERM"]), ("U4_PMID", ["U4.PMID"]),
@@ -109,6 +110,7 @@ I2C_ADDR = {"U2": 0x76, "U3": 0x18, "U4": 0x6A, "U6": 0x52, "CAM1": 0x24, "U5": 
 # rail: (regulator, max mA) and peak loads (mA) per part on that rail
 RAILS = {"3V3": ("U8 TPS62840", 750), "V2P8": ("U4 LS/LDO", 100), "V1P8": ("U4 SYS buck", 300)}
 PEAK_MA = {"U1": 355, "U2": 13, "U3": 1, "U5": 5, "U6": 1, "U7": 110, "DS1": 1, "CAM1": 4}
+PACKAGE_PINS = {"U3": 12, "U4": 25, "U5": 16, "U6": 8, "U7": 10, "U8": 6}    # a part cannot have more pins than balls
 SINGLE_OK = {"U8_VSET", "U4_ISET", "U4_ILIM", "U4_IPRETERM", "U4_PMID", "U3_INT2", "U6_INT", "V1P8", "NFC_TEST",
              "USB_DN", "USB_DP", "U0TXD", "U0RXD"}  # nets that are legitimately 1-pin + a passive or a test pad
 NEEDS_PULLUP = {"I2C_SDA", "I2C_SCL", "CHG_INT_N", "NFC_IRQ", "COPY_N"}
@@ -116,7 +118,7 @@ WARNINGS_OPEN = [
     "U5 PTX30W: pin names and I²C address are placeholders until the Renesas datasheet/EVK pinout is confirmed (Q6).",
     "CAM1 HM01B0: IOVDD placed on 3V3 so DVP levels match the ESP32-S3; confirm the module's IOVDD maximum, "
     "else add a 1.8 V IO domain + level shifting (adds ≈1 mm² and 11 shifters).",
-    "U8 TPS62840 VSET resistor value for 3.3 V: take from the datasheet VSET table at capture.",
+    "U8 TPS62840YBG: ball C1 = EN is by elimination (the other five balls are sourced); check against the TI pin table.",
     "U4 /MR + /RESET tie-off: confirm against the BQ25120A datasheet (internal pull-up on /MR).",
 ]
 
@@ -147,6 +149,27 @@ def build():
     return rows, nets, err
 
 
+def farads(v):
+    m = re.fullmatch(r"([\d.]+)([unp])", v)
+    return float(m[1]) * {"u": 1e-6, "n": 1e-9, "p": 1e-12}[m[2]] if m else 0.0
+
+
+def straps(nets):
+    """Configuration that connectivity alone cannot catch (Session 09: all four were wrong in Rev A)."""
+    net = {p: n for n, ps in nets.items() for p in ps}
+    err = [f"{r}: {len(PARTS[r][2])} logical pins but the package has {n}" for r, n in PACKAGE_PINS.items() if len(PARTS[r][2]) > n]
+    vset = [v for v, a, b in PASSIVES.values() if {a, b} == {net.get("U8.VSET"), "GND"}]
+    if vset != ["267k"]: err.append(f"U8 VSET resistor {vset}: 3.3 V needs 267k (0 R selects 1.8 V)")
+    l1 = float(PARTS["L1"][0].replace("uH", ""))
+    if not 1.5 <= l1 <= 2.9: err.append(f"L1 {l1} uH is outside the TPS62840 range 1.5-2.9 uH")
+    cout = sum(farads(v) for v, a, b in PASSIVES.values() if {a, b} == {"3V3", "GND"})
+    if not 6e-6 <= cout <= 40e-6: err.append(f"3V3 has {cout * 1e6:.1f} uF: the TPS62840 allows 3-40 uF effective")
+    want = "3V3" if PARTS["M1"][0].startswith("LRA") else "GND"
+    if net.get("U7.LRA_ERM") != want: err.append(f"U7 LRA_ERM is on {net.get('U7.LRA_ERM')}: motor {PARTS['M1'][0]} needs {want}")
+    if net.get("U8.EN") != net.get("U4.SYS"): err.append("U8.EN is not on the BQ25120A SYS rail: ship mode would leave 3V3 on")
+    return err
+
+
 def erc(rows, nets, err):
     warn = list(WARNINGS_OPEN)
     used = defaultdict(list)
@@ -168,6 +191,7 @@ def erc(rows, nets, err):
         roles = set(pins.values())
         if "gnd" in roles and not any(f"{ref}.{p}" in used for p, r in pins.items() if r == "gnd"):
             err.append(f"{ref} has no ground")
+    err += straps(nets)
     # pull-ups on open-drain / button nets
     for net in NEEDS_PULLUP:
         if not any(PASSIVES[p.split(".")[0]][0].endswith("k") and "3V3" in PASSIVES[p.split(".")[0]][1:]
@@ -195,8 +219,7 @@ def erc(rows, nets, err):
 
 
 def kicad(nets):
-    d = datetime.date.today().isoformat()
-    out = ['(export (version "E")', f'  (design (source "gen_netlist.py") (date "{d}") (tool "LOT-01 gen_netlist"))', "  (components"]
+    out = ['(export (version "E")', f'  (design (source "gen_netlist.py") (tool "LOT-01 gen_netlist"))', "  (components"]
     for ref in sorted(PARTS, key=lambda r: (r.rstrip("0123456789"), int("0" + "".join(c for c in r if c.isdigit())))):
         v, fp, _ = PARTS[ref]
         out.append(f'    (comp (ref "{ref}") (value "{v}") (footprint "LOT01:{fp}"))')

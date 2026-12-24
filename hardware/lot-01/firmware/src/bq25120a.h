@@ -14,6 +14,9 @@
 // (the LOT Dock) or /MR is pulled low. So a factory unit is armed on the jig, lifted off, and wakes when the
 // customer first docks it: "Dock to wake" on the quick-start card. Firmware refuses to arm while docked so a
 // bench operator cannot think a unit is shipped when it is still charging.
+//
+// The 3V3 regulator (U8) is enabled by this chip's SYS rail (Session 09), which is what makes ship mode cut the ESP32's
+// power. So firmware must never switch SYS off (EN_SYS_OUT, register 0x05): the device would turn itself off.
 #pragma once
 #include <stdint.h>
 
