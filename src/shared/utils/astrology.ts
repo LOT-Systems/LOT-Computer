@@ -164,14 +164,23 @@ export type RokuyoName = typeof ROKUYO[number]
 /** Wall-clock fields of an instant as seen in a given IANA timeZone. */
 export type WallClock = { year: number; month: number; day: number; hour: number; minute: number }
 
+// Building a formatter is far slower than using one, and history reads need thousands.
+// Only valid zones reach the cache, so it stays small.
+const wallClockFormats = new Map<string, Intl.DateTimeFormat>()
+
 export function getWallClock(instant: Date, timeZone?: string | null): WallClock {
   if (timeZone) {
     try {
-      const parts = new Intl.DateTimeFormat('en-US', {
-        timeZone,
-        year: 'numeric', month: 'numeric', day: 'numeric',
-        hour: 'numeric', minute: 'numeric', hourCycle: 'h23',
-      }).formatToParts(instant)
+      let fmt = wallClockFormats.get(timeZone)
+      if (!fmt) {
+        fmt = new Intl.DateTimeFormat('en-US', {
+          timeZone,
+          year: 'numeric', month: 'numeric', day: 'numeric',
+          hour: 'numeric', minute: 'numeric', hourCycle: 'h23',
+        })
+        wallClockFormats.set(timeZone, fmt)
+      }
+      const parts = fmt.formatToParts(instant)
       const get = (t: string) => Number(parts.find(p => p.type === t)?.value)
       const wc = { year: get('year'), month: get('month'), day: get('day'), hour: get('hour') % 24, minute: get('minute') }
       if (Object.values(wc).every(Number.isFinite)) return wc
@@ -854,10 +863,11 @@ export function getHourAffinity(logs: AstroLogEntry[], minSample = 6): HourAffin
   }
 }
 
-/** One-line sky for a Logs entry: "Taian · Snake hr · Waxing Gibbous". Empty when unstamped. */
+/** One-line sky for a Logs entry: "Taian · Snake hr · Waxing Gibbous". Empty when it cannot be known. */
 export function formatLogSky(c: Record<string, any> | null | undefined): string {
-  if (!c?.astroRokuyo) return ''
-  return [rokuyoOfStamp(c), c.astroHourlyZodiac && `${c.astroHourlyZodiac} hr`, c.astroMoonPhase]
+  const sky = restoreSky(c)
+  if (!sky?.astroRokuyo) return ''
+  return [rokuyoOfStamp(sky), sky.astroHourlyZodiac && `${sky.astroHourlyZodiac} hr`, sky.astroMoonPhase]
     .filter(Boolean).join(' · ')
 }
 
@@ -883,10 +893,12 @@ export type AstroRhythm = {
 }
 
 export function buildAstroRhythm(
-  logs: AstroLogEntry[],
+  entries: AstroLogEntry[],
   reading: Pick<AmbientReading, 'dayKey' | 'rokuyo' | 'moonPhase'>,
   complete: boolean
 ): AstroRhythm {
+  // v8: entries older than the stamp get their sky from the time they saved
+  const logs = entries.map(l => (isPersonalEntry(l) ? { ...l, context: restoreSky(l.context) } : l))
   return {
     dayKey: reading.dayKey,
     rokuyo: reading.rokuyo,
@@ -906,4 +918,57 @@ export function rhythmMatches(
   reading: Pick<AmbientReading, 'dayKey' | 'moonPhase'>
 ): r is AstroRhythm {
   return !!r && r.dayKey === reading.dayKey && r.moonPhase === reading.moonPhase
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Ambient reading v8 (2026-12-24): "Restored Sky". Entries saved before the
+// astro* stamps existed (July 2026) still carry context.date and
+// context.timeZone, written at save time. The sky follows from those, so it
+// is worked out on read. Nothing is written back to the database.
+// ─────────────────────────────────────────────────────────────────────────
+
+/**
+ * Instant of a "YYYY-MM-DD HH:mm:ss" wall-clock time in `timeZone`, or null if
+ * either is unusable. In the repeated hour of a clock change it may be an hour off.
+ */
+export function instantFromLocal(date: unknown, timeZone: unknown): Date | null {
+  if (typeof date !== 'string' || typeof timeZone !== 'string' || !timeZone) return null
+  const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(date)
+  if (!m) return null
+  const [y, mo, d, h, mi] = m.slice(1).map(Number)
+  const wall = Date.UTC(y, mo - 1, d, h, mi)
+  let t = wall
+  for (let i = 0; i < 3; i++) {
+    const wc = getWallClock(new Date(t), timeZone)
+    if (!wallClockFormats.has(timeZone)) return null // unknown zone, read as device time
+    const diff = wall - Date.UTC(wc.year, wc.month - 1, wc.day, wc.hour, wc.minute)
+    if (!diff) return new Date(t)
+    t += diff
+  }
+  return null // no such local time
+}
+
+/**
+ * The context with its sky filled in. Stamped contexts come back unchanged,
+ * and so do those without a saved local time and zone: createdAt is not used,
+ * because for a note it is when the draft was opened.
+ */
+export function restoreSky<T extends Record<string, any> | null | undefined>(c: T): T {
+  if (!c || c.astroRokuyo) return c
+  const at = instantFromLocal(c.date, c.timeZone)
+  if (!at) return c
+  const r = getAmbientReading(at, c.timeZone)
+  if (r.dayKey !== c.date.slice(0, 10)) return c // impossible date such as Feb 30
+  return {
+    ...c,
+    astroRokuyo: r.rokuyo,
+    astroRokuyoModel: 'lunisolar',
+    astroRokuyoWindow: r.rokuyoWindow,
+    astroMoonPhase: r.moonPhase,
+    astroMoonIllumination: r.moonIllumination,
+    astroHourlyZodiac: r.hourlyZodiac,
+    astroWesternZodiac: r.westernZodiac,
+    astroDayKey: r.dayKey,
+    astroLunarDate: r.lunarDate,
+  }
 }

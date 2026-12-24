@@ -1,7 +1,7 @@
 // Astrology widget v2 (2026-12-15) — pure-function checks for the shared
 // ambient reading used by both the dashboard and getLogContext().
 // Run: npm run test:astrology
-import { getAmbientReading, getRokuyo, getRokuyoForCalendarDate, getAstroLogAffinity, getWallClock, getSunSign, getWesternZodiac, isPersonalEntry, stampDayKey, getHourAffinity, formatLogSky } from '../../src/shared/utils/astrology'
+import { restoreSky, getAmbientReading, getRokuyo, getRokuyoForCalendarDate, getAstroLogAffinity, getWallClock, getSunSign, getWesternZodiac, isPersonalEntry, stampDayKey, getHourAffinity, formatLogSky } from '../../src/shared/utils/astrology'
 const assert = (c: any, m: string) => { if (!c) { console.error('FAIL', m); process.exit(1) } else console.log('ok', m) }
 // v5 (2026-12-21): rokuyo is lunisolar now. Lunar 1/1 is always Sensho.
 assert(getRokuyoForCalendarDate(2025,1,29)==='Sensho' && getRokuyoForCalendarDate(2026,2,17)==='Sensho','lunar new year = Sensho')
@@ -138,6 +138,42 @@ console.log('ALL ASTROLOGY v5 TESTS PASSED')
   assert(formatLogSky(v1) === 'Taian · Snake hr · Waxing Gibbous' && formatLogSky({}) === '', 'log sky label')
   assert(getLunarEcho([{ event: 'note', text: 'n', context: v1 }], { moonPhase: 'Waxing Gibbous', dayKey: '2026-12-22' }).lastPhaseDayKey === '2026-12-21', 'v1 stamp dated in lunar echo')
   console.log('ALL ASTROLOGY v6 TESTS PASSED')
+}
+
+// ── v8: restored sky ──
+{
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const saved = (at: Date, z: string) => {
+    const w = getWallClock(at, z)
+    return { timeZone: z, date: `${w.year}-${pad(w.month)}-${pad(w.day)} ${pad(w.hour)}:${pad(w.minute)}:00` }
+  }
+  // Restored must equal what the stamp would have been, at 37h steps over 2 years
+  for (const z of ['America/Los_Angeles', 'Asia/Tokyo', 'Asia/Kolkata', 'Pacific/Auckland', 'UTC']) {
+    let bad = 0
+    for (let i = 0; i < 480; i++) {
+      const at = new Date(Date.UTC(2025, 0, 1, 0, 30) + i * 37 * 3600000)
+      const r = getAmbientReading(at, z), c: any = restoreSky(saved(at, z))
+      if (c.astroRokuyo !== r.rokuyo || c.astroHourlyZodiac !== r.hourlyZodiac || c.astroMoonPhase !== r.moonPhase ||
+        c.astroDayKey !== r.dayKey || c.astroWesternZodiac !== r.westernZodiac || c.astroRokuyoWindow !== r.rokuyoWindow) bad++
+    }
+    assert(bad === 0, `restored sky equals the live stamp in ${z} (${bad} of 480 differ)`)
+  }
+  const stamped = { astroRokuyo: 'Taian', date: '2026-01-05 09:30:00', timeZone: 'UTC' }
+  assert(restoreSky(stamped) === stamped, 'a stamped entry is left alone')
+  const same = (c: any) => restoreSky(c) === c
+  assert(same(null) && same(undefined) && same({}) && same({ date: '2026-01-05 09:30:00' }) && same({ date: null, timeZone: 'UTC' }), 'no saved time or zone, no sky')
+  assert(same({ date: '2026-01-05 09:30:00', timeZone: 'Not/AZone' }), 'unknown zone is not read as device time')
+  assert(same({ date: '2026-02-30 09:30:00', timeZone: 'UTC' }) && same({ date: '2026-03-08 02:30:00', timeZone: 'America/Los_Angeles' }) && same({ date: 'junk', timeZone: 'UTC' }), 'impossible times are refused')
+  // rhythm: six old unstamped notes are enough for a day, an hour and a moon
+  const old = (text: string, event = 'note') => ({ event, text, context: { date: '2026-01-05 09:30:00', timeZone: 'UTC' } })
+  const now = getAmbientReading(new Date('2026-12-24T01:00:00Z'), 'UTC')
+  const rh = buildAstroRhythm([...Array.from({ length: 6 }, () => old('n')), old(''), old('x', 'system_snapshot')], now, true)
+  assert(rh.hour.topHour === 'Snake' && rh.hour.sampled === 6 && rh.affinity.sampled === 6 && rh.affinity.topRokuyo !== null, 'old entries count, drafts and system rows do not')
+  assert(formatLogSky(old('n').context).includes('Snake hr'), 'old entries get a hover label')
+  const many = Array.from({ length: 20000 }, (_, i) => ({ event: 'note', text: 'n', context: saved(new Date(Date.UTC(2020, 0, 1) + i * 2 * 3600000), 'America/Los_Angeles') }))
+  const t0 = performance.now(); buildAstroRhythm(many, now, true); const ms = Math.round(performance.now() - t0)
+  assert(ms < 3000, `20,000 unstamped entries in ${ms} ms`)
+  console.log('ALL ASTROLOGY v8 TESTS PASSED')
 }
 
 // ── v6: the QIE really runs, and the astrology bus reaches it ──

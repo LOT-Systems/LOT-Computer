@@ -23,7 +23,7 @@ import {
   USER_SETTING_NAME_BY_ID,
 } from '#shared/constants'
 import { toCelsius } from '#shared/utils'
-import { getAmbientReading, formatLogSky, rokuyoOfStamp, stampDayKey } from '#shared/utils/astrology'
+import { getAmbientReading, formatLogSky, restoreSky, rokuyoOfStamp, stampDayKey } from '#shared/utils/astrology'
 import {
   playKeyClick,
   playSynthActivationChime,
@@ -361,6 +361,8 @@ export const Logs: React.FC = React.memo(function LogsInner() {
             </LogContainer>
           )
         } else if (log.event === 'system_snapshot') {
+          // v8: snapshots older than the stamp get their sky from their saved time
+          const sky = restoreSky(log.context)
           return (
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
               <Block label="SYS:" blockView>
@@ -376,17 +378,17 @@ export const Logs: React.FC = React.memo(function LogsInner() {
                 {log.context?.humidity && (
                   <div>HUM: {log.context.humidity}%</div>
                 )}
-                {log.context?.astroRokuyo && (
+                {sky?.astroRokuyo && (
                   <div>
-                    ASTRO: {rokuyoOfStamp(log.context)}
-                    {log.context.astroLunarDate && ` ${log.context.astroLunarDate}`}
-                    {log.context.astroRokuyoWindow && ` (${log.context.astroRokuyoWindow})`}
-                    {log.context.astroHourlyZodiac && ` · ${log.context.astroHourlyZodiac} hr`}
-                    {' · '}{log.context.astroMoonPhase}
-                    {typeof log.context.astroMoonIllumination === 'number' && ` ${log.context.astroMoonIllumination}%`}
-                    {typeof log.context.astroMoonAge === 'number' && ` · moon day ${Math.floor(log.context.astroMoonAge) + 1}`}
-                    {log.context.astroMoonPhase === astroNow.moonPhase &&
-                      stampDayKey(log.context) !== astroNow.dayKey && ' · echo'}
+                    ASTRO: {rokuyoOfStamp(sky)}
+                    {sky.astroLunarDate && ` ${sky.astroLunarDate}`}
+                    {sky.astroRokuyoWindow && ` (${sky.astroRokuyoWindow})`}
+                    {sky.astroHourlyZodiac && ` · ${sky.astroHourlyZodiac} hr`}
+                    {' · '}{sky.astroMoonPhase}
+                    {typeof sky.astroMoonIllumination === 'number' && ` ${sky.astroMoonIllumination}%`}
+                    {typeof sky.astroMoonAge === 'number' && ` · moon day ${Math.floor(sky.astroMoonAge) + 1}`}
+                    {sky.astroMoonPhase === astroNow.moonPhase &&
+                      stampDayKey(sky) !== astroNow.dayKey && ' · echo'}
                   </div>
                 )}
                 {log.metadata?.sound && (

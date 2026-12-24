@@ -48,11 +48,20 @@ const DAY = 86400000
   assert(!cut.complete && cut.affinity.sampled === 8, 'capped read is marked incomplete (10 newest rows, 2 blank)')
   const hidden = await getAstroRhythm({ ...user, hideActivityLogs: true }, now)
   assert(hidden.affinity.sampled === 20 && hidden.echo.todayCount === 0, 'hideActivityLogs counts notes only')
+  // v8: notes from before the stamp, carrying only their saved local time and zone
+  const past = { ...user, id: randomUUID() }
+  await User.create({ id: past.id, email: `${past.id}@example.test` } as any)
+  await Log.bulkCreate(Array.from({ length: 6 }, (_, i) => ({ userId: past.id, event: 'note', text: 'old', metadata: {},
+    createdAt: new Date(Date.UTC(2026, 2, 1 + i, 3)), updatedAt: now,
+    context: { date: `2026-03-0${i + 1} 09:30:00`, timeZone: 'America/Los_Angeles' } })) as any)
+  const restored = await getAstroRhythm(past, now)
+  assert(restored.hour.topHour === 'Snake' && restored.affinity.sampled === 6, 'unstamped notes count, by saved time and not createdAt')
+  assert((await Log.findOne({ where: { userId: past.id } }))!.context.astroRokuyo === undefined, 'restoring writes nothing back')
   const empty = await getAstroRhythm({ ...user, id: randomUUID() }, now)
   assert(empty.complete && empty.affinity.topRokuyo === null && empty.journey.lunationsLogged === 0, 'no entries')
 
-  await User.destroy({ where: { id: [user.id, other.id] } })
-  assert(await Log.count({ where: { userId: [user.id, other.id] } }) === 0, 'test rows removed')
+  await User.destroy({ where: { id: [user.id, other.id, past.id] } })
+  assert(await Log.count({ where: { userId: [user.id, other.id, past.id] } }) === 0, 'test rows removed')
   console.log('ALL ASTROLOGY DB TESTS PASSED')
   process.exit(0)
 })().catch(e => { console.error('FAIL', e.message); process.exit(1) })
