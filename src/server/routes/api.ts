@@ -3985,6 +3985,10 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
     }
   })
 
+  // A malformed id would otherwise fail inside Postgres and answer 500
+  const isUserId = (id: unknown): id is string =>
+    typeof id === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)
+
   // First name + last initial, the same form the Cohort widget shows
   const mailName = (user: { firstName?: string | null; lastName?: string | null }) =>
     [user.firstName?.trim(), user.lastName?.trim() && `${user.lastName.trim()[0]}.`]
@@ -4080,7 +4084,9 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
       const otherUserId = req.params.userId
 
       // Verify other user exists
-      const otherUser = await fastify.models.User.findByPk(otherUserId)
+      const otherUser = isUserId(otherUserId)
+        ? await fastify.models.User.findByPk(otherUserId)
+        : null
       if (!otherUser) {
         return reply.status(404).send({ error: 'User not found' })
       }
@@ -4109,8 +4115,7 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
         })),
         otherUser: {
           id: otherUser.id,
-          firstName: otherUser.firstName,
-          lastName: otherUser.lastName
+          name: mailName(otherUser)
         }
       })
     } catch (error) {
@@ -4124,14 +4129,12 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
     Body: { receiverId: string; message: string }
   }>, reply) => {
     try {
-      const { receiverId, message } = req.body
+      const { receiverId, message } = req.body || {}
 
       if (isSuspended(req.user)) {
         return reply.status(403).send({ error: 'Account suspended' })
       }
-      // A malformed id would otherwise fail inside Postgres and answer 500
-      const isValidReceiver = typeof receiverId === 'string' && /^[0-9a-f-]{36}$/i.test(receiverId)
-      if (!isValidReceiver || typeof message !== 'string' || isBlankMessage(message)) {
+      if (!isUserId(receiverId) || typeof message !== 'string' || isBlankMessage(message)) {
         return reply.status(400).send({ error: 'Receiver and message are required' })
       }
       if (receiverId === req.user.id) {

@@ -110,8 +110,7 @@ export const useDirectMessages = (userId: string) =>
     messages: DirectMessageRecord[]
     otherUser: {
       id: string
-      firstName: string | null
-      lastName: string | null
+      name: string
     }
   }>(`/api/direct-messages/${userId}`)()
 

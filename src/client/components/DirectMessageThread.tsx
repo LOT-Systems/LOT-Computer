@@ -116,9 +116,7 @@ export const DirectMessageThread: React.FC<DirectMessageThreadProps> = ({ userId
     formRef.current?.querySelector('textarea')?.focus()
   }, [])
 
-  const otherUserName = fetchedData?.otherUser
-    ? `${fetchedData.otherUser.firstName || ''} ${fetchedData.otherUser.lastName || ''}`.trim() || 'User'
-    : 'User'
+  const otherUserName = fetchedData?.otherUser.name || 'Member'
 
   return (
     <div className="max-w-[700px]">
