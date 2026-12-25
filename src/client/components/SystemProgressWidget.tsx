@@ -2048,6 +2048,18 @@ const SESSION_REPORTS: { date: string; session?: string; version?: string; title
       'Report: docs/benchmark/LOT-SR-20261224-01.md · docs/assembly/2026-12-24_LOT-assembly_qie-v167.md',
     ],
   },
+  {
+    version: 'v168',
+    date: '2026-12-25',
+    title: 'Self-Assembly — Dead Jobs Repaired (2026-12-25)',
+    assembled: [
+      'SERVER: 7 background jobs (J65 longitudinal persistence, J84–J89 seventh cycle) referenced a fastify instance and Op that do not exist in scheduled-jobs.ts. Each threw and swallowed its own error. They now load models locally.',
+      'SERVER: stray results.push removed from the hourly runner; executedAt typed as string in J65. Server tsc: 39 errors → 0.',
+      'No pattern, archetype or job added. Counters unchanged: 239 · 104 · 101.',
+      'Not done: live System Progress and Log read (host blocked from this routine); admin gate (F23–F25) needs S-2 decision.',
+      'Report: docs/assembly/2026-12-25_LOT-assembly_dead-jobs-repaired.md',
+    ],
+  },
 ]
 
 // Assembly transmissions — the system talking to the person
@@ -2868,8 +2880,14 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-12-24',
+  date: '2026-12-25',
   message: [
+    'ASSEMBLY RUN — 2026-12-25',
+    'Built: seven background jobs that were dead. They fired, threw, and said nothing. They can speak now.',
+    'Feedback applied: none read. Your Log was out of reach this run, so nothing was invented in your voice.',
+    'Status: HELD — repaired on working branch, not live. Waiting on S-2 merge.',
+    'Next: open the Log to this routine, then decide who holds the admin keys.',
+    '--- previous run ---',
     'SELF-ASSEMBLY REPORT — 2026-12-24 · QIE v167 · P239 LOGGAP · Arch104 · J101 21:00 UTC.',
     'Dependencies: logGapNode added. 239 patterns · 104 archetypes · 101 jobs. Status: DEPLOYED.',
     'Next: calibrate P238/P239 thresholds on live log density; fix server tsc baseline.',

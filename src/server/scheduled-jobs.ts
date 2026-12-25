@@ -1745,7 +1745,7 @@ export async function checkAndRunScheduledJobs(): Promise<void> {
   }
   // Check daily field amplification check (21:00 UTC every day) — J59
   if (shouldRunDailyFieldAmplificationCheck()) {
-    results.push(await executeDailyFieldAmplificationCheck())
+    await executeDailyFieldAmplificationCheck()
   }
   // Check daily signal matrix check (09:00 UTC every day) — Job 44
   if (shouldRunDailySignalMatrixCheck()) {
@@ -5704,11 +5704,15 @@ function shouldRunDailyLongitudinalPersistenceCheck(): boolean {
 
 async function executeDailyLongitudinalPersistenceCheck(): Promise<JobResult> {
   const jobName = 'daily-longitudinal-persistence-check'
-  const executedAt = new Date()
+  const executedAt = new Date().toISOString()
   if (isDailyLongitudinalPersistenceRunning) return { jobName, executedAt, success: false, error: 'Already running' }
   isDailyLongitudinalPersistenceRunning = true
   let written = 0
   try {
+    const { Log } = await import('#server/models/log.js')
+    const { User } = await import('#server/models/user.js')
+    const { Op } = await import('sequelize')
+    const fastify = { models: { User, Log } } // local shim: this file has no fastify instance
     const cutoff = new Date(Date.now() - 48 * 60 * 60 * 1000)
     const activeUsers = await fastify.models.User.findAll({
       where: { lastSeenAt: { [Op.gte]: cutoff } },
@@ -8175,6 +8179,10 @@ async function executeDailySeventhCycleIgnitionCheck(): Promise<{ jobName: strin
   lastDailySeventhCycleIgnitionRun = Date.now()
   console.log('SCHEDULED JOB: Daily Seventh Cycle Ignition Check (J84)')
   try {
+    const { Log } = await import('#server/models/log.js')
+    const { User } = await import('#server/models/user.js')
+    const { Op } = await import('sequelize')
+    const fastify = { models: { User, Log } } // local shim: this file has no fastify instance
     const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000)
     const sevenDaysAgo    = new Date(Date.now() -  7 * 24 * 60 * 60 * 1000)
     const progenitorUsers = await fastify.models.Log.findAll({
@@ -8248,6 +8256,10 @@ async function executeDailySeventhCycleResonanceCheck(): Promise<{ jobName: stri
   lastDailySeventhCycleResonanceRun = Date.now()
   console.log('SCHEDULED JOB: Daily Seventh Cycle Resonance Check (J85)')
   try {
+    const { Log } = await import('#server/models/log.js')
+    const { User } = await import('#server/models/user.js')
+    const { Op } = await import('sequelize')
+    const fastify = { models: { User, Log } } // local shim: this file has no fastify instance
     const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000)
     const ignitionUsers = await fastify.models.Log.findAll({
       attributes: ['userId'],
@@ -8322,6 +8334,10 @@ async function executeDailySeventhCycleDeepeningCheck(): Promise<{ jobName: stri
   lastDailySeventhCycleDeepeningRun = Date.now()
   console.log('SCHEDULED JOB: Daily Seventh Cycle Deepening Check (J86)')
   try {
+    const { Log } = await import('#server/models/log.js')
+    const { User } = await import('#server/models/user.js')
+    const { Op } = await import('sequelize')
+    const fastify = { models: { User, Log } } // local shim: this file has no fastify instance
     const twentyOneDaysAgo = new Date(Date.now() - 21 * 24 * 60 * 60 * 1000)
     const resonanceUsers = await fastify.models.Log.findAll({
       attributes: ['userId'],
@@ -8396,6 +8412,10 @@ async function executeDailySeventhCycleIntegrationCheck(): Promise<{ jobName: st
   lastDailySeventhCycleIntegrationRun = Date.now()
   console.log('SCHEDULED JOB: Daily Seventh Cycle Integration Check (J87)')
   try {
+    const { Log } = await import('#server/models/log.js')
+    const { User } = await import('#server/models/user.js')
+    const { Op } = await import('sequelize')
+    const fastify = { models: { User, Log } } // local shim: this file has no fastify instance
     const twentyEightDaysAgo = new Date(Date.now() - 28 * 24 * 60 * 60 * 1000)
     const deepeningUsers = await fastify.models.Log.findAll({
       attributes: ['userId'],
@@ -8470,6 +8490,10 @@ async function executeDailySeventhCycleSovereignCheck(): Promise<{ jobName: stri
   lastDailySeventhCycleSovereignRun = Date.now()
   console.log('SCHEDULED JOB: Daily Seventh Cycle Sovereign Check (J88)')
   try {
+    const { Log } = await import('#server/models/log.js')
+    const { User } = await import('#server/models/user.js')
+    const { Op } = await import('sequelize')
+    const fastify = { models: { User, Log } } // local shim: this file has no fastify instance
     const thirtyFiveDaysAgo = new Date(Date.now() - 35 * 24 * 60 * 60 * 1000)
     const integrationUsers = await fastify.models.Log.findAll({
       attributes: ['userId'],
@@ -8547,6 +8571,10 @@ async function executeDailySeventhCycleTranscendentCheck(): Promise<{ jobName: s
   lastDailySeventhCycleTranscendentRun = Date.now()
   console.log('SCHEDULED JOB: Daily Seventh Cycle Transcendent Check (J89)')
   try {
+    const { Log } = await import('#server/models/log.js')
+    const { User } = await import('#server/models/user.js')
+    const { Op } = await import('sequelize')
+    const fastify = { models: { User, Log } } // local shim: this file has no fastify instance
     const fortyTwoDaysAgo = new Date(Date.now() - 42 * 24 * 60 * 60 * 1000)
     const sovereignUsers = await fastify.models.Log.findAll({
       attributes: ['userId'],
