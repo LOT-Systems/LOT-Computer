@@ -2350,6 +2350,8 @@ export function runCheckInEasterEggs(
   awarded.push(...runSolsticeCheckIn())
   // v48 Last Save: Dec 24/26/31, 11 PM save, anniversary, week/lap/200-save masteries, arcs
   awarded.push(...runLastSaveCheckIn())
+  // v49 Arena: Jan 1 / Jan 17 / Nov 27, 10/100 days, 30/100 streaks, comeback, rematch, arcs
+  awarded.push(...runArenaCheckIn())
 
   // Record activity after all checks (so gap detection works next time)
   recordActivity()
@@ -5138,9 +5140,12 @@ export function runEngineWordTurns(text: string): BadgeType[] {
   award(checkLastSaveEngine(text))
   award(checkLastSaveSecrets(text))
   award(checkLastSaveProgress())
+  award(checkArenaEngine(text))
+  award(checkArenaSecrets(text))
+  award(checkArenaProgress())
   award(checkObservatoryProgress())
   for (const session of [checkDreamSession, checkEmotionSession, checkPhilosophySession,
-    checkPhysSession, checkCyberSession, checkTarotSession, checkLabSession, checkObservatorySession, checkSolsticeSession, checkLastSaveSession]) {
+    checkPhysSession, checkCyberSession, checkTarotSession, checkLabSession, checkObservatorySession, checkSolsticeSession, checkLastSaveSession, checkArenaSession]) {
     const b = session(text)
     if (b) awarded.push(b)
   }
@@ -5544,6 +5549,143 @@ export function runLastSaveCheckIn(): BadgeType[] {
   const p = recordObservatoryCheckIn()
   out.push(...checkLastSaveProgress({
     ...p, checkInDays: countCheckInDays(), anniversary: isFirstCheckInAnniversary(),
+  }))
+  return out
+}
+
+// ── Badge Engine v49 — THE ARENA ────────────────────────────────────────
+
+const AR_WORD_MAP: { regex: RegExp; badge: BadgeType }[] = [
+  { regex: /(?<![\w])(arena|into the ring|step(ped)? up|walk.?in|fight night)(?![\w])/i, badge: 'arena_enter' },
+  { regex: /(?<![\w])(training montage|drills?|reps|one more rep|practice)(?![\w])/i, badge: 'training_montage' },
+  { regex: /(?<![\w])(sparring|spar|rematch|round one|practice fight)(?![\w])/i, badge: 'sparring_round' },
+  { regex: /(?<![\w])(in my corner|corner ?man|my coach|trainer|my people)(?![\w])/i, badge: 'corner_crew' },
+  { regex: /(?<![\w])(champions?|title fight|title belt|the belt|undefeated)(?![\w])/i, badge: 'champion_belt' },
+  { regex: /(?<![\w])(glass jaw|took a hit|knocked down|knockout|got hit)(?![\w])/i, badge: 'glass_jaw' },
+  { regex: /(?<![\w])(get back up|got back up|stand back up|rise again|fall seven)(?![\w])/i, badge: 'get_back_up' },
+  { regex: /(?<![\w])(tap out|white towel|throw in the towel|rest day|not today)(?![\w])/i, badge: 'tap_out' },
+  { regex: /(?<![\w])(cool.?down|stretching|foam roll(er|ing)?|recovery day)(?![\w])/i, badge: 'cooldown_lap' },
+  { regex: /(?<![\w])(battle scars?|scars?|war wounds?|healed over|old wounds?)(?![\w])/i, badge: 'battle_scars' },
+  { regex: /(?<![\w])(heavy bag|punching bag|shadow.?box(ing)?|hit something)(?![\w])/i, badge: 'heavy_bag' },
+  { regex: /(?<![\w])(new game plus|new game\+|ng\+|second playthrough|carry over)(?![\w])/i, badge: 'ng_plus' },
+]
+
+const AR_SECRET_WORDS: { regex: RegExp; badge: BadgeType }[] = [
+  { regex: /(?<![\w])(finish him|flawless victory|fatality|mortal kombat|get over here)(?![\w])/i, badge: 'finish_him' },
+  { regex: /(?<![\w])(hadouken|shoryuken|street fighter|sonic boom|sheng long)(?![\w])/i, badge: 'hadouken_shout' },
+  { regex: /(?<![\w])(it'?s dangerous to go alone|dangerous to go alone|take this|old man in the cave|wooden sword)(?![\w])/i, badge: 'take_this_sword' },
+]
+
+const AR_WORDS_V49 = AR_WORD_MAP.map(e => e.regex)
+
+
+/** Check all Arena (v49) word turns. */
+export function checkArenaEngine(journalText: string): BadgeType[] {
+  return AR_WORD_MAP.filter(({ regex }) => regex.test(journalText)).map(({ badge }) => badge)
+}
+
+/** Check Arena (v49) secret boss words. */
+export function checkArenaSecrets(journalText: string): BadgeType[] {
+  return AR_SECRET_WORDS.filter(({ regex }) => regex.test(journalText)).map(({ badge }) => badge)
+}
+
+/** Award arena_session if 3+ Arena words appear in one entry. */
+export function checkArenaSession(journalText: string): BadgeType | null {
+  if (hasBadge('arena_session')) return null
+  const hits = AR_WORDS_V49.filter(rx => rx.test(journalText)).length
+  if (hits >= 3) {
+    awardBadge('arena_session')
+    return 'arena_session'
+  }
+  return null
+}
+
+/** Calendar EE v47 — Jan 1 (NG+), Jan 17 (Ali), Nov 27 (Bruce Lee). */
+export function checkArenaCalendar(now: Date = new Date()): BadgeType[] {
+  const month = now.getMonth() + 1, day = now.getDate()
+  const table: [BadgeType, number, number][] = [
+    ['ng_plus_dawn', 1, 1], ['ali_day', 1, 17], ['dragon_day', 11, 27],
+  ]
+  const out: BadgeType[] = []
+  for (const [badge, m, d] of table) {
+    if (month === m && day === d && !hasBadge(badge) && awardBadge(badge)) out.push(badge)
+  }
+  return out
+}
+
+/** Longest run of check-ins inside any single Mon–Sun week, from the device-local ledger. */
+export function maxCheckInsInWeek(): number {
+  if (typeof window === 'undefined') return 0
+  try {
+    const days: string[] = JSON.parse(localStorage.getItem(OBS_DAYS_KEY) || '[]')
+    const perWeek: Record<string, number> = {}
+    for (const k of new Set(days)) {
+      const d = new Date(k + 'T12:00:00')
+      if (isNaN(d.getTime())) continue
+      d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+      const wk = dayKey(d)
+      perWeek[wk] = (perWeek[wk] || 0) + 1
+    }
+    return Math.max(0, ...Object.values(perWeek))
+  } catch {
+    return 0
+  }
+}
+
+/** Days between today's check-in and the previous one in the ledger (0 if none). Call after recording today. */
+export function daysAwayBeforeToday(now: Date = new Date()): number {
+  if (typeof window === 'undefined') return 0
+  try {
+    const today = dayKey(now)
+    const prev = (JSON.parse(localStorage.getItem(OBS_DAYS_KEY) || '[]') as string[])
+      .filter(k => k < today).sort().pop()
+    if (!prev) return 0
+    const a = new Date(prev + 'T12:00:00'), b = new Date(today + 'T12:00:00')
+    return Math.round((b.getTime() - a.getTime()) / 86400000)
+  } catch {
+    return 0
+  }
+}
+
+const AR_WORD_IDS: BadgeType[] = [
+
+  'arena_enter', 'training_montage', 'sparring_round', 'corner_crew', 'champion_belt', 'glass_jaw', 'get_back_up', 'tap_out', 'cooldown_lap', 'battle_scars', 'heavy_bag', 'ng_plus'
+]
+const AR_CAL_IDS: BadgeType[] = ['ng_plus_dawn', 'ali_day', 'dragon_day']
+
+/**
+ * Award Arena streak / ledger masteries, comeback, rematch and the v49 achievement arcs.
+ * Safe to call repeatedly; each badge is awarded once.
+ */
+export function checkArenaProgress(
+  progress: { streak?: number; checkInDays?: number; daysAway?: number; weekCount?: number } = {},
+): BadgeType[] {
+  const out: BadgeType[] = []
+  const give = (b: BadgeType) => { if (!hasBadge(b) && awardBadge(b)) out.push(b) }
+  const { streak = 0, checkInDays = 0, daysAway = 0, weekCount = 0 } = progress
+  if (checkInDays >= 10) give('round_ten')
+  if (checkInDays >= 100) give('century_club')
+  if (streak >= 30) give('iron_streak')
+  if (streak >= 100) give('titan_streak')
+  if (daysAway >= 14) give('comeback_kid')
+  if (weekCount >= 5) give('rematch_ready')
+  const owned = AR_WORD_IDS.filter(b => hasBadge(b)).length
+  if (owned >= 1) give('arena_entry')
+  if (owned >= 10) give('arena_class')
+  if (owned >= 12) give('arena_complete')
+  if (hasBadge('arena_complete') && AR_CAL_IDS.every(b => hasBadge(b))) give('ng_plus_arc')
+  if (hasBadge('arena_class') && hasBadge('iron_streak')) give('iron_will_arc')
+  if (hasBadge('arena_complete') && hasBadge('arena_session') && hasBadge('comeback_kid')) give('arena_opus')
+  return out
+}
+
+/** Check-in hook: calendar + ledger-driven progress. Runs after the ledger is recorded for today. */
+export function runArenaCheckIn(): BadgeType[] {
+  const out: BadgeType[] = [...checkArenaCalendar()]
+  const p = recordObservatoryCheckIn()
+  out.push(...checkArenaProgress({
+    streak: p.streak, checkInDays: countCheckInDays(),
+    daysAway: daysAwayBeforeToday(), weekCount: maxCheckInsInWeek(),
   }))
   return out
 }

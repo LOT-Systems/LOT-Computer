@@ -1755,6 +1755,44 @@ export type BadgeType =
   | 'cake_lie'  // ▒░▒ LIE  LEGENDARY [HIDDEN]
   | 'twisty_passages'  // xyzzy  MYTHIC [HIDDEN]
   | 'dont_panic_towel'  // ┌42┐  MYTHIC [HIDDEN]
+  // ── Badge Engine v49 — THE ARENA (Word Turn v49) ──────────────────
+  // Word Turn v49
+  | 'arena_enter'  // [|◉|]  UNCOMMON
+  | 'training_montage'  // ♪▲▲▲  COMMON
+  | 'sparring_round'  // ◄o·o►  COMMON
+  | 'corner_crew'  // [+]·[+]  UNCOMMON
+  | 'champion_belt'  // ╞═◆═╡  EPIC
+  | 'glass_jaw'  // ▒▓░ HIT  COMMON
+  | 'get_back_up'  // ▁▃▅▇  RARE
+  | 'tap_out'  // [T]·[T]  UNCOMMON
+  | 'cooldown_lap'  // ~≈~≈~  COMMON
+  | 'battle_scars'  // ╱╱╲╲  RARE
+  | 'heavy_bag'  // (●)||  COMMON
+  | 'ng_plus'  // NG+  EPIC
+  // Calendar EE v47
+  | 'ng_plus_dawn'  // NG+·01  LEGENDARY
+  | 'ali_day'  // ◄●►·17  LEGENDARY
+  | 'dragon_day'  // ≈≈≈·27  LEGENDARY
+  // Behavioral v43
+  | 'arena_session'  // [|◉|]x3  RARE
+  | 'comeback_kid'  // ▁▃▅▇ ↑  EPIC
+  | 'rematch_ready'  // ◄o·o► ↻  RARE
+  // Achievement RPG v47
+  | 'arena_entry'  // [A]  COMMON
+  | 'arena_class'  // [A][A]  UNCOMMON
+  | 'arena_complete'  // [A][A][A]  RARE
+  | 'ng_plus_arc'  // NG+·◄o►  EPIC
+  | 'iron_will_arc'  // [A]·30  EPIC
+  | 'arena_opus'  // [A]·∞·NG+  MYTHIC
+  // Mastery Tier v49
+  | 'round_ten'  // R·10  RARE
+  | 'century_club'  // R·100  EPIC
+  | 'iron_streak'  // ▓▓▓ 30d  EPIC
+  | 'titan_streak'  // ▓▓▓▓▓ 100d  LEGENDARY
+  // Secret Boss v46
+  | 'finish_him'  // ☠ FATALITY  LEGENDARY [HIDDEN]
+  | 'hadouken_shout'  // ◄◄ ○ ►►  MYTHIC [HIDDEN]
+  | 'take_this_sword'  // †→☺  MYTHIC [HIDDEN]
 
 export interface Badge {
   id: BadgeType
@@ -15866,6 +15904,321 @@ export const BADGES: Record<BadgeType, Badge> = {
     name: 'Don\'t Panic',
     description: 'Write "don\'t panic", "dont panic", "towel day", "answer to everything", "hitchhiker" in any entry',
     unlockMessage: '↳ Mostly harmless. Bring a towel. Keep going. ┌42┐',
+    rarity: 'mythic',
+    category: 'secret_boss',
+  },
+
+  // ── Badge Engine v49 — THE ARENA ──────────────────────────────────
+
+  arena_enter: {
+    id: 'arena_enter',
+    symbol: '[|◉|]',
+    name: 'Enter the Arena',
+    description: 'Write "arena", "into the ring", "step up", "walk-in", "fight night" in any entry',
+    unlockMessage: '↳ The door opens. The crowd is you, cheering for you. Step in. [|◉|]',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+
+  training_montage: {
+    id: 'training_montage',
+    symbol: '♪▲▲▲',
+    name: 'Training Montage',
+    description: 'Write "training montage", "drills", "reps", "one more rep", "practice" in any entry',
+    unlockMessage: '↳ Cue the music. Nobody films the boring part, but it is the part that works. ♪▲▲▲',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+
+  sparring_round: {
+    id: 'sparring_round',
+    symbol: '◄o·o►',
+    name: 'Sparring Round',
+    description: 'Write "sparring", "spar", "rematch", "round one", "practice fight" in any entry',
+    unlockMessage: '↳ Low stakes, real learning. Practice the hard conversation here first. ◄o·o►',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+
+  corner_crew: {
+    id: 'corner_crew',
+    symbol: '[+]·[+]',
+    name: 'Corner Crew',
+    description: 'Write "in my corner", "cornerman", "my coach", "trainer", "my people" in any entry',
+    unlockMessage: '↳ Between rounds somebody hands you water and the truth. Keep those people close. [+]·[+]',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+
+  champion_belt: {
+    id: 'champion_belt',
+    symbol: '╞═◆═╡',
+    name: 'Champion Belt',
+    description: 'Write "champion", "title fight", "title belt", "the belt", "undefeated" in any entry',
+    unlockMessage: '↳ Not for never losing. For getting back up every time. ╞═◆═╡',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+
+  glass_jaw: {
+    id: 'glass_jaw',
+    symbol: '▒▓░ HIT',
+    name: 'Glass Jaw',
+    description: 'Write "glass jaw", "took a hit", "knocked down", "knockout", "got hit" in any entry',
+    unlockMessage: '↳ A hit is data, not a verdict. Check your guard and breathe. ▒▓░ HIT',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+
+  get_back_up: {
+    id: 'get_back_up',
+    symbol: '▁▃▅▇',
+    name: 'Get Back Up',
+    description: 'Write "get back up", "got back up", "stand back up", "rise again", "fall seven" in any entry',
+    unlockMessage: '↳ Fall seven, stand eight. The count only matters if you stay down. ▁▃▅▇',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  tap_out: {
+    id: 'tap_out',
+    symbol: '[T]·[T]',
+    name: 'Tap Out',
+    description: 'Write "tap out", "white towel", "throw in the towel", "rest day", "not today" in any entry',
+    unlockMessage: '↳ Tapping out is a legal move. The match resumes tomorrow. [T]·[T]',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+
+  cooldown_lap: {
+    id: 'cooldown_lap',
+    symbol: '~≈~≈~',
+    name: 'Cooldown Lap',
+    description: 'Write "cool down", "cooldown", "stretching", "foam roll", "recovery day" in any entry',
+    unlockMessage: '↳ The workout is not over until the cooldown. Neither is the day. ~≈~≈~',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+
+  battle_scars: {
+    id: 'battle_scars',
+    symbol: '╱╱╲╲',
+    name: 'Battle Scars',
+    description: 'Write "battle scars", "scars", "war wounds", "healed over", "old wounds" in any entry',
+    unlockMessage: '↳ Each one is a level you cleared. They are the proof, not the damage. ╱╱╲╲',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  heavy_bag: {
+    id: 'heavy_bag',
+    symbol: '(●)||',
+    name: 'Heavy Bag',
+    description: 'Write "heavy bag", "punching bag", "shadowboxing", "shadow box", "hit something" in any entry',
+    unlockMessage: '↳ Put the anger somewhere that swings back honestly. Then unclench. (●)||',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+
+  ng_plus: {
+    id: 'ng_plus',
+    symbol: 'NG+',
+    name: 'New Game Plus',
+    description: 'Write "new game plus", "new game+", "ng+", "second playthrough", "carry over" in any entry',
+    unlockMessage: '↳ Same world, your stats carried over. This is the run where it clicks. NG+',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+
+  ng_plus_dawn: {
+    id: 'ng_plus_dawn',
+    symbol: 'NG+·01',
+    name: 'NG+ Dawn',
+    description: 'Check in on Jan 1 (New Year\'s Day, the start of New Game Plus)',
+    unlockMessage: '↳ Jan 1. New Game Plus loaded. Stats carried over, enemies slightly easier than you fear. NG+·01',
+    rarity: 'legendary',
+    category: 'calendar_easter_egg',
+  },
+
+  ali_day: {
+    id: 'ali_day',
+    symbol: '◄●►·17',
+    name: 'Float Like a Butterfly',
+    description: 'Check in on Jan 17 (Muhammad Ali born 1942)',
+    unlockMessage: '↳ Jan 17. Float, sting, rest, repeat. Even legends scheduled their recovery. ◄●►·17',
+    rarity: 'legendary',
+    category: 'calendar_easter_egg',
+  },
+
+  dragon_day: {
+    id: 'dragon_day',
+    symbol: '≈≈≈·27',
+    name: 'Be Water, Friend',
+    description: 'Check in on Nov 27 (Bruce Lee born 1940)',
+    unlockMessage: '↳ Nov 27. Empty your cup. Be water. Today is a good day to adapt. ≈≈≈·27',
+    rarity: 'legendary',
+    category: 'calendar_easter_egg',
+  },
+
+  arena_session: {
+    id: 'arena_session',
+    symbol: '[|◉|]x3',
+    name: 'Arena Session',
+    description: 'Write 3 or more Arena words in a single journal entry',
+    unlockMessage: '↳ Warm-up, sparring, cooldown: a full training session in one entry. [|◉|]x3',
+    rarity: 'rare',
+    category: 'behavioral',
+  },
+
+  comeback_kid: {
+    id: 'comeback_kid',
+    symbol: '▁▃▅▇ ↑',
+    name: 'Comeback Kid',
+    description: 'Check in after a gap of 14 or more days away',
+    unlockMessage: '↳ You were away and you came back. That is the entire sport. ▁▃▅▇ ↑',
+    rarity: 'epic',
+    category: 'behavioral',
+  },
+
+  rematch_ready: {
+    id: 'rematch_ready',
+    symbol: '◄o·o► ↻',
+    name: 'Rematch Ready',
+    description: 'Check in on 5 days in the same week',
+    unlockMessage: '↳ Five rounds in one week. The rematch is already on your calendar. ◄o·o► ↻',
+    rarity: 'rare',
+    category: 'behavioral',
+  },
+
+  arena_entry: {
+    id: 'arena_entry',
+    symbol: '[A]',
+    name: 'Arena Entry',
+    description: 'Any 1 Word Turn v49 badge earned',
+    unlockMessage: '↳ You stepped through the door. [A]',
+    rarity: 'common',
+    category: 'achievement_rpg',
+  },
+
+  arena_class: {
+    id: 'arena_class',
+    symbol: '[A][A]',
+    name: 'Arena Class',
+    description: 'Any 10 Word Turn v49 badges earned',
+    unlockMessage: '↳ Ten entries in the fight log. [A][A]',
+    rarity: 'uncommon',
+    category: 'achievement_rpg',
+  },
+
+  arena_complete: {
+    id: 'arena_complete',
+    symbol: '[A][A][A]',
+    name: 'Arena Complete',
+    description: 'All 12 Word Turn v49 badges earned',
+    unlockMessage: '↳ Every move in the fight log is unlocked. [A][A][A]',
+    rarity: 'rare',
+    category: 'achievement_rpg',
+  },
+
+  ng_plus_arc: {
+    id: 'ng_plus_arc',
+    symbol: 'NG+·◄o►',
+    name: 'The NG+ Arc',
+    description: 'arena_complete AND all 3 Calendar v47 badges',
+    unlockMessage: '↳ New Year, Ali and Bruce Lee: the full gym wall. NG+·◄o►',
+    rarity: 'epic',
+    category: 'achievement_rpg',
+  },
+
+  iron_will_arc: {
+    id: 'iron_will_arc',
+    symbol: '[A]·30',
+    name: 'Iron Will Arc',
+    description: 'arena_class AND iron_streak',
+    unlockMessage: '↳ A class of entries and a month-long streak. Iron will. [A]·30',
+    rarity: 'epic',
+    category: 'achievement_rpg',
+  },
+
+  arena_opus: {
+    id: 'arena_opus',
+    symbol: '[A]·∞·NG+',
+    name: 'The Arena Opus',
+    description: 'arena_complete AND arena_session AND comeback_kid',
+    unlockMessage: '↳ You trained, you fell, you came back. Roll the credits. [A]·∞·NG+',
+    rarity: 'mythic',
+    category: 'achievement_rpg',
+  },
+
+  round_ten: {
+    id: 'round_ten',
+    symbol: 'R·10',
+    name: 'Round Ten',
+    description: '10 distinct check-in days',
+    unlockMessage: '↳ Ten rounds in. The warm-up is over. R·10',
+    rarity: 'rare',
+    category: 'mastery_tier',
+  },
+
+  century_club: {
+    id: 'century_club',
+    symbol: 'R·100',
+    name: 'Century Club',
+    description: '100 distinct check-in days',
+    unlockMessage: '↳ One hundred rounds. The gym knows your name. R·100',
+    rarity: 'epic',
+    category: 'mastery_tier',
+  },
+
+  iron_streak: {
+    id: 'iron_streak',
+    symbol: '▓▓▓ 30d',
+    name: 'Iron Streak',
+    description: '30 consecutive daily check-ins',
+    unlockMessage: '↳ Thirty days without missing. Iron. ▓▓▓ 30d',
+    rarity: 'epic',
+    category: 'mastery_tier',
+  },
+
+  titan_streak: {
+    id: 'titan_streak',
+    symbol: '▓▓▓▓▓ 100d',
+    name: 'Titan Streak',
+    description: '100 consecutive daily check-ins',
+    unlockMessage: '↳ One hundred days. Mythology is made of less. ▓▓▓▓▓ 100d',
+    rarity: 'legendary',
+    category: 'mastery_tier',
+  },
+
+  finish_him: {
+    id: 'finish_him',
+    symbol: '☠ FATALITY',
+    hidden: true,
+    name: 'Finish Him',
+    description: 'Write "finish him", "flawless victory", "fatality", "mortal kombat", "get over here" in any entry',
+    unlockMessage: '↳ Flawless victory over the inner critic. It did not even land a hit. ☠ FATALITY',
+    rarity: 'legendary',
+    category: 'secret_boss',
+  },
+
+  hadouken_shout: {
+    id: 'hadouken_shout',
+    symbol: '◄◄ ○ ►►',
+    hidden: true,
+    name: 'Hadouken',
+    description: 'Write "hadouken", "shoryuken", "street fighter", "sonic boom", "you must defeat sheng long" in any entry',
+    unlockMessage: '↳ Quarter circle, forward, punch. Say it out loud. Feel better. ◄◄ ○ ►►',
+    rarity: 'mythic',
+    category: 'secret_boss',
+  },
+
+  take_this_sword: {
+    id: 'take_this_sword',
+    symbol: '†→☺',
+    hidden: true,
+    name: 'Take This',
+    description: 'Write "it\'s dangerous to go alone", "dangerous to go alone", "take this", "old man in the cave", "wooden sword" in any entry',
+    unlockMessage: '↳ It is dangerous to go alone. Take this: a friend, a plan, a rest. †→☺',
     rarity: 'mythic',
     category: 'secret_boss',
   },
