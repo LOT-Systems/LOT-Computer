@@ -37,6 +37,8 @@ CAM_RELIEF = 0.20                              # pocket in the underside of H2 o
 # Closed holes there left 0.25 mm of board, too thin to route.
 PCB_HALF, PCB_R = IN - 0.15, PR - 0.15
 TONGUE, NOTCH_Y, NOTCH_R = 6.1, -10.2, 0.8     # half width; lower edge of the main area; inside corner radius
+# LCD flex passes the board edge here (x0, x1, y0, y1). Provisional: exit side and width need the Sharp drawing (Session 10)
+FLEX_NOTCH = (-PCB_HALF, -17.4, -9.1, -2.1)
 DENS = {"H1": 7.99, "H2": 7.99, "H3": 7.99, "GL1": 2.45, "LENS": 2.45, "PCB": 1.9, "LCD": 2.4, "BT1": 2.2, "LRA": 5.5}
 
 
@@ -88,6 +90,10 @@ def build():
     for x, y in ((TONGUE, -PCB_HALF), (PCB_HALF, NOTCH_Y)):                                # round the outside corners too
         for sx in (-1, 1):
             pcb = pcb.edges(cq.selectors.BoxSelector((sx * x - .1, y - .1, 0), (sx * x + .1, y + .1, 9))).edges("|Z").fillet(0.6)
+    x0, x1, y0, y1 = FLEX_NOTCH
+    pcb = pcb.cut(slab(x0 - 1, x1, y0, y1, 0, 9).edges("|Z and >X").fillet(0.6))
+    for y in (y0, y1):
+        pcb = pcb.edges(cq.selectors.BoxSelector((x0 - .1, y - .1, 0), (x0 + .1, y + .1, 9))).edges("|Z").fillet(0.45)
     p["PCB"] = pcb
     p["SW1_DOME"] = cyl(0, STRIP_Y, 5.0, PCB_Z + PCB_T, PCB_Z + PCB_T + 0.30)
     p["LRA"] = cyl(LRA_X, STRIP_Y, 8.0, FLOOR + 0.05, FLOOR + 3.25)

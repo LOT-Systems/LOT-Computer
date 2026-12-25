@@ -29,7 +29,7 @@ PARTS = {
     "U3":  ("LIS2DUX12", "LGA12_2x2", {"VDD": "pwr_in", "VDD_IO": "pwr_in", "GND": "gnd", "SDA": "io", "SCL": "in",
              "SA0": "in", "CS": "in", "INT1": "out", "INT2": "nc"}),
     "U4":  ("BQ25120A", "DSBGA25", {"IN": "pwr_in", "BAT": P, "SYS": "pwr_out", "SW": P, "PMID": P, "VINLS": "pwr_in",
-             "LSLDO": "pwr_out", "TS": "in", "CD_N": "in", "INT_N": "od", "RESET_N": "od", "MR_N": "in",
+             "LSLDO": "pwr_out", "TS": "in", "CD_N": "in", "INT_N": "od", "RESET_N": "nc", "MR_N": "nc",
              "SDA": "io", "SCL": "in", "ISET": P, "ILIM": P, "IPRETERM": P, "GND": "gnd"}),
     "U5":  ("PTX30W", "WLCSP", {"ANT_P": P, "ANT_N": P, "VOUT": "pwr_out", "VDDIO": "pwr_in", "SDA": "io", "SCL": "in",
              "IRQ": "od", "TEST": P, "GND": "gnd"}),
@@ -44,7 +44,7 @@ PARTS = {
     "SW1": ("GX04200", "DOME_4MM", {"1": P, "2": P}),            # metal dome, S08: KMR2 is too tall for the body
     "M1":  ("LRA_0832", "pads", {"+": P, "-": P}),
     "BT1": ("LiPo_2mm_50mAh", "pads", {"+": P, "-": P, "NTC": P}),
-    "ANT1": ("2450AT18A100", "0603", {"FEED": P, "GND": "gnd"}),
+    "ANT1": ("2450AT14A0100", "0603", {"FEED": P, "GND": "gnd"}),
     "ANT2": ("NFC_loop_FPC", "FPC", {"A": P, "B": P}),
     "D1":  ("BAT54C", "SOT-523", {"A1": P, "A2": P, "K": P}),     # diode-OR for EXTCOMIN
     "D2":  ("TPD1E10B06", "0402", {"IO": P, "GND": "gnd"}),         # ESD on the Copy key line
@@ -65,8 +65,10 @@ PASSIVES = {
     "C13": ("NFC tune", "NFC_ANT_P", "NFC_ANT_N"),
     "C14": ("10u", "VBAT", "GND"), "C15": ("1u", "3V3", "GND"), "C16": ("1u", "3V3", "GND"),   # U8 input, U1, DS1 (S09)
 }
-for r, (v, a, b) in PASSIVES.items():
-    PARTS[r] = (v, "0402" if r[0] == "R" else "0402/0805", {"1": P, "2": P})
+CAP0805, CAP0603 = {"C1", "C2"}, {"C4", "C14"}      # 100 uF X5R; 22 uF and 10 uF. All other R and C are 0402
+for r, (v, a, b) in PASSIVES.items():             # KiCad stock footprints
+    size = "0805_2012" if r in CAP0805 else "0603_1608" if r in CAP0603 else "0402_1005"
+    PARTS[r] = (v, f"{'Resistor' if r[0] == 'R' else 'Capacitor'}_SMD:{r[0]}_{size}Metric", {"1": P, "2": P})
 
 # ---------------------------------------------------------------- wiring (non-MCU)
 WIRES = [  # (net, [ref.pin, ...])
@@ -84,7 +86,7 @@ WIRES = [  # (net, [ref.pin, ...])
     ("NFC_ANT_P", ["ANT2.A", "U5.ANT_P"]), ("NFC_ANT_N", ["ANT2.B", "U5.ANT_N"]), ("NFC_TEST", ["U5.TEST", "TP10.1"]),
     ("WIFI_RF", ["U1.LNA_IN", "ANT1.FEED"]),
     ("EN", ["U1.EN", "TP4.1"]),
-    ("U4_RESET_N", ["U4.RESET_N", "U4.MR_N"]),       # /MR unused: tie per datasheet (verify); /RESET unused
+    # U4 /MR and /RESET stay open (S10): /MR has a 120k pull-up to BAT inside. Tied together, /RESET could hold /MR low.
     ("HAPTIC_P", ["U7.OUTP", "M1.+"]), ("HAPTIC_N", ["U7.OUTN", "M1.-"]),
     ("U3_INT2", ["U3.INT2"]), ("U6_INT", ["U6.INT_N"]),
     ("EXTCOMIN_MCU", ["D1.A1"]), ("EXTCOMIN_RTC", ["D1.A2", "U6.CLKOUT"]),
@@ -119,8 +121,13 @@ WARNINGS_OPEN = [
     "CAM1 HM01B0: IOVDD placed on 3V3 so DVP levels match the ESP32-S3; confirm the module's IOVDD maximum, "
     "else add a 1.8 V IO domain + level shifting (adds ≈1 mm² and 11 shifters).",
     "U8 TPS62840YBG: ball C1 = EN is by elimination (the other five balls are sourced); check against the TI pin table.",
-    "U4 /MR + /RESET tie-off: confirm against the BQ25120A datasheet (internal pull-up on /MR).",
+    "ANT1 2450AT14A0100: which terminal is the feed, and whether the other one is GND or not connected, needs the Johanson drawing.",
 ]
+
+
+def fp_id(ref):
+    fp = PARTS[ref][1]
+    return fp if ":" in fp else f"LOT01:{fp}"
 
 
 def build():
@@ -167,6 +174,7 @@ def straps(nets):
     want = "3V3" if PARTS["M1"][0].startswith("LRA") else "GND"
     if net.get("U7.LRA_ERM") != want: err.append(f"U7 LRA_ERM is on {net.get('U7.LRA_ERM')}: motor {PARTS['M1'][0]} needs {want}")
     if net.get("U8.EN") != net.get("U4.SYS"): err.append("U8.EN is not on the BQ25120A SYS rail: ship mode would leave 3V3 on")
+    if net.get("U4.MR_N"): err.append(f"U4 /MR is on {net['U4.MR_N']}: ship mode needs it high, leave it open")
     return err
 
 
@@ -221,8 +229,8 @@ def erc(rows, nets, err):
 def kicad(nets):
     out = ['(export (version "E")', f'  (design (source "gen_netlist.py") (tool "LOT-01 gen_netlist"))', "  (components"]
     for ref in sorted(PARTS, key=lambda r: (r.rstrip("0123456789"), int("0" + "".join(c for c in r if c.isdigit())))):
-        v, fp, _ = PARTS[ref]
-        out.append(f'    (comp (ref "{ref}") (value "{v}") (footprint "LOT01:{fp}"))')
+        v = PARTS[ref][0]
+        out.append(f'    (comp (ref "{ref}") (value "{v}") (footprint "{fp_id(ref)}"))')
     out.append("  )\n  (nets")
     for code, net in enumerate(sorted(nets), 1):
         nodes = " ".join(f'(node (ref "{p.split(".")[0]}") (pin "{p.split(".", 1)[1]}"))' for p in sorted(set(nets[net])))

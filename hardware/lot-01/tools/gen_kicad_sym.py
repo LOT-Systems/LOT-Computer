@@ -38,7 +38,7 @@ def symbol(ref, value, fp, pins):
     w = max(6, (max([len(p) for p in pins] + [4]) // 2 + 2)) * G   # body width from the longest pin name
     h = (rows + 1) * G
     top, x0, x1 = h / 2, -w / 2, w / 2
-    L = [f'  (symbol "{name}" (pin_names (offset 1.016)) (in_bom yes) (on_board yes)',
+    L = [f'  (symbol "{name}" (pin_numbers hide) (pin_names (offset 1.016)) (in_bom yes) (on_board yes)',
          f'    (property "Reference" "{REFPFX.get(pfx, pfx)}" (at 0 {top + 1.27:.2f} 0) {F})',
          f'    (property "Value" "{value}" (at 0 {-top - (3.81 if gnd else 1.27):.2f} 0) {F})',
          f'    (property "Footprint" "LOT01:{fp}" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))',
@@ -58,6 +58,30 @@ def symbol(ref, value, fp, pins):
     return name, "\n".join(L)
 
 
+def small(name, ref, body, pins):
+    """Symbols for passives and test pads (Session 10), so the generated schematic needs only this library."""
+    hide = '(effects (font (size 1.27 1.27)) hide)'
+    return "\n".join([f'  (symbol "{name}" (pin_numbers hide) (pin_names (offset 0) hide) (in_bom yes) (on_board yes)',
+                      f'    (property "Reference" "{ref}" (at 2.54 1.27 0) {F})', f'    (property "Value" "{name}" (at 2.54 -1.27 0) {F})',
+                      *(f'    (property "{k}" "" (at 0 0 0) {hide})' for k in ("Footprint", "Datasheet", "Description")),
+                      f'    (symbol "{name}_0_1" {body})', f'    (symbol "{name}_1_1" {pins}))'])
+
+
+def TWO_PIN(name, body, length=1.27):
+    pins = " ".join(f'(pin passive line (at 0 {y} {a}) (length {length}) (name "~" {F}) (number "{n}" {F}))' for n, y, a in ((1, 3.81, 270), (2, -3.81, 90)))
+    return small(name, name, body, pins)
+
+
+TP_SYM = small("TestPad", "TP", '(circle (center 0 1.27) (radius 0.762) (stroke (width 0.254) (type default)) (fill (type none)))',
+               f'(pin passive line (at 0 -1.27 90) (length 1.778) (name "1" {F}) (number "1" {F}))')
+
+
+FLAG_SYM = ('  (symbol "PWR_FLAG" (power) (pin_numbers hide) (pin_names (offset 0) hide) (in_bom no) (on_board no)\n'
+            f'    (property "Reference" "#FLG" (at 0 1.905 0) (effects (font (size 1.27 1.27)) hide)) (property "Value" "PWR_FLAG" (at 0 3.81 0) {F})\n'
+            f'    (symbol "PWR_FLAG_0_0" (pin power_out line (at 0 0 90) (length 0) (name "pwr" {F}) (number "1" {F})))\n'
+            '    (symbol "PWR_FLAG_0_1" (polyline (pts (xy 0 0) (xy 0 1.27) (xy -1.016 1.905) (xy 0 2.54) (xy 1.016 1.905) (xy 0 1.27)) (stroke (width 0) (type default)) (fill (type none)))))')
+
+
 def build():
     seen, out, refs = {}, ['(kicad_symbol_lib (version 20231120) (generator "lot01_gen_kicad_sym") (generator_version "8.0")'], {}
     for ref, (value, fp, pins) in N.PARTS.items():
@@ -68,6 +92,10 @@ def build():
         if name not in seen:
             seen[name] = pins
             out.append(text)
+    out += [TWO_PIN("R", '(rectangle (start -1.016 -2.54) (end 1.016 2.54) (stroke (width 0.254) (type default)) (fill (type none)))'),
+            TWO_PIN("C", '(polyline (pts (xy -2.032 -0.762) (xy 2.032 -0.762)) (stroke (width 0.508) (type default)) (fill (type none))) '
+                         '(polyline (pts (xy -2.032 0.762) (xy 2.032 0.762)) (stroke (width 0.508) (type default)) (fill (type none)))', 2.794),
+            TP_SYM, FLAG_SYM]
     out.append(")")
     return "\n".join(out) + "\n", refs, seen
 

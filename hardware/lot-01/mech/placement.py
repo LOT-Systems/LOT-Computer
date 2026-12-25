@@ -8,7 +8,7 @@ seen from the face. This is a feasibility check and a starting point for layout,
   python3 placement.py            write ../pcb/placement.csv, placement-report.md and img/placement.png
   python3 placement.py --check    re-check the committed CSV, exit 1 on any error or stale report (CI)
 """
-import csv, math, sys
+import csv, math, re, sys
 from shapely.geometry import box
 from shapely.ops import unary_union
 import enclosure as E
@@ -22,31 +22,33 @@ FLOOR_GAP = 0.15                  # part to steel floor (insulating film)
 # courtyard w, h; part height; source: K = KiCad 8 stock courtyard, B = package body + 0.25 mm per side, A = assumed
 SIZE = {
     "U1": (7.5, 7.5, 1.11, "B"), "U2": (3.5, 3.5, 0.93, "K"), "U3": (2.5, 2.5, 0.74, "K"), "U4": (3.0, 3.0, 0.63, "B"),
-    "U5": (2.28, 2.28, 0.50, "B"), "U6": (2.76, 3.70, 0.80, "K"), "U7": (3.26, 3.26, 0.80, "K"), "U8": (1.47, 1.97, 0.50, "B"),
+    "U5": (2.28, 2.28, 0.50, "B"), "U6": (2.76, 3.70, 0.80, "K"), "U7": (3.26, 3.26, 0.80, "K"), "U8": (2.96, 3.50, 0.50, "K"),
     "DS1": (4.5, 7.5, 1.00, "A"), "CAM1": (10.0, 5.0, 1.00, "A"), "ANT1": (0.8, 1.6, 0.65, "B"), "SW1": (5.0, 5.0, 0.30, "B"),
     "D1": (2.3, 2.1, 0.90, "K"), "D2": (1.86, 0.94, 0.55, "K"), "L1": (2.5, 2.1, 1.00, "K"), "L2": (2.5, 2.1, 1.00, "K"),
     "M1": (3.0, 2.0, 0.10, "A"), "BT1": (4.0, 2.0, 0.10, "A"), "ANT2": (3.0, 2.0, 0.10, "A"),
 }
-BIG_C = {"C1", "C2"}              # 100 uF 0805 X5R; every other R and C is 0402
-CAP0603 = {"C4", "C14"}           # 22 uF and 10 uF
+BIG_C, CAP0603 = N.CAP0805, N.CAP0603        # every other R and C is 0402
 for _r in N.PASSIVES:
     SIZE[_r] = ((3.4, 1.96, 1.35, "K") if _r in BIG_C else (2.96, 1.46, 0.90, "K") if _r in CAP0603 else (1.86, 0.94, 0.55, "K"))
-for _i in range(1, 11): SIZE[f"TP{_i}"] = (1.27, 1.27, 0.0, "K")
+for _i in range(1, 11): SIZE[f"TP{_i}"] = (2.0, 2.0, 0.0, "K")
 # hand-placed: ref: (x, y, rotation, side)
 FIXED = {
     "U1": (-2.05, -5.65, 0, "B"), "U2": (17.1, -5.0, 0, "B"), "DS1": (-14.9, -5.6, 0, "B"), "CAM1": (8.0, -7.45, 0, "B"),
+    # 3.3 V supply in the strip between the cell and the camera connector (S10)
+    "R12": (2.20, -2.95, 90, "B"), "C14": (3.42, -2.95, 90, "B"), "U8": (5.65, -2.95, 0, "B"), "L1": (8.42, -2.15, 0, "B"),
+    "C4": (8.65, -4.10, 0, "B"), "C1": (11.12, -2.95, 90, "B"), "C2": (13.10, -3.15, 90, "B"), "U4": (14.5, 0.25, 0, "B"),
     "ANT1": (15.85, 6.8, 0, "T"), "SW1": (0.0, E.STRIP_Y, 0, "T"),
-    **{f"TP{i}": (-2.54 + 1.27 * ((i - 1) % 5), -18.0 + 1.27 * ((i - 1) // 5), 0, "B") for i in range(1, 11)},
+    **{f"TP{i}": (-4.0 + 2.0 * ((i - 1) % 5), -17.75 + 2.0 * ((i - 1) // 5), 0, "B") for i in range(1, 11)},
 }
-FLEX_NOTCH = (-E.PCB_HALF, -17.4, -9.1, -2.1)   # board still to be cut here so the LCD flex can pass (doc 06)
+FLEX_NOTCH = E.FLEX_NOTCH          # cut in the outline since Session 10
 # ref: (must be near, max courtyard-to-courtyard gap in mm)
 NEAR = {"L1": ("U8", 1.0), "C14": ("U8", 1.0), "C4": ("L1", 1.0), "R12": ("U8", 2.0), "L2": ("U4", 1.5), "C6": ("L2", 1.5),
         "C12": ("U4", 1.5), "C5": ("U4", 2.0), "C8": ("U2", 1.0), "C9": ("U3", 1.0), "C10": ("U6", 1.0), "C11": ("U7", 1.0),
         "C15": ("U1", 1.0), "C16": ("DS1", 1.5), "C13": ("U5", 1.5), "C7": ("CAM1", 2.5), "D2": ("SW1", 6.0), "C3": ("U1", 4.0),
         "C1": ("U8", 6.0), "C2": ("U8", 6.0)}
-ORDER = ["U8", "L1", "C14", "C4", "R12", "C1", "C2", "C8", "C15", "C16", "U4", "L2", "C12", "C6", "C5", "U5", "C13", "U7", "C11",
+ORDER = ["C8", "C15", "C16", "L2", "C12", "C6", "C5", "U5", "C13", "U7", "C11",
          "U6", "C10", "U3", "C9", "C7", "ANT2", "BT1", "M1", "D1", "D2"]
-START = {"U8": (7.0, -3.0), "U4": (10.0, -3.0), "U5": (16.0, 0.0), "U6": (-9.0, -4.0), "U7": (-4.0, -12.5), "U3": (4.0, -12.5),
+START = {"U5": (16.0, 0.0), "U6": (-9.0, -4.0), "U7": (-4.0, -12.5), "U3": (4.0, -12.5),
          "BT1": (14.0, 10.0), "M1": (-4.5, -14.0), "ANT2": (16.0, 13.0), "D1": (-9.0, -8.0), "D2": (4.0, -16.0)}
 
 
@@ -54,6 +56,21 @@ def rect(ref, x, y, rot):
     w, h = SIZE[ref][:2]
     if rot % 180: w, h = h, w
     return box(x - w / 2, y - h / 2, x + w / 2, y + h / 2)
+
+
+def courtyard(ref):
+    """Real courtyard (w, h) from the footprint file, or None while the part has no footprint in LOT01.pretty."""
+    f = E.HERE.parent / "pcb" / "lib" / "LOT01.pretty" / f"{N.PARTS[ref][1]}.kicad_mod"
+    if ":" in N.PARTS[ref][1] or not f.exists(): return None
+    X, Y = [], []
+    for b in re.split(r"\n\t\((?=fp_|pad|model|property)", f.read_text()):
+        if not b.startswith("fp_") or "CrtYd" not in b: continue
+        P = [(float(x), float(y)) for x, y in re.findall(r"\((?:start|end|mid|center|xy) (\S+) ([^\s)]+)\)", b)]
+        if b.startswith("fp_circle"):
+            (cx, cy), r = P[0], math.dist(*P)
+            P = [(cx - r, cy - r), (cx + r, cy + r)]
+        X += [p[0] for p in P]; Y += [p[1] for p in P]
+    return round(max(X) - min(X), 3), round(max(Y) - min(Y), 3)
 
 
 def areas(parts):
@@ -89,7 +106,7 @@ def place(parts):
         elif mates: tx, ty = (sum(pos[m][k] for m in mates) / len(mates) for k in (0, 1))
         else: tx, ty = 0.0, -6.0
         best, busy = None, unary_union(used)
-        free = bottom.difference(busy.buffer(-1e-6))
+        free = bottom.difference(busy.buffer(0.02))         # touching courtyards count as overlap in KiCad
         for rot in (0, 90):
             for i in range(-75, 76):
                 for j in range(-75, 72):
@@ -115,6 +132,9 @@ def check(parts, pos):
         side = pos[r][3]
         if not (bottom if side == "B" else top).buffer(1e-4).contains(c): err.append(f"{r} ({side}) is outside its allowed area")
         if side == "B" and SIZE[r][2] > room: err.append(f"{r} is {SIZE[r][2]} mm high, only {room:.2f} mm available")
+    for r in R:                                # S09 used sizes smaller than the real ones for U8 and the test pads
+        c = courtyard(r) if r in N.PARTS else None
+        if c and max(abs(c[0] - SIZE[r][0]), abs(c[1] - SIZE[r][1])) > 0.01: err.append(f"{r}: size {SIZE[r][:2]} but its footprint needs {c}")
     refs = sorted(R)
     for i, a in enumerate(refs):
         for b in refs[i + 1:]:
@@ -173,12 +193,14 @@ if __name__ == "__main__":
     parts = E.build()
     if "--check" in sys.argv:
         pos = {r["ref"]: (float(r["x"]), float(r["y"]), int(r["rot"]), r["side"]) for r in csv.DictReader(open(CSV))}
+        stale = [r["ref"] for r in csv.DictReader(open(CSV)) if (float(r["w"]), float(r["h"])) != SIZE[r["ref"]][:2]]
     else:
         pos, failed = place(parts)
         with open(CSV, "w", newline="") as f:
-            w = csv.writer(f, lineterminator="\n"); w.writerow(["ref", "x", "y", "rot", "side"])
-            for r in sorted(pos): w.writerow([r, *pos[r]])
+            w = csv.writer(f, lineterminator="\n"); w.writerow(["ref", "x", "y", "rot", "side", "w", "h"])     # w, h before rotation
+            for r in sorted(pos): w.writerow([r, *pos[r], *SIZE[r][:2]])
     err, gaps, R, bottom = check(parts, pos)
+    if "--check" in sys.argv and stale: err.append(f"placement.csv has old sizes for {stale}")
     text = report(err, gaps, R, bottom, pos)
     if "--check" in sys.argv:
         if not REP.exists() or REP.read_text() != text: err.append("placement-report.md is stale: run placement.py and commit")

@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "LOT01")(type "KiCad")(uri "${KIPRJMOD}/lib/LOT01.pretty")(options "")(descr "LOT-01 footprints, from KiCad stock"))
+)

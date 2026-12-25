@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Board outline for KiCad, cut from the enclosure CAD so board and body cannot disagree (Session 08).
 
-Takes the PCB solid of enclosure.py, checks that a board house can route it, and writes pcb/lot-01-rev-a.kicad_pcb with
+Takes the PCB solid of enclosure.py, checks that a board house can route it, and writes pcb/lot-01-rev-a-outline.kicad_pcb with
 the outline (Edge.Cuts), the antenna keep-out and the heights and positions the layout has to respect (Dwgs.User).
 KiCad's y axis points down: x_kicad = 100 + x, y_kicad = 100 - y. Needs cadquery and shapely.
 
@@ -13,7 +13,7 @@ import cadquery as cq
 from shapely.geometry import Polygon
 import enclosure as E
 
-OUT = E.HERE.parent / "pcb" / "lot-01-rev-a.kicad_pcb"
+OUT = E.HERE.parent / "pcb" / "lot-01-rev-a-outline.kicad_pcb"
 MIN_WEB, MIN_R = 1.0, 0.5        # narrowest strip of board; smallest inside corner (1.0 mm router bit). Confirm with PCBWay
 OX = OY = 100.0
 KEEPOUT = (15.05, E.PCB_HALF, 2.8, 10.8)      # antenna corner, no copper on any layer (doc 03 section 4)

@@ -58,6 +58,8 @@ jobs:
             hardware/lot-01/tests/note_layout_test.cpp -o /tmp/nl && /tmp/nl
       - name: KiCad symbol library vs netlist
         run: python3 hardware/lot-01/tools/gen_kicad_sym.py --check && git diff --exit-code hardware/lot-01/pcb/lib/
+      - name: Generated schematic matches the netlist (Session 10)
+        run: python3 hardware/lot-01/tools/gen_schematic.py --check
 
   kicad:
     name: KiCad 8 parses the symbol + footprint libraries
@@ -89,16 +91,11 @@ jobs:
           docker run --rm -e HOME=/tmp -v "$PWD":/w kicad/kicad:8.0 \
             kicad-cli fp export svg -o /w/fp-svg /w/hardware/lot-01/pcb/lib/LOT01.pretty
           ls fp-svg && test "$(ls fp-svg/*.svg | wc -l)" -ge 8
-      - name: kicad-cli opens the board outline (Session 08)
+      - name: Board matches outline, placement and netlist; ERC, netlist round trip, DRC, parity (Session 10)
         run: |
-          mkdir -p pcb-out && chmod 777 pcb-out
-          docker run --rm -e HOME=/tmp -v "$PWD":/w kicad/kicad:8.0 sh -c '
-            kicad-cli pcb export svg --layers Edge.Cuts,Dwgs.User --mode-single -o /w/pcb-out/outline.svg /w/hardware/lot-01/pcb/lot-01-rev-a.kicad_pcb ||
-            kicad-cli pcb export svg --layers Edge.Cuts,Dwgs.User -o /w/pcb-out/outline.svg /w/hardware/lot-01/pcb/lot-01-rev-a.kicad_pcb
-            kicad-cli pcb export gerbers --layers Edge.Cuts -o /w/pcb-out/ /w/hardware/lot-01/pcb/lot-01-rev-a.kicad_pcb
-            kicad-cli pcb drc --severity-error --exit-code-violations -o /w/pcb-out/drc.txt /w/hardware/lot-01/pcb/lot-01-rev-a.kicad_pcb; echo "drc exit $?" ; cat /w/pcb-out/drc.txt'
-          ls -l pcb-out; test -s pcb-out/outline.svg; ls pcb-out/*Edge_Cuts*
-          grep -q "Found 0 DRC violations" pcb-out/drc.txt
+          mkdir -p kout
+          docker run --rm -u 0 -e HOME=/tmp -v "$PWD/hardware/lot-01":/w -v "$PWD/kout":/out kicad/kicad:8.0 \
+            sh -c 'python3 /w/tools/gen_board.py --check && python3 /w/tools/check_kicad.py /out'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -106,6 +103,7 @@ jobs:
           path: |
             sym-svg/
             fp-svg/
+            kout/
             hardware/lot-01/pcb/lib/LOT01.pretty/
 
   enclosure:
@@ -121,7 +119,7 @@ jobs:
         run: pip install cadquery==2.8.0 shapely==2.2.0 matplotlib==3.11.2
       - name: Fit check, and fit-report.md matches the CAD
         run: python3 hardware/lot-01/mech/enclosure.py --check
-      - name: PCB outline from the CAD can be made, and lot-01-rev-a.kicad_pcb matches it
+      - name: PCB outline from the CAD can be made, and lot-01-rev-a-outline.kicad_pcb matches it
         run: python3 hardware/lot-01/mech/pcb_outline.py --check
       - name: Tolerance stack, and tolerance-report.md matches
         run: python3 hardware/lot-01/mech/tolerance.py --check
