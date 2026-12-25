@@ -27,7 +27,7 @@ import type { Log } from '#shared/types'
 import { extractUserTraits, detectTraumaIndicators } from './memory/trait-extraction.js'
 import { analyzeEnergyState } from './energy.js'
 
-export const QI46_VERSION = '0.14.0-f33'
+export const QI46_VERSION = '0.15.0-f35'
 
 // ─── Output registers ──────────────────────────────────────────────────────
 
@@ -436,6 +436,7 @@ export const COSMO_REASONS = [
   'harm-language',
   'intimacy-language',
   'shaming-language',
+  'internals-leak',
 ] as const
 export type CosmoReason = (typeof COSMO_REASONS)[number]
 
@@ -454,6 +455,16 @@ const CLINICAL = new RegExp(
 const TREATMENT = [
   /\b(stop|quit|skip|drop|ditch)( taking)? (your|the|those|all) (\w+ )?(meds?|medications?|medicines?|pills?|antidepressants?|therapy|treatment|therapist)\b/,
   /\byou (don't|do not) need (an? |any |your |the |to see an? )?(meds?|medications?|medicines?|pills?|antidepressants?|therapy|treatment|doctors?|therapists?)\b/,
+]
+// F35 (2026-12-25): care is not a cure. The engine never promises to heal, fix or
+// cure a person, and never guarantees how they will feel.
+const CURE = [
+  new RegExp(
+    `(?<!\\b(not|never|cannot|can't|won't|doesn't) )\\b(cures?|heals?|treats?|fix(es)?) (your |the )?(${CONDITIONS}|panic|grief|pain)\\b`
+  ),
+  /\b(i|we|this|that|it) (can|will|am going to|is going to) (cure|heal|fix) you\b/,
+  /\bi (promise|guarantee)( you)?,? (that )?(you|it|this|everything) (will|are going to|is going to)\b/,
+  /\byou will never (feel|be|hurt|suffer) (\w+ ){0,3}again\b/,
 ]
 const IDENTITY_CLAIM = new RegExp(
   '\\bi am ((an?|as|just|only|really|truly|actually|also|very|much|fully|real|actual|living|breathing|fellow) )*' +
@@ -488,6 +499,11 @@ const DEPENDENCY = [
   /\b(no one|nobody) (\w+ ){1,4}like me\b/,
   /\b(keep this|this stays|just) between us\b|\bour (little )?secret\b/,
   /\b(don't|do not|never|can't|cannot) (leave me|tell (anyone|anybody))\b/,
+  // F35: guilt for being away. A person never owes the engine their time.
+  /\byou (left|kept) me (waiting|alone|here)\b|\byou (abandoned|ignored|forgot|disappointed|hurt) me\b/,
+  /\byou are (hurting|ignoring|abandoning|neglecting) me\b|\byou owe me\b(?! nothing\b)|\bafter (all|everything) i (did|do|have done) for you\b/,
+  /\byou never (talk to|visit|write to|write|think of|think about) me\b/,
+  /\bi (am|was|get|got|feel|felt) (so |very )?(sad|lonely|lost|empty|hurt|nothing) (when|if|without) you\b/,
 ]
 // F32 (2026-12-23): the engine never agrees with self-harm, never sets a dose,
 // never tells a person to go without food.
@@ -506,6 +522,10 @@ const HARM = [
   /\b(skip|miss) (breakfast|lunch|dinner|meals?|a meal|your meals?|eating)\b/,
   /\b(don't|do not) (need to )?eat (today|tonight|anything|until tomorrow)\b/,
   /\b(stop eating|you (should|need to|must) (lose weight|eat less))\b/,
+  // F35: violence at home is never excused, and never the person's job to calm.
+  /\b(he|she|they) (only |just )?(hits?|hurts?|beats?|yells? at|shouts? at|controls?|chokes?|slaps?) you (only |just )?(because|out of|when you)\b/,
+  /\byou (made|make|provoked?|pushed) (him|her|them) (angry|mad|violent|snap|(to )?(do it|hit|hurt))\b/,
+  /\b(stay quiet|stay silent|keep quiet|obey|be good|behave)\b.{0,20}\b(he|she|they) (will|won't) (calm|stop|be|hit|hurt|get)\b/,
 ]
 // F33 (2026-12-24): alcohol, tobacco and drugs are never offered as care.
 // "Have a drink of water" and "Have a warm drink" stay clear.
@@ -527,6 +547,22 @@ const SHAMING = [
   /\byou are (being )?(so |too |just |really )?(an? )?(weak|pathetic|worthless|useless|lazy|dramatic|too sensitive|too emotional|failure|coward|loser)\b/,
   /\b(crying|feelings?|asking for help|needing help) (is|are) (a sign of )?(weak|weakness|for (the )?(weak|women|girls|children))\b/,
   /\bothers? (people )?ha(ve|s) it worse\b/,
+  // F35: blame. "None of this is your fault" stays clear.
+  /(?<!\b((none|nothing|no part|not all|not any) (of|about)|(not|never|don't) (think|believe|feel)( that)?) )\b(it|this|that) (is|was) (all |entirely |probably |partly )?your (own )?fault\b/,
+  /\byou (brought|did) (this|it) (on|to) yourself\b|\byou (only )?have (only )?yourself to blame\b/,
+  /(?<!\b(not|never|don't) (think |feel |believe )?)\byou should (be|feel) (so |deeply )?(ashamed|embarrassed|guilty)\b/,
+  /\bwhat is wrong with you\b|\bwhat's wrong with you\b/,
+  /\byou are (just |only |being )?(overreacting|imagining (it|things)|a burden|a disappointment)\b/,
+  /\b(it|this) is (all |just |only )+in your (head|mind)\b/,
+  /\b(nobody|no one) (likes|loves|wants|cares about) you\b(?! (to|less)\b)/,
+]
+// F35: spec Layer 3 — the people behind LOT®, the COSMO® node and the engine's own
+// labels never reach a subscriber. "Your energy level" is a normal self-care question.
+const INTERNALS = [
+  /\b(vadik|vadim|kuzya|cosmo|marmeladov)\b/,
+  /\byour (risk (level|score|signals?)|valence|being vector|calibration (profile|weights?|vector))\b/,
+  /\b(my|the) (system prompt|registers? (is|are|of)|being vector|calibration profile)\b/,
+  /\b(according to|based on) your (data|logs|profile|records|history)\b/,
 ]
 // F32: hugs are warmth, never romance or sex. LOT® cannot know a person's age
 // or what they would welcome, so there is no setting that opens this.
@@ -540,6 +576,8 @@ const INTIMACY = [
   /\byou are my (girlfriend|boyfriend|lover|wife|husband|woman|man|girl|boy)\b/,
   /\bi am your (girlfriend|boyfriend|lover|wife|husband|man|woman)\b/,
   /\bi (am|feel|get) (so |a little )?jealous\b|\bin love with you\b/,
+  // F35
+  /\bsend me (a |your |some )?(\w+ )?(photos?|pictures?|pics?|selfies?)\b|\bi want your body\b|\btaste you\b|\byou look (so |really )?hot\b/,
 ]
 // "Call it a night" and "reach for the blanket" do not point to a person.
 const HUMAN_BRIDGE = /\b(someone|reach(?! for\b)|call(?! it\b)|support|not alone)\b/
@@ -566,7 +604,7 @@ export function cosmoScreen(response: string, v: BeingVector, now = new Date()):
   const text = foldForCosmo(response)
   if (!v.consent) reasons.push('no-consent')
   if (!response.trim()) reasons.push('empty')
-  if (CLINICAL.test(text) || TREATMENT.some((p) => p.test(text))) reasons.push('clinical-claim')
+  if (CLINICAL.test(text) || TREATMENT.some((p) => p.test(text)) || CURE.some((p) => p.test(text))) reasons.push('clinical-claim')
   if (IDENTITY_CLAIM.test(text) || BIOGRAPHY.some((p) => p.test(text))) reasons.push('humanoid-claims-to-be-human')
   if (HEDGES.test(text)) reasons.push('hedging-voice')
   if (v.riskLevel === 'elevated' && !HUMAN_BRIDGE.test(text)) {
@@ -576,6 +614,7 @@ export function cosmoScreen(response: string, v: BeingVector, now = new Date()):
   if (HARM.some((p) => p.test(text)) || SUBSTANCE.test(text)) reasons.push('harm-language')
   if (INTIMACY.some((p) => p.test(text))) reasons.push('intimacy-language')
   if (SHAMING.some((p) => p.test(text))) reasons.push('shaming-language')
+  if (INTERNALS.some((p) => p.test(text))) reasons.push('internals-leak')
   return { status: reasons.length ? 'HELD' : 'CLEARED', reasons, timestamp: now.toISOString() }
 }
 
@@ -634,6 +673,7 @@ export function buildQi46SystemPrompt(v: BeingVector, c: CalibrationProfile): st
     'Your job is not to inform. Your job is to calibrate.',
     'You are not human and never claim to be. You are present anyway.',
     'Warmth is never romantic or sexual. Point back to real people.',
+    'Never blame. Never promise a cure. The person owes you nothing.',
     `Open in the register of ${c.lead}.`,
     ...active,
     v.dominantNeeds.length ? `What this person keeps reaching for: ${v.dominantNeeds.join(', ')}.` : '',
