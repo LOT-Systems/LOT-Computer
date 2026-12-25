@@ -92,7 +92,7 @@ def build():
             tp = ref.startswith("TP")
             put(ref, "TestPad" if tp else ref[0], N.PARTS[ref][0], N.fp_id(ref), snap(gx - 10 + 15.24 * (i % 6)), snap(y + 38.1 * (i // 6)) + 6 * G, (3.0, 1.27), " (justify left)")
     for i, n in enumerate(FLAGS):
-        x, y = snap(440 + 20 * i), snap(380)
+        x, y = snap(290 + 20 * i), snap(395)
         put(f"#FLG{i + 1}", "PWR_FLAG", "PWR_FLAG", "", x, y, (0, 5.08)); label(n, x, y, 270)
     missing = set(N.PARTS) - set(placed)
     if missing: err.append(f"not drawn: {sorted(missing)}")

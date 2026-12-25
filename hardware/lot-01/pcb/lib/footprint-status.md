@@ -1,4 +1,4 @@
-# LOT-01 Rev A · footprint status (Session 09)
+# LOT-01 Rev A · footprint status (Session 10)
 
 Symbols: `lot01.kicad_sym` (generated, 18 symbols). Each footprint below maps the logical pin names used as symbol pin
 numbers to physical pads. **No pad geometry is guessed:** a footprint is drawn only from the vendor's land pattern.
@@ -18,7 +18,7 @@ numbers to physical pads. **No pad geometry is guessed:** a footprint is drawn o
 | SW1 | Snaptron GX04200 dome (S08) | `LOT01:DOME_4MM` | Snaptron land pattern | ⬜ draw. Replaces the KMR2 footprint, removed in S08 (part too tall, doc 06 §2 M-1) |
 | D1 | BAT54C | `LOT01:SOT-523` | KiCad 8 stock `Package_TO_SOT_SMD:SOT-523` | ✅ S06, pads A1/A2/K (check the chosen MPN's pinout, e.g. BAT54CT) |
 | D2 | TPD1E10B06 | `LOT01:0402` | KiCad 8 stock `Diode_SMD:D_0402_1005Metric` | ✅ S06, pads IO/GND (part is bidirectional) |
-| ANT1 | Johanson 2450AT18A100 | `LOT01:0603` | Johanson layout note (needs the keep-out + matching pads) | ⬜ draw with keep-out |
+| ANT1 | Johanson 2450AT14A0100001T (S10, was the 1.3 mm high AT18) | `LOT01:0603` | Johanson datasheet: terminal drawing not readable from the sandbox | ⬜ draw with keep-out |
 | ANT2 | NFC loop FPC | `LOT01:FPC` | Custom: designed with the PTX30W antenna guide | 🔴 blocked on Q6 |
 | M1, BT1 | LRA, Li-Po | `LOT01:pads` | Solder pads sized to the parts' tabs | ⬜ after part samples |
 | L1, L2 | Murata DFE201610P (0806) | `LOT01:0806` | KiCad 8 stock `Inductor_SMD:L_Murata_DFE201610P` (no generic L_0806 in KiCad 8) | ✅ S06, pads 1/2 |
@@ -33,4 +33,6 @@ Count: **9 ✅** (R/C + 8 built) · 8 ⬜ (vendor-drawn or part choice) · 2 �
 renames it to the netlist name and renames pads to the logical pin names, then checks every footprint's pad set
 against its symbol's pins in `lot01.kicad_sym`. CI (`kicad` job) rebuilds it with `--check`, so the committed
 `LOT01.pretty/` must match a fresh build, and `kicad-cli fp export svg` must open all of them.
+Parts without a footprint are on the board as an outline without pads (S10). Remove a part from `NO_PADS` in
+`tools/check_kicad.py` when its footprint arrives.
 Next: U1, U3, U4, SW1, ANT1. Espressif's public KiCad library has no ESP32-S3-PICO-1 (checked in S09).
