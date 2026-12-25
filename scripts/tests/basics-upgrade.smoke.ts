@@ -92,7 +92,7 @@ const api = (method: string, url: string, body: any): [number, unknown] => {
       due: !!r.nextIssue && r.nextIssue <= today, lapsed: !user.tags.length, card: nextIssueCard(r) }]]
   }
   if (url === '/api/basics/admin/dispatch' && method === 'POST') {
-    const r = applyEvent(load(), 'ISSUE_DISPATCHED', { now: clock, hasUsership: true, tracking: body?.tracking, rosterRev: body?.rosterRev })
+    const r = applyEvent(load(), 'ISSUE_DISPATCHED', { now: clock, hasUsership: true, tracking: body?.tracking, payment: body?.payment, rosterRev: body?.rosterRev })
     if (!r.ok) return [409, { ok: false, error: r.error }]
     stored = r.record
     return [200, { ok: true, basic: r.record }]
@@ -205,6 +205,16 @@ srv.listen(0, async () => {
     await page.reload()
     await expectText(page, '— DUE', '6a dispatch queue shows issue 01 DUE')
     await page.getByPlaceholder('TRACKING').fill('1Z999SMOKE01')
+    await btn(page, 'DISPATCH').click()
+    await expectText(page, 'PAYMENT REF REQUIRED: DO NOT SHIP UNPAID', '6a unpaid issue refused')
+    if (load().issuesDispatched !== 0) fail('6 unpaid issue dispatched')
+    await page.getByPlaceholder('PAYMENT REF').fill('in_smoke01')
+    await page.setViewportSize({ width: 390, height: 844 })
+    const qw = await page.evaluate(() => document.documentElement.scrollWidth)
+    if (qw > 390) fail(`6 phone queue horizontal scroll ${qw}>390`)
+    await btn(page, 'DISPATCH').scrollIntoViewIfNeeded()
+    await page.screenshot({ path: path.resolve(import.meta.dirname, '../../dist/basics-queue-phone.png') })
+    await page.setViewportSize({ width: 1280, height: 900 })
     // The operator amends after S-2's screen loaded: the stale card must be refused, then re-read.
     const a = amendRoster(load(), { shipping: load().roster!.shipping, sizing: { ...load().roster!.sizing!, tee: 'XL' } }, clock)
     if (a.ok) stored = a.record; else fail('6 amend setup')
@@ -216,6 +226,8 @@ srv.listen(0, async () => {
     await expectText(page, 'DISPATCHED', '6b DISPATCH accepted')
     // No reload: operator view must re-read after S-2 dispatch (F2, SR-20261201).
     await expectText(page, 'STEADY STATE', '6c operator -> STEADY STATE without reload')
+    if (load().dispatches[0]?.payment !== 'IN_SMOKE01') fail('6 payment ref not recorded')
+    if (await page.getByPlaceholder('PAYMENT REF').inputValue() !== '') fail('6 payment ref carried into the next issue')
     const t6 = await body(page)
     if (load().nextIssue !== addMonth(first!)) fail(`6 NEXT ISSUE ${load().nextIssue} != ${addMonth(first!)}`)
     else if (!t6.includes('1Z999SMOKE01')) fail('6 tracking missing from ISSUE LOG')

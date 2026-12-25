@@ -23,8 +23,10 @@ assert.deepEqual((validateRoster({ shipping: roster.shipping, sizing: roster.siz
 
 // full path: USERSHIP -> PENDING -> ON_STRENGTH -> STEADY -> STAND DOWN -> USERSHIP
 let r = emptyRecord('USERSHIP')
+let payN = 0
+const pay = () => 'pay ' + ++payN
 const step = (e: any, ctx: any = {}) => {
-  const x = applyEvent(r, e, { now, hasUsership: true, ...ctx }); assert(x.ok, JSON.stringify(x)); r = (x as any).record
+  const x = applyEvent(r, e, { now, hasUsership: true, payment: pay(), ...ctx }); assert(x.ok, JSON.stringify(x)); r = (x as any).record
 }
 step('UPGRADE'); assert.equal(r.state, 'PENDING'); assert.equal(r.billing.amountCents, 0)
 step('ROSTER_COMPLETE', { roster }); assert.equal(r.state, 'ON_STRENGTH')
@@ -39,6 +41,16 @@ assert.equal(r.issuesDispatched, 1); assert.equal(r.nextIssue, '2026-12-01'); as
 assert(!applyEvent(r, 'ISSUE_DISPATCHED', { now: due, hasUsership: true, tracking: 'T2' }).ok) // next not due
 step('ISSUE_DISPATCHED', { now: new Date('2026-12-02T00:00:00Z'), tracking: '9400 2' }); assert.equal(r.nextIssue, '2027-01-01')
 assert.equal(addMonth('2026-12-01'), '2027-01-01')
+// one payment, one box: required, case- and space-insensitive, still spent after stand down and rejoin
+{
+  const at = { now: new Date('2027-01-02T00:00:00Z'), hasUsership: true, tracking: 'T' }
+  for (const payment of [undefined, '', '  ', 7 as any]) assert(/PAYMENT REF REQUIRED/.test((applyEvent(r, 'ISSUE_DISPATCHED', { ...at, payment }) as any).error))
+  const used = r.dispatches[0].payment!; assert(used && r.paymentsUsed.length === 2)
+  assert(/ALREADY USED/.test((applyEvent(r, 'ISSUE_DISPATCHED', { ...at, payment: ` ${used.toLowerCase().replace(' ', '   ')} ` }) as any).error))
+  let q: any = r
+  for (const [e, c] of [['STAND_DOWN', {}], ['UPGRADE', {}], ['ROSTER_COMPLETE', { roster }]] as any) q = (applyEvent(q, e, { ...at, now, ...c }) as any).record
+  assert.equal(q.state, 'ON_STRENGTH'); assert(/ALREADY USED/.test((applyEvent(q, 'ISSUE_DISPATCHED', { ...at, payment: used }) as any).error))
+}
 // card + load engine
 const card = manifestCard({ issue: 1, due: '2026-11-01', roster, next: '2026-12-01' })
 assert(card.split('\n').every((l) => l.length <= CARD_COLS), 'card exceeds grid')
@@ -74,7 +86,7 @@ assert.deepEqual((amendRoster(r, { shipping: roster.shipping, sizing: roster.siz
 assert(!amendRoster(r, { shipping: roster.shipping, sizing: { tee: 'Q' } }, now).ok)
 assert(!amendRoster(emptyRecord('PENDING'), { shipping: roster.shipping, sizing: roster.sizing }, now).ok)
 // a box packed from the old card is refused; the current card is accepted
-const d3 = { now: new Date('2027-01-02T00:00:00Z'), hasUsership: true, tracking: 'T3' }
+const d3 = { now: new Date('2027-01-02T00:00:00Z'), hasUsership: true, tracking: 'T3', payment: 'PAY T3' }
 assert(/ROSTER CHANGED/.test((applyEvent(am.record, 'ISSUE_DISPATCHED', { ...d3, rosterRev: before.rosterRev }) as any).error))
 assert(applyEvent(am.record, 'ISSUE_DISPATCHED', { ...d3, rosterRev: am.record.rosterRev }).ok)
 assert(nextIssueCard(am.record)!.includes('ROSTER REV 02'))
@@ -82,7 +94,7 @@ assert(nextIssueCard(am.record)!.includes('ROSTER REV 02'))
 // ONLY lines are issued once per operator, across STAND DOWN and rejoin
 assert.deepEqual(r.onceIssued, ['012'])
 {
-  const go = (rec: any, e: any, c: any = {}) => { const x = applyEvent(rec, e, { now, hasUsership: true, ...c }) as any; assert(x.ok, x.error); return x.record }
+  const go = (rec: any, e: any, c: any = {}) => { const x = applyEvent(rec, e, { now, hasUsership: true, payment: pay(), ...c }) as any; assert(x.ok, x.error); return x.record }
   let q = go(go(go(r, 'STAND_DOWN'), 'UPGRADE'), 'ROSTER_COMPLETE', { roster })
   assert(nextIssueCard(q)!.includes('ISSUE 01') && !nextIssueCard(q)!.includes('HANDLE, RAZOR'))
   assert(nextIssueCard(q)!.includes('LINES THIS ISSUE 9/23'))

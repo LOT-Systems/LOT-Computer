@@ -153,15 +153,29 @@ try {
   step('AMEND ROSTER: gated, validated, stored, card recut')
 
   // Month 3 engine
-  const dispatch = (userId: string, tracking = 'TRK1') => call('POST', '/api/basics/admin/dispatch', s2.token, { userId, tracking })
+  const dispatch = (userId: string, tracking = 'TRK1', payment = 'PAY ' + tracking) => call('POST', '/api/basics/admin/dispatch', s2.token, { userId, tracking, payment })
   assert.equal((await dispatch('not-a-uuid')).status, 404)
   assert.equal((await dispatch(op.id)).status, 409) // not due
   await db.query(`UPDATE users SET metadata = jsonb_set(metadata, '{basics,nextIssue}', to_jsonb(to_char(date_trunc('month', now() at time zone 'utc'), 'YYYY-MM-DD'))) WHERE id = :id`, { replacements: { id: op.id } })
   const q = await call('GET', '/api/basics/admin/queue', s2.token)
   assert.equal(q.json.length, 1); assert.equal(q.json[0].due, true)
-  const stale = await call('POST', '/api/basics/admin/dispatch', s2.token, { userId: op.id, tracking: 'OLD', rosterRev: 1 })
+  const stale = await call('POST', '/api/basics/admin/dispatch', s2.token, { userId: op.id, tracking: 'OLD', payment: 'OLD', rosterRev: 1 })
   assert.equal(stale.status, 409); assert(/ROSTER CHANGED/.test(stale.json.error))
   // Many clicks at once must ship one box.
+  const unpaid = await dispatch(op.id, 'U', '')
+  assert.equal(unpaid.status, 409); assert(/PAYMENT REF REQUIRED/.test(unpaid.json.error), unpaid.text)
+  // A reference spent by another operator cannot pay for this box.
+  await db.query(`UPDATE users SET metadata = '{"basics":{"paymentsUsed":["PAY SPENT"]}}' WHERE id = :id`, { replacements: { id: s2.id } })
+  const spent = await dispatch(op.id, 'S', 'pay  spent')
+  assert.equal(spent.status, 409); assert(/ANOTHER OPERATOR/.test(spent.json.error), spent.text)
+  step('dispatch without payment refused; payment spent by another operator refused')
+  // Two due operators, one payment, 10 simultaneous dispatches: one box leaves.
+  const [[due]] = (await db.query('SELECT metadata FROM users WHERE id = :id', { replacements: { id: op.id } })) as any
+  const pair = [await seed('p1@example.invalid', ['Usership'], due.metadata), await seed('p2@example.invalid', ['Usership'], due.metadata)]
+  const shared = await Promise.all(Array.from({ length: 10 }, (_, i) => dispatch(pair[i % 2].id, 'P' + i, 'PAY SHARED')))
+  assert.equal(shared.filter((r) => r.status === 200).length, 1, 'one payment, two boxes: ' + shared.map((r) => r.status))
+  await db.query('DELETE FROM users WHERE id IN (:ids)', { replacements: { ids: pair.map((p) => p.id) } })
+  step('one payment raced across two operators ships one box')
   const burst = await Promise.all(Array.from({ length: 12 }, (_, i) => dispatch(op.id, 'T' + i)))
   assert.equal(burst.filter((r) => r.status === 200).length, 1, 'double dispatch: ' + burst.map((r) => r.status))
   const after = (await call('GET', '/api/basics', op.token)).json.basic

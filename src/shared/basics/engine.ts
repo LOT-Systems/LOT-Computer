@@ -195,7 +195,13 @@ export type Dispatch = {
   due: string
   ts: string
   tracking: string
+  /** Payment S-2 confirmed for this issue. Absent on dispatches recorded before the payment check. */
+  payment?: string
 }
+
+/** Payment references compare without regard to case or spacing. */
+export const normalizePayment = (v: unknown): string =>
+  typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').toUpperCase().slice(0, 64) : ''
 
 export const DISPATCH_MAX = 36
 
@@ -211,6 +217,8 @@ export type BasicRecord = {
   dispatches: Dispatch[]
   /** ONLY lines (012, 015, 020) already issued to this operator. Survives STAND DOWN. */
   onceIssued: string[]
+  /** Payment references already spent on an issue. Survives STAND DOWN: one payment, one box. */
+  paymentsUsed: string[]
   /** Roster revision. Printed on the card; a box packed from an older revision is not dispatched. */
   rosterRev: number
 }
@@ -223,6 +231,7 @@ export const normalizeRecord = (r: Partial<BasicRecord> | null | undefined, fall
   dispatches: r?.dispatches ?? [],
   // Records stored before this field: derive from the issues already dispatched.
   onceIssued: r?.onceIssued ?? onceLinesThrough(r?.issuesDispatched ?? 0),
+  paymentsUsed: r?.paymentsUsed ?? [],
   rosterRev: r?.rosterRev ?? (r?.roster ? 1 : 0),
 })
 
@@ -250,6 +259,7 @@ export const emptyRecord = (state: RationState): BasicRecord => ({
   issuesDispatched: 0,
   dispatches: [],
   onceIssued: [],
+  paymentsUsed: [],
   rosterRev: 0,
 })
 
@@ -269,17 +279,20 @@ export type ApplyResult =
 export const applyEvent = (
   record: BasicRecord,
   event: RationEvent,
-  ctx: { now: Date; hasUsership: boolean; roster?: Roster; note?: string; tracking?: string; rosterRev?: number }
+  ctx: { now: Date; hasUsership: boolean; roster?: Roster; note?: string; tracking?: string; payment?: string; rosterRev?: number }
 ): ApplyResult => {
   if (event === 'UPGRADE' && !ctx.hasUsership)
     return { ok: false, error: 'USERSHIP / AI REQUIRED AS BASE LAYER' }
   if (event === 'ROSTER_COMPLETE' && !ctx.roster)
     return { ok: false, error: 'ROSTER REQUIRED' }
+  const payment = normalizePayment(ctx.payment)
   if (event === 'ISSUE_DISPATCHED') {
     if (!ctx.hasUsership) return { ok: false, error: 'USERSHIP / AI LAPSED: DO NOT SHIP' }
     if (!record.nextIssue || ctx.now.toISOString().slice(0, 10) < record.nextIssue)
       return { ok: false, error: `NOT DUE: NEXT ISSUE ${record.nextIssue ?? 'NONE'}` }
     if (!ctx.tracking?.trim()) return { ok: false, error: 'TRACKING REQUIRED' }
+    if (!payment) return { ok: false, error: 'PAYMENT REF REQUIRED: DO NOT SHIP UNPAID' }
+    if (record.paymentsUsed.includes(payment)) return { ok: false, error: 'PAYMENT REF ALREADY USED' }
     if (ctx.rosterRev !== undefined && ctx.rosterRev !== record.rosterRev)
       return { ok: false, error: `ROSTER CHANGED: REPACK FROM CARD REV ${record.rosterRev}` }
   }
@@ -314,12 +327,14 @@ export const applyEvent = (
       due: record.nextIssue!,
       ts,
       tracking: ctx.tracking!.trim().slice(0, 40),
+      payment,
     }
     next = {
       ...next,
       issuesDispatched: d.issue,
       nextIssue: addMonth(record.nextIssue!),
       dispatches: [...record.dispatches, d].slice(-DISPATCH_MAX),
+      paymentsUsed: [...record.paymentsUsed, payment],
       onceIssued: [
         ...record.onceIssued,
         ...issueLoad(d.issue, record.onceIssued).filter((i) => i.once).map((i) => i.line),

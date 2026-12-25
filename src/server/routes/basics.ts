@@ -6,16 +6,16 @@
  *   POST /basics/upgrade|roster|stand-down
  *   POST /basics/roster/amend      change shipping or sizing while ON STRENGTH
  *   GET  /basics/admin/queue        admin: operators ON STRENGTH, due flag, card
- *   POST /basics/admin/dispatch     admin: { userId, tracking, rosterRev? } -> advance NEXT ISSUE
+ *   POST /basics/admin/dispatch     admin: { userId, tracking, payment, rosterRev? } -> advance NEXT ISSUE
  *   GET  /basics/admin/envelope     admin: COGS envelope (COGS never leaves server otherwise)
  *
  * Record lives in user.metadata.basics; User.save() keeps other metadata writers off it. Billing is LEDGERED only: no payment
  * processor is connected, nothing is charged.
  */
 import type { FastifyInstance, FastifyRequest } from 'fastify'
-import type { SaveOptions, Transaction } from 'sequelize'
+import { Op, type SaveOptions, type Transaction } from 'sequelize'
 import {
-  amendRoster, applyEvent, baselineState, normalizeRecord, validateRoster,
+  amendRoster, applyEvent, baselineState, normalizePayment, normalizeRecord, validateRoster,
   type BasicRecord, type RationEvent, type Roster,
 } from '#shared/basics/engine'
 import { nextIssueCard } from '#shared/basics/card'
@@ -43,9 +43,19 @@ export default async (fastify: FastifyInstance) => {
   const applyLocked = (
     userId: string,
     event: RationEvent,
-    ctx: (user: FastifyRequest['user']) => Parameters<typeof applyEvent>[2]
+    ctx: (user: FastifyRequest['user']) => Parameters<typeof applyEvent>[2],
+    paymentRef = ''
   ) =>
     fastify.sequelize.transaction(async (transaction) => {
+      // One payment, one box, across all operators. The lock stops two dispatches racing on one reference.
+      if (paymentRef) {
+        await fastify.sequelize.query("SELECT pg_advisory_xact_lock(hashtext('basics-payment'))", { transaction })
+        const spent = await fastify.models.User.count({
+          where: { id: { [Op.ne]: userId }, metadata: { [Op.contains]: { basics: { paymentsUsed: [paymentRef] } } } } as any,
+          transaction,
+        })
+        if (spent) return { ok: false as const, status: 409, error: 'PAYMENT REF ALREADY USED BY ANOTHER OPERATOR', record: null }
+      }
       const user: any = await fastify.models.User.findByPk(userId, { transaction, lock: transaction.LOCK.UPDATE })
       if (!user) return { ok: false as const, status: 404, error: 'OPERATOR NOT FOUND', record: null }
       const rec = load(user)
@@ -108,18 +118,18 @@ export default async (fastify: FastifyInstance) => {
       .sort((a, b) => String(a.nextIssue).localeCompare(String(b.nextIssue)))
   })
 
-  fastify.post<{ Body: { userId?: string; tracking?: string; rosterRev?: number } }>(
+  fastify.post<{ Body: { userId?: string; tracking?: string; payment?: string; rosterRev?: number } }>(
     '/basics/admin/dispatch',
     { preHandler: adminOnly },
     async (req, reply) => {
-      const { userId, tracking, rosterRev } = req.body ?? {}
+      const { userId, tracking, payment, rosterRev } = req.body ?? {}
       if (typeof userId !== 'string' || !UUID.test(userId))
         return reply.status(404).send({ ok: false, error: 'OPERATOR NOT FOUND' })
       // Never breach the ceiling: no box leaves while any scheduled issue breaks
       // the USD 40 landed ceiling or the 60% margin floor.
       const env = envelope()
       if (!env.ok) return reply.status(409).send({ ok: false, error: `ENVELOPE BREACH: ${env.breach}` })
-      const r = await applyLocked(userId, 'ISSUE_DISPATCHED', (user) => ({ now: new Date(), hasUsership: hasUsership(user), tracking, rosterRev }))
+      const r = await applyLocked(userId, 'ISSUE_DISPATCHED', (user) => ({ now: new Date(), hasUsership: hasUsership(user), tracking, payment, rosterRev }), normalizePayment(payment))
       if (!r.ok) return reply.status(r.status).send({ ok: false, error: r.error })
       return { ok: true, basic: r.record, cogs: env.status }
     }

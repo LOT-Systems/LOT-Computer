@@ -1,6 +1,6 @@
 /**
  * LOT-FM-001 / S-2 DISPATCH QUEUE — admin only. Lists operators ON STRENGTH,
- * shows the NEXT ISSUE card, records tracking, advances NEXT ISSUE.
+ * shows the NEXT ISSUE card, records tracking and the confirmed payment, advances NEXT ISSUE.
  */
 
 import * as React from 'react'
@@ -18,6 +18,7 @@ type Props = {
 export const AdminQueue: React.FC<Props> = ({ version = 0, onDispatched }) => {
   const [rows, setRows] = React.useState<Row[] | null>(null)
   const [track, setTrack] = React.useState<Record<string, string>>({})
+  const [paid, setPaid] = React.useState<Record<string, string>>({})
   const [busy, setBusy] = React.useState(false)
   const [msg, setMsg] = React.useState('')
 
@@ -35,6 +36,8 @@ export const AdminQueue: React.FC<Props> = ({ version = 0, onDispatched }) => {
   const dispatch = async ({ userId, rosterRev }: Row) => {
     const tracking = (track[userId] || '').trim()
     if (!tracking) return setMsg('TRACKING REQUIRED')
+    const payment = (paid[userId] || '').trim()
+    if (!payment) return setMsg('PAYMENT REF REQUIRED: DO NOT SHIP UNPAID')
     setBusy(true)
     setMsg('')
     try {
@@ -42,13 +45,18 @@ export const AdminQueue: React.FC<Props> = ({ version = 0, onDispatched }) => {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId, tracking, rosterRev }),
+        body: JSON.stringify({ userId, tracking, payment, rosterRev }),
       })
       const data = await res.json().catch(() => ({}))
       setMsg(res.ok ? 'DISPATCHED' : String(data.error ?? 'REJECTED'))
       // Re-read on rejection too: ROSTER CHANGED means the card on screen is out of date.
       await load()
-      if (res.ok) onDispatched?.()
+      if (res.ok) {
+        // Next month's box needs its own tracking and payment.
+        setTrack((t) => ({ ...t, [userId]: '' }))
+        setPaid((p) => ({ ...p, [userId]: '' }))
+        onDispatched?.()
+      }
     } catch {
       setMsg('LINK DOWN')
     }
@@ -67,15 +75,21 @@ export const AdminQueue: React.FC<Props> = ({ version = 0, onDispatched }) => {
             <span className={r.due ? 'font-bold' : ''}>{r.nextIssue}{r.lapsed ? ' — USERSHIP LAPSED, DO NOT SHIP' : r.due ? ' — DUE' : ''}</span>
           </div>
           <pre className="overflow-x-auto leading-[1.5rem]">{r.card}</pre>
-          <div className="flex gap-x-8 pt-4">
+          <div className="flex flex-col sm:flex-row gap-8 pt-4">
             <input
-              className="flex-1 bg-bac text-acc border-2 border-acc px-8 py-4 font-mono uppercase"
+              className="flex-1 min-w-0 bg-bac text-acc border-2 border-acc px-8 py-4 font-mono uppercase"
               placeholder="TRACKING"
               value={track[r.userId] || ''}
               onChange={(e) => setTrack({ ...track, [r.userId]: e.target.value })}
             />
+            <input
+              className="flex-1 min-w-0 bg-bac text-acc border-2 border-acc px-8 py-4 font-mono uppercase"
+              placeholder="PAYMENT REF"
+              value={paid[r.userId] || ''}
+              onChange={(e) => setPaid({ ...paid, [r.userId]: e.target.value })}
+            />
             <button
-              className="bg-acc text-bac px-16 uppercase disabled:opacity-50"
+              className="bg-acc text-bac px-16 py-4 uppercase disabled:opacity-50"
               disabled={busy || r.lapsed}
               onClick={() => dispatch(r)}
             >
