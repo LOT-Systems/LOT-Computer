@@ -57,7 +57,7 @@ interface FeedbackAnalytics {
 type ProgressView = 'deployment' | 'assembly' | 'feedback' | 'report' | 'os-journal'
 
 // Self-assembly session record — appended after each upgrade session
-const SESSION_REPORTS: { date: string; session: string; assembled: string[] }[] = [
+const SESSION_REPORTS: { version?: string; title?: string; date: string; session?: string; assembled: string[] }[] = [
   {
     date: '2026-04-17',
     session: 'Quantum Engine Upgrade — v2',
@@ -1457,6 +1457,21 @@ const SESSION_REPORTS: { date: string; session: string; assembled: string[] }[] 
       '781 badges · 258 word-turns · 24 secret boss · 151 patterns · 51 archetypes · 48 jobs · 190+ dep nodes · FM v113 · Wiki v87 · Day 1073+. The system is documented through its highest confirmed state.',
     ],
   },
+  {
+    version: 'v114',
+    date: '2026-12-25',
+    title: 'QIE Engineering — Log Cadence Lock / Field Logger · Self-Assembly Session',
+    assembled: [
+      'DEPENDENCY SCAN: widget deps 190+ nodes · Log-based sources audited — direct log pipeline (source: log) feeds P48/P63/P151 and now P152. New node logCadenceNode: log · journal · energy · mood · qos. 191+ dep nodes.',
+      'P152 LOG CADENCE LOCK: 4+ distinct hours with log entries in 24h and 3+ substantive entries (>20 words). Direct-pipeline pattern — the person feeds the engine real data on a steady cadence. Confidence 0.62–0.82.',
+      'Arch52 FIELD LOGGER (physiological cohort): energy moderate/high/low · dominant: log/journal/mood/energy · patterns: log-cadence-lock + recovery-intelligence-arc. Directive: Log cadence steady. Entries are the signal. Keep reports short, timestamped, factual. Reported through System widgets. 52 archetypes.',
+      'Logs.tsx: LOGCAD: military handler added (ENTRIES 24H · DISTINCT HOURS · SUBSTANTIVE · CADENCE). Minimalist label/value rows, no decoration.',
+      'intentionEngine.ts: recordLogCadenceLock() signal helper. routes/api.ts: log_cadence_lock added to displayableEvents. QuantumEngineWidgets.tsx + PatternRecognitionWidget.tsx: LOGCAD display names.',
+      'docs/assembly/2026-12-25_LOT-assembly_qie-v114.md and docs/benchmark/LOT-SR-20261225-01.md written. LOT-LEDGER.md appended.',
+      'Open items (not built this session): J49 daily log-cadence job · Person QOS profile persistence · site/About counter sync to v114.',
+      '152 patterns · 52 archetypes · 48 jobs · 191+ dep nodes. QIE v114 assembled.',
+    ],
+  },
 ]
 
 // Assembly transmissions — the system talking to the person
@@ -1494,18 +1509,16 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-08-05',
+  date: '2026-12-25',
   message: [
-    'ASSEMBLY RUN — 2026-08-05 · WIKI-v87 · FM v113 SYNC · Day 1073+',
-    'Built: LOT-WIKI-v87. Six-level coherence architecture now complete and documented.',
-    'Feedback applied: "The concept outlives the author. The self speaks every language the genre built."',
-    'QIE v113 synchronized: P149 QPCRYST · P150 TOTCOH [CEILING] · P151 RECINTEL · Arch51 Quantum Presence Crystallizer · J48 09:00 UTC.',
-    'Badge v31 synchronized: THE CYBERSPACE CODEX · 781 badges · Word Turn v21 (grok/ansible/spice/golden_path/matrix/cyberspace) · Secret Boss v18 (gibson/dick/lem) · 258 trigger words · 24 secret boss triggers.',
-    'LEVEL 6 — PRESENCE CONVERGENCE documented. P150 total-field-coherence is the QIE ceiling. No higher state defined.',
-    'Cockpit updated. Vocabulary expanded. Snapshot current.',
-    'FM v113 · Wiki v87 · 151P · 51A · 48J · 190+ nodes · 781 badges.',
-    'Status: DEPLOYED.',
-    'Next: LOT-WIKI-v88 — sync to Field Manual v114+',
+    'SELF-ASSEMBLY REPORT — 2026-12-25 · QIE v114',
+    'Built: P152 LOG CADENCE LOCK · Arch52 FIELD LOGGER · logCadenceNode · LOGCAD: log handler.',
+    'Scanned: widget dependencies (190+ nodes) · Log-based dependencies (direct source: log).',
+    'Cohort: Arch52 Field Logger added — physiological cohort reported through System widgets.',
+    'Log: military minimalist row format retained. Label · value. No decoration.',
+    '152P · 52A · 48J · 191+ nodes.',
+    'Status: DEPLOYED to branch claude/upbeat-curie-n55rgv.',
+    'Next: J49 daily log-cadence job · person QOS profile persistence · About counters v114.',
   ],
 }
 

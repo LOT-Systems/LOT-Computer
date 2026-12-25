@@ -3629,6 +3629,36 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'log_cadence_lock') {
+          const entryCount = log.metadata?.entryCount as number | undefined
+          const distinctHours = log.metadata?.distinctHours as number | undefined
+          const substantiveCount = log.metadata?.substantiveCount as number | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="LOGCAD:" blockView>
+                <div className="uppercase tracking-widest mb-4">LOG CADENCE LOCK</div>
+                {entryCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">ENTRIES 24H</span>
+                    <span className="tabular-nums">{entryCount}</span>
+                  </div>
+                )}
+                {distinctHours !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">DISTINCT HOURS</span>
+                    <span className="tabular-nums">{distinctHours}</span>
+                  </div>
+                )}
+                {substantiveCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">SUBSTANTIVE</span>
+                    <span className="tabular-nums">{substantiveCount}</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">CADENCE: STEADY</div>
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event !== 'note') {
           if (!log.text) return null
           return (

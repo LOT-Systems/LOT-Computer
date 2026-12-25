@@ -3428,6 +3428,24 @@ export function analyzeIntentions(): IntentionPattern[] {
     }
   }
 
+  // Pattern 152: Log Cadence Lock — field entries logged across 4+ distinct hours of the last 24h,
+  // with 3+ substantive entries (>20 words). The Log is a direct signal pipeline, not a widget:
+  // steady cadence means the person is feeding the engine real data (QIE v114, Log dependency).
+  const dayAgo152 = now - 24 * 60 * 60 * 1000
+  const logs152 = signals.filter(s => s.source === 'log' && s.timestamp > dayAgo152)
+  const logHours152 = new Set(logs152.map(s => new Date(s.timestamp).getHours()))
+  const substantive152 = logs152.filter(s => (s.metadata?.wordCount ?? 0) > 20)
+  if (logHours152.size >= 4 && substantive152.length >= 3) {
+    const cadenceBonus = Math.min((logHours152.size - 4) * 0.04 + (substantive152.length - 3) * 0.02, 0.2)
+    patterns.push({
+      pattern: 'log-cadence-lock',
+      confidence: Math.min(0.62 + cadenceBonus, 0.82),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'passive',
+      reason: `LOGCAD: Log cadence lock — ${logs152.length} entries across ${logHours152.size} distinct hours · ${substantive152.length} substantive. The Log is feeding the engine on a steady cadence.`
+    })
+  }
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
 
@@ -4064,6 +4082,9 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   quantumPresenceCrystalNode: ['qos', 'cohort', 'intentions', 'journal', 'log', 'energy'],
   totalFieldCoherenceNode:    ['mood', 'memory', 'planner', 'intentions', 'selfcare', 'journal', 'energy', 'cohort', 'qos', 'log'],
   recoveryIntelligenceNode:   ['mood', 'selfcare', 'journal', 'energy', 'log'],
+
+  // ── v114 nodes (P152 · Arch52) ──────────────────────────────────────────────────
+  logCadenceNode:             ['log', 'journal', 'energy', 'mood', 'qos'],
 }
 
 /**
@@ -4510,6 +4531,16 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['quantum-presence-crystallization', 'dimensional-saturation', 'quantum-identity-crystallization'],
     hourRange: [6, 23],
     directive: 'Presence confirmed. Identity crystallized. The field is both inhabited and known. Execute from clarity — no searching required. The OS is operating from its highest confirmed state.',
+  },
+
+  // ── Arch52: Field Logger (2026-12-25 v114) ──────────────────────────────────────
+  {
+    archetype: 'Field Logger',
+    energyBands: ['moderate', 'high', 'low'],
+    dominantSources: ['log', 'journal', 'mood', 'energy'],
+    patternConditions: ['log-cadence-lock', 'recovery-intelligence-arc'],
+    hourRange: [5, 23],
+    directive: 'Log cadence steady. Entries are the signal. Keep reports short, timestamped, factual. The engine reads what you write.'
   },
 ]
 
@@ -6480,6 +6511,20 @@ export function recordTotalFieldCoherence(cascadeConf: number, presenceConf: num
     metaSeals: ['COHERENCE', 'PRESENCE', 'MOMENTUM'],
     convergenceLevel: 'ABSOLUTE',
     avgConf: Math.round((cascadeConf + presenceConf + momentumConf) / 3 * 100),
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Record a log-cadence-lock event — field entries on a steady cadence across the day.
+ * Rendered in the Log by the military handler LOGCAD:.
+ */
+export function recordLogCadenceLock(entryCount: number, distinctHours: number, substantiveCount: number) {
+  recordSignal('log', 'log_cadence_lock', {
+    entryCount,
+    distinctHours,
+    substantiveCount,
+    window: '24h',
     hour: new Date().getHours(),
   })
 }
