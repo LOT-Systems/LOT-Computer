@@ -3995,12 +3995,12 @@ Ecosystem Synchrony signal: ecosystem_full_sync (all 5 nodes)`}</CodeBlock>
 
           <SubHeading>Your Rhythm</SubHeading>
           <P>
-            Every Logs entry is stamped with the sky it was written under. Hover
-            an entry to see it. The widget reads those stamps back: the day, hour
-            and moon you write under most, across your full history. Entries from
-            before the stamp existed get their sky from the local time saved with
-            them. Only your own entries count, never system events. No birth data
-            is asked for or stored.
+            Every Logs entry is stamped with the sky it was written under. Hover an
+            entry to see it, or tap its date on a phone. The widget reads those
+            stamps back: the day, hour and moon you write under most, across your
+            full history. Entries from before the stamp existed get their sky from
+            the local time saved with them. Only your own entries count, never
+            system events. No birth data is asked for or stored.
           </P>
 
           {/* ── WEATHER SOUND SYSTEM ────────────────────────────────── */}

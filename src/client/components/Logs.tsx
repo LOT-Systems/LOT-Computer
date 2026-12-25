@@ -4194,75 +4194,33 @@ const NoteEditor = ({
     }
   }, [value])
 
-  const contextText = React.useMemo(() => {
-    if (!log?.context) return ''
-    const weatherParts: string[] = []
-    if (log.context?.temperature) {
-      const celsius = toCelsius(log.context.temperature)
-      weatherParts.push(`${Math.round(celsius)}°C`)
-    }
-    if (log.context?.humidity) {
-      weatherParts.push(`${Math.round(log.context.humidity)}%`)
-    }
-    const weatherText = weatherParts.join(', ')
-    if (log.context?.city) {
-      return `${weatherText} – ${log.context.city}`
-    }
-    return weatherText
-  }, [log?.context])
-  // v6 (2026-12-22): the sky this entry was written under, on hover below the weather
-  const skyText = React.useMemo(() => formatLogSky(log?.context), [log?.context])
-
   return (
     <div className="relative group">
-      <div
-        className={cn(
-          'relative mb-4 sm:mb-0',
-          'sm:absolute sm:top-0 sm:right-0 text-end select-none',
-          'transition-opacity',
-          primary
-            ? cn(
-                'hidden sm:block ___opacity-30 sm:opacity-100',
-                !isMouseActive && 'sm:opacity-0'
-              )
-            : cn(
-                'opacity-30',
-                isFocused && 'sm:opacity-100',
-                'sm:group-hover:opacity-100'
-              )
-        )}
-      >
-        {!primary && (contextText || skyText) ? (
-          <div className="relative">
-            <div
-              className={cn(
-                'transition-opacity duration-500',
-                'sm:group-hover:opacity-0'
-              )}
-            >
-              {!!log && dayjs(log.updatedAt).format(dateFormat)}
-            </div>
-            <div
-              className={cn(
-                'hidden sm:block',
-                'absolute top-0 right-0 text-acc/60 transition-opacity duration-500',
-                'opacity-0 group-hover:opacity-100 whitespace-nowrap'
-              )}
-            >
-              {contextText}
-              {skyText && <div>{skyText}</div>}
-            </div>
-          </div>
-        ) : (
-          <div>
-            {primary
-              ? lastSavedAt
-                ? dayjs(lastSavedAt).format(dateFormat)
-                : 'Just now'
-              : !!log && dayjs(log.updatedAt).format(dateFormat)}
-          </div>
-        )}
-      </div>
+      {primary ? (
+        <div
+          className={cn(
+            'relative mb-4 sm:mb-0',
+            'sm:absolute sm:top-0 sm:right-0 text-end select-none',
+            'transition-opacity',
+            'hidden sm:block ___opacity-30 sm:opacity-100',
+            !isMouseActive && 'sm:opacity-0'
+          )}
+        >
+          {lastSavedAt ? dayjs(lastSavedAt).format(dateFormat) : 'Just now'}
+        </div>
+      ) : (
+        !!log && (
+          <EntryStamp
+            log={log}
+            dateFormat={dateFormat}
+            className={cn(
+              'opacity-30',
+              isFocused && 'sm:opacity-100',
+              'sm:group-hover:opacity-100'
+            )}
+          />
+        )
+      )}
 
       <div className="max-w-[700px]" ref={containerRef}>
         <ResizibleGhostInput
@@ -4464,68 +4422,86 @@ const NoteEditor = ({
   )
 }
 
+/**
+ * The date of a Logs entry, plus the weather, place and sky it was saved under.
+ * From `sm` up the details replace the date on hover. Below `sm` there is no
+ * room for that, so tapping the date opens them underneath (v9, 2026-12-25).
+ */
+const EntryStamp: React.FC<{
+  log: Log
+  dateFormat: string
+  className?: string
+}> = ({ log, dateFormat, className }) => {
+  const [isOpen, setIsOpen] = React.useState(false)
+  const contextText = React.useMemo(() => {
+    const weatherText = [
+      log.context?.temperature && `${Math.round(toCelsius(log.context.temperature))}°C`,
+      log.context?.humidity && `${Math.round(log.context.humidity)}%`,
+    ].filter(Boolean).join(', ')
+    return [weatherText, log.context?.city].filter(Boolean).join(' – ')
+  }, [log.context])
+  // SYS: entries already print an ASTRO: line in the body
+  const skyText = React.useMemo(
+    () => (log.event === 'system_snapshot' ? '' : formatLogSky(log.context)),
+    [log.context, log.event]
+  )
+  const hasDetails = !!(contextText || skyText)
+  const date = dayjs(log.updatedAt).format(dateFormat)
+  const details = (
+    <>
+      {contextText && <div>{contextText}</div>}
+      {skyText && <div>{skyText}</div>}
+    </>
+  )
+
+  return (
+    <div
+      className={cn(
+        'relative mb-4 sm:mb-0',
+        'sm:absolute sm:top-0 sm:right-0 text-end select-none',
+        'transition-opacity',
+        className,
+        isOpen && 'max-sm:opacity-100'
+      )}
+    >
+      {hasDetails ? (
+        <div className="relative">
+          <div
+            className="transition-opacity duration-500 sm:group-hover:opacity-0"
+            onClick={() => setIsOpen((x) => !x)}
+          >
+            {date}
+          </div>
+          {isOpen && <div className="sm:hidden">{details}</div>}
+          <div
+            className={cn(
+              'hidden sm:block',
+              'absolute top-0 right-0 text-acc/60 transition-opacity duration-500',
+              'opacity-0 group-hover:opacity-100 whitespace-nowrap'
+            )}
+          >
+            {details}
+          </div>
+        </div>
+      ) : (
+        <div>{date}</div>
+      )}
+    </div>
+  )
+}
+
 const LogContainer: React.FC<{
   children: React.ReactNode
   log: Log
   dateFormat: string
 }> = ({ log, dateFormat, children }) => {
-  const contextText = React.useMemo(() => {
-    const weatherParts: string[] = []
-    if (log.context?.temperature) {
-      const celsius = toCelsius(log.context.temperature)
-      weatherParts.push(`${Math.round(celsius)}°C`)
-    }
-    if (log.context?.humidity) {
-      weatherParts.push(`${Math.round(log.context.humidity)}%`)
-    }
-    const weatherText = weatherParts.join(', ')
-    if (log.context?.city) {
-      return `${weatherText} – ${log.context.city}`
-    }
-    return weatherText
-  }, [log.context])
-  // v6 (2026-12-22): SYS: entries already print an ASTRO: line in the body
-  const skyText = React.useMemo(
-    () => (log.event === 'system_snapshot' ? '' : formatLogSky(log.context)),
-    [log.context, log.event]
-  )
-
   return (
     <div className="relative group">
-      <div
-        className={cn(
-          'relative mb-4 sm:mb-0',
-          'sm:absolute sm:top-0 sm:right-0 text-end select-none',
-          'transition-opacity',
-          'opacity-30',
-          'group-hover:opacity-100'
-        )}
-      >
-        {contextText || skyText ? (
-          <div className="relative">
-            <div
-              className={cn(
-                'transition-opacity duration-500',
-                'sm:group-hover:opacity-0'
-              )}
-            >
-              {dayjs(log.updatedAt).format(dateFormat)}
-            </div>
-            <div
-              className={cn(
-                'hidden sm:block',
-                'absolute top-0 right-0 text-acc/60 transition-opacity duration-500',
-                'opacity-0 group-hover:opacity-100 whitespace-nowrap'
-              )}
-            >
-              {contextText}
-              {skyText && <div>{skyText}</div>}
-            </div>
-          </div>
-        ) : (
-          <div>{dayjs(log.updatedAt).format(dateFormat)}</div>
-        )}
-      </div>
+      <EntryStamp
+        log={log}
+        dateFormat={dateFormat}
+        className="opacity-30 group-hover:opacity-100"
+      />
 
       <div
         className={cn(
