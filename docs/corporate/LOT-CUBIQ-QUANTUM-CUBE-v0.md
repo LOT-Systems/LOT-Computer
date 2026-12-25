@@ -862,6 +862,18 @@ entry — never editing or removing a prior one.
   the person who most needs the time may be the one who cannot look.
   Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R31.md, Section 08.
 
+  USE CASE 32 — THE DARK FIELD                              2026-12-25
+  A nurse, 45, Usership tier, who photographs the night sky from a dark
+  field. One look at a phone undoes twenty minutes of night vision, so
+  the cube on the folding table marks the end of a 45-minute exposure
+  series with one HOP, its light ring off. Later the table is wet with
+  dew. R32 shows why that matters: when the tip slips, a LEAP does not
+  just fall short, the cube tumbles. A small test stride tells grip from
+  slip, and the cube gives a NUDGE instead. Proves that a notification
+  can be useful exactly where light and sound are not allowed, and that
+  a cube should test the ground before it jumps.
+  Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R32.md, Section 09.
+
 --------------------------------------------------------------------------------
 08 // BRAND
 --------------------------------------------------------------------------------
