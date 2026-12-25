@@ -74,12 +74,12 @@ Peak current is 300–350 mA during Wi-Fi TX calibration. See risk R1. Mitigatio
 - 4 layers, **0.60 mm finished**, 1 oz outer / 0.5 oz inner, ENIG.
 - **38.1 × 38.1 mm** outline, 5.05 mm corner radius (the shell's internal pocket minus 0.15 mm per side; corrected in Session 07, see 06 §2).
 - **Board shape (Session 08): one 12.2 mm wide tongue under the Copy key.** The board stops at y = −10.2 mm on both sides of
-  it, which leaves the motor, the camera and the two screw bosses in open space. Area: 1,211 mm² per side.
-- The outline is generated: `mech/pcb_outline.py` cuts it from the body CAD into [`pcb/lot-01-rev-a.kicad_pcb`](../../hardware/lot-01/pcb/lot-01-rev-a.kicad_pcb)
+  it, which leaves the motor, the camera and the two screw bosses in open space. Area: 1,200 mm² per side, after the LCD flex notch (S10).
+- The outline is generated: `mech/pcb_outline.py` cuts it from the body CAD into [`pcb/lot-01-rev-a-outline.kicad_pcb`](../../hardware/lot-01/pcb/lot-01-rev-a-outline.kicad_pcb)
   with the antenna keep-out and the part positions on `Dwgs.User`. Never edit the outline in KiCad.
 - Components on the **bottom side only**, except the Copy dome contact and the Wi-Fi antenna. The bottom side faces the battery zone (see 06 §3).
 - Antenna keep-out: 4 × 8 mm corner with no copper on any layer, sitting under the glass window. The body allows 1.95 mm to the nearest steel, not 3 mm (06 §2, risk R3).
-- 10 test pads at 1.27 mm pitch: 3V3, GND, VBAT, EN, IO0, U0TX, U0RX, D−, D+, NFC_TEST.
+- 10 test pads at 2.0 mm pitch (S10): 3V3, GND, VBAT, EN, IO0, U0TX, U0RX, D−, D+, NFC_TEST.
 
 ## 5. PCBWay order spec (EVT, 10 boards)
 
@@ -102,7 +102,7 @@ Peak current is 300–350 mA during Wi-Fi TX calibration. See risk R1. Mitigatio
 `python3 hardware/lot-01/tools/gen_netlist.py --check` builds the whole Rev A connectivity from
 `rev-a-pinmap.csv` (MCU side) plus the power tree, peripherals and passives declared in the script. It writes:
 
-- [`pcb/lot-01-rev-a.net`](../../hardware/lot-01/pcb/lot-01-rev-a.net): KiCad netlist ("E" S-expression), 57 parts, 56 nets.
+- [`pcb/lot-01-rev-a.net`](../../hardware/lot-01/pcb/lot-01-rev-a.net): KiCad netlist ("E" S-expression), 57 parts, 55 nets.
   Pins are **logical** datasheet names; schematic capture maps them to pads.
 - [`pcb/lot-01-rev-a-nets.md`](../../hardware/lot-01/pcb/lot-01-rev-a-nets.md): readable net list, rail budget and ERC report.
 
@@ -122,7 +122,7 @@ and a rail whose peak load is above 80 % of its regulator. It runs in CI on ever
    a dead MCU still lets the dock charge; D2 TPD1E10B06 ESD on the COPY line (the steel key is touchable).
 
 **Open warnings (resolve with datasheets at capture):** PTX30W pinout and I²C address (Q6) · HM01B0 IOVDD maximum vs
-3.3 V IO · TPS62840 ball C1 = EN · BQ25120A /MR and /RESET tie-off.
+3.3 V IO · TPS62840 ball C1 = EN · which ANT1 terminal is the feed. (/MR and /RESET: closed in S10, §11.)
 
 ## 7. KiCad symbol library (Session 05)
 
@@ -152,8 +152,8 @@ Snaptron land pattern. The KMR2 footprint is removed from `LOT01.pretty`.
 
 ## 8. Status
 
-Pin map, netlist, symbols, board outline and a first placement are generated and checked. Next: schematic file, remaining
-footprints, then routing (EVT).
+Pin map, netlist, symbols, schematic, outline and a board with all parts and nets are generated and checked by KiCad (S10).
+Next: the 11 missing footprints, then routing (EVT).
 
 ## 9. Session 09: five configuration faults in Rev A
 
@@ -178,7 +178,7 @@ the sandbox. **Someone should open the TPS62840 table and pinout once before the
 
 ![Placement](../../hardware/lot-01/mech/img/placement.png)
 
-All 57 parts fit: 55 on the underside beside the battery, the antenna and the Copy dome on the face side. They use 54 % of the free area
+All 57 parts fit: 55 on the underside beside the battery, the antenna and the Copy dome on the face side. They use 59 % of the free area (S10; S09 said 54 % because the sizes of U8 and the test pads were too small)
 ([report](../../hardware/lot-01/mech/placement-report.md)). The checker enforces board edges, the cell, height, the antenna
 corner, overlaps and the distances that matter (regulator parts, decoupling). It does not check routing.
 
@@ -187,3 +187,36 @@ corner, overlaps and the distances that matter (regulator parts, decoupling). It
 - **Wi-Fi feed.** The ESP32 is 16 mm from the antenna. The 50 Ω track has to run up the right side between the charger and the cell.
 - **Weather sensor.** 13.7 mm from the ESP32, and next to the charger. Take readings before Wi-Fi starts (the firmware does)
   and expect a warm offset while charging.
+
+## 11. Session 10: a KiCad project, and what KiCad found
+
+Open `hardware/lot-01/pcb/lot-01-rev-a.kicad_pro` in KiCad 8. [Schematic as PDF](pdf/LOT-01-SCHEMATIC-REV-A.pdf).
+
+![Board, underside](../../hardware/lot-01/pcb/img/board-underside.png)
+
+Seen from the underside. Blue: solder pads. Boxes without pads: parts whose footprint is still missing.
+
+| File | Made by | Edit by hand? |
+|------|---------|---------------|
+| `lot-01-rev-a.kicad_sch` | `tools/gen_schematic.py` from the netlist | No |
+| `lot-01-rev-a.kicad_pcb` | `tools/gen_board.py` from outline, placement and netlist | **Yes, for routing.** The script refuses to overwrite a board with tracks |
+| `lot-01-rev-a.kicad_pro` | Design rules: 0.1 mm track and gap, 0.2 mm drill | Yes |
+
+`tools/check_kicad.py` runs KiCad's own checks, here and in CI. Result: 0 electrical findings, all 53 multi-pin nets read back
+from the drawing equal the netlist, 0 design rule violations. 72 connections are waiting to be routed. More will appear with
+the missing footprints; the 112 pins without pads are listed as expected gaps.
+
+**Four faults it brought out:**
+
+| # | Fault | Effect | Fix |
+|---|-------|--------|-----|
+| 1 | BQ25120A /MR was tied to /RESET | /RESET can pull /MR low. TI needs /MR high to enter ship mode, and a low /MR also wakes the chip from it. Units could have run down on the shelf | Both pins left open; /MR has its own pull-up to the battery. The netlist check now rejects any connection |
+| 2 | The listed antenna (2450AT18A100) is 3.2 × 1.6 × 1.3 mm | Drawn as 1.6 × 0.8 mm; only 1.0 mm of height is free | 2450AT14A0100001T, 1.6 × 0.8 × 0.4 mm |
+| 3 | Courtyard of U8 taken as 1.5 × 2.0 mm; the footprint needs 3.0 × 3.5 mm | Parts too close to assemble | Power section placed again |
+| 4 | Test pads at 1.27 mm pitch; their courtyard is 2.0 mm | Too tight for ordinary spring pins | 2.0 mm pitch |
+
+**This board cannot be ordered yet.** 11 parts have no pads: U1, U3, U4, U5, DS1, CAM1, SW1, ANT1, ANT2, M1, BT1.
+
+Sources, read through search extracts: [BQ2512x schematic checklist](https://e2e.ti.com/support/power-management-group/power-management/f/power-management-forum/826735/bq25120a-bq2512x-schematic-review-checklist),
+[BQ2512x FAQ](https://www.ti.com/lit/pdf/sluaah8), [2450AT14A0100001T](https://www.johansontechnology.com/docs/3822/2450AT14A0100001T-rev2.0.pdf),
+[2450AT18A0100001E](https://www.johansontechnology.com/docs/3827/Antenna-2450AT18A0100001E-Rev4.0.pdf).

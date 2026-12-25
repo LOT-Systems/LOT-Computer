@@ -108,9 +108,10 @@ The face layout is a visible design change and needs approval (Q11).
 ## 6a. LCD flex: the board needs a notch (Session 09)
 
 The LCD sits on the face side of the board and its connector on the underside, so the flex must pass the board edge. Only
-0.15 mm is free between the board and the steel wall, and a 0.12 mm flex cannot bend there. The placement reserves a
-1.65 × 7.0 mm notch in the left edge, in front of DS1. It is not cut yet: its position and the exit side depend on the Sharp
-drawing. A connector on the face side beside the LCD is not a way out: only 1.00 mm is free there under the glass.
+0.15 mm is free between the board and the steel wall, and a 0.12 mm flex cannot bend there. Since Session 10 the board has a
+1.65 × 7.0 mm notch in the left edge, in front of DS1. **Its position is provisional:** it depends on the exit side and width in
+the Sharp drawing. The strip of board below it is 1.1 mm wide, just above the 1.0 mm limit; move the notch down to the edge if
+PCBWay objects. A connector on the face side beside the LCD is not a way out: only 1.00 mm is free there under the glass.
 
 ## 7. PCBWay CNC order (DVT, 10 sets)
 
@@ -134,7 +135,7 @@ pip install cadquery==2.8.0
 cd hardware/lot-01/mech
 python3 enclosure.py           # writes step/*.step and fit-report.md, exit 1 if anything clashes
 python3 tolerance.py           # writes tolerance-report.md, exit 1 if a gap fails by RSS
-python3 pcb_outline.py         # writes ../pcb/lot-01-rev-a.kicad_pcb (needs shapely)
+python3 pcb_outline.py         # writes ../pcb/lot-01-rev-a-outline.kicad_pcb (needs shapely)
 python3 placement.py           # writes ../pcb/placement.csv, placement-report.md, img/placement.png
 python3 drawing.py             # writes drawing/LOT01-body-drawing.pdf (needs matplotlib)
 python3 test_fit.py            # proves the checker rejects dimensions that do not fit
