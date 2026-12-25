@@ -891,6 +891,13 @@ async function executeWeeklyLOTAIStory(): Promise<JobResult> {
     for (const [userId, logs] of Object.entries(byUser)) {
       if (logs.length < 3) continue // Not enough signal for a story
 
+      // The last-run guard lives in memory, so a restart inside the 18:00 hour
+      // would tell the same week twice. The stored story is the durable guard.
+      const alreadyTold = logs.some((l: any) =>
+        l.event === 'lot_ai_story' && l.metadata?.weekNumber === weekNumber && l.metadata?.weekYear === weekYear
+      )
+      if (alreadyTold) continue
+
       const checkins = logs.filter((l: any) => l.event === 'emotional_checkin')
       const selfCare  = logs.filter((l: any) => ['self_care_complete', 'self_care_completed'].includes(l.event))
       const intentions = logs.filter((l: any) => l.event === 'intention')

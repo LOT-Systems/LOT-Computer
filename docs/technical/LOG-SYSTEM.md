@@ -11,7 +11,7 @@
 ```
 DOCUMENT        LOG-SYSTEM
 STATUS          BUILT AND TESTED ON BRANCH. NOT DEPLOYED.
-REVISION        2026-12-24
+REVISION        2026-12-25
 SCOPE           LOG ENTRY · COMMANDS · /story · /system · FOLLOW-UP LOOP
 AUTHORITY       S-2 // VADIK MARMELADOV
 ```
@@ -163,7 +163,9 @@ about it, without quoting the journal, mentioning detection, or assuming a
 cause. If nothing fired, the prompt is unchanged.
 
 Every Sunday at 18:00 UTC, the weekly job writes a short `lot_ai_story` for
-each operator with 3 or more records that week. It also feeds `/story`.
+each operator with 3 or more records that week. It also feeds `/story`. A week
+already told is not told again, even if the server restarts during the hour.
+**This job starts working when this branch is deployed.** It sends no email.
 
 ## 6. Arcade doctrine
 
@@ -177,9 +179,18 @@ the operator feels: a heavy week makes as full a chapter as a bright one.
 npm run test:log      26 tests, no server, database or key needed
 ```
 
-On 2026-12-24 the full stack was also run in a browser against a temporary
-PostgreSQL and a stand-in AI engine. **Story quality with the live Together AI
-model has not been checked.**
+Results on 2026-12-25:
+
+| Check | Result |
+|---|---|
+| `npm run test:log` | 26 of 26 pass |
+| Server and client builds | Pass |
+| Server type check | 0 errors |
+| Client type check | 103 errors, all older than this work (`master`: 104) |
+| Compiled server, temporary PostgreSQL, Chromium, stand-in AI engine | Pass: Ctrl+Enter save, `/system`, `/story month`, `/qos`, `/qi`, owner check, recipe record, weekly job run twice |
+
+The browser run was done by hand and is not in the repository. **Story quality
+with the live Together AI model has not been checked.**
 
 ## 8. Defects corrected in this revision
 
@@ -192,6 +203,11 @@ model has not been checked.**
 | `/qi` fired before its question was typed | Worked only when pasted |
 | `/sil` had no handler, `/qos` showed nothing | Listed commands did nothing visible |
 | Weekly story job used `parseInt` on UUIDs, and the same broken import | The job could not run |
+| `dayMs` undefined in Pattern 147 (`intentionEngine.ts`) | Pattern analysis stopped with an error once enough signals were present |
+| Recipe widget saved its suggestions as `note` | Suggestions were read as the operator's journal. Now `recipe_viewed`; older ones stay as notes |
+| `/qi` read appended stories and scripture as journal text | The machine quoted itself as evidence |
+| `/qi` and `/prayer` wrote the operator's email and words to the server log | Private text in logs. Now the user id only |
+| `.gitignore` rule `server/` also matched `src/server/` | New server files were silently left out of commits. Now `/server/` |
 
 ## 9. Open items — S-2 decision required
 
@@ -204,11 +220,11 @@ model has not been checked.**
 2. **Public diagnostic routes show parts of API keys** (first 8 and last 4
    characters) in `src/server/routes/public-api.ts`. Recommend removing the
    previews or requiring admin access.
-3. `/qi` and `/prayer` still print or send raw entry text: `/prayer` writes the
-   first 80 characters to the server log, and `/qi` does not strip earlier
-   stories from the journal it reads.
-4. `.gitignore` contains `server/`, which also hides new files in
-   `src/server/`. Add them with `git add -f`, or change the rule to `/server/`.
+3. **Merge one branch, close the rest.** The scheduled task starts from `master`
+   each day. The Log work never reached `master`, so 143 earlier branches named
+   `claude/youthful-ritchie-*` each rebuilt it. This branch continues the
+   2026-12-24 build and adds the fixes that only the 2026-12-23 build had. Once
+   it is merged, the others can be deleted after a check for anything wanted.
 
 ## 10. File map
 

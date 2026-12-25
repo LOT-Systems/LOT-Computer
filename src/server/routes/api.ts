@@ -35,6 +35,7 @@ import { sync } from '../sync.js'
 import * as weather from '#server/utils/weather'
 import { getLogContext } from '#server/utils/logs'
 import {
+  MACHINE_TEXT_EVENTS,
   buildStoryPrompt,
   composeOfflineStory,
   detectSignals,
@@ -4969,7 +4970,16 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
 
       // Gather intelligence from the operator's signal record
       const moodLogs = logs.filter(l => l.event === 'emotional_checkin').slice(0, 20)
-      const journalLogs = logs.filter(l => l.event === 'note' && l.text && l.text.length > 20).slice(0, 10)
+      // The operator's words only: stories and scripture appended to an entry
+      // are machine text and must not be read back as journal evidence
+      const machineTexts = logs
+        .filter(l => MACHINE_TEXT_EVENTS.includes(l.event) && l.text)
+        .map(l => (l.text as string).trim())
+      const journalLogs = logs
+        .filter(l => l.event === 'note' && l.text)
+        .map(l => ({ createdAt: l.createdAt, text: operatorText(l.text as string, machineTexts) }))
+        .filter(l => l.text.length > 20)
+        .slice(0, 10)
       const memoryLogs = logs.filter(l => l.event === 'answer').slice(0, 15)
       const planLogs = logs.filter(l => l.event === 'plan_set').slice(0, 5)
       const intentionLogs = logs.filter(l => l.event === 'intention').slice(0, 5)
@@ -5086,7 +5096,7 @@ OPERATOR RFI: ${query.trim()}`
         const { aiEngineManager } = await import('#server/utils/ai-engines')
         const engine = aiEngineManager.getEngine('together')
 
-        console.log(`🔍 QI RFI from ${req.user.email}: "${query.trim()}"`)
+        console.log(`🔍 QI RFI for user ${req.user.id}`)
 
         const assessment = await engine.generateCompletion(fullPrompt, 512)
 
@@ -5449,7 +5459,7 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
         const { aiEngineManager } = await import('#server/utils/ai-engines')
         const engine = aiEngineManager.getEngine('together')
 
-        console.log(`🕯️ Prayer scripture for ${req.user.email}: "${(logText || '').substring(0, 80)}"`)
+        console.log(`🕯️ Prayer scripture for user ${req.user.id}`)
 
         const scripture = await engine.generateCompletion(fullPrompt, 256)
 

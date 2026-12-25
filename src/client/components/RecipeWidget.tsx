@@ -165,7 +165,13 @@ export const RecipeWidget: React.FC = () => {
 
     loggedRecipesRef.current.add(recipeKey)
     createLog(
-      { text: fullText },
+      // A suggestion, not the operator's words: never a 'note', which every
+      // engine reads as journal text.
+      {
+        text: fullText,
+        event: 'recipe_viewed',
+        metadata: { mealType: mealLabel.replace(/:$/, ''), recipeName: state.recipe },
+      },
       {
         onSuccess: () => console.log(`Logged recipe: ${recipeKey}`),
         onError: (error) => {
