@@ -1611,7 +1611,9 @@ export default async (fastify: FastifyInstance) => {
       reply
     ) => {
       const text = (req.body.text || '').trim().slice(0, MAX_LOG_TEXT_LENGTH)
-      const log = await fastify.models.Log.findByPk(req.params.id)
+      const log = await fastify.models.Log.findOne({
+        where: { id: req.params.id, userId: req.user.id },
+      })
       if (!log) return reply.throw.notFound()
       if (log.event !== 'note') return log
 

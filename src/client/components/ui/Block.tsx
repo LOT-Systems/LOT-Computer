@@ -108,6 +108,11 @@ export const Block: React.FC<Props> = ({ blockView = false, ...props }) => {
                     e.stopPropagation()
                   }
                   props.onLabelClick()
+                } else if (props.onClick) {
+                  // Must be called here: React puts a noop `onclick` on this span,
+                  // so the parent handler sees it as interactive and ignores it.
+                  e.stopPropagation()
+                  props.onClick()
                 }
               }}
             >

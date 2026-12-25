@@ -1675,7 +1675,11 @@ export function SystemProgressWidget() {
     if (!deployment) return
 
     fetch('/api/system/feedback-analytics')
-      .then(res => res.json())
+      .then(res => {
+        // An error body is not analytics: rendering it crashed the whole Dashboard stack
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        return res.json()
+      })
       .then(data => setAnalytics(data))
       .catch(err => console.error('Failed to load analytics:', err))
   }, [deployment])

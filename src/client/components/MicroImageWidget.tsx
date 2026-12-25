@@ -246,14 +246,15 @@ export const MicroImageWidget: React.FC = () => {
 
   // Record a signal once when the widget mounts with meaningful context
   if (!hasRecordedRef.current && punctuation.sampleSize > 0) {
-    recordSignal('intentions', 'microimage_rendered', {
+    // Deferred: writing the engine atom during render re-renders its subscribers mid-render
+    queueMicrotask(() => recordSignal('intentions', 'microimage_rendered', {
       composition,
       tone: punctuation.aggregate.tone,
       intent: punctuation.aggregate.intent,
       intensity: punctuation.aggregate.intensity,
       callForHelp: punctuation.callForHelp,
       hour: new Date().getHours(),
-    })
+    }))
     hasRecordedRef.current = true
   }
 

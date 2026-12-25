@@ -313,7 +313,8 @@ export const System = React.memo(function SystemInner() {
   // Accumulative User Index - holistic score from all widget signals
   const userIndex = React.useMemo(() => {
     return getUserIndex()
-  }, [logs])
+    // quantumState changes when analysis commits a fresh index
+  }, [logs, quantumState])
 
   // Calculate streak for evolution system
   const evolutionStreak = React.useMemo(() => {
@@ -402,7 +403,8 @@ export const System = React.memo(function SystemInner() {
     else options = suggestions.mild
 
     // Use temperature as seed for stable randomization (same temp = same suggestion)
-    const seed = Math.floor(celsius * 10)
+    // abs: a negative seed indexed out of range below 0℃
+    const seed = Math.abs(Math.floor(celsius * 10))
     const index = seed % options.length
     return options[index]
   }, [weather])

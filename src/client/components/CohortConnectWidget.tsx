@@ -42,13 +42,14 @@ export const CohortConnectWidget: React.FC = () => {
   // so the intent engine can correlate cohort engagement with the
   // user's current intonation.
   if (!hasRecordedRef.current && cohortData?.matches?.length) {
-    recordSignal('mood', 'cohort_widget_viewed', {
+    // Deferred: writing the engine atom during render re-renders its subscribers mid-render
+    queueMicrotask(() => recordSignal('mood', 'cohort_widget_viewed', {
       matchCount: cohortData.matches.length,
       hour: new Date().getHours(),
       punctuationTone: punctuation.aggregate.tone,
       punctuationIntensity: punctuation.aggregate.intensity,
       callForHelp: punctuation.callForHelp,
-    })
+    }))
     hasRecordedRef.current = true
   }
 

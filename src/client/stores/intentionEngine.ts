@@ -247,8 +247,8 @@ export function recordSignal(
   // Enforce MAX_SIGNALS limit (keep most recent)
   if (recentSignals.length > MAX_SIGNALS) {
     recentSignals = recentSignals
-      .sort((a, b) => b.timestamp - a.timestamp)
-      .slice(0, MAX_SIGNALS)
+      .sort((a, b) => a.timestamp - b.timestamp)
+      .slice(-MAX_SIGNALS)
   }
 
   intentionEngine.set({
