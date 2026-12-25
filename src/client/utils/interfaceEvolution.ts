@@ -430,6 +430,14 @@ export function getEvolutionCSSProperties(state: EvolutionState): Record<string,
   };
 }
 
+export const LAYOUT_DENSITIES: Record<LayoutDensityLevel, LayoutDensity> = {
+  breathable: { level: 'breathable', sectionGap: 'gap-y-24', stackGap: 'gap-y-16' },
+  comfortable: { level: 'comfortable', sectionGap: 'gap-y-24', stackGap: 'gap-y-8' },
+  compact: { level: 'compact', sectionGap: 'gap-y-16', stackGap: 'gap-y-4' },
+  dense: { level: 'dense', sectionGap: 'gap-y-8', stackGap: 'gap-y-0' },
+  instrument: { level: 'instrument', sectionGap: 'gap-y-4', stackGap: 'gap-y-0' },
+}
+
 /**
  * Derive layout density from evolution state
  *
@@ -444,33 +452,29 @@ export function getLayoutDensity(state: EvolutionState): LayoutDensity {
 
   // Instrument — niche pro tool. Maximum density. Bloomberg-grade.
   if (r >= 0.75) {
-    return { level: 'instrument', sectionGap: 'gap-y-4', stackGap: 'gap-y-0' }
+    return LAYOUT_DENSITIES.instrument
   }
 
   // Dense — information-dense cockpit. Minimal whitespace.
   if (r >= 0.55) {
-    return { level: 'dense', sectionGap: 'gap-y-8', stackGap: 'gap-y-0' }
+    return LAYOUT_DENSITIES.dense
   }
 
   // Compact — dashboard clarity. Sections distinct, stacks tight.
   if (r >= 0.35) {
-    return { level: 'compact', sectionGap: 'gap-y-16', stackGap: 'gap-y-4' }
+    return LAYOUT_DENSITIES.compact
   }
 
   // Comfortable — semantic stacks form. Slightly denser.
   if (r >= 0.15) {
-    return { level: 'comfortable', sectionGap: 'gap-y-24', stackGap: 'gap-y-8' }
+    return LAYOUT_DENSITIES.comfortable
   }
 
   // Breathable — open, airy, generous spacing. Wellness journal feel.
-  return { level: 'breathable', sectionGap: 'gap-y-24', stackGap: 'gap-y-16' }
+  return LAYOUT_DENSITIES.breathable
 }
 
 /**
  * Default layout density before evolution state loads
  */
-export const DEFAULT_LAYOUT_DENSITY: LayoutDensity = {
-  level: 'breathable',
-  sectionGap: 'gap-y-24',
-  stackGap: 'gap-y-16',
-}
+export const DEFAULT_LAYOUT_DENSITY: LayoutDensity = LAYOUT_DENSITIES.breathable

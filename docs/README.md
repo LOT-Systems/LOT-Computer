@@ -48,6 +48,12 @@ Version history, release notes, and changelogs.
 - Stable Versions
 - Changelogs
 
+### [Usership](./usership/)
+The paid product, month by month.
+
+**Key Documents:**
+- The Usership Year - Twelve-month evolution, chapters and badges
+
 ### [Badge Documentation](./badges/)
 Documentation about the badge system design and implementation.
 

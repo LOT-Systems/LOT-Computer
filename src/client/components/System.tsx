@@ -31,7 +31,7 @@ import { TimeWidget } from './TimeWidget'
 import { QuantumRandomWidget } from './QuantumRandomWidget'
 import { MemoryWidget } from './MemoryWidget'
 import { RecipeWidget } from './RecipeWidget'
-import { MonthlyPulseWidget } from './MonthlyPulseWidget'
+import { UsershipYearWidget } from './UsershipYearWidget'
 import { EmotionalCheckIn } from './EmotionalCheckIn'
 import { SelfCareMoments } from './SelfCareMoments'
 import { IntentionsWidget } from './IntentionsWidget'
@@ -80,7 +80,7 @@ import { BenchmarkWidget } from './BenchmarkWidget'
 import { ArchitectWidget } from './ArchitectWidget'
 import { IntegrityWidget } from './IntegrityWidget'
 import { recomputeAssembly } from '#client/stores/selfAssembly'
-import { $layoutDensity } from '#client/stores/evolution'
+import { useInterfaceStage } from '#client/hooks/useInterfaceStage'
 import { useInViewport } from '#client/hooks/useInViewport'
 
 // Defers mount of children until element first enters the viewport.
@@ -125,8 +125,8 @@ export const System = React.memo(function SystemInner() {
   const isRadioOn = useStore(stores.isRadioOn)
   const radioTrackName = useStore(stores.radioTrackName)
 
-  // Layout density — progressive condensation from breathable to instrument
-  const density = useStore($layoutDensity)
+  // Usership year — which widget groups are open, and how dense the layout is
+  const { density, isOpen } = useInterfaceStage()
 
   const [isBreatheOn, setIsBreatheOn] = React.useState(false)
   const breatheState = useBreathe(isBreatheOn)
@@ -549,27 +549,30 @@ export const System = React.memo(function SystemInner() {
         </div>
       </div>
 
+      {/* Usership year — month reached, badges, compressed chapters */}
+      <WidgetErrorBoundary name="Usership Year">
+        <UsershipYearWidget />
+      </WidgetErrorBoundary>
+
       {/* Recipe / Fasting guidance — promoted to the top section so it
           reads as the first thing the user sees at mealtime. On
           Christian fasting days the widget gradually degrades from a
           light plant-based snack to water-only rest (see
           #client/utils/fasting.ts). */}
-      <WidgetErrorBoundary name="MonthlyPulse">
-        <MonthlyPulseWidget />
-      </WidgetErrorBoundary>
-
       <WidgetErrorBoundary name="Recipe">
-        <RecipeWidget />
+        {isOpen('body') && <RecipeWidget />}
       </WidgetErrorBoundary>
 
       {/* Community Convergence Pulse — atmosphere layer */}
-      <WidgetErrorBoundary name="Pulse">
-        <div className={cn('convergence-pulse', `convergence-${convergence.phase}`)}>
-          <div style={{ opacity: 0.35 + ambientIntensity * 0.4 }}>
-            {convergence.narrative}
+      {isOpen('community') && (
+        <WidgetErrorBoundary name="Pulse">
+          <div className={cn('convergence-pulse', `convergence-${convergence.phase}`)}>
+            <div style={{ opacity: 0.35 + ambientIntensity * 0.4 }}>
+              {convergence.narrative}
+            </div>
           </div>
-        </div>
-      </WidgetErrorBoundary>
+        </WidgetErrorBoundary>
+      )}
 
       {!!userTags.length && (
         <div>
@@ -614,7 +617,7 @@ export const System = React.memo(function SystemInner() {
 
       <div>
         <TimeWidget />
-        <QuantumRandomWidget />
+        {isOpen('engine') && <QuantumRandomWidget />}
         {!!weather && (
           <>
             <Block label="Sky:">{weather?.description || 'Unknown'}</Block>
@@ -721,7 +724,7 @@ export const System = React.memo(function SystemInner() {
       </div>
 
       {/* Temporal Planner — next scheduled entry surfaced from QIE calendar module */}
-      {upcomingCalendar.next && (
+      {isOpen('journey') && upcomingCalendar.next && (
         <div>
           <Block label="Next:">
             {dayjs(upcomingCalendar.next.date).format('ddd, MMMM D')}
@@ -736,10 +739,10 @@ export const System = React.memo(function SystemInner() {
       <WidgetErrorBoundary name="Context">
         <div className={cn('flex flex-col', density.sectionGap)}>
           {/* Contextual Prompts - Show pattern-based suggestions based on current context */}
-          <ContextualPromptsWidget />
+          {isOpen('energy') && <ContextualPromptsWidget />}
 
           {/* Chat Catalyst - Prompts to connect with cohort members when online */}
-          <ChatCatalystWidget />
+          {isOpen('community') && <ChatCatalystWidget />}
 
           {/* Interventions - Compassionate care based on semantic struggle detection */}
           <InterventionsWidget />
@@ -750,25 +753,25 @@ export const System = React.memo(function SystemInner() {
       <WidgetErrorBoundary name="Bioethics">
         <div className={cn('flex flex-col', density.stackGap)}>
           {/* Biofield Capacitor - Track ATP energy depletion/replenishment */}
-          <EnergyCapacitor />
+          {isOpen('energy') && <EnergyCapacitor />}
 
           {/* Chakra Ergonomics - Seven-chakra energy map + session ergonomics */}
-          <ChakraErgonomicsWidget />
+          {isOpen('body') && <ChakraErgonomicsWidget />}
 
           {/* Narrative - Story progression and achievements */}
-          <NarrativeWidget />
+          {isOpen('story') && <NarrativeWidget />}
 
           {/* Goal Journey - Detected goals, journey stages, and narrative arc */}
-          <GoalJourneyWidget />
+          {isOpen('journey') && <GoalJourneyWidget />}
 
           {/* Citizen Index - CQGS growth indicators */}
-          <EvolutionWidget />
+          {isOpen('story') && <EvolutionWidget />}
 
           {/* Interface Evolution - Progression & feature unlocks */}
-          <InterfaceEvolutionWidget />
+          {isOpen('architect') && <InterfaceEvolutionWidget />}
 
           {/* Evolution Milestone Toast - Subtle notifications for progression milestones */}
-          <EvolutionMilestoneToast />
+          {isOpen('architect') && <EvolutionMilestoneToast />}
         </div>
       </WidgetErrorBoundary>
 
@@ -880,6 +883,8 @@ export const System = React.memo(function SystemInner() {
       {/* Intentions - Show if user has intention OR when intention engine detects seeking-direction pattern */}
       <WidgetErrorBoundary name="Intentions">
         {(() => {
+          if (!isOpen('direction')) return null
+
           const hasIntention = !!localStorage.getItem('current-intention')
 
           // Check cooldown (2-3 days since last shown)
@@ -946,13 +951,13 @@ export const System = React.memo(function SystemInner() {
       <WidgetErrorBoundary name="Community">
         <div className={cn('flex flex-col', density.stackGap)}>
           {/* Pattern Insights - Show user's discovered patterns and cohort matches */}
-          <PatternInsightsWidget />
+          {isOpen('patterns') && <PatternInsightsWidget />}
 
           {/* Mood Analytics - Mood-time and mood-selfcare correlations from check-ins */}
-          <MoodAnalytics />
+          {isOpen('patterns') && <MoodAnalytics />}
 
           {/* Cohort Connect - Browse and connect with cohort members */}
-          <CohortConnectWidget />
+          {isOpen('community') && <CohortConnectWidget />}
         </div>
       </WidgetErrorBoundary>
 
@@ -960,30 +965,34 @@ export const System = React.memo(function SystemInner() {
       <WidgetErrorBoundary name="Planning">
         <div className={cn('flex flex-col', density.stackGap)}>
           {/* Planner - Show occasionally for daily/weekly planning */}
-          <PlannerWidget />
+          {isOpen('direction') && <PlannerWidget />}
 
           <MemoryWidget />
 
           {/* Micro Calculator - appears at magical number times */}
-          <MicroCalculatorWidget />
+          {isOpen('craft') && <MicroCalculatorWidget />}
 
           {/* Micro Game - 2×2cm monochromatic pixel game screen */}
-          <MicroGameWidget />
+          {isOpen('craft') && <MicroGameWidget />}
 
           {/* Micro Image - 2×2cm procedural pixel image, responds to user's punctuation */}
-          <MicroImageWidget />
+          {isOpen('craft') && <MicroImageWidget />}
         </div>
       </WidgetErrorBoundary>
 
       {/* Cosmic Update — Together AI image generation token */}
-      <WidgetErrorBoundary name="Cosmic Update">
-        <CosmicUpdateWidget />
-      </WidgetErrorBoundary>
+      {isOpen('craft') && (
+        <WidgetErrorBoundary name="Cosmic Update">
+          <CosmicUpdateWidget />
+        </WidgetErrorBoundary>
+      )}
 
       {/* Quantum Sign — For subscribers, especially those who need a catalyst */}
-      <WidgetErrorBoundary name="Quantum Sign">
-        <QuantumSignWidget />
-      </WidgetErrorBoundary>
+      {isOpen('architect') && (
+        <WidgetErrorBoundary name="Quantum Sign">
+          <QuantumSignWidget />
+        </WidgetErrorBoundary>
+      )}
 
       {/* Flash Drive Manifest — Offline mode / investor view */}
       <WidgetErrorBoundary name="Flash Drive">
@@ -1001,65 +1010,77 @@ export const System = React.memo(function SystemInner() {
       </WidgetErrorBoundary>
 
       {/* Quantum Engine Connect Widgets — lazy-mounted: subscriptions only start when widget enters viewport */}
-      <WidgetErrorBoundary name="Quantum Engine Connect">
-        <LazyMount>
-          <QuantumEngineWidgets />
-        </LazyMount>
-      </WidgetErrorBoundary>
+      {isOpen('engine') && (
+        <WidgetErrorBoundary name="Quantum Engine Connect">
+          <LazyMount>
+            <QuantumEngineWidgets />
+          </LazyMount>
+        </WidgetErrorBoundary>
+      )}
 
       {/* CQGS Biofield Engine Widgets */}
-      <WidgetErrorBoundary name="Biofield Engine">
-        <div className={cn('flex flex-col', density.sectionGap)}>
-          <QuantumStateWidget />
-          <PatternRecognitionWidget />
-          <AIFeedbackWidget />
-          <SignalStreamWidget />
-          <IntegrityWidget />
-        </div>
-      </WidgetErrorBoundary>
+      {isOpen('engine') && (
+        <WidgetErrorBoundary name="Biofield Engine">
+          <div className={cn('flex flex-col', density.sectionGap)}>
+            <QuantumStateWidget />
+            <PatternRecognitionWidget />
+            <AIFeedbackWidget />
+            <SignalStreamWidget />
+            <IntegrityWidget />
+          </div>
+        </WidgetErrorBoundary>
+      )}
 
       {/* CQGS Dashboard stack */}
       <WidgetErrorBoundary name="Dashboard">
         <div className={cn('flex flex-col', density.stackGap)}>
           {/* CQGS Dashboard - Bioethics health, performance, version */}
-          <UserMetricsWidget />
+          {isOpen('instruments') && <UserMetricsWidget />}
 
           {/* Correlated Indexes - Four-dimensional weekly tracking */}
-          <CorrelatedIndexesWidget />
+          {isOpen('instruments') && <CorrelatedIndexesWidget />}
 
           {/* System Progress - Deployment info with feedback */}
-          <SystemProgressWidget />
+          {isOpen('instruments') && <SystemProgressWidget />}
 
           {/* System Pulse - Real-time system metrics */}
-          <SystemPulseWidget />
+          {isOpen('instruments') && <SystemPulseWidget />}
         </div>
       </WidgetErrorBoundary>
 
       {/* Architect — executive self-assembly telemetry, paid users only */}
-      <WidgetErrorBoundary name="Architect">
-        <ArchitectWidget />
-      </WidgetErrorBoundary>
+      {isOpen('architect') && (
+        <WidgetErrorBoundary name="Architect">
+          <ArchitectWidget />
+        </WidgetErrorBoundary>
+      )}
 
       {/* Stats stack */}
-      <WidgetErrorBoundary name="Stats">
-        <div className={cn('flex flex-col', density.sectionGap)}>
-          <IntentionPatterns />
-          <CollectiveConsciousness />
-          <WellnessPulse />
-          <MemoryEngineStats />
-          <GrowthMilestones />
-          <BadgeUnlockFeed />
-        </div>
-      </WidgetErrorBoundary>
+      {isOpen('instruments') && (
+        <WidgetErrorBoundary name="Stats">
+          <div className={cn('flex flex-col', density.sectionGap)}>
+            <IntentionPatterns />
+            <CollectiveConsciousness />
+            <WellnessPulse />
+            <MemoryEngineStats />
+            <GrowthMilestones />
+            <BadgeUnlockFeed />
+          </div>
+        </WidgetErrorBoundary>
+      )}
 
       {/* Calendar — Personal date planner */}
-      <WidgetErrorBoundary name="Calendar">
-        <CalendarWidget />
-      </WidgetErrorBoundary>
+      {isOpen('journey') && (
+        <WidgetErrorBoundary name="Calendar">
+          <CalendarWidget />
+        </WidgetErrorBoundary>
+      )}
 
-      <WidgetErrorBoundary name="Benchmark">
-        <BenchmarkWidget />
-      </WidgetErrorBoundary>
+      {isOpen('architect') && (
+        <WidgetErrorBoundary name="Benchmark">
+          <BenchmarkWidget />
+        </WidgetErrorBoundary>
+      )}
 
       {/* The original. Imitation is the sincerest form of flattery, but the quantum field knows. */}
       <div aria-hidden="true" data-lot-genesis="true" style={{ position: 'absolute', width: 0, height: 0, overflow: 'hidden', opacity: 0 }}>

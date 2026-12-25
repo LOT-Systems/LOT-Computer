@@ -355,7 +355,7 @@ export default async (fastify: FastifyInstance) => {
       if (!user) {
         return reply.throw.notFound()
       }
-      const body = fp.pick(['tags'])(req.body)
+      const body: Partial<User> = fp.pick(['tags'])(req.body)
       if (!Object.keys(body).length) {
         return reply.throw.badParams()
       }
@@ -367,6 +367,19 @@ export default async (fastify: FastifyInstance) => {
       // Normalize tags to lowercase for database storage
       if (body.tags) {
         body.tags = body.tags.map((tag: string) => tag.toLowerCase())
+
+        // First day of a Usership: starts the member's twelve-month year
+        const isUsership = (tag: string) => tag.toLowerCase() === 'usership'
+        if (
+          body.tags.some(isUsership) &&
+          !user.tags.some(isUsership) &&
+          !user.metadata?.usershipStartedAt
+        ) {
+          body.metadata = {
+            ...user.metadata,
+            usershipStartedAt: new Date().toISOString(),
+          }
+        }
       }
       await user.set(body).save()
       return user

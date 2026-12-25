@@ -44,6 +44,7 @@ import { generateChatCatalysts, generateConversationStarters, shouldShowChatCata
 import { generateCompassionateInterventions, shouldShowIntervention } from '#server/utils/compassionate-interventions'
 import dayjs from '#server/utils/dayjs'
 import { registerOSRoutes } from './os-api.js'
+import { getUsershipYear } from '#server/utils/usership-year'
 
 // ============================================================================
 // Helper Functions
@@ -2708,6 +2709,14 @@ export default async (fastify: FastifyInstance) => {
         error: error.message
       }
     }
+  })
+
+  // Usership year: month reached, badges and one compressed chapter per month
+  fastify.get('/usership/year', async (req, reply) => {
+    if (!req.user.tags.some((tag) => tag.toLowerCase() === 'usership')) {
+      return reply.status(403).send({ error: 'Usership required' })
+    }
+    return await getUsershipYear(req.user)
   })
 
   // Get user's cohort profile based on their answers

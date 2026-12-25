@@ -15,6 +15,8 @@ import { extractUserTraits, determineUserCohort, calculateCorrelatedIndexes } fr
 import { generateMemoryStory } from '#server/utils/memory/story-generator'
 import { aiEngineManager } from '#server/utils/ai-engines'
 import { AI_ENGINE_PREFERENCE } from '#server/utils/memory/constants'
+import { getPublicUsershipYear } from '#server/utils/usership-year'
+import { DEMO_CHAPTERS } from '#server/utils/demo-usership-year'
 import config from '#server/config'
 import { toCelsius } from '#shared/utils'
 import fs from 'fs'
@@ -882,6 +884,8 @@ export default async (fastify: FastifyInstance) => {
           ],
           loyaltyPoints: 28470,
         },
+        // A completed twelve-month year, chapters included
+        usershipYear: { year: 1, month: 12, chapters: DEMO_CHAPTERS },
         // Board profile for Citizen Index display
         boardProfile: {
           boardMemberNumber: 0, // Demo account — honorary member
@@ -1239,6 +1243,7 @@ export default async (fastify: FastifyInstance) => {
 
       // Add board profile for Usership members
       if (hasUsershipTag) {
+        profile.usershipYear = getPublicUsershipYear(user)
         try {
           // Board member number: sequential ordering by joinedAt among Usership users
           const allUsership = await models.User.findAll({

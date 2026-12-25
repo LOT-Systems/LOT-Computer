@@ -13,7 +13,9 @@ import { cn, formatNumberWithCommas } from '#client/utils'
 import dayjs from '#client/utils/dayjs'
 import { getUserTagByIdCaseInsensitive } from '#shared/constants'
 import { joinWithDots, getLevelSymbol, getBadgeProgressionDisplay } from '#client/utils/badges'
+import { MONTHS_IN_YEAR, getUsershipMonth } from '#shared/constants/usership-year'
 import { ProfileQRCode } from './ProfileQRCode'
+import { UsershipChapters } from './UsershipChapters'
 
 export const PublicProfile = () => {
   const [profile, setProfile] = React.useState<PublicProfileType | null>(null)
@@ -282,6 +284,22 @@ export const PublicProfile = () => {
                   .filter(Boolean)}
               />
             </Block>
+          </div>
+        )}
+
+        {/* Usership year — chapters are public for the demo account only */}
+        {profile.usershipYear && (
+          <div>
+            <Block label="Months unlocked:">
+              {profile.usershipYear.month}/{MONTHS_IN_YEAR},{' '}
+              {getUsershipMonth(profile.usershipYear.month).name}
+              {profile.usershipYear.year > 1 && `. Year ${profile.usershipYear.year}`}
+            </Block>
+            {!!profile.usershipYear.chapters?.length && (
+              <Block label="Chapters:" blockView>
+                <UsershipChapters chapters={profile.usershipYear.chapters} />
+              </Block>
+            )}
           </div>
         )}
 

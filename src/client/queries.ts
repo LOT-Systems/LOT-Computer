@@ -25,6 +25,7 @@ import {
   UserSettings,
   WeatherRecord,
 } from '#shared/types'
+import type { UsershipYear } from '#shared/constants/usership-year'
 import dayjs from '#client/utils/dayjs'
 import { DATE_TIME_FORMAT } from '#shared/constants'
 
@@ -134,6 +135,12 @@ export const useVisitorStats = createQuery<{
 export const useLogs = createQuery<Log[]>('/api/logs', {
   refetchOnWindowFocus: false, // Prevent refetching on tab switch (was creating duplicate empty logs)
   staleTime: 5 * 60 * 1000, // Cache for 5 minutes — /api/logs has no LIMIT so keep fetches infrequent
+})
+
+// Usership year: chapters change once a month, so one fetch per hour is plenty
+export const useUsershipYear = createQuery<UsershipYear>('/api/usership/year', {
+  refetchOnWindowFocus: false,
+  staleTime: 60 * 60 * 1000,
 })
 
 export const useCreateLog = createMutation<{ text: string; event?: string; metadata?: Record<string, any> }, Log>(

@@ -6,6 +6,8 @@
  * Made in the USA | brand.lot-systems.com
  */
 
+import type { PublicUsershipYear } from '../constants/usership-year';
+
 // Enums
 export enum UserTag {
   Admin = 'Admin',
@@ -327,6 +329,8 @@ export type PublicProfile = {
     clearanceLevel: string; // e.g. "Full"
     totalEntries: number;
   };
+  // Usership year: month reached (stories only for the demo account)
+  usershipYear?: PublicUsershipYear;
   // Correlated indexes (four-dimensional long-term tracking)
   correlatedIndexes?: CorrelatedIndexes;
   // Self-assembly phase (server-computed from engagement data)
