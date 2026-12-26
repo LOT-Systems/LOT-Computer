@@ -8,7 +8,7 @@
 # The Usership Year
 
 **Twelve months, from a bare interface to LOT® AI.**
-Product spec, version 1. 25 December 2026. Status: built on a branch, not merged.
+Product spec, version 1.1. 26 December 2026. Status: built on a branch, not merged.
 
 ## The idea
 
@@ -62,6 +62,10 @@ Under each paragraph is what it was made from, for example "Twelve months, 660 e
 
 A season is written from its last month's entries and the two chapters before it, and
 the year from eleven earlier chapters. Memory compresses memory.
+
+**The line from month 1.** From month 6, each chapter carries the sentence that opened the
+year: "In month 1: You arrived without your office and without much to say." It appears only
+when month 1 was compressed from the member's own words, and never when either month was heavy.
 
 **Voice.** Speaks to "you". Plain and exact, with one concrete detail. It never
 diagnoses, scores, advises, names other people or mentions missed days.
@@ -122,6 +126,28 @@ on a small farm, with a routine he described in his letter to Vettori of 10 Dece
 at dawn, a poet by the spring, cards at the inn, then a change of clothes and four hours
 with old books. It is self-care that turns into a book. Usage figures are invented.
 
+**Walking the year.** The page opens on the finished year. **Day 1**, **Earlier** and
+**Later** step through it, and `/u/machiavelli?month=3` links to one month. Each step shows
+the page at the end of that month. Real profiles are never staged.
+
+![Day 1, month 3, month 6 and month 12](img/demo-year-walk.png)
+
+| Month | Opens on the demo page |
+|---|---|
+| Day 1 | Name, city, the hour |
+| 1 | The first chapter |
+| 2 | Sound |
+| 3 | Weather |
+| 4 | Biofield State |
+| 5 | Emotional patterns |
+| 6 | Core values |
+| 7 | Memory Story |
+| 8 | Cohort and traits |
+| 9 | Weather Station |
+| 10 | Indexes |
+| 11 | Pattern strength |
+| 12 | Archetype, Citizen Index, Wallet |
+
 ## Who sees what
 
 | Member | Months and chapters | Staged interface |
@@ -144,6 +170,7 @@ After month 12 the interface stays complete and a new set of twelve chapters beg
 | `src/server/utils/demo-usership-year.ts` | The demo year |
 | `src/client/components/UsershipYearWidget.tsx` | The widget |
 | `src/client/components/UsershipChapters.tsx` | Badges and chapters, shared with the public page |
+| `src/client/components/DemoYearWalk.tsx`, `src/client/utils/demoYear.ts` | The month walk on the demo page |
 | `src/client/hooks/useInterfaceStage.ts` | Which groups are open, and density |
 
 `GET /api/usership/year` returns the whole state. Chapters are `month_chapter` rows in
