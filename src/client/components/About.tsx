@@ -288,10 +288,10 @@ export function About() {
               6 index dimensions. 6 ecosystem nodes. 51 physiological archetypes.
               190+ dependency nodes. 48 background jobs.
               151+ log event handlers. 125 active branches scanned.
-              750 badges catalogued. 20 Word Turn engines. 74 secret boss triggers. 210 word turns. The system does not sleep. It accumulates.
+              843 badges catalogued. 23 Word Turn engines. 86 secret boss triggers. 276 word turns. The system does not sleep. It accumulates.
             </P>
             <P>
-              Field Manual v113. Not marketing copy. Not documentation for external audiences.
+              Field Manual v113 · Wiki v88. Not marketing copy. Not documentation for external audiences.
               Operational reference for operators of the system.
               Definitions are exact. Terminology is fixed. Imprecision is a defect.
               Every term in this document exists in the codebase.
@@ -4673,7 +4673,7 @@ Derived from: useLogs() — no new network request`}</CodeBlock>
             6 device nodes registered. 6 index dimensions operational.
             43 physiological archetypes classified. 40 background jobs active.
             127+ distinct log event handlers. 70 backup questions across 4 pools.
-            688 badges catalogued. 125 remote branches indexed. Render isolation doctrine complete.
+            843 badges catalogued. 125 remote branches indexed. Render isolation doctrine complete.
             5 log triggers active: /qi · /qos · /assembly · /phys · /sil.
             The log is the record. The record is the system.
             The system is the operator.
@@ -4721,7 +4721,7 @@ v69         QIE Engineering June 23 — P.82 circadian-vitality-peak · P.83 sys
 6           Achievement domains (Exploration · Consistency · Depth · Connection · Care · Courage).
 5           Benchmark tiers (White · Green · Yellow · Purple · Black).
 5           Badge paths (Aquatic Evolution · Architecture · Oceanic Mayan · Zen · Constellation).
-626         Total badges (Master Codex v26 The Quantum Library · 70+ categories · 560+ hidden).
+843         Total badges (Master Codex v33 The Arcane Terminal · 8 categories · 7 rarity tiers · 86 secret boss).
 98+         Self-Assembly phases documented.
 37          Background jobs scheduled.
 118+        Log event handlers: BIO[ATP] · EVO · GOAL · NAR · BIO-RPT · TCOH · RECV · CARM · INTF · INTENT-DECAY · ARC · CEXP · GOAL-X · SIL · CIRC · BADGE: · QTOS: · NUTR: · STACK: · BENCH: · PHASE: · INTENT[VEL]: · SIG[BURST]: · QIE[PAT]: · AUTH: · ENV: · UI: · CSPRL: · BPEAK: · MER: · MULTI: · CAL: · QOS-COHR: · QOS-SIG: · OP-SIG: · ARC-PEAK: · ADAPT: · COHR-COMM: · PRAY: · MCL: · VAULT: · SURGE: · COGN: · MOM: · EVE: · VITAL: · SYSTMK: · LEARN: · ACCT: · PRES: · PHR: · RLOCK: · CROSS: · SYSRDY: · IGAP: · RECOV: · VSYNC: · COMP: · BRES: · CENT: · QPRES: · PSYNC: · RCASE: · VITAL-CAS: · SOC-ARC: · CLAR-PEAK: · TALIGN: · CROUT: · FSCOHERE: · EMBCOG: · INTCMP: · COMINTEL: · PPEAK: · RMOM: · INCEP: · FDEP: · SANCH: · CINTEL:.
@@ -4736,7 +4736,7 @@ Mythic      Meta-Signal · ◉·◉ · hidden.`}</CodeBlock>
             Day 1057+. Continuous operation. Still accumulating.
             v1.3.0: Memory Engine consolidated. Cross-device sync. PWA hardened.
             127 patterns named. 43 archetypes classified. 40 jobs running.
-            688 badges catalogued. 125 branches indexed. 102 assembly phases documented.
+            843 badges catalogued. 125 branches indexed. 102 assembly phases documented.
             The log is the record.
             The record is the system.
             The system is the operator.
