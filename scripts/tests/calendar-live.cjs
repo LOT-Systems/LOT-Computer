@@ -3,7 +3,7 @@
  *
  * Creates throwaway users, so run it against a DISPOSABLE local database only:
  *   DATABASE_URL=postgres://…@127.0.0.1/lot BASE_URL=http://127.0.0.1:4455 \
- *     [SHOTS=dir] node scripts/tests/calendar-live.cjs [api|alerts|devices|clock|repeat|series|phone …]
+ *     [SHOTS=dir] node scripts/tests/calendar-live.cjs [api|alerts|devices|clock|repeat|series|lead|widgets|phone …]
  * Needs the built server running (NODE_ENV not "production") and Playwright installed.
  */
 const { randomUUID } = require('crypto')
@@ -15,7 +15,9 @@ const BASE = process.env.BASE_URL || 'http://127.0.0.1:4455'
 const SHOTS = process.env.SHOTS
 // The server allows 100 requests/min per IP (static files included), so run one part per
 // server start, or wait a minute between parts.
-const PARTS = process.argv.length > 2 ? process.argv.slice(2) : ['api', 'alerts', 'devices', 'clock', 'repeat', 'series', 'phone']
+const OTHER_FEEDS =
+  /\/api\/(stats|community-emotion|memory|narrative|weather|user-stats|quantum-intent|os\/|system\/|cohorts|patterns|pattern-evolution|user-profile|emotional-checkins|theme-change)/
+const PARTS = process.argv.length > 2 ? process.argv.slice(2) : ['api', 'alerts', 'devices', 'clock', 'repeat', 'series', 'lead', 'widgets', 'phone']
 const dbUrl = new URL(process.env.DATABASE_URL)
 if (!['127.0.0.1', 'localhost'].includes(dbUrl.hostname)) throw new Error('Refusing: DATABASE_URL is not local')
 
@@ -140,7 +142,7 @@ async function newPage(ctx) {
   page.on('pageerror', (e) => page.errors.push(e.message))
   page.on('response', (r) => r.status() === 429 && console.log(`  note  rate limited: ${r.url()}`))
   // Unrelated widgets' feeds are skipped, for the same reason.
-  await page.route(/\/api\/(stats|community-emotion|memory|narrative|weather|user-stats|quantum-intent)/, (r) => r.abort())
+  await page.route(OTHER_FEEDS, (r) => r.abort())
   // Static files come from disk: they count against the server's 100 req/min limit too.
   await page.route(/\/(js|css)\//, (r) =>
     r.fulfill({ path: path.join(__dirname, '../../dist/client', new URL(r.request().url()).pathname) })
@@ -489,6 +491,82 @@ async function ui(part) {
       check('Log shows SERIES AMENDED', await until(async () => /SERIES AMENDED\s+Audit\s+from \S+ · 10:00 → 14:00/i.test(await page.locator('body').innerText())))
       if (SHOTS) await page.getByText('SERIES AMENDED').first().locator('xpath=ancestor::div[3]').screenshot({ path: path.join(SHOTS, 'log-series.png') })
       check('no page errors', !page.errors.length, page.errors)
+      await ctx.close()
+    }
+    if (part === 'lead') {
+      const u = await makeUser()
+      // Due in 40 min: T-60 is already open, T-15 is not.
+      const soon = inMin(40)
+      const plain = await addEntry(u.id, 'Plain call', soon)
+      const { ctx, page } = await open(browser, u, { width: 375, height: 812 })
+      await page.goto(BASE)
+      await page.getByRole('button', { name: 'Add date' }).click({ timeout: 20000 })
+      const day = page.locator('button', { hasText: new RegExp(`^[MTWFS]?${soon.getDate()}$`) }).locator('visible=true')
+      await (soon.getDate() > 15 ? day.last() : day.first()).click()
+      await page.getByRole('button', { name: 'Note / Task / Call' }).locator('visible=true').click()
+      await page.getByRole('button', { name: /^call$/i }).click()
+      const add = page.getByPlaceholder('Add call...')
+      await add.fill('Board call')
+      const picker = page.getByRole('group', { name: 'Alert' })
+      check('no time, no alert choice', !(await picker.count()))
+      await page.getByLabel('Time (optional)').fill(timeKey(soon))
+      check('a time brings the choice, T-15 preset', (await picker.getByRole('button', { name: 'T-15' }).getAttribute('aria-pressed')) === 'true')
+      await picker.getByRole('button', { name: 'T-60' }).click()
+      const over = await picker.evaluate((e) => [...e.children].filter((c) => c.getBoundingClientRect().right > innerWidth).length)
+      check('phone 375px: the choice fits', !over, over)
+      if (SHOTS) {
+        const form = add.locator('xpath=ancestor::div[contains(@class,"mt-8")][1]')
+        await form.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+        await form.screenshot({ path: path.join(SHOTS, 'lead-form.png') })
+      }
+      await page.getByRole('button', { name: 'Add', exact: true }).click()
+      const entryRow = await until(async () => (await rows(u.id, 'calendar_entry')).find((r) => r.metadata.text === 'Board call'))
+      check('entry keeps its lead', entryRow?.metadata.lead === 60, entryRow)
+      const card = page.locator('.lot-cal-in', { hasText: 'Board call' })
+      await card.waitFor({ timeout: 20000 })
+      check('PRIORITY T-60 fires 40 min ahead', /CAL \/\/ PRIORITY/i.test(await card.innerText()) && /T-60 · CALL/i.test(await card.innerText()), await card.innerText())
+      await page.waitForTimeout(400)
+      if (SHOTS) await card.screenshot({ path: path.join(SHOTS, 'alert-t60.png') })
+      check('… and the T-15 entry stays silent', (await page.locator('.lot-cal-in').count()) === 1)
+      const [al] = (await until(async () => ((await rows(u.id, 'calendar_alert')).length ? rows(u.id, 'calendar_alert') : null))) || []
+      check('Log row names T-60', al?.metadata.lead === 60 && al.text.startsWith('[PRIORITY] T-60 · CALL: Board call'), al)
+
+      // Change only the lead of the other entry.
+      await card.getByRole('button', { name: 'ACK' }).click()
+      await page.getByRole('button', { name: 'Close', exact: true }).click()
+      const row = page.locator('button', { hasText: 'Plain call' }).first()
+      const box = row.locator('xpath=..')
+      await row.click()
+      await box.getByRole('button', { name: 'Edit', exact: true }).click()
+      await box.getByRole('button', { name: 'T-5', exact: true }).click()
+      await box.getByRole('button', { name: 'Save', exact: true }).click()
+      const ed = await until(async () => (await rows(u.id, 'calendar_edit'))[0])
+      check('lead-only edit saves as AMENDED', ed?.metadata.entryId === plain && ed.metadata.lead === 5 && /^\[AMENDED\].* · alert T-5 · /.test(ed.text), ed)
+      check('row shows the new lead', await until(async () => (await box.innerText()).includes('CALL · T-5')), await box.innerText())
+      await page.goto(`${BASE}/log`)
+      const log = () => page.locator('body').innerText()
+      check('Log shows the T-60 alert and the lead change', await until(async () => /PRIORITY\s+T-60/i.test(await log()) && /AMENDED\s+Plain call\s+.*alert T-5/i.test(await log())), (await log()).slice(0, 600))
+      if (SHOTS) await page.getByText('PRIORITY').first().locator('xpath=ancestor::div[3]').screenshot({ path: path.join(SHOTS, 'log-t60.png') })
+      check('no page errors', !page.errors.length, page.errors)
+      await ctx.close()
+    }
+    if (part === 'widgets') {
+      // Other System widgets must not crash and take the Calendar down with them.
+      const u = await makeUser()
+      await addEntry(u.id, 'Dentist', inMin(26 * 60))
+      const { ctx, page } = await open(browser, u, { width: 1280, height: 900 })
+      await page.unroute(OTHER_FEEDS)
+      await page.route(/\/api\/(stats|community-emotion|memory|weather|user-stats|quantum-intent)/, (r) => r.abort())
+      // Slow Log feed: the state in which a render loop used to start.
+      await page.route(/\/api\/logs(\?|$)/, async (r) => { await new Promise((f) => setTimeout(f, 3000)); await r.fallback() })
+      const crashes = []
+      page.on('console', (m) => /error boundary|Maximum update depth|Rendered (more|fewer) hooks|WidgetError|Minified React error/i.test(m.text()) && crashes.push(m.text().slice(0, 200)))
+      await page.goto(BASE)
+      await page.getByText('Dentist').first().waitFor({ timeout: 20000 })
+      await page.waitForTimeout(6000)
+      check('no widget crashes on a Usership account', !crashes.length && !page.errors.length, [...crashes, ...page.errors])
+      await page.getByRole('button', { name: 'Add date' }).click()
+      check('Calendar still responds', await page.getByRole('button', { name: 'Close', exact: true }).isVisible())
       await ctx.close()
     }
     if (part === 'phone') {

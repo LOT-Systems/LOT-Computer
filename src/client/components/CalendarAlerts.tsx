@@ -15,7 +15,7 @@
  * shows a terminal-style dispatch banner, writes a `calendar_alert` Log row,
  * and — if enabled — raises an OS notification.
  *
- * Stages: DAY-OF (ROUTINE, 08:00 for all-day) · T-15 (PRIORITY) · T-0 (FLASH).
+ * Stages: DAY-OF (ROUTINE, 08:00 for all-day) · early alert (PRIORITY) · T-0 (FLASH).
  * FLASH dispatches stay on screen until acknowledged.
  * PRIORITY / FLASH can be SNOOZED: T-0 re-arms 10 min out (logged as calendar_edit).
  *
@@ -34,6 +34,8 @@
  * v7: CLOCK CHECK — a clock running for 4 hours asks once whether it was forgotten.
  *
  * v8: a series can be edited from a given day on (calendar_edit with editFrom).
+ *
+ * v9: the early alert is set per entry (T-0 / T-5 / T-15 / T-60) instead of a fixed T-15.
  */
 
 import * as React from 'react'
@@ -63,7 +65,8 @@ import {
   CalendarEntry,
   EditReason,
   EntryStatus,
-  STAGE_LABEL,
+  leadLabel,
+  stageLabel,
   STAGE_PRIORITY,
   TYPE_CODE,
   alertKey,
@@ -272,23 +275,25 @@ export function useEndSeries() {
   )
 }
 
-export type EntryPatch = { text: string; date: string; time: string | null }
+export type EntryPatch = { text: string; date: string; time: string | null; lead?: number }
 
-/** Change the text and/or time of a series from this day on. Rejects on failure. */
+/** Change the text, time and/or early alert of a series from this day on. Rejects on failure. */
 export function useEditSeries() {
   const save = useSaveCalendarLog()
   return React.useCallback(
     async (entry: CalendarEntry, patch: EntryPatch): Promise<void> => {
       if (!entry.seriesId) return
-      const set: { text?: string; time?: string | null } = {}
+      const set: { text?: string; time?: string | null; lead?: number } = {}
       if (patch.text !== entry.text) set.text = patch.text
       if (patch.time !== entry.time) set.time = patch.time
+      if (patch.time && patch.lead !== undefined && patch.lead !== entry.lead) set.lead = patch.lead
       if (!Object.keys(set).length) return
       const editFrom = entry.id.split('#')[1]
       const label = (time: string | null) => time || 'all day'
       const move = 'time' in set ? ` · ${label(entry.time)} → ${label(patch.time)}` : ''
+      const alert = set.lead === undefined ? '' : ` · alert ${leadLabel(set.lead)}`
       await save({
-        text: `[SERIES AMENDED] ${TYPE_CODE[entry.type]}: ${patch.text}${move} · from ${editFrom} · DTG ${formatDTG(new Date())}`,
+        text: `[SERIES AMENDED] ${TYPE_CODE[entry.type]}: ${patch.text}${move}${alert} · from ${editFrom} · DTG ${formatDTG(new Date())}`,
         event: 'calendar_edit',
         metadata: {
           entryId: entry.seriesId,
@@ -300,7 +305,8 @@ export function useEditSeries() {
           text: patch.text,
           date: editFrom,
           time: patch.time,
-          from: { date: editFrom, time: entry.time, text: entry.text },
+          lead: set.lead,
+          from: { date: editFrom, time: entry.time, lead: entry.lead, text: entry.text },
         },
       })
     },
@@ -330,7 +336,8 @@ export function useEditEntry() {
           time: patch.time,
           at: at ? at.toISOString() : null,
           tzOffset: at ? at.getTimezoneOffset() : null,
-          from: { date: entry.date, time: entry.time, text: entry.text },
+          lead: patch.time ? patch.lead : undefined,
+          from: { date: entry.date, time: entry.time, lead: entry.lead, text: entry.text },
         },
       })
     },
@@ -364,7 +371,7 @@ function raiseSystemNotification(d: Dispatch) {
   if (!notificationsSupported() || Notification.permission !== 'granted') return
   try {
     const n = new Notification(
-      `LOT // ${STAGE_PRIORITY[d.stage]} // ${STAGE_LABEL[d.stage]}`,
+      `LOT // ${STAGE_PRIORITY[d.stage]} // ${stageLabel(d.stage, d.entry.lead)}`,
       {
         body: `${TYPE_CODE[d.entry.type]}: ${d.entry.text}${d.entry.time && !d.run ? ` · ${d.entry.time}` : ''}`,
         tag: `lot-cal-${d.key}`,
@@ -463,6 +470,7 @@ export function CalendarAlerts() {
             entryType: entry.type,
             date: entry.date,
             time: entry.time,
+            ...(stage === 't15' ? { lead: entry.lead } : {}),
             dtg: formatDTG(nowDate),
           },
         },
@@ -606,7 +614,7 @@ export function CalendarAlerts() {
             </div>
             <div className="flex justify-between gap-16 mt-8 opacity-60 uppercase tracking-widest tabular-nums">
               <span>
-                {STAGE_LABEL[d.stage]} · {TYPE_CODE[d.entry.type]}
+                {stageLabel(d.stage, d.entry.lead)} · {TYPE_CODE[d.entry.type]}
               </span>
               {d.run ? (
                 <span>{formatElapsed(now - d.run.startedAt)}</span>

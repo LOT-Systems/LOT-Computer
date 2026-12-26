@@ -47,6 +47,7 @@ const entry = (date: string, time: string | null, createdAt: Date, extra: Record
     text: extra.text || `Item ${seq}`,
     entryType: extra.entryType || 'call',
     ...(extra.repeat ? { repeat: extra.repeat } : {}),
+    ...('lead' in extra ? { lead: extra.lead } : {}),
     ...(time ? { time, at: iso(parseLocal(date, time)!) } : {}),
   },
 })
@@ -381,6 +382,59 @@ ok('upcoming: 23:30 stays listed past midnight until it is overdue', () => {
   assert.deepEqual(where(L(2026, 12, 23, 23, 59)), [1, 0])
   assert.deepEqual(where(L(2026, 12, 24, 0, 10)), [1, 0])
   assert.deepEqual(where(L(2026, 12, 24, 0, 30)), [0, 1])
+})
+
+// ── v9 ──────────────────────────────────────────────────────────
+const D = (h: number, mi = 0) => L(2026, 12, 23, h, mi)
+const leadEdit = (id: string, lead: number, at: Date) => {
+  const x = edit(id, '2026-12-23', '14:00', at)
+  x.metadata!.lead = lead
+  return x
+}
+ok('lead: old rows mean T-15, bad values too; T-60 opens an hour before', () => {
+  const at = (lead: any) => entry('2026-12-23', '14:00', D(8), lead === undefined ? {} : { lead })
+  for (const [lead, h, mi] of [[undefined, 13, 45], [7, 13, 45], ['60', 13, 45], [5, 13, 55], [60, 13, 0]] as const) {
+    const e = at(lead)
+    const open = D(h, mi)
+    assert.deepEqual(due([e], new Date(+open - 1000)), [], String(lead))
+    assert.deepEqual(due([e], open), [`${e.id}:t15`], String(lead))
+  }
+})
+ok('lead T-0: nothing before the time, FLASH at it', () => {
+  const e = entry('2026-12-23', '14:00', D(8), { lead: 0 })
+  assert.deepEqual(due([e], new Date(+D(14) - 1)), [])
+  assert.deepEqual(due([e], D(14)), [`${e.id}:t0`])
+})
+ok('lead: the Log line names the real lead time', () => {
+  const [e] = buildEntries([entry('2026-12-23', '14:00', D(8), { lead: 60, text: 'X' })], NOW)
+  assert.equal(alertLogText(e, 't15', D(13)), '[PRIORITY] T-60 · CALL: X · 14:00 · DTG 231300J DEC 26')
+  assert.match(alertLogText(e, 't0', D(14)), /^\[FLASH\] T-0 /)
+})
+ok('lead edit: re-arms only while its own alert is still ahead', () => {
+  const e = entry('2026-12-23', '14:00', D(8), { lead: 60 })
+  const fired60 = alertRow(e.id, 't15', D(13))
+  const early = leadEdit(e.id, 5, D(13, 10))
+  assert.deepEqual(due([e, fired60, early], D(13, 50)), [])
+  assert.deepEqual(due([e, fired60, early], D(13, 55)), [`${e.id}:t15`])
+  const late = leadEdit(e.id, 15, D(13, 50)) // T-15 has already passed: no second early alert
+  assert.deepEqual(due([e, fired60, late], D(13, 51)), [])
+  assert.deepEqual(due([e, fired60, late], D(14)), [`${e.id}:t0`])
+})
+ok('lead edit just after T-0 does not repeat the FLASH; a snooze keeps the lead', () => {
+  const e = entry('2026-12-23', '14:00', D(8))
+  const t0 = alertRow(e.id, 't0', D(14))
+  assert.deepEqual(due([e, t0, leadEdit(e.id, 60, D(14, 5))], D(14, 6)), [])
+  const long = entry('2026-12-23', '14:00', D(8), { lead: 60 })
+  const [s] = buildEntries([long, edit(long.id, '2026-12-23', '14:10', D(14), 'snooze')], NOW)
+  assert.deepEqual([s.lead, s.time, s.snoozed], [60, '14:10', true])
+})
+ok('lead series edit: from its day on, time and text untouched', () => {
+  const e = daily()
+  const x = seriesEdit(e.id, '2026-12-24', { lead: 60 }, L(2026, 12, 23, 12))
+  const m = byDay([e, x])
+  assert.deepEqual(['2026-12-23', '2026-12-24', '2026-12-25'].map((k) => [m.get(k)!.lead, m.get(k)!.time]), [[15, '09:00'], [60, '09:00'], [60, '09:00']])
+  const d23 = [alertRow(`${e.id}#2026-12-23`, 't0', L(2026, 12, 23, 9))]
+  assert.deepEqual(due([e, x, ...d23], L(2026, 12, 24, 8)), [`${e.id}#2026-12-24:t15`])
 })
 
 console.log(`\n${n}/${n} PASS`)

@@ -12,7 +12,7 @@
  * so it can be unit-checked in isolation.
  *
  * Data model (all persisted as Log rows):
- *   calendar_entry  — metadata { date: 'YYYY-MM-DD', time?: 'HH:mm', at?: ISO, text, entryType }
+ *   calendar_entry  — metadata { date: 'YYYY-MM-DD', time?: 'HH:mm', at?: ISO, text, entryType, lead? }
  *   calendar_status — metadata { entryId, status: 'done' | 'cancelled', text, date, time? }
  *   calendar_alert  — metadata { entryId, stage: 'day' | 't15' | 't0' | 'missed', rev?, text, date, time?, dtg }
  *   calendar_edit   — metadata { entryId, text, date, time?, at?, reason: 'edit' | 'snooze' }
@@ -25,6 +25,9 @@
  * v7: an entry with metadata.repeat ('daily' | 'weekly') is a series. It expands into one
  * CalendarEntry per day, id `<entry id>#<YYYY-MM-DD>`, so statuses, edits, alerts and runs
  * all apply to that day only. See the v7 section at the end of this file.
+ *
+ * v9: `lead` is the early alert in minutes before a timed entry (0 = only at T-0). Rows without
+ * it mean 15. The early stage keeps its stored name 't15' whatever the lead, so old alerts still count.
  *
  * v4: MISSED — if no LOT tab was open during a timed entry's T-0 window, the
  * next app open logs one `missed` alert (IMMEDIATE) instead of staying silent.
@@ -41,6 +44,8 @@ export type CalendarEntry = {
   date: string // YYYY-MM-DD (local at creation)
   time: string | null // HH:mm (local at creation)
   at: number | null // absolute ms epoch for timed entries
+  /** Early alert, minutes before `at`. 0 = none. */
+  lead: number
   text: string
   type: EntryType
   status: EntryStatus
@@ -71,7 +76,8 @@ export type CalendarLogLike = {
 export const ENTRY_TYPES: EntryType[] = ['note', 'task', 'call']
 
 export const DAY_ALERT_HOUR = 8 // all-day entries alert at 08:00 local
-export const T15_MS = 15 * 60 * 1000
+export const LEADS = [0, 5, 15, 60] // early alert choices, minutes before
+export const DEFAULT_LEAD = 15
 export const T0_GRACE_MS = 60 * 60 * 1000 // T-0 still fires up to 60 min late
 export const ALERT_STAGES: AlertStage[] = ['day', 't15', 't0', 'missed', 'clock']
 export const MISSED_LOOKBACK_MS = 7 * 24 * 3600 * 1000 // MISSED / OVERDUE look back 7 days
@@ -79,6 +85,15 @@ export const SNOOZE_MS = 10 * 60 * 1000 // SNOOZE re-arms T-0 ten minutes out
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/
+
+export const isLead = (v: unknown): v is number => LEADS.includes(v as number)
+
+/** Military name of a lead time: T-0, T-5, T-15, T-60. */
+export const leadLabel = (lead: number) => `T-${lead}`
+
+/** The early alert has not opened yet, so changing the lead can still set a new one. */
+const leadAhead = (at: number | null, lead: number, sinceMs: number) =>
+  at !== null && at - lead * 60_000 > sinceMs
 
 export const pad2 = (n: number) => String(n).padStart(2, '0')
 
@@ -182,6 +197,7 @@ export function buildEntries(
       date,
       time,
       at,
+      lead: isLead(log.metadata.lead) ? log.metadata.lead : DEFAULT_LEAD,
       text,
       type,
       status: statusById.get(log.id)?.status ?? 'open',
@@ -243,11 +259,17 @@ function applyEdit(entry: CalendarEntry, edit: CalendarLogLike): void {
     const iso = typeof m.at === 'string' ? Date.parse(m.at) : NaN
     nextAt = Number.isFinite(iso) ? iso : parseLocal(nextDate, nextTime)?.getTime() ?? null
   }
-  const scheduleChanged = nextDate !== entry.date || nextTime !== entry.time || nextAt !== entry.at
+  const nextLead = isLead(m.lead) ? m.lead : entry.lead
+  const scheduleChanged =
+    nextDate !== entry.date ||
+    nextTime !== entry.time ||
+    nextAt !== entry.at ||
+    (nextLead !== entry.lead && leadAhead(nextAt, nextLead, ms(edit.createdAt)))
   entry.text = nextText
   entry.date = nextDate
   entry.time = nextTime
   entry.at = nextAt
+  entry.lead = nextLead
   entry.edits += 1
   if (scheduleChanged) {
     entry.rev = edit.id
@@ -264,13 +286,16 @@ function applySeriesEdit(entry: CalendarEntry, day: string, edit: CalendarLogLik
   const set = edit.metadata?.set || {}
   if (typeof set.text === 'string' && set.text.trim()) entry.text = set.text.trim()
   entry.edits += 1
-  if (set.time !== null && !(typeof set.time === 'string' && TIME_RE.test(set.time))) return
+  const leadChanged = isLead(set.lead) && set.lead !== entry.lead
+  if (leadChanged) entry.lead = set.lead
+  const hasTime = set.time === null || (typeof set.time === 'string' && TIME_RE.test(set.time))
   // A snooze may have pushed the day past midnight; a new time puts it back on its own day.
-  const date = entry.snoozed ? day : entry.date
-  if (date === entry.date && set.time === entry.time) return
-  entry.date = date
-  entry.time = set.time
-  entry.at = set.time ? parseLocal(date, set.time)?.getTime() ?? null : null
+  const date = hasTime && entry.snoozed ? day : entry.date
+  if (hasTime && (date !== entry.date || set.time !== entry.time)) {
+    entry.date = date
+    entry.time = set.time
+    entry.at = set.time ? parseLocal(date, set.time)?.getTime() ?? null : null
+  } else if (!leadChanged || !leadAhead(entry.at, entry.lead, ms(edit.createdAt))) return
   entry.rev = edit.id
   entry.snoozed = false
   entry.scheduledAt = ms(edit.createdAt)
@@ -332,7 +357,7 @@ export function stageWindow(e: CalendarEntry, stage: AlertStage): [number, numbe
     return [open.getTime(), close.getTime() + 60_000]
   }
   if (e.at === null) return null
-  if (stage === 't15') return [e.at - T15_MS, e.at]
+  if (stage === 't15') return [e.at - e.lead * 60_000, e.at]
   if (stage === 'missed') return [e.at + T0_GRACE_MS, e.at + MISSED_LOOKBACK_MS]
   return [e.at, e.at + T0_GRACE_MS]
 }
@@ -442,6 +467,10 @@ export const STAGE_LABEL: Record<AlertStage, string> = {
   clock: 'CLOCK CHECK',
 }
 
+/** Stage name as shown: the early alert carries the entry's own lead time. */
+export const stageLabel = (stage: AlertStage, lead: number) =>
+  stage === 't15' ? leadLabel(lead) : STAGE_LABEL[stage]
+
 export const TYPE_CODE: Record<EntryType, string> = {
   note: 'NOTE',
   task: 'TASK',
@@ -459,16 +488,17 @@ export function formatOverdue(e: CalendarEntry, now: Date): string {
 /** One-line Log text for a fired alert. */
 export function alertLogText(e: CalendarEntry, stage: AlertStage, now: Date): string {
   const when = e.time ? ` · ${e.time}` : ''
-  return `[${STAGE_PRIORITY[stage]}] ${STAGE_LABEL[stage]} · ${TYPE_CODE[e.type]}: ${e.text}${when} · DTG ${formatDTG(now)}`
+  return `[${STAGE_PRIORITY[stage]}] ${stageLabel(stage, e.lead)} · ${TYPE_CODE[e.type]}: ${e.text}${when} · DTG ${formatDTG(now)}`
 }
 
 /** One-line Log text for an edit / reschedule / snooze. */
-export function editLogText(before: CalendarEntry, after: { text: string; date: string; time: string | null }, reason: EditReason, now: Date): string {
+export function editLogText(before: CalendarEntry, after: { text: string; date: string; time: string | null; lead?: number }, reason: EditReason, now: Date): string {
   const verb = reason === 'snooze' ? 'SNOOZED' : before.date !== after.date || before.time !== after.time ? 'RESCHEDULED' : 'AMENDED'
   const from = `${before.date}${before.time ? ` ${before.time}` : ''}`
   const to = `${after.date}${after.time ? ` ${after.time}` : ''}`
   const move = from !== to ? ` · ${from} → ${to}` : ''
-  return `[${verb}] ${TYPE_CODE[before.type]}: ${after.text}${move} · DTG ${formatDTG(now)}`
+  const lead = after.time && after.lead !== undefined && after.lead !== before.lead ? ` · alert ${leadLabel(after.lead)}` : ''
+  return `[${verb}] ${TYPE_CODE[before.type]}: ${after.text}${move}${lead} · DTG ${formatDTG(now)}`
 }
 
 // ── v6: time tracking ───────────────────────────────────────────────────────
@@ -569,7 +599,7 @@ export function clockLogText(run: Run, now: Date): string {
 // calendar_entry  — metadata.repeat: 'daily' | 'weekly' makes the row a series starting on `date`
 // calendar_status — { entryId: '<series id>#<day>', … } closes one day
 //                 | { entryId: '<series id>', status: 'cancelled', endFrom: 'YYYY-MM-DD' } ends the series
-// calendar_edit   — { entryId: '<series id>', editFrom: 'YYYY-MM-DD', set: { text?, time? } } (v8) changes
+// calendar_edit   — { entryId: '<series id>', editFrom: 'YYYY-MM-DD', set: { text?, time?, lead? } } (v8) changes
 //                   that day and every later open day
 
 export const REPEATS: Repeat[] = ['daily', 'weekly']

@@ -16,7 +16,7 @@ import dayjs from '#client/utils/dayjs'
 import * as fp from '#shared/utils/fp'
 import { Log, LogSettingsChangeMetadata } from '#shared/types'
 import { cn } from '#client/utils'
-import { AlertStage, STAGE_LABEL, formatElapsed } from '#client/utils/calendar'
+import { AlertStage, DEFAULT_LEAD, STAGE_LABEL, formatElapsed, isLead, leadLabel, stageLabel } from '#client/utils/calendar'
 import { atom, map } from 'nanostores'
 import {
   COUNTRY_BY_ALPHA3,
@@ -2091,6 +2091,7 @@ export const Logs: React.FC = React.memo(function LogsInner() {
                   <div className="opacity-40 mt-8 tabular-nums">
                     {date}{time ? ` · ${time}` : ''}
                     {log.metadata?.repeat ? ` · ${log.metadata.repeat}` : ''}
+                    {isLead(log.metadata?.lead) && log.metadata?.lead !== DEFAULT_LEAD ? ` · alert ${leadLabel(log.metadata?.lead)}` : ''}
                   </div>
                 )}
               </Block>
@@ -2103,13 +2104,14 @@ export const Logs: React.FC = React.memo(function LogsInner() {
           const entryText = log.metadata?.text as string | undefined
           const time = log.metadata?.time as string | undefined
           const dtg = log.metadata?.dtg as string | undefined
-          const stageLabel = STAGE_LABEL[stage as AlertStage] || STAGE_LABEL.day
+          const lead = isLead(log.metadata?.lead) ? log.metadata?.lead : DEFAULT_LEAD
+          const label = stage && stage in STAGE_LABEL ? stageLabel(stage as AlertStage, lead) : STAGE_LABEL.day
           return (
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
               <Block label="CAL-ALERT:" blockView>
                 <div className="flex justify-between gap-16 uppercase tracking-widest">
                   <span>{priority || 'ROUTINE'}</span>
-                  <span className="opacity-40 tabular-nums">{stageLabel}</span>
+                  <span className="opacity-40 tabular-nums">{label}</span>
                 </div>
                 {entryText && (
                   <div className="flex justify-between gap-16 mt-8">
@@ -2125,7 +2127,7 @@ export const Logs: React.FC = React.memo(function LogsInner() {
           )
         } else if (log.event === 'calendar_edit') {
           const md = log.metadata || {}
-          const from = (md.from || {}) as { date?: string; time?: string | null }
+          const from = (md.from || {}) as { date?: string; time?: string | null; lead?: number }
           const toLabel = `${md.date || ''}${md.time ? ` · ${md.time}` : ''}`
           const fromLabel = from.date ? `${from.date}${from.time ? ` · ${from.time}` : ''}` : ''
           const moved = !!fromLabel && fromLabel !== toLabel
@@ -2142,6 +2144,7 @@ export const Logs: React.FC = React.memo(function LogsInner() {
                     {md.editFrom
                       ? `from ${md.editFrom}${moved ? ` · ${from.time || 'all day'} → ${md.time || 'all day'}` : ''}`
                       : `${moved ? `${fromLabel} → ` : ''}${toLabel}`}
+                    {isLead(md.lead) && md.lead !== from.lead ? ` · alert ${leadLabel(md.lead)}` : ''}
                   </div>
                 )}
               </Block>

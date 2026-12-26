@@ -21,8 +21,10 @@ import {
 } from '#client/stores/calendar'
 import {
   CalendarEntry,
+  DEFAULT_LEAD,
   ENTRY_TYPES,
   EntryType,
+  LEADS,
   REPEATS,
   Repeat,
   TYPE_CODE,
@@ -37,6 +39,7 @@ import {
   getOverdue,
   getUpcoming,
   isValidTime,
+  leadLabel,
   parseLocal,
   toDateKey,
   trackedMs,
@@ -46,6 +49,26 @@ import { EntryPatch, useEditEntry, useEditSeries, useEndSeries, useSetEntryStatu
 
 const INPUT_CLS =
   'bg-transparent border border-acc/20 text-acc px-4 py-2 outline-none focus:border-acc/40 tabular-nums'
+
+/** Early alert before a timed entry. T-0 = only at the time itself. */
+function LeadPicker({ value, onChange }: { value: number; onChange: (lead: number) => void }) {
+  return (
+    <div className="flex flex-wrap gap-8 mt-8 tabular-nums" role="group" aria-label="Alert">
+      <span className="text-acc/40">Alert</span>
+      {LEADS.map((lead) => (
+        <button
+          key={lead}
+          onClick={() => onChange(lead)}
+          aria-pressed={value === lead}
+          title={lead ? `${lead} minutes before, and at the time` : 'At the time only'}
+          className={cn('transition-opacity', value === lead ? 'text-acc' : 'text-acc/40 hover:text-acc/60')}
+        >
+          {leadLabel(lead)}
+        </button>
+      ))}
+    </div>
+  )
+}
 
 /** Inline amend form — text, date, optional time. Minimal: one row + Save / Back. */
 function EditForm({
@@ -60,6 +83,7 @@ function EditForm({
   const [text, setText] = React.useState(entry.text)
   const [date, setDate] = React.useState(entry.date)
   const [time, setTime] = React.useState(entry.time || '')
+  const [lead, setLead] = React.useState(entry.lead)
   const [wholeSeries, setWholeSeries] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [saving, setSaving] = React.useState(false)
@@ -71,10 +95,10 @@ function EditForm({
     if (tm && !isValidTime(tm)) return setError('Time must be HH:MM')
     if (!parseLocal(date, tm || null)) return setError('Invalid date')
     const sameDate = wholeSeries || date === entry.date // a series edit has no date
-    if (t === entry.text && sameDate && (tm || null) === entry.time) return onClose()
+    if (t === entry.text && sameDate && (tm || null) === entry.time && (!tm || lead === entry.lead)) return onClose()
     setSaving(true)
     setError(null)
-    onSave({ text: t, date, time: tm || null }, wholeSeries)
+    onSave({ text: t, date, time: tm || null, lead }, wholeSeries)
       .then(onClose)
       .catch(() => {
         setSaving(false)
@@ -118,6 +142,7 @@ function EditForm({
           className={cn(INPUT_CLS, 'w-[6.5em]')}
         />
       </div>
+      {time && <LeadPicker value={lead} onChange={setLead} />}
       {entry.repeat && (
         <div className="flex gap-8 mt-8">
           {[false, true].map((v) => (
@@ -241,6 +266,7 @@ function EntryRow({
           <span className="uppercase tracking-widest">
             {TYPE_CODE[entry.type]}
             {entry.repeat ? ` · ${entry.repeat}` : ''}
+            {entry.time && entry.lead !== DEFAULT_LEAD ? ` · ${leadLabel(entry.lead)}` : ''}
             {entry.snoozed ? ' · SNZ' : ''}
             {tracked > 0 && <span className="tabular-nums"> · {formatElapsed(tracked)}</span>}
           </span>
@@ -305,6 +331,7 @@ export function CalendarWidget() {
   const [entryText, setEntryText] = React.useState('')
   const [entryTime, setEntryTime] = React.useState('')
   const [entryType, setEntryType] = React.useState<EntryType>('note')
+  const [entryLead, setEntryLead] = React.useState(DEFAULT_LEAD)
   const [entryRepeat, setEntryRepeat] = React.useState<Repeat | null>(null)
   const [expandedId, setExpandedId] = React.useState<string | null>(null)
   const [formError, setFormError] = React.useState<string | null>(null)
@@ -395,6 +422,7 @@ export function CalendarWidget() {
     const date = selectedDate
     const type = entryType
     const repeat = entryRepeat
+    const lead = entryLead
 
     createLog(
       {
@@ -406,7 +434,7 @@ export function CalendarWidget() {
           entryType: type,
           ...(repeat ? { repeat } : {}),
           ...(time && at
-            ? { time, at: at.toISOString(), tzOffset: at.getTimezoneOffset() }
+            ? { time, at: at.toISOString(), tzOffset: at.getTimezoneOffset(), lead }
             : {}),
         },
       },
@@ -420,6 +448,7 @@ export function CalendarWidget() {
           setEntryText('')
           setEntryTime('')
           setEntryRepeat(null)
+          setEntryLead(DEFAULT_LEAD)
           setIsAddingEntry(false)
           setFormError(null)
         },
@@ -608,7 +637,7 @@ export function CalendarWidget() {
                       if (e.key === 'Enter') handleAddEntry()
                     }}
                     aria-label="Time (optional)"
-                    title="Time (optional) — enables T-15 / T-0 alerts"
+                    title="Time (optional) — alerts at the time, and before it if set"
                     className="bg-transparent border border-acc/20 text-acc px-4 py-2 w-[6.5em] outline-none focus:border-acc/40 tabular-nums"
                   />
                   <Button onClick={handleAddEntry} disabled={isSaving || !entryText.trim()}>
@@ -630,6 +659,7 @@ export function CalendarWidget() {
                     </button>
                   ))}
                 </div>
+                {entryTime && <LeadPicker value={entryLead} onChange={setEntryLead} />}
                 {formError && <div className="text-acc/60 mt-4">{formError}</div>}
               </div>
             )}
