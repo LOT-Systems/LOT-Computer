@@ -56,7 +56,7 @@ Each wake sends **one** compact telemetry packet and receives **at most one** no
 | `lot_api.h/.cpp` | LOT API connector client: `pull()`, `copy()`, `telemetry()` |
 | `main.cpp` | Wake cycle, display, haptic, sensing, provisioning console, sleep |
 | `rv3028.h` | RTC CLKOUT 1 Hz for the LCD VCOM (FW-03), header-only, host-tested |
-| `bq25120a.h` | Charger: charge state, dock detect, VBMON battery mV/%, ship mode (FW-04, Session 06), header-only, 19 host tests |
+| `bq25120a.h` | Charger: charge state, dock detect, VBMON battery mV/%, ship mode (FW-04, Session 06), camera supply (S11), header-only, 23 host tests |
 | `note_layout.h` | Text size and word wrap for the 128 × 128 screen (Session 08), header-only, host-tested |
 | `../partitions_lot01.csv` | 8 MB flash layout, two OTA slots (FW-14) |
 
@@ -97,6 +97,9 @@ The Sharp panel needs its VCOM polarity inverted about once a second, or the ima
   leaves it only when VIN returns, so the first customer dock wakes the unit. The driver refuses to arm on the dock and
   reads the flag back, so a dropped write is caught on the jig.
 - **Never switch the SYS rail off** (register 0x05). Since Session 09 it enables the 3V3 regulator, so the device would turn itself off.
+- **Camera supply** (Session 11). `cameraRail(bus, on)` sets the output to 2.8 V while it is off, reads the setting back, and only then
+  switches it on. After reset the chip is in pass-through, which would put battery voltage on the camera. Not called yet: the camera
+  driver (FW-07) must use it and nothing else. 4 host tests. Confirm register 0x07 on the dev kit (FW-12).
 
 ## 5b. Showing a note (Session 08, 0.1.3)
 

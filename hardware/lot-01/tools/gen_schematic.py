@@ -15,7 +15,7 @@ OUT = N.PCB / "lot-01-rev-a.kicad_sch"
 G = 2.54
 SHEET = (594.0, 420.0)            # A2
 GROUPS = [  # (title, x of the column, y, active parts, passives)
-    ("1  Wireless charging and battery", 40, 30, ["ANT2", "U5", "U4", "BT1", "L2"], ["C13", "C5", "C12", "C6", "C7", "R4", "R5", "R8", "R9", "R10", "R11"]),
+    ("1  Wireless charging and battery", 40, 30, ["ANT2", "U5", "U4", "BT1", "L2"], ["C13", "C5", "C12", "C6", "C7", "R4", "R5", "R8", "R9", "R10", "R11", "R13", "R14"]),
     ("2  3.3 V supply", 165, 30, ["U8", "L1"], ["C14", "C1", "C2", "C4", "R12"]),
     ("3  Weather, motion, clock", 165, 135, ["U2", "U3", "U6"], ["C8", "C9", "C10", "R2", "R3"]),
     ("4  Processor and antenna", 290, 30, ["U1", "ANT1"], ["C15", "C3", "R7"]),

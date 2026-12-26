@@ -102,7 +102,7 @@ Peak current is 300–350 mA during Wi-Fi TX calibration. See risk R1. Mitigatio
 `python3 hardware/lot-01/tools/gen_netlist.py --check` builds the whole Rev A connectivity from
 `rev-a-pinmap.csv` (MCU side) plus the power tree, peripherals and passives declared in the script. It writes:
 
-- [`pcb/lot-01-rev-a.net`](../../hardware/lot-01/pcb/lot-01-rev-a.net): KiCad netlist ("E" S-expression), 57 parts, 55 nets.
+- [`pcb/lot-01-rev-a.net`](../../hardware/lot-01/pcb/lot-01-rev-a.net): KiCad netlist ("E" S-expression), 59 parts, 55 nets (S11).
   Pins are **logical** datasheet names; schematic capture maps them to pads.
 - [`pcb/lot-01-rev-a-nets.md`](../../hardware/lot-01/pcb/lot-01-rev-a-nets.md): readable net list, rail budget and ERC report.
 
@@ -121,8 +121,8 @@ and a rail whose peak load is above 80 % of its regulator. It runs in CI on ever
 3. **Added from the check:** D1 BAT54C diode-OR for EXTCOMIN with R6 100 k pull-down; R11 100 k pull-down on /CD so
    a dead MCU still lets the dock charge; D2 TPD1E10B06 ESD on the COPY line (the steel key is touchable).
 
-**Open warnings (resolve with datasheets at capture):** PTX30W pinout and I²C address (Q6) · HM01B0 IOVDD maximum vs
-3.3 V IO · TPS62840 ball C1 = EN · which ANT1 terminal is the feed. (/MR and /RESET: closed in S10, §11.)
+**Open warnings:** PTX30W pinout and I²C address (Q6) · camera IO supply above its rating (§12) · cell data to confirm with
+the vendor (§12). Closed: TPS62840 ball C1 = EN and the antenna terminals (S11), /MR and /RESET (S10).
 
 ## 7. KiCad symbol library (Session 05)
 
@@ -153,7 +153,7 @@ Snaptron land pattern. The KMR2 footprint is removed from `LOT01.pretty`.
 ## 8. Status
 
 Pin map, netlist, symbols, schematic, outline and a board with all parts and nets are generated and checked by KiCad (S10).
-Next: the 11 missing footprints, then routing (EVT).
+Next: the 9 missing footprints, then routing (EVT).
 
 ## 9. Session 09: five configuration faults in Rev A
 
@@ -178,7 +178,7 @@ the sandbox. **Someone should open the TPS62840 table and pinout once before the
 
 ![Placement](../../hardware/lot-01/mech/img/placement.png)
 
-All 57 parts fit: 55 on the underside beside the battery, the antenna and the Copy dome on the face side. They use 59 % of the free area (S10; S09 said 54 % because the sizes of U8 and the test pads were too small)
+All 59 parts fit: 57 on the underside beside the battery, the antenna and the Copy dome on the face side. They use 60 % of the free area (S11)
 ([report](../../hardware/lot-01/mech/placement-report.md)). The checker enforces board edges, the cell, height, the antenna
 corner, overlaps and the distances that matter (regulator parts, decoupling). It does not check routing.
 
@@ -203,8 +203,8 @@ Seen from the underside. Blue: solder pads. Boxes without pads: parts whose foot
 | `lot-01-rev-a.kicad_pro` | Design rules: 0.1 mm track and gap, 0.2 mm drill | Yes |
 
 `tools/check_kicad.py` runs KiCad's own checks, here and in CI. Result: 0 electrical findings, all 53 multi-pin nets read back
-from the drawing equal the netlist, 0 design rule violations. 72 connections are waiting to be routed. More will appear with
-the missing footprints; the 112 pins without pads are listed as expected gaps.
+from the drawing equal the netlist, 0 design rule violations. 106 connections are waiting to be routed (S11). More will appear
+with the missing footprints; the 85 pins without pads are listed as expected gaps.
 
 **Four faults it brought out:**
 
@@ -215,8 +215,43 @@ the missing footprints; the 112 pins without pads are listed as expected gaps.
 | 3 | Courtyard of U8 taken as 1.5 × 2.0 mm; the footprint needs 3.0 × 3.5 mm | Parts too close to assemble | Power section placed again |
 | 4 | Test pads at 1.27 mm pitch; their courtyard is 2.0 mm | Too tight for ordinary spring pins | 2.0 mm pitch |
 
-**This board cannot be ordered yet.** 11 parts have no pads: U1, U3, U4, U5, DS1, CAM1, SW1, ANT1, ANT2, M1, BT1.
+**This board cannot be ordered yet.** 9 parts have no pads: U1, U5, DS1, CAM1, SW1, ANT1, ANT2, M1, BT1.
 
 Sources, read through search extracts: [BQ2512x schematic checklist](https://e2e.ti.com/support/power-management-group/power-management/f/power-management-forum/826735/bq25120a-bq2512x-schematic-review-checklist),
 [BQ2512x FAQ](https://www.ti.com/lit/pdf/sluaah8), [2450AT14A0100001T](https://www.johansontechnology.com/docs/3822/2450AT14A0100001T-rev2.0.pdf),
 [2450AT18A0100001E](https://www.johansontechnology.com/docs/3827/Antenna-2450AT18A0100001E-Rev4.0.pdf).
+
+## 12. Session 11: the battery charger was set up wrongly
+
+TI's pin table for the BQ25120A was read ball by ball for the first time. Comparing it with Rev A showed six faults.
+**The first one is a battery safety fault.** Nothing has been built, so no hardware is affected.
+
+| # | Fault in Rev A | Effect | Fix |
+|---|----------------|--------|-----|
+| 1 | R8 = 1 kΩ on ISET. Current = 200 / R8 | **200 mA into a cell of about 50 mAh, roughly 4C.** Such cells normally accept 1C at most: overheating and swelling risk | R8 = 4.99 kΩ: 38 to 42 mA, below 1C for every cell on the buying list |
+| 2 | The battery temperature pin (TS) had only the NTC, no divider | TS sits near 0 V. The charger reads "too hot" and never charges | R13 14 kΩ from the charger input, R14 14.3 kΩ to ground |
+| 3 | C12 = 1 µF on PMID | TI asks for at least 3 µF left after derating | 10 µF, 0603, 10 V |
+| 4 | Pins LSCTRL and PG missing from the symbol | LSCTRL would float. It switches the camera rail, whose state after reset is pass-through: up to 4.2 V on a 2.8 V camera | LSCTRL to ground, PG open. Firmware sets 2.8 V before it switches the rail on (04 §5a) |
+| 5 | Antenna terminal 2 tied to ground | Johanson lists it as NC. It is a solder anchor; grounding it can detune the antenna | Left open |
+| 6 | LIS2DUX12 pins 5 and 7 missing from the symbol | Pin 7 (RES) would float; ST asks for ground | RES to ground, pin 5 open |
+
+**Check on fault 2.** With TI's threshold table and a 10 kΩ, B 3380 NTC, the divider stops charging below 1.6 °C, halves the
+current below 10.9 °C, lowers the charge voltage above 45.5 °C and stops above 60.6 °C. Those are the usual lithium limits.
+
+`gen_netlist.py` now fails on each fault, and `tests/netlist_rules_test.py` proves that it does.
+
+**Still open: camera IO voltage.** The camera's IO supply is on 3.3 V. Himax recommends 3.0 V at most (absolute maximum
+4.0 V). Hobby boards run it at 3.3 V, but that is outside the rating. Feeding it from the 2.8 V rail could let the I²C
+pull-ups drive a camera that is switched off, which can block the bus. A Schottky diode in the supply is the smaller change. Decide on the dev kit.
+
+**Footprints.** U3 uses KiCad's stock 12-pad LGA. U4 is TI's 20-ball pattern from KiCad with a fifth column on the same 0.4 mm grid,
+because KiCad has no 25-ball version; its courtyard is 0.25 mm, tighter than KiCad's usual 1 mm for this kind of part.
+For U1 the pad **numbers** are now known (`pcb/lib/u1-pads.csv`): 17 of 57 were read for the PICO-1 itself and all match the ESP32-S3
+chip, which supplies the rest. The pad **sizes** still need Espressif's drawing.
+
+**How far to trust this.** The values come from search extracts of the datasheets, not from opened PDFs. Open the BQ25120A pin table
+(TI SLUSD08) once before the PCB order. Sources: [BQ25120A](https://www.ti.com/lit/ds/symlink/bq25120a.pdf),
+[TPS62840](https://www.ti.com/lit/ds/symlink/tps62840.pdf), [LIS2DUX12](https://www.st.com/resource/en/datasheet/lis2dux12.pdf),
+[2450AT14A0100001T](https://www.johansontechnology.com/docs/3822/2450AT14A0100001T-rev2.0.pdf),
+[ESP32-S3-PICO-1](https://www.espressif.com/sites/default/files/documentation/esp32-s3-pico-1_datasheet_en.pdf),
+[HM01B0](https://cdn.sparkfun.com/assets/7/f/c/8/3/HM01B0-MNA-Datasheet.pdf).

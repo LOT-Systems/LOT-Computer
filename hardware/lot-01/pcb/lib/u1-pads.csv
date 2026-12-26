@@ -1,0 +1,58 @@
+pad,pin,source,note
+1,LNA_IN,PICO-1 datasheet,
+2,3V3,PICO-1 datasheet,
+3,3V3,PICO-1 datasheet,
+4,EN,PICO-1 datasheet,
+5,IO0,PICO-1 datasheet,
+6,IO1,PICO-1 datasheet,
+7,IO2,ESP32-S3 numbering,
+8,IO3,ESP32-S3 numbering,
+9,IO4,ESP32-S3 numbering,
+10,IO5,ESP32-S3 numbering,
+11,IO6,ESP32-S3 numbering,
+12,IO7,ESP32-S3 numbering,
+13,IO8,ESP32-S3 numbering,
+14,IO9,ESP32-S3 numbering,
+15,IO10,ESP32-S3 numbering,
+16,IO11,ESP32-S3 numbering,
+17,IO12,ESP32-S3 numbering,
+18,IO13,ESP32-S3 numbering,
+19,IO14,ESP32-S3 numbering,
+20,3V3,ESP32-S3 numbering,
+21,IO15,ESP32-S3 numbering,
+22,IO16,ESP32-S3 numbering,
+23,IO17,ESP32-S3 numbering,
+24,IO18,ESP32-S3 numbering,
+25,IO19,ESP32-S3 numbering,
+26,IO20,ESP32-S3 numbering,
+27,IO21,ESP32-S3 numbering,
+28,FLASH,ESP32-S3 numbering,inside the package: leave open
+29,VDD_SPI,PICO-1 datasheet,leave open unless the Espressif drawing says otherwise
+30,FLASH,ESP32-S3 numbering,inside the package: leave open
+31,FLASH,ESP32-S3 numbering,inside the package: leave open
+32,FLASH,ESP32-S3 numbering,inside the package: leave open
+33,FLASH,ESP32-S3 numbering,inside the package: leave open
+34,FLASH,ESP32-S3 numbering,inside the package: leave open
+35,FLASH,ESP32-S3 numbering,inside the package: leave open
+36,IO48,ESP32-S3 numbering,
+37,IO47,ESP32-S3 numbering,
+38,IO33,PICO-1 datasheet,inside the package on N8R8 (PSRAM): leave open
+39,IO34,PICO-1 datasheet,inside the package on N8R8 (PSRAM): leave open
+40,IO35,ESP32-S3 numbering,inside the package on N8R8 (PSRAM): leave open
+41,IO36,ESP32-S3 numbering,inside the package on N8R8 (PSRAM): leave open
+42,IO37,PICO-1 datasheet,inside the package on N8R8 (PSRAM): leave open
+43,IO38,ESP32-S3 numbering,
+44,IO39,ESP32-S3 numbering,
+45,IO40,ESP32-S3 numbering,
+46,3V3,PICO-1 datasheet,
+47,IO41,ESP32-S3 numbering,
+48,IO42,ESP32-S3 numbering,
+49,IO43,ESP32-S3 numbering,
+50,IO44,ESP32-S3 numbering,
+51,IO45,ESP32-S3 numbering,
+52,IO46,PICO-1 datasheet,
+53,NC,PICO-1 datasheet,leave open
+54,NC,PICO-1 datasheet,leave open
+55,3V3,PICO-1 datasheet,
+56,3V3,PICO-1 datasheet,
+57,GND,PICO-1 datasheet,

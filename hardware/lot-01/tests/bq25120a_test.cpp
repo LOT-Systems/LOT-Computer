@@ -7,13 +7,19 @@
 // Fake BQ25120A: status bits 7:6 and fault bits are set by the test; EN_SHIPMODE is the only writable status bit,
 // and the chip ignores it when `ignoreShip` (models a part that NAKs nothing but drops the write).
 struct FakeChg {
-  uint8_t reg[256]; bool failBus = false, ignoreShip = false; int sleeps = 0, vbmonWrites = 0; uint8_t vbmonResult = 0;
+  uint8_t reg[256]; bool failBus = false, ignoreShip = false, ignoreLdo = false, unsafeRail = false; int sleeps = 0, vbmonWrites = 0; uint8_t vbmonResult = 0;
   FakeChg(uint8_t stat, uint8_t fault) { std::memset(reg, 0, 256); reg[0x00] = stat << 6; reg[0x01] = fault; }
   bool read(uint8_t r, uint8_t& v) { if (failBus) return false; v = reg[r]; return true; }
   bool write(uint8_t r, uint8_t v) {
     if (failBus) return false;
     if (r == 0x00) { if (!ignoreShip) reg[0] = (reg[0] & ~0x20) | (v & 0x20); return true; }
     if (r == 0x0A && (v & 0x80)) { vbmonWrites++; reg[0x0A] = vbmonResult; return true; }
+    if (r == 0x07) {   // the voltage code only changes while the output is off, as in the chip
+      if (!(reg[7] & 0x80) && !(v & 0x80) && !ignoreLdo) reg[7] = v;
+      else reg[7] = (reg[7] & 0x7F) | (v & 0x80);
+      if ((reg[7] & 0x80) && ((reg[7] >> 2) & 0x1F) != 20) unsafeRail = true;
+      return true;
+    }
     reg[r] = v; return true;
   }
   void sleepMs(uint32_t) { sleeps++; }
@@ -51,6 +57,12 @@ int main() {
   { FakeChg f(READY, F_VIN_UV); f.ignoreShip = true; ok(armShipMode(f) == ERR_VERIFY, "dropped write caught by read-back"); }
   { FakeChg f(READY, F_VIN_UV); f.failBus = true; Status s; uint16_t mv;
     ok(armShipMode(f) == ERR_BUS && readStatus(f, s) == ERR_BUS && readBatteryMv(f, mv) == ERR_BUS, "bus errors (/CD low or chip missing)"); }
+
+  // camera rail: reset state 0111 1101 = off, pass-through
+  { FakeChg f(READY, F_VIN_UV); f.reg[7] = 0x7D; ok(cameraRail(f, true) == OK && f.reg[7] == 0xD1 && !f.unsafeRail, "camera rail: 2.8 V set before it turns on"); }
+  { FakeChg f(READY, F_VIN_UV); f.reg[7] = 0xFD; ok(cameraRail(f, true) == OK && f.reg[7] == 0xD1 && !f.unsafeRail, "camera rail: found on in pass-through, corrected to 2.8 V"); }
+  { FakeChg f(READY, F_VIN_UV); f.reg[7] = 0x7D; f.ignoreLdo = true; ok(cameraRail(f, true) == ERR_VERIFY && !(f.reg[7] & 0x80), "camera rail: stays off if the voltage is refused"); }
+  { FakeChg f(READY, F_VIN_UV); f.reg[7] = 0xD1; ok(cameraRail(f, false) == OK && f.reg[7] == 0x51, "camera rail: off"); }
 
   ok(std::strcmp(label(CHARGING), "CHARGING") == 0 && std::strcmp(label(READY), "BATTERY") == 0, "labels");
   std::printf("%d tests passed\n", n);

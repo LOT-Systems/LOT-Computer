@@ -35,6 +35,11 @@ for name in cfg:
     used = re.search(rf"\bPIN_{name}\b", src)
     if not used and name not in PENDING: err.append(f"PIN_{name} is defined but no firmware code uses it")
     if used and name in PENDING: err.append(f"PIN_{name} is in use now: remove it from PENDING")
+pads = list(csv.DictReader(open(ROOT / "pcb/lib/u1-pads.csv")))         # physical pads of U1 (Session 11)
+if [int(p["pad"]) for p in pads] != list(range(1, 58)): err.append("u1-pads.csv must list pads 1 to 57 once each")
+for g in seen:
+    hits = [p for p in pads if p["pin"] == f"IO{g}"]
+    if len(hits) != 1 or hits[0]["note"]: err.append(f"GPIO{g} ({seen[g]}) has no usable pad in u1-pads.csv")
 for e in err: print("ERROR", e)
 print(f"{len(rows)} pins checked, {len(cfg)} config.h defines, {len(err)} errors")
 sys.exit(1 if err else 0)

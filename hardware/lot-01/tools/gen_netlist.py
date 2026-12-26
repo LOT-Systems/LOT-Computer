@@ -13,7 +13,7 @@ Usage
   python3 hardware/lot-01/tools/gen_netlist.py           write outputs, print report
   python3 hardware/lot-01/tools/gen_netlist.py --check   also exit 1 on any ERC error (CI)
 """
-import csv, pathlib, re, sys
+import csv, math, pathlib, re, sys
 from collections import defaultdict
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -27,9 +27,9 @@ PARTS = {
              "3V3": "pwr_in", "GND": "gnd", "EN": "in", "LNA_IN": P}),
     "U2":  ("BME688", "LGA8_3x3", {"VDD": "pwr_in", "VDDIO": "pwr_in", "GND": "gnd", "SDI": "io", "SCK": "in", "SDO": "in", "CSB": "in"}),
     "U3":  ("LIS2DUX12", "LGA12_2x2", {"VDD": "pwr_in", "VDD_IO": "pwr_in", "GND": "gnd", "SDA": "io", "SCL": "in",
-             "SA0": "in", "CS": "in", "INT1": "out", "INT2": "nc"}),
+             "SA0": "in", "CS": "in", "INT1": "out", "INT2": "nc", "NC": "nc", "RES": "in"}),
     "U4":  ("BQ25120A", "DSBGA25", {"IN": "pwr_in", "BAT": P, "SYS": "pwr_out", "SW": P, "PMID": P, "VINLS": "pwr_in",
-             "LSLDO": "pwr_out", "TS": "in", "CD_N": "in", "INT_N": "od", "RESET_N": "nc", "MR_N": "nc",
+             "LSLDO": "pwr_out", "LSCTRL": "in", "TS": "in", "CD_N": "in", "INT_N": "od", "PG_N": "nc", "RESET_N": "nc", "MR_N": "nc",
              "SDA": "io", "SCL": "in", "ISET": P, "ILIM": P, "IPRETERM": P, "GND": "gnd"}),
     "U5":  ("PTX30W", "WLCSP", {"ANT_P": P, "ANT_N": P, "VOUT": "pwr_out", "VDDIO": "pwr_in", "SDA": "io", "SCL": "in",
              "IRQ": "od", "TEST": P, "GND": "gnd"}),
@@ -44,7 +44,7 @@ PARTS = {
     "SW1": ("GX04200", "DOME_4MM", {"1": P, "2": P}),            # metal dome, S08: KMR2 is too tall for the body
     "M1":  ("LRA_0832", "pads", {"+": P, "-": P}),
     "BT1": ("LiPo_2mm_50mAh", "pads", {"+": P, "-": P, "NTC": P}),
-    "ANT1": ("2450AT14A0100", "0603", {"FEED": P, "GND": "gnd"}),
+    "ANT1": ("2450AT14A0100", "0603", {"FEED": P, "NC": "nc"}),     # S11: terminal 2 is NC, a solder anchor, not ground
     "ANT2": ("NFC_loop_FPC", "FPC", {"A": P, "B": P}),
     "D1":  ("BAT54C", "SOT-523", {"A1": P, "A2": P, "K": P}),     # diode-OR for EXTCOMIN
     "D2":  ("TPD1E10B06", "0402", {"IO": P, "GND": "gnd"}),         # ESD on the Copy key line
@@ -55,25 +55,27 @@ PARTS = {
 PASSIVES = {
     "R1": ("100k", "COPY_N", "3V3"), "R2": ("2.2k", "I2C_SDA", "3V3"), "R3": ("2.2k", "I2C_SCL", "3V3"),
     "R4": ("10k", "CHG_INT_N", "3V3"), "R5": ("10k", "NFC_IRQ", "3V3"), "R6": ("100k", "LCD_EXTCOMIN", "GND"),
-    "R7": ("10k", "EN", "3V3"), "R8": ("1k", "U4_ISET", "GND"), "R9": ("1k1", "U4_ILIM", "GND"),
+    "R7": ("10k", "EN", "3V3"), "R8": ("4.99k", "U4_ISET", "GND"), "R9": ("1k1", "U4_ILIM", "GND"),
     "R10": ("5k6", "U4_IPRETERM", "GND"), "R11": ("100k", "CHG_CD", "GND"),  # /CD defaults LOW (charge) if MCU is dead
     "R12": ("267k", "U8_VSET", "GND"),     # TPS62840 VSET: 267k 1 % = 3.3 V. 0 R would give 1.8 V (S09)
+    # U4 battery temperature (S11): divider from the charger input, NTC in parallel with R14. TI values for a 10k NTC
+    "R13": ("14k", "VRECT", "BAT_NTC"), "R14": ("14.3k", "BAT_NTC", "GND"),
     "C1": ("100u", "VBAT", "GND"), "C2": ("100u", "VBAT", "GND"), "C3": ("1u", "EN", "GND"),
     "C4": ("22u", "3V3", "GND"), "C5": ("4.7u", "VRECT", "GND"), "C6": ("10u", "V1P8", "GND"),
     "C7": ("1u", "V2P8", "GND"), "C8": ("100n", "3V3", "GND"), "C9": ("100n", "3V3", "GND"),
-    "C10": ("100n", "3V3", "GND"), "C11": ("100n", "3V3", "GND"), "C12": ("1u", "U4_PMID", "GND"),
+    "C10": ("100n", "3V3", "GND"), "C11": ("100n", "3V3", "GND"), "C12": ("10u", "U4_PMID", "GND"),
     "C13": ("NFC tune", "NFC_ANT_P", "NFC_ANT_N"),
     "C14": ("10u", "VBAT", "GND"), "C15": ("1u", "3V3", "GND"), "C16": ("1u", "3V3", "GND"),   # U8 input, U1, DS1 (S09)
 }
-CAP0805, CAP0603 = {"C1", "C2"}, {"C4", "C14"}      # 100 uF X5R; 22 uF and 10 uF. All other R and C are 0402
+CAP0805, CAP0603 = {"C1", "C2"}, {"C4", "C12", "C14"}      # 100 uF X5R; 22 uF and 10 uF. All other R and C are 0402
 for r, (v, a, b) in PASSIVES.items():             # KiCad stock footprints
     size = "0805_2012" if r in CAP0805 else "0603_1608" if r in CAP0603 else "0402_1005"
     PARTS[r] = (v, f"{'Resistor' if r[0] == 'R' else 'Capacitor'}_SMD:{r[0]}_{size}Metric", {"1": P, "2": P})
 
 # ---------------------------------------------------------------- wiring (non-MCU)
 WIRES = [  # (net, [ref.pin, ...])
-    ("GND", ["U1.GND", "U2.GND", "U2.SDO", "U3.GND", "U3.SA0", "U4.GND", "U5.GND", "U6.VSS", "U6.VBACKUP", "U7.GND",
-             "U8.GND", "DS1.VSS", "DS1.VSSA", "CAM1.GND", "BT1.-", "ANT1.GND", "D2.GND", "SW1.2", "TP2.1"]),
+    ("GND", ["U1.GND", "U2.GND", "U2.SDO", "U3.GND", "U3.SA0", "U3.RES", "U4.GND", "U4.LSCTRL", "U5.GND", "U6.VSS", "U6.VBACKUP", "U7.GND",
+             "U8.GND", "DS1.VSS", "DS1.VSSA", "CAM1.GND", "BT1.-", "D2.GND", "SW1.2", "TP2.1"]),
     ("VBAT", ["BT1.+", "U4.BAT", "U4.VINLS", "U8.VIN", "TP3.1"]),
     ("VRECT", ["U5.VOUT", "U4.IN"]),
     ("3V3", ["U8.VOS", "L1.2", "U1.3V3", "U2.VDD", "U2.VDDIO", "U2.CSB", "U3.VDD", "U3.VDD_IO", "U3.CS", "U5.VDDIO",
@@ -118,10 +120,9 @@ SINGLE_OK = {"U8_VSET", "U4_ISET", "U4_ILIM", "U4_IPRETERM", "U4_PMID", "U3_INT2
 NEEDS_PULLUP = {"I2C_SDA", "I2C_SCL", "CHG_INT_N", "NFC_IRQ", "COPY_N"}
 WARNINGS_OPEN = [
     "U5 PTX30W: pin names and I²C address are placeholders until the Renesas datasheet/EVK pinout is confirmed (Q6).",
-    "CAM1 HM01B0: IOVDD placed on 3V3 so DVP levels match the ESP32-S3; confirm the module's IOVDD maximum, "
-    "else add a 1.8 V IO domain + level shifting (adds ≈1 mm² and 11 shifters).",
-    "U8 TPS62840YBG: ball C1 = EN is by elimination (the other five balls are sourced); check against the TI pin table.",
-    "ANT1 2450AT14A0100: which terminal is the feed, and whether the other one is GND or not connected, needs the Johanson drawing.",
+    "CAM1 HM01B0: IOVDD is on 3V3, but Himax recommends 3.0 V at most (absolute maximum 4.0 V). Works on hobby boards, outside "
+    "the rated range. Choose the fix on the dev kit: Schottky diode in the IOVDD feed, or IOVDD from the 2.8 V rail (S11).",
+    "BT1: R8 and R13/R14 assume a cell of 45 mAh or more that accepts 1C, with a 10k NTC, B about 3380. Confirm with the cell vendor.",
 ]
 
 
@@ -156,6 +157,25 @@ def build():
     return rows, nets, err
 
 
+ISET_K_MAX = 210.0                # A x ohm: TI K_ISET is 190 / 200 / 210
+CELL_MIN_MAH = 45                 # smallest cell the buying list allows
+NTC_R25, NTC_B = 10e3, 3380.0
+TS_LIMITS = [("cold", 0.398, (-3, 3)), ("cool", 0.36, (7, 13)), ("warm", 0.205, (42, 48)), ("hot", 0.15, (57, 63))]    # share of IN, TI typical
+
+
+def ohms(v):
+    m = re.fullmatch(r"([\d.]+)k(\d*)|([\d.]+)", v)
+    return None if not m else float(m[3]) if m[3] else float(m[1] + ("." + m[2] if m[2] else "")) * 1e3
+
+
+def ts_trip(share, hi, lo):
+    """Cell temperature in C at which TS reaches this share of the charger input."""
+    par = hi * share / (1 - share)                 # NTC in parallel with lo
+    if par >= lo: return -273.0
+    ntc = 1 / (1 / par - 1 / lo)
+    return 1 / (math.log(ntc / NTC_R25) / NTC_B + 1 / 298.15) - 273.15
+
+
 def farads(v):
     m = re.fullmatch(r"([\d.]+)([unp])", v)
     return float(m[1]) * {"u": 1e-6, "n": 1e-9, "p": 1e-12}[m[2]] if m else 0.0
@@ -175,6 +195,22 @@ def straps(nets):
     if net.get("U7.LRA_ERM") != want: err.append(f"U7 LRA_ERM is on {net.get('U7.LRA_ERM')}: motor {PARTS['M1'][0]} needs {want}")
     if net.get("U8.EN") != net.get("U4.SYS"): err.append("U8.EN is not on the BQ25120A SYS rail: ship mode would leave 3V3 on")
     if net.get("U4.MR_N"): err.append(f"U4 /MR is on {net['U4.MR_N']}: ship mode needs it high, leave it open")
+    # Charger (Session 11): these values decide how the lithium cell is treated
+    def res(net_name, other):
+        return next((ohms(v) for v, a, b in PASSIVES.values() if {a, b} == {net_name, other}), None)
+    iset = res(net.get("U4.ISET"), "GND")
+    if not iset: err.append("U4 ISET has no resistor")
+    elif ISET_K_MAX / iset * 1000 > CELL_MIN_MAH: err.append(f"U4 ISET {iset:.0f} ohm charges at up to {ISET_K_MAX / iset * 1000:.0f} mA: above 1C for a {CELL_MIN_MAH} mAh cell")
+    hi, lo = res(net.get("U4.IN"), net.get("U4.TS")), res(net.get("U4.TS"), "GND")
+    if not (hi and lo): err.append("U4 TS needs a divider from IN to GND beside the NTC: without it the charger reads a hot cell and never charges")
+    else:
+        for name, want, (tmin, tmax) in TS_LIMITS:
+            t = ts_trip(want, hi, lo)
+            if not tmin <= t <= tmax: err.append(f"U4 TS: {name} limit at {t:.0f} C, wanted {tmin} to {tmax} C")
+    pmid = sum(farads(v) for v, a, b in PASSIVES.values() if {a, b} == {net.get("U4.PMID"), "GND"})
+    if pmid < 9e-6: err.append(f"U4 PMID has {pmid * 1e6:.1f} uF: TI asks for 3 uF after derating, use 10 uF")
+    if net.get("U4.LSCTRL") != "GND": err.append("U4 LSCTRL must be on GND: floating, it can put battery voltage on the camera rail")
+    if net.get("ANT1.NC"): err.append(f"ANT1 terminal 2 is on {net['ANT1.NC']}: it must stay open")
     return err
 
 

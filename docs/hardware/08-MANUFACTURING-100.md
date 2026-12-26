@@ -23,7 +23,9 @@ PCBWay PCBA (110) ─► flash + functional test (jig) ─► FPC loop + LCD + c
 | Haptic | Microphone threshold |
 | Wi-Fi | RSSI > −60 dBm at 1 m in the jig, `/pull` 200 on staging |
 | Copy | Jig presses the button → `device_copy` appears on the staging test account |
-| NFC charge | Charge current > 40 mA on the reference dock; console `status` shows `chg=CHARGING/0` (Session 06) |
+| Charge current limit (Session 11) | **Measure on the first board before connecting a cell:** 5 V on the charger input, a battery simulator at 3.7 V: 38 to 42 mA. About 200 mA means the wrong R8 |
+| Battery temperature | Replace the NTC with 10 kΩ: charges. 2.4 kΩ (hot) and 36 kΩ (cold): stops |
+| NFC charge | Charge current > 35 mA on the reference dock; console `status` shows `chg=CHARGING/0` (Session 06) |
 | Ship mode (last step, Session 06) | Lift off the dock, console `ship` → `OK ship`; current < 1 µA after USB is removed; re-dock wakes the unit and shows the last note |
 
 The jig script reuses `lotctl.py sim` for the server checks. The jig itself is a P4 deliverable.

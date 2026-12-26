@@ -11,7 +11,7 @@ import collections, json, pathlib, re, subprocess, sys
 
 PCB = pathlib.Path(__file__).resolve().parents[1] / "pcb"
 OUT = pathlib.Path(sys.argv[1]); BASE = "lot-01-rev-a"
-NO_PADS = {"U1", "U3", "U4", "U5", "DS1", "CAM1", "SW1", "ANT1", "ANT2", "M1", "BT1"}     # shrink this list as footprints arrive
+NO_PADS = {"U1", "U5", "DS1", "CAM1", "SW1", "ANT1", "ANT2", "M1", "BT1"}     # shrink this list as footprints arrive
 
 
 def run(*a):

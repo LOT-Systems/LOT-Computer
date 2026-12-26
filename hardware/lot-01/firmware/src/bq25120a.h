@@ -6,6 +6,7 @@
 //   0x00 Status / Ship Mode   bits7:6 STAT (00 ready · 01 charging · 10 done · 11 fault) · bit5 EN_SHIPMODE
 //                             bit1 CD_STAT · bit0 SYS_EN_STAT
 //   0x01 Faults               bit7 VIN_OV · bit6 VIN_UV · bit5 BAT_UVLO · bit4 BAT_OCP (bits3:0 = masks)
+//   0x07 Load switch / LDO    bit7 EN_LS_LDO · bits6:2 code (0.8 V + code × 0.1 V; above 3.3 V = pass-through) · bits1:0 other
 //   0x0A VBMON                bit7 VBMON_READ (write 1, wait ≥ 2 ms) · bits6:5 range · bits4:2 threshold
 //
 // The I²C block only answers while /CD is HIGH on battery (GPIO 47, main.cpp drives it HIGH on wake).
@@ -22,10 +23,11 @@
 
 namespace bq25120a {
 constexpr uint8_t ADDR = 0x6A;
-constexpr uint8_t REG_STATUS = 0x00, REG_FAULT = 0x01, REG_VBMON = 0x0A;
+constexpr uint8_t REG_STATUS = 0x00, REG_FAULT = 0x01, REG_LDO = 0x07, REG_VBMON = 0x0A;
 constexpr uint8_t ST_STAT_SHIFT = 6, ST_EN_SHIPMODE = 0x20, ST_CD_STAT = 0x02;
 constexpr uint8_t F_VIN_OV = 0x80, F_VIN_UV = 0x40, F_BAT_UVLO = 0x20, F_BAT_OCP = 0x10;
 constexpr uint8_t VBMON_READ = 0x80;
+constexpr uint8_t LDO_EN = 0x80, LDO_KEEP = 0x03, LDO_2V8 = 20 << 2;   // 0.8 V + 20 × 0.1 V
 
 enum Charge : uint8_t { READY = 0, CHARGING = 1, DONE = 2, FAULT = 3 };
 
@@ -96,6 +98,21 @@ Result armShipMode(Bus& bus) {
   uint8_t st;
   if (!bus.read(REG_STATUS, st)) return ERR_BUS;
   return (st & ST_EN_SHIPMODE) ? OK : ERR_VERIFY;
+}
+
+// Camera analog rail (2.8 V, Session 11). After reset the code is 11111 = pass-through, so enabling the output without
+// setting the voltage would put battery voltage (up to 4.2 V) on the camera. The chip only accepts a new voltage while the
+// output is off. Order: off, set 2.8 V, read back, on. The LSCTRL pin is tied to GND, so this register is the only switch.
+template <class Bus>
+Result cameraRail(Bus& bus, bool on) {
+  uint8_t r;
+  if (!bus.read(REG_LDO, r)) return ERR_BUS;
+  if (!bus.write(REG_LDO, static_cast<uint8_t>(r & ~LDO_EN))) return ERR_BUS;
+  if (!on) return OK;
+  const uint8_t want = static_cast<uint8_t>((r & LDO_KEEP) | LDO_2V8);
+  if (!bus.write(REG_LDO, want) || !bus.read(REG_LDO, r)) return ERR_BUS;
+  if (r != want) return ERR_VERIFY;               // voltage not accepted: leave the camera off
+  return bus.write(REG_LDO, static_cast<uint8_t>(want | LDO_EN)) ? OK : ERR_BUS;
 }
 
 // Short label for the status line and the "status" console command.

@@ -34,6 +34,8 @@ jobs:
         run: python3 hardware/lot-01/tools/check_pinmap.py
       - name: Rev A netlist + ERC
         run: python3 hardware/lot-01/tools/gen_netlist.py --check
+      - name: The netlist check rejects the charger and antenna faults (Session 11)
+        run: python3 hardware/lot-01/tests/netlist_rules_test.py
       - name: QR pairing payload (JS)
         run: node hardware/lot-01/tests/pair_payload.test.mjs
       - name: QR pairing payload (C++)
