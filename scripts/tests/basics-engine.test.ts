@@ -144,4 +144,19 @@ assert.deepEqual(ok.errors, []); assert.equal(ok.quotes['001'].unitCents, 95); a
 assert(renderQuoteData(ok.quotes).includes('"unitCents": 95'))
 const bad = parseQuotesCsv('099,X,1,1,1,1,2026-10-20\n001,,1,1,1,1,2026-10-20\n001,A,-1,1,1,1,2026-10-20\n001,A,1,0,1,1,2026-10-20\n001,A,1,1,1,1,20-10-2026\n001,A,1,1,1,1,2026-10-20\n001,A,1,1,1,1,2026-10-20')
 assert.equal(bad.errors.length, 6); assert(bad.errors.some((e) => /DUPLICATE/.test(e)))
+
+// Deliverability: only real months within the horizon, only USPS regions
+const intake = (ship: object, cadenceStart = '2026-11-01') =>
+  validateRoster({ shipping: { ...roster.shipping, ...ship }, sizing: roster.sizing, cadenceStart }, now) as any
+for (const d of ['2026-13-01', '2027-00-01', '9999-01-01', '2027-11-01']) assert(!intake({}, d).ok, d)
+assert(intake({}, '2027-10-01').ok) // last month of the 12-month horizon
+assert(!intake({ region: 'ZZ' }).ok); assert(intake({ region: 'pr' }).ok)
+// Card: the whole address prints on the grid, and a field cannot forge a card line
+const longAddr = '12345 North Martin Luther King Junior Boulevard Building 7 Apartment 1204'
+const lv = intake({ name: 'A\nISSUE 99\u2028X', line1: longAddr, line2: 'Q'.repeat(100) }); assert(lv.ok)
+assert.equal(lv.roster.shipping.name, 'A ISSUE 99 X')
+const lc = manifestCard({ issue: 1, due: '2026-11-01', roster: lv.roster, next: '2026-12-01' }).split('\n')
+assert(lc.every((l) => l.length <= CARD_COLS)); assert(!lc.includes('ISSUE 99'))
+assert(lc.map((l) => l.trim()).join(' ').includes(longAddr.toUpperCase()))
+assert.equal(lc.join('').split('Q').length - 1, 100)
 console.log('basics-engine: ALL PASS')

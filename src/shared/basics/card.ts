@@ -12,6 +12,21 @@ const THIN = '-'.repeat(CARD_COLS)
 const pad = (a: string, b: string) =>
   a.length + b.length + 1 > CARD_COLS ? `${a} ${b}` : a + ' '.repeat(CARD_COLS - a.length - b.length) + b
 
+/** Wrap to the grid under a 4-column label. Never truncates: a cut address ships to the wrong door. */
+const wrap = (label: string, text: string): string[] => {
+  const width = CARD_COLS - 4
+  const out: string[] = []
+  let line = ''
+  for (const word of text.toUpperCase().split(' ')) {
+    let w = word
+    if (line && line.length + 1 + w.length > width) { out.push(line); line = '' }
+    while (w.length > width) { out.push(w.slice(0, width)); w = w.slice(width) }
+    line = line ? `${line} ${w}` : w
+  }
+  if (line) out.push(line)
+  return out.map((l, i) => (i ? '    ' : label.padEnd(4)) + l)
+}
+
 export type CardInput = {
   issue: number
   due: string
@@ -39,10 +54,10 @@ export const manifestCard = ({ issue, due, roster, next, rev = 1, onceIssued }: 
     pad('BASIC RATION — ON STRENGTH', due),
     `ROSTER REV ${String(rev).padStart(2, '0')}`,
     RULE,
-    `TO  ${s.name}`.toUpperCase().slice(0, CARD_COLS),
+    ...wrap('TO', s.name),
     ...[s.line1, s.line2, `${s.city}, ${s.region} ${s.postal}`]
       .filter(Boolean)
-      .map((l) => `    ${l}`.toUpperCase().slice(0, CARD_COLS)),
+      .flatMap((l) => wrap('', l)),
     THIN,
     pad('LINE  NOMENCLATURE', 'SPEC'),
     THIN,

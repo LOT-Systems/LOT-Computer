@@ -57,7 +57,9 @@ let clock = new Date()
 const load = (): BasicRecord => normalizeRecord(stored, baselineState(true))
 const view = (r: BasicRecord) => ({ basic: r, card: nextIssueCard(r) })
 
+let down = false // simulate a failing Basics API
 const api = (method: string, url: string, body: any): [number, unknown] => {
+  if (down && url.startsWith('/api/basics')) return [500, { error: 'x' }]
   if (url === '/api/me') return [200, user]
   if (url === '/api/basics' && method === 'GET') return [200, view(load())]
   const ev: Record<string, RationEvent> = {
@@ -191,6 +193,21 @@ srv.listen(0, async () => {
     await expectText(page, 'SOCK XL TO S', '5b AMEND ROSTER: change logged')
     if (!(await body(page)).includes('ROSTER REV 02') || load().roster?.sizing?.sock !== 'S') fail('5b card not recut')
     else step('5b card recut at ROSTER REV 02')
+
+    // 5c. a failed read must never look like NOT ON STRENGTH or an empty queue
+    down = true
+    await page.reload()
+    await expectText(page, 'QUEUE NOT READ', '5c API down: queue says NOT READ')
+    await expectText(page, 'RECORD NOT READ', '5c API down: operator record says NOT READ')
+    const t5 = await body(page)
+    if (t5.includes('NOT ON STRENGTH') || t5.includes('NO OPERATORS ON STRENGTH')) fail('5c failed read shown as empty state')
+    await page.screenshot({ path: path.resolve(import.meta.dirname, '../../dist/basics-down.png') })
+    down = false
+    await btn(page, 'RETRY RECORD').click()
+    await btn(page, 'RETRY QUEUE').click()
+    await expectText(page, 'ON STRENGTH — FIRST ISSUE PENDING', '5c RETRY recovers the record')
+    await btn(page, 'DISPATCH').waitFor({ timeout: 5000 })
+    if ((await body(page)).includes('NOT READ')) fail('5c NOT READ still shown after recovery')
 
     // 6. S-2 dispatch on the due date
     clock = new Date(first + 'T12:00:00Z')

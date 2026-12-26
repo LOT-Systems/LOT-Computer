@@ -20,15 +20,19 @@ export const AdminQueue: React.FC<Props> = ({ version = 0, onDispatched }) => {
   const [track, setTrack] = React.useState<Record<string, string>>({})
   const [paid, setPaid] = React.useState<Record<string, string>>({})
   const [busy, setBusy] = React.useState(false)
+  const [failed, setFailed] = React.useState(false)
   const [msg, setMsg] = React.useState('')
 
   const load = React.useCallback(async () => {
     try {
       const res = await fetch('/api/basics/admin/queue', { credentials: 'same-origin' })
-      setRows(res.ok ? await res.json() : [])
+      if (!res.ok) throw new Error(String(res.status))
+      setRows(await res.json())
+      setFailed(false)
     } catch {
-      setRows([])
-      setMsg('LINK DOWN')
+      // Never show a failed read as an empty queue: boxes would go unshipped.
+      setRows(null)
+      setFailed(true)
     }
   }, [])
   React.useEffect(() => { load() }, [load, version])
@@ -67,6 +71,11 @@ export const AdminQueue: React.FC<Props> = ({ version = 0, onDispatched }) => {
     <div>
       <Bar>S-2 DISPATCH QUEUE ({rows?.length ?? '--'})</Bar>
       {msg && <div className="pt-4 uppercase font-bold">{msg}</div>}
+      {failed && (
+        <div className="pt-4 uppercase font-bold">
+          QUEUE NOT READ. OPERATORS MAY BE DUE. <button className="font-mono font-bold underline uppercase" onClick={load}>RETRY QUEUE</button>
+        </div>
+      )}
       {rows?.length === 0 && <div className="pt-4">NO OPERATORS ON STRENGTH</div>}
       {rows?.map((r) => (
         <div key={r.userId} className="pt-8 border-b-2 border-acc pb-8">

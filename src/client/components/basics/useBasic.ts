@@ -22,6 +22,8 @@ const call = async (path: string, body?: unknown): Promise<Result> => {
 export const useBasic = (enabled: boolean) => {
   const [basic, setBasic] = React.useState<BasicRecord | null>(null)
   const [card, setCard] = React.useState<string | null>(null)
+  /** The record could not be read. State is unknown, not 'NOT ON STRENGTH'. */
+  const [failed, setFailed] = React.useState(false)
   const [busy, setBusy] = React.useState(false)
   const [errors, setErrors] = React.useState<string[]>([])
   // Bumped after every accepted state change, so sibling views (S-2 queue)
@@ -30,7 +32,9 @@ export const useBasic = (enabled: boolean) => {
 
   const refresh = React.useCallback(async () => {
     const r = await call('')
-    if (r.basic) setBasic(r.basic)
+    setFailed(!r.basic)
+    if (!r.basic) return // keep the last good record on screen
+    setBasic(r.basic)
     setCard(r.card ?? null)
   }, [])
 
@@ -44,11 +48,12 @@ export const useBasic = (enabled: boolean) => {
     const r = await call(path, body ?? {})
     if (r.basic) setBasic(r.basic)
     if (r.basic) setCard(r.card ?? null)
+    if (r.basic) setFailed(false)
     if (!r.ok) setErrors(r.errors ?? [r.error ?? 'REJECTED'])
     if (r.ok) setVersion((v) => v + 1)
     setBusy(false)
     return r.ok
   }, [])
 
-  return { basic, card, busy, errors, act, refresh, version }
+  return { basic, card, busy, errors, act, refresh, version, failed }
 }

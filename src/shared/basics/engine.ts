@@ -108,6 +108,15 @@ export type Roster = {
   cadenceStart: string
 }
 
+// USPS-served states, territories and military mail codes.
+const US_REGIONS = new Set(
+  ('AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND ' +
+    'OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY AS GU MP PR VI AA AE AP').split(' ')
+)
+
+/** Latest first issue: this many months out. */
+export const CADENCE_HORIZON_MONTHS = 12
+
 export type RosterInput = {
   shipping?: Partial<Shipping>
   sizing?: Partial<Record<SizeKey, unknown>>
@@ -122,7 +131,8 @@ export const validateRoster = (
   const errors: string[] = []
   const s = input.shipping ?? {}
   const clean = (v: unknown, max = 120) =>
-    typeof v === 'string' ? v.trim().slice(0, max) : ''
+    // One line of plain text: a line break or control character would forge lines on the printed card.
+    typeof v === 'string' ? v.replace(/[\s\p{C}]+/gu, ' ').trim().slice(0, max) : ''
   const shipping: Shipping = {
     name: clean(s.name),
     line1: clean(s.line1),
@@ -135,7 +145,7 @@ export const validateRoster = (
   if (!shipping.name) errors.push('NAME REQUIRED')
   if (!shipping.line1) errors.push('ADDRESS LINE 1 REQUIRED')
   if (!shipping.city) errors.push('CITY REQUIRED')
-  if (!/^[A-Z]{2}$/.test(shipping.region)) errors.push('REGION: 2-LETTER US CODE')
+  if (!US_REGIONS.has(shipping.region)) errors.push('REGION: 2-LETTER US CODE')
   if (!/^\d{5}(-\d{4})?$/.test(shipping.postal)) errors.push('POSTAL: US ZIP')
 
   const sizing = {} as Sizing
@@ -156,10 +166,15 @@ export const validateRoster = (
     : []
 
   const start = typeof input.cadenceStart === 'string' ? input.cadenceStart : ''
-  const m = /^(\d{4})-(\d{2})-01$/.exec(start)
+  const m = /^\d{4}-(0[1-9]|1[0-2])-01$/.test(start)
   const firstOfNextMonth = nextFirstOfMonth(now)
   if (!m) errors.push('CADENCE START: 1ST OF A MONTH, YYYY-MM-01')
   else if (start < firstOfNextMonth) errors.push('CADENCE START: MUST BE FUTURE')
+  else {
+    let last = firstOfNextMonth
+    for (let i = 1; i < CADENCE_HORIZON_MONTHS; i++) last = addMonth(last)
+    if (start > last) errors.push(`CADENCE START: NO LATER THAN ${last}`)
+  }
 
   if (errors.length) return { ok: false, errors }
   return {

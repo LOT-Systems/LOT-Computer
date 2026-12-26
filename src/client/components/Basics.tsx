@@ -35,7 +35,7 @@ export const Basics: React.FC = () => {
   const hasUsership = !!me?.tags?.some(
     (t) => t.toLowerCase() === UserTag.Usership.toLowerCase()
   )
-  const { basic, card, busy, errors, act, refresh, version } = useBasic(!!me)
+  const { basic, card, busy, errors, act, refresh, version, failed } = useBasic(!!me)
   // Until the server record loads, fall back to the tag-derived baseline.
   const state = basic?.state ?? baselineState(hasUsership)
   const onStrength = state === 'ON_STRENGTH' || state === 'STEADY_STATE'
@@ -51,10 +51,15 @@ export const Basics: React.FC = () => {
     >
       <LedgerHead />
       <StatusLine
-        status={lapsed ? 'ISSUE HELD — USERSHIP / AI LAPSED' : STATUS[state]}
+        status={failed && !basic ? 'RECORD NOT READ' : lapsed ? 'ISSUE HELD — USERSHIP / AI LAPSED' : STATUS[state]}
         nextIssue={basic?.nextIssue}
-        tier={lapsed ? 'BASIC (HELD)' : onStrength ? 'USERSHIP / AI + BASIC' : state === 'NONE' ? 'NONE' : 'USERSHIP / AI'}
+        tier={failed && !basic ? '--' : lapsed ? 'BASIC (HELD)' : onStrength ? 'USERSHIP / AI + BASIC' : state === 'NONE' ? 'NONE' : 'USERSHIP / AI'}
       />
+      {failed && (
+        <div className="uppercase">
+          RECORD NOT READ. {basic ? 'LAST GOOD COPY SHOWN. ' : ''}<button className="font-mono font-bold underline uppercase" onClick={refresh}>RETRY RECORD</button>
+        </div>
+      )}
       <Doctrine />
 
       {basic?.nextIssue && (
