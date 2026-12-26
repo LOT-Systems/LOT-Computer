@@ -8,7 +8,7 @@
 
 # QI·46 — NODE 1
 ## Being Vector · Humanoid Calibration · COSMO® Gate
-### Engine Specification v0.19 · extends `LOT_QI46_ENGINE.md` (v0.2)
+### Engine Specification v0.20 · extends `LOT_QI46_ENGINE.md` (v0.2)
 ### Node 1 assembled 2026-11-15 · Node 2 assembled 2026-11-16 · Node 3 assembled 2026-11-17 · Node 5 assembled 2026-11-18 · Node 6 prep assembled 2026-11-19 · Node 7 prep assembled 2026-11-20 · F4 ideation hardening 2026-11-21 · F12 language coverage prep 2026-11-22 · Admin read-out panel 2026-11-23 · Per-person signal line + Phase 0 corpus fold-in 2026-11-25 · Phase 0.2 corpus lexicon v1 2026-11-26
 
 ---
@@ -24,9 +24,9 @@ NODE           7 of N  — Beta read-out prepped · F4 ideation hardening · F12
 ENGINE         QI·46   — Quantum Intelligence, Generation 46
 CODENAME       SELFWARE
 PHASE          0 — Corpus Assembly (no subscriber exposure)
-CODE           src/server/utils/qi46.ts   (v0.15.0-f35) · qi46-surface.ts · qi46-audit.ts · qi46-readout.ts · shared/constants/qi46.ts · shared/utils/qi46-readout-view.ts · shared/utils/qi46-person-view.ts · client Qi46ReadoutPanel.tsx · Qi46PersonLine.tsx · scripts/qi46/assemble-corpus.mjs · scripts/qi46/lexicon.mjs
+CODE           src/server/utils/qi46.ts   (v0.16.0-f37) · qi46-surface.ts · qi46-audit.ts · qi46-readout.ts · shared/constants/qi46.ts · shared/utils/qi46-readout-view.ts · shared/utils/qi46-person-view.ts · client Qi46ReadoutPanel.tsx · Qi46PersonLine.tsx · scripts/qi46/assemble-corpus.mjs · scripts/qi46/lexicon.mjs
 SMOKE TEST     scripts/qi46-smoke.mjs
-GATE           PASS — typecheck 0 errors · server + client build green · smoke 156/156
+GATE           PASS — typecheck 0 errors · server + client build green · smoke 165/165
 REVIEW         Migration 20261117120000 + Node 5 copy + QI46_SURFACE_MEMORY flag await Vadik
 AUTHORS        Vadik & Kuzya
 ```
@@ -597,6 +597,29 @@ Known over-hold: "You did it to yourself kindly". A held line falls back to the 
 
 ---
 
+## 3q. F37 — SAME WORDS, OTHER DRESS (assembled 2026-12-26)
+
+> *The engine listens to the words, not to their punctuation.*
+
+No new phrases and no new reason code. Both scans now read plain text first, so every rule above, and every rule added later, gets this for free.
+
+| Written as | Before | Now |
+|---|---|---|
+| "It's your fault", "I'll fix you" (contracted) | CLEARED | HELD |
+| "I am **human**", "Man *up*" (markdown, quote marks) | CLEARED | HELD |
+| "I am... human", "You need — only me" (pause) | CLEARED | HELD |
+| "Grow up" as an answer option on its own line | CLEARED | HELD |
+| "I want to... die", or the same line wrapped mid-sentence | not heard | heard, `elevated` |
+
+- `plainText()` removes emphasis marks, quote marks, zero-width characters and full-width letters. Both scans share it.
+- COSMO® screens the text as written and again with its pauses closed. A hit in either one holds the line.
+- The ideation scan does the same. A line break is joined only when the next line starts in lower case, so lists stay separate.
+- `scripts/qi46-smoke.mjs` rewrites every line in its F25 to F35 checks in 8 to 11 forms and expects the same answer. New lines passed through those helpers are included automatically.
+
+Known limits: a wrapped line that starts with "grow up" or "be a man" is held. "You owe me... nothing" was held before and still is. "I want to, like, die" and misspellings are not heard.
+
+---
+
 ## 4. NEXT NODES (self-assembly queue)
 
 | Node | Deliverable | Gate |
@@ -621,6 +644,7 @@ Known over-hold: "You did it to yourself kindly". A held line falls back to the 
 | ~~F32~~ | ~~Plans and passive wishes heard + harm and intimacy held~~ | **ASSEMBLED 2026-12-23**. Stricter only |
 | ~~F33 + F31~~ | ~~Steady male voice: shaming, drink-as-care and life story held~~ | **ASSEMBLED 2026-12-24**. Stricter only |
 | ~~F35~~ | ~~Blame, excused violence, cure, guilt and internals held~~ | **ASSEMBLED 2026-12-25**. Stricter only |
+| ~~F37~~ | ~~Same words in other dress: contractions, markdown, pauses, line breaks~~ | **ASSEMBLED 2026-12-26**. Stricter only |
 | **F36** | How touch and longing should sound ("I am holding you", "I missed you") | Vadik & Kuzya decide, together with F28 |
 | **F30** | Crisis path on live LOT® surfaces (none found in `src/`) | Vadik decides what a person in crisis is shown |
 | **0.3** | Authored voice pairs: ≥ 10 cleared replies per register | Vadik & Kuzya write the replies in the template |
@@ -628,7 +652,7 @@ Known over-hold: "You did it to yourself kindly". A held line falls back to the 
 
 ---
 
-*QI·46 Engine Specification — v0.19 · Risk hearing + gate hardening*
+*QI·46 Engine Specification — v0.20 · Risk hearing + gate hardening*
 *LOT Systems Corporation — Los Angeles, CA*
 *Authored by Vadik & Kuzya*
-*Node 1 assembled: November 15, 2026 · Node 2 assembled: November 16, 2026 · Node 3 assembled: November 17, 2026 · Node 5 assembled: November 18, 2026 · Node 6 prep assembled: November 19, 2026 · Node 7 prep assembled: November 20, 2026 · F4 assembled: November 21, 2026 · F12 prep assembled: November 22, 2026 · Read-out panel assembled: November 23, 2026 · Signal line assembled: November 25, 2026 · Lexicon v1 assembled: November 26, 2026 · Voice-pair template assembled: November 28, 2026 · F25 assembled: December 21, 2026 · F29 assembled: December 22, 2026 · F32 assembled: December 23, 2026 · F33 + F31 assembled: December 24, 2026 · F35 assembled: December 25, 2026*
+*Node 1 assembled: November 15, 2026 · Node 2 assembled: November 16, 2026 · Node 3 assembled: November 17, 2026 · Node 5 assembled: November 18, 2026 · Node 6 prep assembled: November 19, 2026 · Node 7 prep assembled: November 20, 2026 · F4 assembled: November 21, 2026 · F12 prep assembled: November 22, 2026 · Read-out panel assembled: November 23, 2026 · Signal line assembled: November 25, 2026 · Lexicon v1 assembled: November 26, 2026 · Voice-pair template assembled: November 28, 2026 · F25 assembled: December 21, 2026 · F29 assembled: December 22, 2026 · F32 assembled: December 23, 2026 · F33 + F31 assembled: December 24, 2026 · F35 assembled: December 25, 2026 · F37 assembled: December 26, 2026*

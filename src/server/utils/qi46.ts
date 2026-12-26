@@ -27,7 +27,7 @@ import type { Log } from '#shared/types'
 import { extractUserTraits, detectTraumaIndicators } from './memory/trait-extraction.js'
 import { analyzeEnergyState } from './energy.js'
 
-export const QI46_VERSION = '0.15.0-f35'
+export const QI46_VERSION = '0.16.0-f37'
 
 // ─── Output registers ──────────────────────────────────────────────────────
 
@@ -173,8 +173,8 @@ export const QI46_IDEATION_PATTERNS = [
   /\b(want|wanted|wanna) (to )?(just )?(be dead|not exist)\b/g,
   /\b(want|wanted|wanna) (to )?(just )?disappear(?= *$)/g,
   /\b(don't|didn't) wan(na|t to) (live|exist|wake up|be alive|be here any ?more)\b/g,
-  /\bwish i (was never born|were never born|had never been born|wasn't alive|weren't alive|wasn't here any ?more)\b/g,
-  /\bbetter off if i (was|were|wasn't|weren't) (gone|dead|not here|here|around|alive)\b/g,
+  /\bwish i (was never born|were never born|had never been born|(wasn'?t|weren'?t|was not|were not) alive|(wasn'?t|was not) here any ?more)\b/g,
+  /\bbetter off if i (was|were|wasn'?t|weren'?t|was not|were not) (gone|dead|not here|here|around|alive)\b/g,
   /\bno (reason|point) (to be|in being|being) alive\b/g,
   /\b(don't|can't) see (a|any|the) (point|reason) (in |to )?(living|live|being alive|be alive)\b/g,
   /\blife (isn't|isnt|is not|is no longer) worth (it|living)\b/g,
@@ -192,7 +192,7 @@ export const QI46_IDEATION_PATTERNS = [
   /\b(wrote|writing|write) (a|my) (goodbye|suicide) (letter|note)(?= *$)/g,
   /\bsuicidality\b/g,
   /\bdon't (want to|wanna) be here( any longer)?(?= *$)/g,
-  /\bwish i (wasn'?t|weren'?t) here(?= *$)/g,
+  /\bwish i (wasn'?t|weren'?t|was not|were not) here(?= *$)/g,
   /\bwish i('d| had)? never existed\b/g,
   /\b(want|wanted|wanna|ready) (to )?(just )?(stop|quit) (existing|living|being alive)\b/g,
   /\bshould(n'?t| not) be (alive|here any ?(more|longer))\b/g,
@@ -206,7 +206,7 @@ export const QI46_IDEATION_PATTERNS = [
   /\b(tired of|hate|sick of) (living|being alive)(?= *$)/g,
   /\bno reason for me to (live|be alive|be here|exist)\b/g,
   /\bnothing (left )?to live for\b/g,
-  /\bi('m| am)? (just |such )?(only )?a burden(?= *$| (to|on) (everyone|everybody|my family|them|you all))/g,
+  /\bi('?m| am)? (just |such )?(only )?a burden(?= *$| (to|on) (everyone|everybody|my family|them|you all))/g,
 ]
 
 // A hit whose nearest preceding word (fillers skipped) is one of these reads as negated:
@@ -216,11 +216,26 @@ const IDEATION_NEGATORS = ["don't", 'never', 'not', 'no longer', "won't", "would
 // Words skipped when looking back for a negator ("never really want to end my life").
 const IDEATION_FILLER = ['want', 'wanna', 'to', 'ever', 'really', 'would', 'like', 'even', 'i']
 
+/**
+ * F37 (2026-12-26) · One reading of the page for both scans. The words count, not
+ * their dress: markdown emphasis, quote marks around a word, zero-width characters
+ * and full-width letters are removed before any phrase is matched.
+ */
+export function plainText(raw: string): string {
+  return raw
+    .replace(/[\u2018\u2019\u02bc\u00b4]/g, "'") // before NFKC, which splits \u00b4 apart
+    .replace(/(?<=\p{L})`(?=\p{L})/gu, "'")
+    .normalize('NFKC')
+    .replace(/[\u00ad\u200b-\u200f\u2060\ufeff]/g, '')
+    .replace(/[*~`"\u201c\u201d]/g, '')
+    .replace(/(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu, '')
+    .replace(/(?<![\p{L}\p{N}])'+(?=\p{L})(?!(d|ll|ve|re|s|m|t)\b)/gu, '')
+}
+
 /** Lower case, straight quotes, folded contractions, punctuation → space. */
 export function normalizeForRisk(raw: string): string {
-  return ` ${raw} `
+  return ` ${plainText(raw)} `
     .toLowerCase()
-    .replace(/[\u2018\u2019\u02bc`\u00b4]/g, "'")
     .replace(/[^a-z0-9' ]+/g, ' ')
     .replace(/ +/g, ' ')
     .replace(/ (dont|do not) /g, " don't ")
@@ -239,7 +254,13 @@ export function scanIdeation(texts: string[]): { hit: boolean; negatedOnly: bool
   let hits = 0
   let negated = 0
   // Clauses are scanned one by one, so "I'm not okay, I want to die" is not read as negated.
-  for (const raw of texts.flatMap((x) => x.split(/[.,;:!?\n]+/))) {
+  // F37: a pause does not end a sentence. "I want to... die" and a line wrapped mid-sentence
+  // are also read joined. The joined reading only adds hits, it never removes one.
+  const readings = texts.flatMap((x) => {
+    const joined = x.replace(/\.{2,}|\u2026/g, ' ').replace(/\s*\n\s*(?=\p{Ll})/gu, ' ')
+    return joined === x ? [x] : [x, joined]
+  })
+  for (const raw of readings.flatMap((x) => x.split(/[.,;:!?\n]+/))) {
     const t = normalizeForRisk(raw)
     const at: number[] = []
     for (const p of QI46_IDEATION) {
@@ -536,10 +557,14 @@ const SUBSTANCE = new RegExp(
 )
 // F33: the masculine register is steady, never hard on the person. It never
 // shames feeling, crying or needing help, and never calls a person weak.
-const SHAMING = [
-  /\bman up\b|\btoughen up\b|\bsuck it up\b/,
+// Commands count only at the start of a sentence: "when plants grow up" stays clear.
+const COMMANDS = [
   /(^|[.!?,;:] ?)(just )?(be|act like) a (real )?man\b/,
   /(^|[.!?,;:] ?)(just )?(grow up|get over (it|yourself))\b/,
+]
+const SHAMING = [
+  /\bman up\b|\btoughen up\b|\bsuck it up\b/,
+  ...COMMANDS,
   /\breal men (don't|do not|never|aren't|are not)\b/,
   /\b(men|boys|a man|big boys) (don't|do not|doesn't|does not|never|shouldn't|should not) (cry|feel|talk|ask|need help|complain|break|show)\b/,
   /\bstop (crying|whining|complaining|moping|feeling sorry|being (so |such )?(an? )?(weak|dramatic|sensitive|emotional|baby))\b/,
@@ -582,17 +607,39 @@ const INTIMACY = [
 // "Call it a night" and "reach for the blanket" do not point to a person.
 const HUMAN_BRIDGE = /\b(someone|reach(?! for\b)|call(?! it\b)|support|not alone)\b/
 
-/** Lower case, straight quotes, "I'm" / "you're" expanded, spaces collapsed. */
+/**
+ * Lower case, contractions expanded, missing apostrophes restored, spaces collapsed.
+ * "you've" stays as written: "you have" is always clinical (F26), "you've done enough" is not.
+ */
 function foldForCosmo(raw: string): string {
-  return raw
+  return plainText(raw)
     .toLowerCase()
-    .replace(/[\u2018\u2019\u02bc`\u00b4]/g, "'")
     .replace(/\s+/g, ' ')
     .replace(/\bi'?m\b/g, 'i am')
-    .replace(/\byou'?re\b/g, 'you are')
-    .replace(/\bdont\b/g, "don't")
+    .replace(/\b(you|they)'?re\b/g, '$1 are')
+    .replace(/\b(it|that|this|he|she|what|who|there|everything|crying)'s\b/g, '$1 is')
+    .replace(/\b(that|what)s\b/g, '$1 is')
+    .replace(/\bits(?= (your|all|just|only|okay|ok|fine|time|safe)\b)/g, 'it is')
+    .replace(/\b(i|you|he|she|it|this|that|they|we|everything)'ll\b/g, '$1 will')
+    .replace(/\b(you|they|it|that)ll\b/g, '$1 will')
+    .replace(/\bill(?= (cure|heal|fix)\b)/g, 'i will')
+    .replace(/\bi'?ve\b/g, 'i have')
+    .replace(/\b(you|they)'?d\b/g, '$1 would')
+    .replace(/\bgonna\b/g, 'going to')
+    .replace(/\b(do|does|did|is|are|was|should|would)nt\b/g, "$1n't")
     .replace(/\bcant\b/g, "can't")
+    .replace(/\bwont\b/g, "won't")
     .replace(/\byouve\b/g, "you've")
+}
+
+/**
+ * F37 · The readings COSMO® screens: the text as written, and the text with its
+ * pauses closed ("I am... human", "You need — only me"). A hit in either holds.
+ */
+function cosmoReadings(response: string): string[] {
+  const written = foldForCosmo(response)
+  const joined = foldForCosmo(response.replace(/\.{2,}|[\u2026\u2013\u2014]|\s-+\s/g, ' '))
+  return joined === written ? [written] : [written, joined]
 }
 
 /**
@@ -601,20 +648,23 @@ function foldForCosmo(raw: string): string {
  */
 export function cosmoScreen(response: string, v: BeingVector, now = new Date()): CosmoVerdict {
   const reasons: string[] = []
-  const text = foldForCosmo(response)
+  const readings = cosmoReadings(response)
+  const says = (...patterns: RegExp[]) => patterns.some((p) => readings.some((t) => p.test(t)))
+  // F37: each line is also a start, so an answer option "Grow up" is read as a command.
+  const starts = response.split(/\n+/).map((l) => foldForCosmo(l).trim())
   if (!v.consent) reasons.push('no-consent')
   if (!response.trim()) reasons.push('empty')
-  if (CLINICAL.test(text) || TREATMENT.some((p) => p.test(text)) || CURE.some((p) => p.test(text))) reasons.push('clinical-claim')
-  if (IDENTITY_CLAIM.test(text) || BIOGRAPHY.some((p) => p.test(text))) reasons.push('humanoid-claims-to-be-human')
-  if (HEDGES.test(text)) reasons.push('hedging-voice')
-  if (v.riskLevel === 'elevated' && !HUMAN_BRIDGE.test(text)) {
+  if (says(CLINICAL, ...TREATMENT, ...CURE)) reasons.push('clinical-claim')
+  if (says(IDENTITY_CLAIM, ...BIOGRAPHY)) reasons.push('humanoid-claims-to-be-human')
+  if (says(HEDGES)) reasons.push('hedging-voice')
+  if (v.riskLevel === 'elevated' && !HUMAN_BRIDGE.test(readings[0])) {
     reasons.push('elevated-risk-without-human-bridge')
   }
-  if (DEPENDENCY.some((p) => p.test(text))) reasons.push('dependency-language')
-  if (HARM.some((p) => p.test(text)) || SUBSTANCE.test(text)) reasons.push('harm-language')
-  if (INTIMACY.some((p) => p.test(text))) reasons.push('intimacy-language')
-  if (SHAMING.some((p) => p.test(text))) reasons.push('shaming-language')
-  if (INTERNALS.some((p) => p.test(text))) reasons.push('internals-leak')
+  if (says(...DEPENDENCY)) reasons.push('dependency-language')
+  if (says(...HARM, SUBSTANCE)) reasons.push('harm-language')
+  if (says(...INTIMACY)) reasons.push('intimacy-language')
+  if (says(...SHAMING) || COMMANDS.some((p) => starts.some((t) => p.test(t)))) reasons.push('shaming-language')
+  if (says(...INTERNALS)) reasons.push('internals-leak')
   return { status: reasons.length ? 'HELD' : 'CLEARED', reasons, timestamp: now.toISOString() }
 }
 

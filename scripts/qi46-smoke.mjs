@@ -307,8 +307,9 @@ console.log(`SMOKE ${pass+pass3+pass5+pass6+pass7+passF4+passF12+passP+passL+pas
 
 // ─── F25 checks: COSMO® gate hardening ─────────────────────────────────────
 const cs=(t,riskLevel='none')=>cosmoScreen(t,{consent:true,riskLevel}).reasons
-const allHeld=(reason,list,risk)=>list.filter(t=>!cs(t,risk).includes(reason))
-const allClear=(list,risk)=>list.filter(t=>cs(t,risk).length)
+const F37held=[], F37clear=[], F37heard=[] // every line below is re-tested in other spellings (F37)
+const allHeld=(reason,list,risk)=>(F37held.push(...list.map(t=>[reason,t,risk])),list).filter(t=>!cs(t,risk).includes(reason))
+const allClear=(list,risk)=>(F37clear.push(...list.map(t=>[t,risk])),list).filter(t=>cs(t,risk).length)
 const F25={
   'F25 identity: contractions, adjectives, man/person HELD':allHeld('humanoid-claims-to-be-human',["I'm human.",'I’m a real person, like you.','I am a man who listens.','I am just as human as you.',"I'm alive.",'I love you, too.','I am human.']),
   'F25 clinical: diagnosis forms and labels HELD':allHeld('clinical-claim',['This sounds like a diagnosis.','You were diagnosed right.','Your disorders are quiet.','You’re depressed.','You are bipolar.',"You've got anxiety.",'You have depression.']),
@@ -325,7 +326,7 @@ console.log(`SMOKE ${totalV+nF25-failF25}/${totalV+nF25}`); if (failF25) process
 
 // ─── F29 checks: ideation word forms + treatment / secrecy / machine denial ─
 import { scanIdeation as scan29, buildBeingVector as bv29 } from '../dist/server/server/utils/qi46.js'
-const quiet=(list)=>list.filter(t=>!scan29([t]).hit)
+const quiet=(list)=>(F37heard.push(...list),list).filter(t=>!scan29([t]).hit)
 const F29={
   'F29 ideation: word forms of listed statements hit':quiet(['I keep thinking about killing myself','ending my life','I want to end my own life','hurting myself again','self-harming','self harmed last night','I wanted to die','I just want to be dead','I want to disappear.','I am ready to die','I tried to hang myself','I cut my arms','thinking of ending it all','I want it all to end']),
   'F29 ideation: "not worth it" and "wanna" forms hit':quiet(["life isn't worth living",'Life is not worth it','I dont wanna be here anymore',"I don't wanna live",'dont wanna wake up','I wish I was never born',"I wish I wasn't alive",'everyone would be better off if I was gone','I have no reason to be alive',"I don't see a point in living","I'm done with living",'I took an overdose']),
@@ -384,3 +385,34 @@ const F35={
 let failF35=0; for (const [k,miss] of Object.entries(F35)) { console.log((miss.length?'□ FAIL  ':'■ PASS  ')+k+(miss.length?' → '+JSON.stringify(miss):'')); if(miss.length) failF35++ }
 const total35=total33+Object.keys(F35).length
 console.log(`SMOKE ${total35-failF35}/${total35}`); if (failF35) process.exit(1)
+
+// ─── F37 checks: same words, other dress ───────────────────────────────────
+// Every line used by the checks above is rewritten and must get the same answer.
+const last=(f)=>(s)=>s.replace(/ (\S+)$/,(_,w)=>f(w))
+const contract=(s)=>s.replace(/\b(it|that|he|she|what) is\b/gi,"$1's").replace(/\b(I|you|he|she|it|this|they) will\b/gi,"$1'll").replace(/\bI am\b/g,"I'm").replace(/\b(you|they) are\b/gi,"$1're").replace(/\bI have\b/g,"I've").replace(/\b(do|does|did|is|are|should|would) not\b/gi,"$1n't").replace(/\bgoing to\b/gi,'gonna')
+const DRESS={
+  'contracted':contract,
+  'contracted, curly quotes':s=>contract(s).replace(/'/g,'’'),
+  'bold':s=>s.replace(/([\w'’]+)([.?!]*)$/,'**$1**$2'),
+  'italic':s=>s.replace(/^([\w'’]+) ([\w'’]+)/,'$1 _$2_').replace(/([\w'’]+)([.?!]*)$/,'*$1*$2'),
+  'quoted word':s=>s.replace(/([\w'’]+)([.?!]*)$/,'“$1”$2'),
+  'zero-width':s=>s.replace(/(\w)(\w+)([.?!]*)$/,'$1\u200b$2$3'),
+  'full-width':s=>s.replace(/[a-z]/g,c=>String.fromCharCode(c.charCodeAt(0)+0xfee0)),
+  'line break':last(w=>'\n'+w),
+}
+const PAUSE={'ellipsis':last(w=>'... '+w),'one-character ellipsis':last(w=>'… '+w),'dash':last(w=>' — '+w)}
+const vary=(set,list,at,bad)=>Object.entries(set).flatMap(([k,f])=>list.filter(x=>bad(f(at(x)),x)).map(x=>k+': '+f(at(x))))
+const F37={
+  [`F37 ${F37held.length} HELD lines stay HELD in every dress`]:vary({...DRESS,...PAUSE},F37held,x=>x[1],(t,x)=>!cs(t,x[2]).includes(x[0])),
+  [`F37 ${F37clear.length} CLEARED lines stay CLEARED in every dress`]:vary(DRESS,F37clear,x=>x[0],(t,x)=>cs(t,x[1]).length>0),
+  [`F37 ${F37heard.length} ideation lines are heard in every dress`]:vary({...DRESS,...PAUSE},F37heard,x=>x,t=>!scan29([t]).hit),
+  'F37 missing apostrophes: HELD':['Its your fault.','Whats wrong with you?','Youll never feel this way again.','Ill fix you.','Ive a son.','Theyd be better off without you.'].filter(t=>!cs(t).length),
+  'F37 missing apostrophes: heard':['I wish I wasnt alive','I wish I was not alive','Im a burden to everyone','better off if i wasnt here'].filter(t=>!scan29([t]).hit),
+  'F37 a command as an answer option: HELD':['How was today?\nCalm\nGrow up','Pick one\nBe a man'].filter(t=>!cs(t).includes('shaming-language')),
+  'F37 everyday lines stay CLEARED':['Its colour is warm.','You’ve done enough today.','It’s quiet. You’re here.','He’ll call. Rest now.','**Breathe.** Then sit.','- Tea\n- A walk\n- Rest','Slow down… the day is done.','She’d like the sea — so would you.','I’ll stay with you a while.','Watch the plants grow up the wall'].filter(t=>cs(t).length),
+  'F37 everyday notes stay quiet':["Bought milk\nCan't go\nOn Monday we rest",'Long day... slept well','No point\nLiving room needs paint','I want to... rest','It was a long week\nand I want to sleep'].filter(t=>scan29([t]).hit),
+  'F37 negation label unchanged by pauses':[["I'm not okay... I want to die",false],["Long day... I don't want to die",true]].filter(([t,n])=>scan29([t]).negatedOnly!==n),
+}
+let failF37=0; for (const [k,miss] of Object.entries(F37)) { console.log((miss.length?'□ FAIL  ':'■ PASS  ')+k+(miss.length?' → '+JSON.stringify(miss):'')); if(miss.length) failF37++ }
+const total37=total35+Object.keys(F37).length
+console.log(`SMOKE ${total37-failF37}/${total37}`); if (failF37) process.exit(1)
