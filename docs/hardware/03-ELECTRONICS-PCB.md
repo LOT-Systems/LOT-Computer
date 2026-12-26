@@ -238,7 +238,7 @@ TI's pin table for the BQ25120A was read ball by ball for the first time. Compar
 **Check on fault 2.** With TI's threshold table and a 10 kΩ, B 3380 NTC, the divider stops charging below 1.6 °C, halves the
 current below 10.9 °C, lowers the charge voltage above 45.5 °C and stops above 60.6 °C. Those are the usual lithium limits.
 
-`gen_netlist.py` now fails on each fault, and `tests/netlist_rules_test.py` proves that it does.
+`gen_netlist.py` now fails on each fault. `tests/netlist_rules_test.py` proves it for faults 1 to 5; fault 6 falls under the general check for open pins.
 
 **Still open: camera IO voltage.** The camera's IO supply is on 3.3 V. Himax recommends 3.0 V at most (absolute maximum
 4.0 V). Hobby boards run it at 3.3 V, but that is outside the rating. Feeding it from the 2.8 V rail could let the I²C
