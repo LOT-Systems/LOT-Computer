@@ -16,12 +16,16 @@ import { joinWithDots, getLevelSymbol, getBadgeProgressionDisplay } from '#clien
 import { MONTHS_IN_YEAR, getUsershipMonth } from '#shared/constants/usership-year'
 import { ProfileQRCode } from './ProfileQRCode'
 import { UsershipChapters } from './UsershipChapters'
+import { DemoYearWalk } from './DemoYearWalk'
+import { ProfileSection, getDemoMonth, isSectionOpen, setDemoMonth } from '#client/utils/demoYear'
+import { getStageDensity } from '#client/utils/interfaceEvolution'
 
 export const PublicProfile = () => {
   const [profile, setProfile] = React.useState<PublicProfileType | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [debugInfo, setDebugInfo] = React.useState<any>(null)
+  const [demoMonth, setMonth] = React.useState(() => getDemoMonth())
 
   // Get user ID or username from URL
   const userIdOrUsername = React.useMemo(() => {
@@ -167,7 +171,16 @@ export const PublicProfile = () => {
     )
   }
 
-  const { privacySettings } = profile
+  const { privacySettings, usershipYear } = profile
+
+  // The demo account can be read as it stood in any month of its year.
+  // Real profiles are never staged: every section is open.
+  const isWalk = !!profile.isDemo && !!usershipYear
+  const isOpen = (section: ProfileSection) => !isWalk || isSectionOpen(section, demoMonth)
+  const isWalking = isWalk && demoMonth < MONTHS_IN_YEAR
+  const shownMonth = isWalk ? Math.max(1, demoMonth) : usershipYear?.month ?? 1
+  const chapters = (usershipYear?.chapters ?? []).filter((c) => !isWalk || c.month <= demoMonth)
+
   const temperature = profile.weather?.temperature
     ? Math.round(profile.weather.temperature)
     : null
@@ -236,7 +249,7 @@ export const PublicProfile = () => {
 
   return (
     <div className="max-w-2xl min-h-screen">
-      <div className="flex flex-col gap-y-0">
+      <div className={cn('flex flex-col', isWalking ? getStageDensity(shownMonth).sectionGap : 'gap-y-0')}>
         {/* Name */}
         <div>
           <div>{userName}</div>
@@ -248,6 +261,16 @@ export const PublicProfile = () => {
             </div>
           )}
         </div>
+
+        {isWalk && (
+          <DemoYearWalk
+            month={demoMonth}
+            onChange={(month) => {
+              setMonth(month)
+              setDemoMonth(month)
+            }}
+          />
+        )}
 
         {/* Profile Visits */}
         {profile.profileVisits !== undefined && (
@@ -288,35 +311,39 @@ export const PublicProfile = () => {
         )}
 
         {/* Usership year — chapters are public for the demo account only */}
-        {profile.usershipYear && (
+        {usershipYear && (
           <div>
             <Block label="Months unlocked:">
-              {profile.usershipYear.month}/{MONTHS_IN_YEAR},{' '}
-              {getUsershipMonth(profile.usershipYear.month).name}
-              {profile.usershipYear.year > 1 && `. Year ${profile.usershipYear.year}`}
+              {shownMonth}/{MONTHS_IN_YEAR}, {getUsershipMonth(shownMonth).name}
+              {usershipYear.year > 1 && `. Year ${usershipYear.year}`}
             </Block>
-            {!!profile.usershipYear.chapters?.length && (
+            {!!chapters.length && (
               <Block label="Chapters:" blockView>
-                <UsershipChapters chapters={profile.usershipYear.chapters} />
+                {/* Keyed by month, so each step opens on that month's chapter */}
+                <UsershipChapters key={demoMonth} chapters={chapters} />
               </Block>
             )}
           </div>
         )}
 
         {/* Usership Board Profile */}
-        {profile.boardProfile && (
+        {profile.boardProfile && isOpen('biofield') && (
           <div>
-            <Block label="Total invested:">
-              ${formatNumberWithCommas(profile.boardProfile.totalInvested)}
-            </Block>
-            <Block label="Citizen Index:" blockView>
-              {[
-                `Board Member #${profile.boardProfile.boardMemberNumber}`,
-                `Citizen since ${profile.boardProfile.citizenSince}`,
-                `Powering ${formatNumberWithCommas(profile.boardProfile.poweringCitizens)} citizens`,
-                `Board tenure ${profile.boardProfile.boardTenureMonths} months`,
-              ].join(' · ')}
-            </Block>
+            {isOpen('portrait') && (
+              <>
+                <Block label="Total invested:">
+                  ${formatNumberWithCommas(profile.boardProfile.totalInvested)}
+                </Block>
+                <Block label="Citizen Index:" blockView>
+                  {[
+                    `Board Member #${profile.boardProfile.boardMemberNumber}`,
+                    `Citizen since ${profile.boardProfile.citizenSince}`,
+                    `Powering ${formatNumberWithCommas(profile.boardProfile.poweringCitizens)} citizens`,
+                    `Board tenure ${profile.boardProfile.boardTenureMonths} months`,
+                  ].join(' · ')}
+                </Block>
+              </>
+            )}
             {profile.boardProfile.biofieldState && (
               <Block label="Biofield State:">
                 {[
@@ -326,19 +353,23 @@ export const PublicProfile = () => {
                 ].map(s => s.charAt(0).toUpperCase() + s.slice(1)).join(' · ')}
               </Block>
             )}
-            <Block label="Activity:">
-              {[
-                `${formatNumberWithCommas(profile.boardProfile.activity.memoriesCompiled)} memories compiled`,
-                `${formatNumberWithCommas(profile.boardProfile.activity.journalEntries)} journal entries`,
-                `${formatNumberWithCommas(profile.boardProfile.activity.activeDays)} active days`,
-              ].join(' · ')}
-            </Block>
-            <Block label="Memory Engine:">
-              → {profile.boardProfile.memoryEngine}
-            </Block>
-            <Block label="Clearance level:">
-              → {profile.boardProfile.clearanceLevel} ({formatNumberWithCommas(profile.boardProfile.totalEntries)} entries)
-            </Block>
+            {isOpen('portrait') && (
+              <>
+                <Block label="Activity:">
+                  {[
+                    `${formatNumberWithCommas(profile.boardProfile.activity.memoriesCompiled)} memories compiled`,
+                    `${formatNumberWithCommas(profile.boardProfile.activity.journalEntries)} journal entries`,
+                    `${formatNumberWithCommas(profile.boardProfile.activity.activeDays)} active days`,
+                  ].join(' · ')}
+                </Block>
+                <Block label="Memory Engine:">
+                  → {profile.boardProfile.memoryEngine}
+                </Block>
+                <Block label="Clearance level:">
+                  → {profile.boardProfile.clearanceLevel} ({formatNumberWithCommas(profile.boardProfile.totalEntries)} entries)
+                </Block>
+              </>
+            )}
           </div>
         )}
 
@@ -347,7 +378,7 @@ export const PublicProfile = () => {
           {privacySettings.showLocalTime && profile.localTime && (
             <Block label="Local time:">{profile.localTime}</Block>
           )}
-          {privacySettings.showWeather && profile.weather && (
+          {privacySettings.showWeather && profile.weather && isOpen('weather') && (
             <>
               <Block label="Weather:">
                 {profile.weather.description || 'Unknown'}
@@ -366,13 +397,13 @@ export const PublicProfile = () => {
               {sunset && <Block label="Sunset:">{sunset}</Block>}
             </>
           )}
-          {privacySettings.showSound && profile.soundDescription && (
+          {privacySettings.showSound && profile.soundDescription && isOpen('sound') && (
             <Block label="Sound:">{profile.soundDescription}</Block>
           )}
         </div>
 
         {/* Memory Story - keep as block view if present */}
-        {privacySettings.showMemoryStory && profile.memoryStory && (
+        {privacySettings.showMemoryStory && profile.memoryStory && isOpen('story') && (
           <div>
             <Block label="Memory Story:" blockView>
               <div className="whitespace-pre-wrap">{profile.memoryStory}</div>
@@ -381,7 +412,7 @@ export const PublicProfile = () => {
         )}
 
         {/* Psychological Profile - simplified single-column layout */}
-        {profile.psychologicalProfile && profile.psychologicalProfile.hasUsership && (
+        {profile.psychologicalProfile && profile.psychologicalProfile.hasUsership && isOpen('emotions') && (
           <div className="font-base">
             <div className="mb-24">
               Psychological Profile: OS v.{profile.psychologicalProfile.version || '1.0'}
@@ -394,7 +425,7 @@ export const PublicProfile = () => {
             ) : (
               <div>
                 {/* Soul Archetype */}
-                {profile.psychologicalProfile.archetype && (
+                {profile.psychologicalProfile.archetype && isOpen('portrait') && (
                   <div className="mb-24">
                     <div className="flex">
                       <span className="w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Soul archetype:</span>
@@ -411,7 +442,7 @@ export const PublicProfile = () => {
                 )}
 
                 {/* Self-Awareness Level */}
-                {profile.psychologicalProfile.selfAwarenessLevel !== undefined && (
+                {profile.psychologicalProfile.selfAwarenessLevel !== undefined && isOpen('indexes') && (
                   <div className="flex mb-24">
                     <span className="w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Self-awareness:</span>
                     <span className="flex-1">{(profile.psychologicalProfile.selfAwarenessLevel / 10).toFixed(1)}%</span>
@@ -419,7 +450,7 @@ export const PublicProfile = () => {
                 )}
 
                 {/* Level (Aquatic Evolution Badge) */}
-                {profile.psychologicalProfile.streak !== undefined && profile.psychologicalProfile.streak >= 7 && (
+                {profile.psychologicalProfile.streak !== undefined && profile.psychologicalProfile.streak >= 7 && isOpen('portrait') && (
                   <div className="flex mb-24">
                     <span className="w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Level:</span>
                     <span className="flex-1">{getLevelSymbol(profile.psychologicalProfile.streak)}</span>
@@ -427,7 +458,7 @@ export const PublicProfile = () => {
                 )}
 
                 {/* Core Values */}
-                {profile.psychologicalProfile.coreValues && profile.psychologicalProfile.coreValues.length > 0 && (
+                {profile.psychologicalProfile.coreValues && profile.psychologicalProfile.coreValues.length > 0 && isOpen('values') && (
                   <div className="flex">
                     <span className="w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Core values:</span>
                     <span className="flex-1">{joinWithDots(profile.psychologicalProfile.coreValues)}</span>
@@ -443,7 +474,7 @@ export const PublicProfile = () => {
                 )}
 
                 {/* Behavioral Cohort */}
-                {profile.psychologicalProfile.behavioralCohort && (
+                {profile.psychologicalProfile.behavioralCohort && isOpen('cohort') && (
                   <div className="flex">
                     <span className="w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Behavioral cohort:</span>
                     <span className="flex-1">{profile.psychologicalProfile.behavioralCohort}</span>
@@ -451,7 +482,7 @@ export const PublicProfile = () => {
                 )}
 
                 {/* Behavioral Traits */}
-                {profile.psychologicalProfile.behavioralTraits && profile.psychologicalProfile.behavioralTraits.length > 0 && (
+                {profile.psychologicalProfile.behavioralTraits && profile.psychologicalProfile.behavioralTraits.length > 0 && isOpen('cohort') && (
                   <div className="flex mb-24">
                     <span className="w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Behavioral traits:</span>
                     <span className="flex-1">{joinWithDots(profile.psychologicalProfile.behavioralTraits)}</span>
@@ -459,7 +490,7 @@ export const PublicProfile = () => {
                 )}
 
                 {/* Pattern Strength */}
-                {profile.psychologicalProfile.patternStrength && profile.psychologicalProfile.patternStrength.length > 0 && (
+                {profile.psychologicalProfile.patternStrength && profile.psychologicalProfile.patternStrength.length > 0 && isOpen('strength') && (
                   <div>
                     <div className="flex mb-24">
                       <span className="w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Pattern strength:</span>
@@ -475,7 +506,7 @@ export const PublicProfile = () => {
                 )}
 
                 {/* Meta Information */}
-                {(profile.psychologicalProfile.answerCount !== undefined || profile.psychologicalProfile.noteCount !== undefined) && (
+                {(profile.psychologicalProfile.answerCount !== undefined || profile.psychologicalProfile.noteCount !== undefined) && isOpen('portrait') && (
                   <div>
                     {profile.psychologicalProfile.answerCount !== undefined && (
                       <div className="flex">
@@ -497,7 +528,7 @@ export const PublicProfile = () => {
         )}
 
         {/* Correlated Indexes */}
-        {profile.correlatedIndexes && profile.correlatedIndexes.composite > 0 && (
+        {profile.correlatedIndexes && profile.correlatedIndexes.composite > 0 && isOpen('indexes') && (
           <div>
             <Block label="Indexes:" blockView>
               <div className="flex flex-col gap-8">
@@ -533,7 +564,7 @@ export const PublicProfile = () => {
         )}
 
         {/* Legacy Level: Weather Station */}
-        {profile.weatherStation && (
+        {profile.weatherStation && isOpen('station') && (
           <div>
             <Block label="Weather Station:" blockView>
               <div className="mb-8 opacity-50">{profile.weatherStation.location}</div>
@@ -585,7 +616,7 @@ export const PublicProfile = () => {
         )}
 
         {/* Legacy Level: Wallet */}
-        {profile.wallet && (
+        {profile.wallet && isOpen('portrait') && (
           <div>
             <Block label="Wallet:" blockView>
               <div className="flex justify-between mb-4">

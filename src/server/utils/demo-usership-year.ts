@@ -69,6 +69,7 @@ export const DEMO_CHAPTERS: UsershipChapter[] = STATS.map((stats, i) => {
     scope,
     heavy: false,
     story: ROWS[i][7],
+    isWritten: true,
     source: {
       entries: covered.reduce((n, s) => n + s.entries, 0),
       words: covered.reduce((n, s) => n + s.words, 0),

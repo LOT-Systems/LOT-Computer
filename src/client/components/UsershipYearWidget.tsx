@@ -75,7 +75,7 @@ const UsershipYearView: React.FC<{
         )}
         {last && (
           <div className="mt-16">
-            <Chapter chapter={last} />
+            <Chapter chapter={last} chapters={chapters} />
           </div>
         )}
         <Button className="mt-16" onClick={markSeen}>

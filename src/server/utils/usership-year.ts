@@ -341,6 +341,7 @@ async function buildUsershipYear(user: User): Promise<UsershipYear> {
       month: monthOfYear,
       scope,
       heavy,
+      isWritten: !!story,
       story: story || composePlainStory(scope, covered, timeZone),
       source: { entries, words },
       stats,

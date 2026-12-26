@@ -143,6 +143,23 @@ export function isModuleOpen(module: UsershipModule, stage: number): boolean {
   return !opensAt || stage >= opensAt.month
 }
 
+// ── Then and now ────────────────────────────────────────────────────────────
+
+/** From this month on, a chapter carries the line that opened the year. */
+export const FIRST_LINE_FROM = 6
+
+/**
+ * The opening sentence of month one, shown beside later chapters so the
+ * distance travelled can be read. Never returns a heavy month to someone, and
+ * never a sentence that only counts entries.
+ */
+export function getFirstLine(chapter: UsershipChapter, chapters: UsershipChapter[]): string | null {
+  if (chapter.month < FIRST_LINE_FROM || chapter.heavy) return null
+  const first = chapters.find((c) => c.year === chapter.year && c.month === 1)
+  if (!first?.isWritten || first.heavy) return null
+  return first.story.match(/^.+?[.!?](?=\s|$)/)?.[0] ?? null
+}
+
 // ── Payloads ────────────────────────────────────────────────────────────────
 
 /** month: one month. season: three months in one. year: twelve in one. */
@@ -165,6 +182,8 @@ export type UsershipChapter = {
   /** Most check-ins were heavy: the interface stays gentle. */
   heavy: boolean
   story: string
+  /** Compressed from the person's own words, not composed from counts. */
+  isWritten: boolean
   /** What the paragraph was made from: one, three or twelve months. */
   source: { entries: number; words: number }
   /** Practice in this month alone; fills the badge. */

@@ -10,6 +10,7 @@ import { cn } from '#client/utils'
 import {
   BadgeDepth,
   UsershipChapter,
+  getFirstLine,
   getUsershipMonth,
 } from '#shared/constants/usership-year'
 
@@ -50,14 +51,19 @@ export const MonthBadges: React.FC<{
 )
 
 /** One compressed month: name, paragraph, and what it was made from. */
-export const Chapter: React.FC<{ chapter: UsershipChapter }> = ({ chapter }) => {
+export const Chapter: React.FC<{
+  chapter: UsershipChapter
+  chapters: UsershipChapter[]
+}> = ({ chapter, chapters }) => {
   const { source, scope, month } = chapter
+  const firstLine = getFirstLine(chapter, chapters)
   return (
     <div>
       <div className="mb-8">
         {month}. {getUsershipMonth(month).name}
       </div>
       <div>{chapter.story}</div>
+      {firstLine && <div className="opacity-60 mt-8">In month 1: {firstLine}</div>}
       {source.entries > 0 && (
         <div className="opacity-40 mt-8">
           {SCOPE_LABEL[scope]}, {source.entries} entries, {source.words.toLocaleString()} words, one
@@ -78,7 +84,7 @@ export const UsershipChapters: React.FC<{ chapters: UsershipChapter[] }> = ({ ch
     <div>
       <MonthBadges chapters={chapters} selected={position} onSelect={setSelected} />
       <div className="mt-4">
-        <Chapter chapter={chapter} />
+        <Chapter chapter={chapter} chapters={chapters} />
       </div>
     </div>
   )

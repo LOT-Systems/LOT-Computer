@@ -438,6 +438,15 @@ export const LAYOUT_DENSITIES: Record<LayoutDensityLevel, LayoutDensity> = {
   instrument: { level: 'instrument', sectionGap: 'gap-y-4', stackGap: 'gap-y-0' },
 }
 
+/** Density of the Usership year, by month reached (1 to 12). */
+export const getStageDensity = (stage: number): LayoutDensity =>
+  LAYOUT_DENSITIES[
+    stage <= 2 ? 'breathable' :
+    stage <= 4 ? 'comfortable' :
+    stage <= 7 ? 'compact' :
+    stage <= 10 ? 'dense' : 'instrument'
+  ]
+
 /**
  * Derive layout density from evolution state
  *

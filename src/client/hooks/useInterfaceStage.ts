@@ -10,7 +10,7 @@ import { useStore } from '@nanostores/react'
 import * as stores from '#client/stores'
 import { $layoutDensity } from '#client/stores/evolution'
 import { useUsershipYear } from '#client/queries'
-import { LAYOUT_DENSITIES, LayoutDensity } from '#client/utils/interfaceEvolution'
+import { getStageDensity } from '#client/utils/interfaceEvolution'
 import dayjs from '#client/utils/dayjs'
 import { UserTag } from '#shared/types'
 import {
@@ -19,14 +19,6 @@ import {
   getInterfaceStage,
   isModuleOpen,
 } from '#shared/constants/usership-year'
-
-const getStageDensity = (stage: number): LayoutDensity =>
-  LAYOUT_DENSITIES[
-    stage <= 2 ? 'breathable' :
-    stage <= 4 ? 'comfortable' :
-    stage <= 7 ? 'compact' :
-    stage <= 10 ? 'dense' : 'instrument'
-  ]
 
 /** Admins can look at any month of the interface: /?usership_month=1 */
 function getPreviewStage(): number | null {
