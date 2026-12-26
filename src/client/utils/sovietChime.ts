@@ -44,6 +44,35 @@ export function warmAudioContext() {
   }
 }
 
+/** Two short pulses for standby, four for the event itself. */
+export async function playCalendarAlert(stage: 'standby' | 'execute') {
+  const audioContext = getAudioContext()
+  if (audioContext.state === 'suspended') {
+    try {
+      await audioContext.resume()
+    } catch (e) {
+      return
+    }
+  }
+
+  const pulses = stage === 'execute' ? 4 : 2
+  for (let i = 0; i < pulses; i++) {
+    const start = audioContext.currentTime + i * 0.14
+    const osc = audioContext.createOscillator()
+    const gain = audioContext.createGain()
+    osc.type = 'square'
+    osc.frequency.setValueAtTime(stage === 'execute' ? 880 : 660, start)
+    gain.gain.setValueAtTime(0, start)
+    gain.gain.linearRampToValueAtTime(0.06, start + 0.005)
+    gain.gain.setValueAtTime(0.06, start + 0.06)
+    gain.gain.linearRampToValueAtTime(0, start + 0.08)
+    osc.connect(gain)
+    gain.connect(audioContext.destination)
+    osc.start(start)
+    osc.stop(start + 0.08)
+  }
+}
+
 export async function playSovietChime(hour: number) {
   const audioContext = getAudioContext()
 

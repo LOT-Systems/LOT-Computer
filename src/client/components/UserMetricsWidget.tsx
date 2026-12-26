@@ -95,7 +95,14 @@ export function UserMetricsWidget() {
   // they only recompute when signals actually change — not on every re-render
   // this mounted widget receives from unrelated intentionEngine writes.
   const userIndex = React.useMemo(() => getUserIndex(), [engineState.signals])
-  const qieCohort = React.useMemo(() => classifyPhysiologicalCohort(), [engineState.signals])
+  const qieCohort = React.useMemo(
+    () => classifyPhysiologicalCohort(
+      engineState.signals,
+      engineState.userState,
+      engineState.recognizedPatterns ?? []
+    ),
+    [engineState.signals]
+  )
 
   // Don't render while loading all data
   if (statusLoading && perfLoading && versionLoading) return null

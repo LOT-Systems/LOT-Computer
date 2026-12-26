@@ -27,6 +27,7 @@ import {
 } from '#shared/types'
 import dayjs from '#client/utils/dayjs'
 import { DATE_TIME_FORMAT } from '#shared/constants'
+import type { CalendarAction, CalendarEntry } from '#shared/utils/calendar'
 
 const api = axios.create({
   baseURL: '/',
@@ -140,6 +141,24 @@ export const useCreateLog = createMutation<{ text: string; event?: string; metad
   'post',
   '/api/logs'
 )
+
+export const useCalendarEntries = createQuery<CalendarEntry[]>('/api/calendar', {
+  // Picks up entries and acknowledgements from other devices. Alerts themselves
+  // run off the local clock and do not wait for a fetch.
+  refetchInterval: 60 * 1000,
+  staleTime: 30 * 1000,
+  notifyOnChangeProps: 'tracked',
+})
+
+export const useCreateCalendarEntry = createMutation<
+  Pick<CalendarEntry, 'date' | 'time' | 'text' | 'entryType'>,
+  CalendarEntry
+>('post', '/api/calendar')
+
+export const useCalendarAction = createMutation<
+  { id: string; action: CalendarAction; lateSec?: number },
+  { entry: CalendarEntry | null; changed: boolean }
+>('post', ({ id, action }) => `/api/calendar/${id}/${action}`)
 
 export const useUpdateLog = createMutation<{ id: string; text: string }, Log>(
   'put',

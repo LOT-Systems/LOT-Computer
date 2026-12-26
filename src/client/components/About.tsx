@@ -4068,9 +4068,21 @@ Ecosystem Synchrony signal: ecosystem_full_sync (all 5 nodes)`}</CodeBlock>
             No icons. No SVGs. Typography does the work.
           </P>
           <P>
+            A time is optional. Timed entries raise a STANDBY notice at T-10
+            minutes and an EXECUTE alert at T-0, on any tab. The alert stays
+            until acknowledged. Entries without a time alert at 09:00 on their
+            day. Start and Stop track time against an entry. Every alert,
+            tracked session, and cancellation is written to the Log as ALERT,
+            TRACK, or ABORT.
+          </P>
+          <P>
+            Alerts run while LOT is open in a browser or as an installed app.
+            If it was closed at T-0, the alert appears as LATE on the next
+            open, for up to 24 hours.
+          </P>
+          <P>
             Design constraints: no color coding, no drag-and-drop, no recurring
-            events, no time slots. The calendar tracks dates, not hours. It
-            answers {'"'}what matters on this day{'"'} without becoming a
+            events. It answers {'"'}what matters on this day{'"'} without becoming a
             project manager.
           </P>
 
@@ -4082,17 +4094,16 @@ Ecosystem Synchrony signal: ecosystem_full_sync (all 5 nodes)`}</CodeBlock>
             {'"'}Next:{'"'} block — above the widget stack, visible at session start.
           </P>
           <P>
-            The system derives this from the same logs array already fetched for
-            the System tab. Zero additional API calls. Calendar entries dated
-            today or later are filtered, sorted chronologically, and the nearest
+            The system derives this from the same entries already fetched for
+            the Calendar widget. Calendar entries still ahead are filtered, sorted chronologically, and the nearest
             is surfaced. The block hides automatically when no entries exist.
           </P>
           <CodeBlock>{`Format: Next:    Fri, May 9 — call with Alex (+2 more)
-Source: calendar_entry log events, date >= today
-Derived from: useLogs() — no new network request`}</CodeBlock>
+Source: calendar_entry log events not yet passed
+Derived from: useCalendarEntries() — shared with the Calendar widget`}</CodeBlock>
           <P>
-            The {'"'}Next:{'"'} block is not a reminder. It does not push
-            notifications. It does not alert. It reports the temporal position
+            The {'"'}Next:{'"'} block is not a reminder. Alerts belong to the
+            Calendar. This block reports the temporal position
             of the nearest recorded commitment. Awareness, not interruption.
           </P>
           <P>

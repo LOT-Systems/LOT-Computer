@@ -29,6 +29,7 @@ export const EvolutionWidget: React.FC = () => {
   const { data: logs } = useLogs()
   const logCtx = useLogContext()
   const [view, setView] = React.useState<'metrics' | 'activity'>('metrics')
+  const stoicAnchor = React.useMemo(() => getDailyStoicAnchor(), [])
 
   const cycleView = () => {
     setView(prev => prev === 'metrics' ? 'activity' : 'metrics')
@@ -95,7 +96,6 @@ export const EvolutionWidget: React.FC = () => {
   }
 
   const stage = getEvolutionStage(currentLevel)
-  const stoicAnchor = React.useMemo(() => getDailyStoicAnchor(), [])
 
   // Activity breakdown labels (CQGS module mapping)
   const activityLabels: Record<string, string> = {

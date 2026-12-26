@@ -11,6 +11,7 @@ import { useStore } from '@nanostores/react'
 import * as stores from '#client/stores'
 import { Block, Button, ResizibleGhostInput, Unknown } from '#client/components/ui'
 import { useLogs, useUpdateLog } from '#client/queries'
+import { LATE_THRESHOLD_MS, formatDuration, formatMissionClock } from '#shared/utils/calendar'
 import { useDebounce, useMouseInactivity } from '#client/utils/hooks'
 import dayjs from '#client/utils/dayjs'
 import * as fp from '#shared/utils/fp'
@@ -2079,12 +2080,25 @@ export const Logs: React.FC = React.memo(function LogsInner() {
         } else if (log.event === 'calendar_entry') {
           const entryType = log.metadata?.entryType as string | undefined
           const date = log.metadata?.date as string | undefined
+          const time = log.metadata?.time as string | undefined
+          const text = log.metadata?.text as string | undefined
           return (
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
               <Block label="CAL:" blockView>
                 <div className="uppercase tracking-widest">{entryType || 'ENTRY'}</div>
-                {date && <div className="opacity-40 mt-8">{date}</div>}
+                {text && <div className="mt-8">{text}</div>}
+                {date && <div className="opacity-40 mt-8 tabular-nums">{date}{time && ` ${time}`}</div>}
               </Block>
+            </LogContainer>
+          )
+        } else if (
+          log.event === 'calendar_alert' ||
+          log.event === 'calendar_track' ||
+          log.event === 'calendar_cancel'
+        ) {
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <CalendarRecord log={log} />
             </LogContainer>
           )
         } else if (log.event === 'qos_coherence') {
@@ -4432,6 +4446,35 @@ const NoteEditor = ({
         )}
       </div>
     </div>
+  )
+}
+
+// Calendar lifecycle: event fired, time tracked, entry cancelled
+const CalendarRecord = ({ log }: { log: Log }) => {
+  const m = log.metadata || {}
+  const scheduled = [m.date, m.time].filter(Boolean).join(' ')
+  const isAlert = log.event === 'calendar_alert'
+  const isTrack = log.event === 'calendar_track'
+  const isLate = isAlert && m.lateSec * 1000 >= LATE_THRESHOLD_MS
+
+  return (
+    <Block label={isAlert ? 'ALERT:' : isTrack ? 'TRACK:' : 'ABORT:'} blockView>
+      <div className="uppercase tracking-widest">{m.entryType || 'ENTRY'}</div>
+      <div className="mt-8">{m.text}</div>
+      <div className="opacity-40 mt-8 tabular-nums">
+        {isTrack
+          ? `${dayjs(m.startedAt).format('HH:mm:ss')} — ${dayjs(m.stoppedAt).format('HH:mm:ss')}`
+          : scheduled}
+      </div>
+      {isTrack && (
+        <div className="opacity-60 tabular-nums">DUR {formatDuration(m.durationSec)}</div>
+      )}
+      {isAlert && (
+        <div className="opacity-60 tabular-nums">
+          {isLate ? `LATE ${formatMissionClock(m.lateSec * 1000)}` : 'ON TIME'}
+        </div>
+      )}
+    </Block>
   )
 }
 

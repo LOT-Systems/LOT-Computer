@@ -9,11 +9,16 @@
 import * as React from 'react'
 import { useStore } from '@nanostores/react'
 import { useLogs } from '#client/queries'
+import type { Log } from '#shared/types'
 import {
   punctuationContext,
   updatePunctuationFromLogs,
   type PunctuationContextState,
 } from '#client/stores/punctuationContext'
+
+// One shared array: a fresh [] per render would re-run the effect below, which
+// updates the store, which renders again, without end while logs are loading
+const NO_LOGS: Log[] = []
 
 /**
  * usePunctuationContext
@@ -28,7 +33,7 @@ import {
  * callForHelp flag, etc.).
  */
 export function usePunctuationContext(): PunctuationContextState {
-  const { data: logs = [] } = useLogs()
+  const { data: logs = NO_LOGS } = useLogs()
   const snapshot = useStore(punctuationContext)
 
   // Recompute whenever logs change. The store short-circuits on no-op

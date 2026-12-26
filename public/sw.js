@@ -1,7 +1,7 @@
 // Service Worker for LOT Systems PWA
-// Version: 2026-07-25-001
+// Version: 2026-12-25-001
 
-const CACHE_VERSION = 'v2026-07-25-001';
+const CACHE_VERSION = 'v2026-12-25-001';
 const CACHE_NAME = `lot-cache-${CACHE_VERSION}`;
 
 // Files to cache initially (only static assets)
@@ -144,6 +144,15 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(event.request)
       .catch(() => caches.match(event.request))
+  );
+});
+
+// Calendar alerts: tapping one brings the app to the front
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      .then((windows) => windows.length ? windows[0].focus() : self.clients.openWindow('/'))
   );
 });
 

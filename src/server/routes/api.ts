@@ -44,6 +44,7 @@ import { generateChatCatalysts, generateConversationStarters, shouldShowChatCata
 import { generateCompassionateInterventions, shouldShowIntervention } from '#server/utils/compassionate-interventions'
 import dayjs from '#server/utils/dayjs'
 import { registerOSRoutes } from './os-api.js'
+import { registerCalendarRoutes } from './calendar.js'
 
 // ============================================================================
 // Helper Functions
@@ -136,6 +137,9 @@ function generateCompassionateResponse(
 export default async (fastify: FastifyInstance) => {
   // Register User Operating System API routes
   registerOSRoutes(fastify)
+
+  // Calendar entries, alerts and time tracking
+  registerCalendarRoutes(fastify)
 
   // Admin diagnostic ping endpoint
   fastify.get('/ping', async (req, reply) => {
@@ -1085,6 +1089,7 @@ export default async (fastify: FastifyInstance) => {
       'note', 'answer', 'chat_message', 'chat_message_like',
       'emotional_checkin', 'settings_change', 'system_snapshot',
       'weekly_summary_response', 'calendar_entry', 'qi_rfi',
+      'calendar_alert', 'calendar_track', 'calendar_cancel',
       'assembly_directive', 'prayer_scripture',
       // Physiological + archetype events (background job outputs)
       'physiological_cohort', 'archetype_shift', 'scheduled_job',
@@ -4963,7 +4968,7 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
       const intentionLogs = logs.filter(l => l.event === 'intention').slice(0, 5)
       const careLogs = logs.filter(l => l.event === 'self_care_complete' || l.event === 'self_care_completed').slice(0, 10)
       const goalLogs = logs.filter(l => l.event === 'goal_set' || l.event === 'goal_journey' || l.event === 'goal_complete').slice(0, 5)
-      const calendarLogs = logs.filter(l => l.event === 'calendar_entry').slice(0, 10)
+      const calendarLogs = logs.filter(l => l.event === 'calendar_entry' && !l.metadata?.cancelledAt).slice(0, 10)
       const qieLogs = logs.filter(l => l.event === 'quantum_intent_signal' || l.event === 'pattern_detected').slice(0, 10)
 
       // Build mood timeline
