@@ -23,6 +23,7 @@ import {
   USER_SETTING_NAME_BY_ID,
 } from '#shared/constants'
 import { toCelsius } from '#shared/utils'
+import { getAmbientReading } from '#shared/utils/astrology'
 import {
   playKeyClick,
   playSynthActivationChime,
@@ -362,9 +363,7 @@ export const Logs: React.FC = React.memo(function LogsInner() {
                 {log.context?.humidity && (
                   <div>HUM: {log.context.humidity}%</div>
                 )}
-                {log.context?.astroRokuyo && (
-                  <div>ASTRO: {log.context.astroRokuyo} · {log.context.astroMoonPhase}</div>
-                )}
+                <div>ASTRO: {getLogAstrologyText(log)}</div>
                 {log.metadata?.sound && (
                   <div>SND: {log.metadata.sound}</div>
                 )}
@@ -4180,7 +4179,7 @@ const NoteEditor = ({
     }
     const weatherText = weatherParts.join(', ')
     if (log.context?.city) {
-      return `${weatherText} – ${log.context.city}`
+      return `${weatherText} – ${log.context.city} · ${getLogAstrologyText(log)}`
     }
     return weatherText
   }, [log?.context])
@@ -4435,6 +4434,16 @@ const NoteEditor = ({
   )
 }
 
+// Recomputed from createdAt rather than read from context: covers entries saved
+// before the astrology snapshot existed or with the pre-lunar rokuyo.
+function getLogAstrologyText(log: Log): string {
+  const reading = getAmbientReading(
+    new Date(log.createdAt),
+    log.context?.timeZone || stores.me.get()?.timeZone
+  )
+  return [reading.hourlyZodiac, reading.rokuyo, reading.moonPhase].filter(Boolean).join(' · ')
+}
+
 const LogContainer: React.FC<{
   children: React.ReactNode
   log: Log
@@ -4451,7 +4460,7 @@ const LogContainer: React.FC<{
     }
     const weatherText = weatherParts.join(', ')
     if (log.context?.city) {
-      return `${weatherText} – ${log.context.city}`
+      return `${weatherText} – ${log.context.city} · ${getLogAstrologyText(log)}`
     }
     return weatherText
   }, [log.context])

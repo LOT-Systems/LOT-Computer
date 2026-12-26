@@ -3555,6 +3555,7 @@ async function executeDailyOSSnapshotJob(): Promise<JobResult> {
     const { User } = await import('#server/models/user.js')
     const { Log } = await import('#server/models/log.js')
     const { Op } = await import('sequelize')
+    const { getLogContext } = await import('#server/utils/logs.js')
     const oneDayAgo = dayjs().subtract(1, 'day').toDate()
     const activeUsers = await User.findAll({
       where: { lastSeenAt: { [Op.gte]: oneDayAgo } },
@@ -3575,7 +3576,7 @@ async function executeDailyOSSnapshotJob(): Promise<JobResult> {
           event: 'system_snapshot' as any,
           text: `OS midnight snapshot — ${dayjs().format('YYYY-MM-DD')}`,
           metadata: snapshotMeta,
-          context: {},
+          context: await getLogContext(user),
         })
         created++
       } catch (err: any) {

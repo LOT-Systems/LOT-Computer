@@ -4876,7 +4876,7 @@ export function recordCalendarSignal(entryType: string, date: string) {
  * other widgets (cosmic, system) can synchronize against Tier 0 'astrology'.
  */
 export function recordAstrologySignal(
-  rokuyo: string,
+  rokuyo: string | null,
   moonPhase: string,
   moonIllumination: number,
   hourlyZodiac: string,

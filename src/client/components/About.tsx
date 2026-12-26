@@ -3974,7 +3974,8 @@ Ecosystem Synchrony signal: ecosystem_full_sync (all 5 nodes)`}</CodeBlock>
           <SubHeading>Rokuyo</SubHeading>
           <P>
             Japanese 6-day fortune cycle. Each day of the cycle carries a
-            traditional characterization:
+            traditional characterization. Derived from the lunar date: the cycle
+            restarts with every lunar month.
           </P>
           <div className="mb-16">
             <Row label="Sensho" value="Morning fortune — early action favored" />
@@ -3982,13 +3983,20 @@ Ecosystem Synchrony signal: ecosystem_full_sync (all 5 nodes)`}</CodeBlock>
             <Row label="Senpu" value="Afternoon fortune — morning unlucky, afternoon favored" />
             <Row label="Butsumetsu" value="Unlucky day — day of Buddha's death, rest recommended" />
             <Row label="Taian" value="Most fortunate — all activities favored" />
-            <Row label="Shakku" value="Midday caution — morning and evening safe, noon risky" />
+            <Row label="Shakku" value="Caution — only midday favored, morning and evening risky" />
           </div>
 
           <SubHeading>Moon Phase</SubHeading>
           <P>
             Current lunar phase with illumination percentage. Computed from
             astronomical algorithms, not API calls. Updates daily.
+          </P>
+
+          <SubHeading>Your Logs</SubHeading>
+          <P>
+            Tap the reading to see it against your own entries: the zodiac hour
+            you log in most, and how you usually check in under the current moon
+            phase. No birth data. Appears once there are enough entries.
           </P>
 
           {/* ── WEATHER SOUND SYSTEM ────────────────────────────────── */}
