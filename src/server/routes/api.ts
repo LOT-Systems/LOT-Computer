@@ -1355,6 +1355,8 @@ export default async (fastify: FastifyInstance) => {
       'log_widget_bridge',
       // v167: log gap (P239) · J101
       'log_gap',
+      // v168: log silence run (P240) · J102
+      'log_silence_run',
       // v165 fix: written by the 06:00 UTC intention audit (v33) and rendered by Logs.tsx, but was missing from this list
       'intention_decay_notice',
     ]

@@ -1999,6 +1999,10 @@ export async function checkAndRunScheduledJobs(): Promise<void> {
   if (shouldRunDailyLogGapCheck()) {
     await executeDailyLogGapCheck()
   }
+  // Check daily log-silence run check (22:00 UTC) — J102
+  if (shouldRunDailyLogSilenceRunCheck()) {
+    await executeDailyLogSilenceRunCheck()
+  }
 }
 
 // ─── Daily Morning Coherence Check (Job 38 — 06:00 UTC every day) ────────────
@@ -9629,6 +9633,77 @@ async function executeDailyLogGapCheck(): Promise<JobResult> {
   } catch (error: any) {
     console.error('Daily log gap check failed:', error.message)
     isDailyLogGapRunning = false
+    return { jobName, executedAt, success: false, error: error.message }
+  }
+}
+
+// ─── J102: Daily Log-Silence Run Check (22:00 UTC) ───────────────────────────
+// Escalation of J101. Yesterday AND today (UTC days): each has 3+ distinct non-note event types
+// and zero free-text notes → writes log_silence_run (P240). Once per user per day.
+
+let isDailyLogSilenceRunRunning = false
+let lastDailyLogSilenceRunRun: Date | null = null
+
+function shouldRunDailyLogSilenceRunCheck(): boolean {
+  const now = dayjs()
+  if (isDailyLogSilenceRunRunning) return false
+  if (lastDailyLogSilenceRunRun && dayjs(lastDailyLogSilenceRunRun).isSame(now, 'day')) return false
+  return now.hour() === 22 // 22:00 UTC daily
+}
+
+async function executeDailyLogSilenceRunCheck(): Promise<JobResult> {
+  const jobName = 'daily-log-silence-run-check'
+  const executedAt = new Date().toISOString()
+  if (isDailyLogSilenceRunRunning) return { jobName, executedAt, success: false, error: 'Already running' }
+  isDailyLogSilenceRunRunning = true
+  console.log('DAILY LOG-SILENCE RUN CHECK — 22:00 UTC')
+  try {
+    const { User } = await import('#server/models/user.js')
+    const { Log } = await import('#server/models/log.js')
+    const { Op } = await import('sequelize')
+    const todayStart = dayjs().startOf('day').toDate()
+    const yesterdayStart = dayjs().subtract(1, 'day').startOf('day').toDate()
+    const derived = ['log_gap', 'log_widget_bridge', 'log_silence_run']
+    const activeUsers = await User.findAll({
+      where: { lastSeenAt: { [Op.gte]: dayjs().subtract(1, 'day').toDate() } },
+      order: [['lastSeenAt', 'DESC']],
+      limit: 2000,
+    })
+    let written = 0
+    for (const user of activeUsers) {
+      try {
+        const userId = (user as any).id
+        const rows = await (Log as any).findAll({
+          where: { userId, createdAt: { [Op.gte]: yesterdayStart } },
+          attributes: ['event', 'createdAt'],
+        })
+        const scan = (from: Date, to: Date | null) => {
+          const day = rows.filter((l: any) => new Date(l.createdAt) >= from && (!to || new Date(l.createdAt) < to))
+          return {
+            notes: day.filter((l: any) => l.event === 'note').length,
+            widgets: new Set(day.map((l: any) => l.event).filter((e: string) => e !== 'note' && !derived.includes(e))).size,
+          }
+        }
+        const prev = scan(yesterdayStart, todayStart)
+        const curr = scan(todayStart, null)
+        if (prev.notes === 0 && curr.notes === 0 && prev.widgets >= 3 && curr.widgets >= 3) {
+          await (Log as any).create({
+            userId,
+            event: 'log_silence_run',
+            text: `Log silence run: 48h — 0 log entries, widgets active both days.`,
+            metadata: { logCount: 0, widgetSourceCount: Math.min(prev.widgets, curr.widgets), gap: 'WIDGETS>LOG', window: '48h', hour: 22 },
+          })
+          written++
+        }
+      } catch {}
+    }
+    console.log(`  Log-silence-run events written: ${written}`)
+    lastDailyLogSilenceRunRun = new Date()
+    isDailyLogSilenceRunRunning = false
+    return { jobName, executedAt, success: true, signalsCreated: written }
+  } catch (error: any) {
+    console.error('Daily log silence run check failed:', error.message)
+    isDailyLogSilenceRunRunning = false
     return { jobName, executedAt, success: false, error: error.message }
   }
 }

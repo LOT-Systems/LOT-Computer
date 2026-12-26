@@ -5561,6 +5561,21 @@ export function analyzeIntentions(): IntentionPattern[] {
     })
   }
 
+  // Pattern 240: Log Silence Run — widgets active in BOTH of the last two 24h windows, zero log entries in 48h.
+  // Escalation of P239 (one silent day) to a run (two silent days). Log-based dependency. Feeds Arch105 and J102.
+  const prevDay240 = signals.filter(s => now - s.timestamp >= 24 * 60 * 60 * 1000 && now - s.timestamp < 48 * 60 * 60 * 1000)
+  const prevWidgets240 = new Set(prevDay240.filter(s => s.source !== 'log').map(s => s.source))
+  const logSig240 = prevDay240.filter(s => s.source === 'log').length + logSig238.length
+  if (logSig240 === 0 && prevWidgets240.size >= 3 && logGapWidgets239.size >= 3) {
+    patterns.push({
+      pattern: 'log-silence-run',
+      confidence: Math.min(0.6 + (Math.min(prevWidgets240.size, logGapWidgets239.size) - 3) * 0.04, 0.82),
+      suggestedWidget: 'memory',
+      suggestedTiming: 'soon',
+      reason: `LOGSILENCE: 48h · 0 log entries · ${prevWidgets240.size} widget sources prior day · ${logGapWidgets239.size} today. Dependencies: ${Array.from(logGapWidgets239).slice(0, 4).join(' · ')} → log.`,
+    })
+  }
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
 
@@ -6443,6 +6458,9 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
 
   // ── v167 nodes (J101 · P239 · Arch104) ──────────────────────────────────────────
   logGapNode:                      ['log', 'mood', 'planner', 'selfcare', 'energy', 'intentions', 'memory', 'qos'],
+
+  // ── v168 nodes (J102 · P240 · Arch105) ──────────────────────────────────────────
+  logSilenceRunNode:               ['log', 'mood', 'planner', 'selfcare', 'energy', 'intentions', 'memory', 'qos'],
 }
 
 /**
@@ -7395,6 +7413,16 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['log-gap'],
     hourRange: [8, 23],
     directive: 'WIDGETS ACTIVE. LOG SILENT. ONE LINE. TIME, STATE, ACTION. CLOSE THE GAP.',
+  },
+
+  // ── Arch105: Log Silence Watch (2026-12-26 v168) ────────────────────────────
+  {
+    archetype: 'Log Silence Watch',
+    energyBands: ['low'],
+    dominantSources: ['selfcare', 'energy', 'mood', 'planner', 'intentions'],
+    patternConditions: ['log-silence-run'],
+    hourRange: [8, 23],
+    directive: 'TWO DAYS SILENT. LOW ENERGY IS NOT A REASON TO VANISH. THREE WORDS COUNT. WRITE THEM.',
   },
 ]
 
@@ -11864,6 +11892,11 @@ export function recordLucidOperatingWindow(thetaConf: number, qidcConf: number, 
 /** Record a log-widget-bridge event (P238 / Arch103 / J100). */
 export function recordLogWidgetBridge(logCount: number, widgetSourceCount: number) {
   recordSignal('log', 'log_widget_bridge', { logCount, widgetSourceCount, bridge: 'LOG↔WIDGETS', hour: new Date().getHours() })
+}
+
+/** Record a log-silence-run event (P240 / Arch105 / J102). */
+export function recordLogSilenceRun(widgetSourceCount: number) {
+  recordSignal('log', 'log_silence_run', { widgetSourceCount, gap: 'WIDGETS>LOG', window: '48h', hour: new Date().getHours() })
 }
 
 /** Record a log-gap event (P239 / Arch104 / J101). */

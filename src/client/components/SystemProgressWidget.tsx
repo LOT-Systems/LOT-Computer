@@ -2048,6 +2048,22 @@ const SESSION_REPORTS: { date: string; session?: string; version?: string; title
       'Report: docs/benchmark/LOT-SR-20261224-01.md · docs/assembly/2026-12-24_LOT-assembly_qie-v167.md',
     ],
   },
+  {
+    version: 'v168',
+    date: '2026-12-26',
+    title: 'QIE Engineering — Log Silence Run (Self-Assembly Report 2026-12-26)',
+    assembled: [
+      'WIDGET DEPENDENCIES: logSilenceRunNode added to WIDGET_DEPENDENCY_MAP (log + 7 widget sources). Escalation of logGapNode.',
+      'LOG DEPENDENCIES: new log_silence_run event wired through the api.ts display list and a Logs.tsx handler. Chain: P238 bridge ↔ P239 gap (1 day) → P240 run (2 days).',
+      'P240 log-silence-run: widgets active in both of the last two 24h windows (3+ sources), 0 log entries in 48h. Confidence 0.60–0.82. Widget: memory · timing: soon.',
+      'Arch105 Log Silence Watch: energy LOW only · dominant selfcare/energy/mood/planner/intentions. PHYSIOLOGICAL COHORT REPORT: 105 archetypes; a low-energy user who goes silent for two days is now a named cohort.',
+      'J102 daily-log-silence-run-check: 22:00 UTC. Yesterday AND today: 0 notes, 3+ widget event types each → log_silence_run. 102 jobs.',
+      'LOG UPDATE (minimalist/military): LOGSILENCE: — LOG ENTRIES 0 / WIDGET SOURCES / WIDGETS > LOG · 48H.',
+      'COUNTERS: About.tsx synced v167 → v168 (240 patterns · 105 archetypes · 102 jobs).',
+      '240 patterns · 105 archetypes · 102 jobs. Provisional: thresholds untested on live data. Not done: server tsc baseline, company/site MD development.',
+      'Report: docs/benchmark/LOT-SR-20261226-01.md · docs/assembly/2026-12-26_LOT-assembly_qie-v168.md',
+    ],
+  },
 ]
 
 // Assembly transmissions — the system talking to the person
@@ -2868,8 +2884,12 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-12-24',
+  date: '2026-12-26',
   message: [
+    'SELF-ASSEMBLY REPORT — 2026-12-26 · QIE v168 · P240 LOGSILENCE · Arch105 · J102 22:00 UTC.',
+    'Dependencies: logSilenceRunNode added. 240 patterns · 105 archetypes · 102 jobs. Status: DEPLOYED.',
+    'Next: calibrate P238–P240 thresholds on live log density; fix server tsc baseline.',
+    '--- previous run ---',
     'SELF-ASSEMBLY REPORT — 2026-12-24 · QIE v167 · P239 LOGGAP · Arch104 · J101 21:00 UTC.',
     'Dependencies: logGapNode added. 239 patterns · 104 archetypes · 101 jobs. Status: DEPLOYED.',
     'Next: calibrate P238/P239 thresholds on live log density; fix server tsc baseline.',

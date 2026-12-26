@@ -6825,6 +6825,26 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'log_silence_run') {
+          const widgetSourceCount = log.metadata?.widgetSourceCount as number | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="LOGSILENCE:" blockView>
+                <div className="uppercase tracking-widest mb-4">LOG SILENCE</div>
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">LOG ENTRIES</span>
+                  <span className="tabular-nums">0</span>
+                </div>
+                {widgetSourceCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">WIDGET SOURCES</span>
+                    <span className="tabular-nums">{widgetSourceCount}</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">WIDGETS &gt; LOG · 48H</div>
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event !== 'note') {
           if (!log.text) return null
           return (
