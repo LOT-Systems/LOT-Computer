@@ -28,7 +28,15 @@ import {
   playSynthActivationChime,
   playSynthDeactivationChime,
 } from '#client/utils/sovietKeyboard'
-import { detectNewTriggers, type LogTrigger } from '#client/utils/logTriggers'
+import {
+  LOG_COMMANDS,
+  detectNewTriggers,
+  detectTriggers,
+  isCommandOnly,
+  isNewStoryCommand,
+  readQiQuery,
+  readStoryCommand,
+} from '#shared/utils/log-commands'
 import { runJournalEasterEggs } from '#client/utils/easter-eggs'
 import { recordLogSignal, recordJournalSignal, recordBadgeSignal, analyzeIntentions, getUserState, getUserIndex, intentionEngine } from '#client/stores/intentionEngine'
 import { getAssemblyState } from '#client/stores/selfAssembly'
@@ -3706,7 +3714,7 @@ const NoteEditor = ({
   const [prayerLoading, setPrayerLoading] = React.useState(false)
   const [storyResponse, setStoryResponse] = React.useState<string | null>(null)
   const [storyLoading, setStoryLoading] = React.useState(false)
-  const [systemHelp, setSystemHelp] = React.useState<string | null>(null)
+  const [isSystemHelpOn, setIsSystemHelpOn] = React.useState(false)
   const [breatheEnabled, setBreatheEnabled] = React.useState(false)
   const breatheState = useBreathe(breatheEnabled)
   const [silentResult, setSilentResult] = React.useState<string | null>(null)
@@ -3741,27 +3749,29 @@ const NoteEditor = ({
   })
   const { mutate: submitStory } = useStoryGeneration({
     onSuccess: (data) => {
-      setStoryResponse(data.story)
       setStoryLoading(false)
-      const current = valueRef.current
-      const separator = current.trim() ? '\n\n' : ''
-      const updated = current + separator + '📖 ' + data.story
+      if (!data.story) {
+        setStoryResponse('Nothing recorded in this period yet. Write one line and the story starts there.')
+        return
+      }
+      // The story lives in the entry itself, so it survives NoteEditor remount
+      setStoryResponse(null)
+      const updated = valueRef.current.trimEnd() + '\n\n' + data.story
       setValue(updated)
       valueRef.current = updated
       onChangeRef.current(updated)
       setIsSaved(true)
     },
-    onError: () => {
-      const fallback = 'The system holds your data quietly. When the engine returns, your story will be here.'
-      setStoryResponse(fallback)
+    onError: (error) => {
+      // Shown on screen only: a failure is not part of the user's journal
       setStoryLoading(false)
-      const current = valueRef.current
-      const separator = current.trim() ? '\n\n' : ''
-      const updated = current + separator + '📖 ' + fallback
-      setValue(updated)
-      valueRef.current = updated
-      onChangeRef.current(updated)
-      setIsSaved(true)
+      setStoryResponse(
+        error.response?.status === 403
+          ? 'Story generation is available for Usership members.'
+          : error.response?.status === 429
+            ? 'Too many stories at once. Try again in a minute.'
+            : 'Story engine unreachable. Your entry is untouched.'
+      )
     },
   })
   const debounceTime = 7000  // 7s for all logs
@@ -3793,6 +3803,13 @@ const NoteEditor = ({
   // Timeline: finish typing > wait 7s > save > opacity fades to 20% > push
   React.useEffect(() => {
     if (log.text === debouncedValue) return
+    // Any faster save (Ctrl+Enter, /story, /prayer) changes log.text and re-runs
+    // this effect while debouncedValue is still up to 7s old. Saving that would
+    // overwrite the entry, or delete it when the old value is empty.
+    if (debouncedValue !== valueRef.current) return
+    // A bare command is not an entry. Saving it would also push this editor
+    // down and take the command's output off the screen.
+    if (!log.text && isCommandOnly(debouncedValue)) return
 
     // Save the log
     onChange(debouncedValue)
@@ -3867,11 +3884,16 @@ const NoteEditor = ({
     }
   }, [])
 
+  // Reads refs only, so effects with empty deps can call it safely
+  const hasUnsavedEntry = () =>
+    valueRef.current !== logTextRef.current &&
+    (!!logTextRef.current || !isCommandOnly(valueRef.current))
+
   // Save when user switches tabs (Page Visibility API)
   // Using refs to avoid re-subscribing on every log.text/onChange change
   React.useEffect(() => {
     const handleVisibilityChange = () => {
-      if (document.hidden && valueRef.current !== logTextRef.current) {
+      if (document.hidden && hasUnsavedEntry()) {
         onChangeRef.current(valueRef.current)
       }
     }
@@ -3885,7 +3907,7 @@ const NoteEditor = ({
   React.useEffect(() => {
     return () => {
       // Save on unmount if there are unsaved changes
-      if (valueRef.current !== logTextRef.current) {
+      if (hasUnsavedEntry()) {
         onChangeRef.current(valueRef.current)
       }
     }
@@ -3911,7 +3933,7 @@ const NoteEditor = ({
 
       if (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey)) {
         ev.preventDefault()
-        if (valueRef.current !== logTextRef.current) {
+        if (hasUnsavedEntry()) {
           onChangeRef.current(valueRef.current) // Immediate save
           setLastSavedAt(new Date())
           setIsSaved(true)
@@ -3926,7 +3948,7 @@ const NoteEditor = ({
 
   // --------------------------------------------------------------------
   // Inline trigger detection: 🎹 emoji or /synth keyword toggles the
-  // Soviet keyboard sound; other triggers (listed in logTriggers.ts)
+  // Soviet keyboard sound; other triggers (listed in log-commands.ts)
   // are detected here so future modes can hook in without touching
   // the editor. We compare against the previous value via ref so
   // editing around an existing trigger doesn't re-fire it.
@@ -3937,7 +3959,7 @@ const NoteEditor = ({
     lastTriggerScanRef.current = value
     if (fresh.length === 0) return
 
-    for (const trigger of fresh as LogTrigger[]) {
+    for (const trigger of fresh) {
       if (trigger === 'toggle-synth') {
         const next = !stores.isKeyboardSoundOn.get()
         stores.isKeyboardSoundOn.set(next)
@@ -4033,24 +4055,6 @@ const NoteEditor = ({
         } catch {
           setScanResult('SCAN FAILED — Unable to read system state.')
         }
-      } else if (trigger === 'qi-rfi') {
-        const qiMatch = value.match(/\/qi\s+(.+)/i)
-        if (qiMatch && qiMatch[1].trim().length >= 2 && !qiLoading) {
-          const query = qiMatch[1].trim()
-          setQiLoading(true)
-          setQiResponse(null)
-          try {
-            const state = getUserState()
-            const index = getUserIndex()
-            submitQi({
-              query,
-              quantumState: state,
-              userIndex: index,
-            })
-          } catch {
-            submitQi({ query })
-          }
-        }
       } else if (trigger === 'breathe') {
         setBreatheEnabled(prev => !prev)
       } else if (trigger === 'silent-mode') {
@@ -4121,52 +4125,58 @@ const NoteEditor = ({
           setPhysResult('PHYS STATE UNAVAILABLE')
         }
       } else if (trigger === 'system-help') {
-        const lines = [
-          'AVAILABLE COMMANDS',
-          '',
-          '/prayer       Generate contextual scripture',
-          '/story        Generate a personal story from recent data',
-          '/scan         System status overview',
-          '/qi [query]   Ask the Quantum Intelligence engine',
-          '/assembly     Self-assembly module status',
-          '/phys         Physiological cohort report',
-          '/qos          Quantum OS state analysis',
-          '/fast         Orthodox fasting calendar',
-          '/breathe      4-2-6 breathing exercise',
-          '/freeze       Pause and reflect protocol',
-          '/silent       Signal silence check',
-          '/synth        Toggle keyboard sound',
-          '/radio        Toggle radio',
-          '/night        Dark mode',
-          '/how          Open LOT AI check-in (System tab)',
-          '/system       This help screen',
-          '',
-          'SHORTCUTS',
-          'Ctrl+Enter    Save log immediately',
-        ]
-        setSystemHelp(lines.join('\n'))
+        setIsSystemHelpOn(true)
       } else if (trigger === 'how-checkin') {
         stores.goTo('system')
-      } else if (trigger === 'story-mode') {
-        if (!storyLoading) {
-          setStoryLoading(true)
-          setStoryResponse(null)
-          try {
-            const logText = value.replace(/\/story/i, '').replace(/📖/g, '').trim()
-            const state = getUserState()
-            const index = getUserIndex()
-            submitStory({
-              logText,
-              quantumState: state,
-              userIndex: index,
-            })
-          } catch {
-            submitStory({ logText: value })
-          }
-        }
       }
     }
   }, [value])
+
+  // --------------------------------------------------------------------
+  // Commands with an argument (/story week, /qi how am I) run once typing
+  // pauses: at the keystroke that completes "/story" the period does not
+  // exist yet. The refs hold the last command acted on, so saving,
+  // remounting or editing around a command never runs it again.
+  // --------------------------------------------------------------------
+  const lastStoryRef = React.useRef(readStoryCommand(log.text || ''))
+  const lastQiRef = React.useRef(readQiQuery(log.text || ''))
+  React.useEffect(() => {
+    const story = readStoryCommand(value)
+    if (storyLoading || story?.pending) return
+    if (!isNewStoryCommand(lastStoryRef.current, story)) {
+      lastStoryRef.current = story
+      return
+    }
+    const timer = setTimeout(() => {
+      lastStoryRef.current = story
+      setStoryLoading(true)
+      setStoryResponse(null)
+      let quantumState
+      try { quantumState = getUserState() } catch {}
+      submitStory({ logText: value, period: story!.period, quantumState })
+    }, 1200)
+    return () => clearTimeout(timer)
+  }, [value, storyLoading, submitStory])
+
+  React.useEffect(() => {
+    const query = readQiQuery(value)
+    if (qiLoading) return
+    if (!query || query === lastQiRef.current) {
+      lastQiRef.current = query
+      return
+    }
+    const timer = setTimeout(() => {
+      lastQiRef.current = query
+      setQiLoading(true)
+      setQiResponse(null)
+      try {
+        submitQi({ query, quantumState: getUserState(), userIndex: getUserIndex() })
+      } catch {
+        submitQi({ query })
+      }
+    }, 2000)
+    return () => clearTimeout(timer)
+  }, [value, qiLoading, submitQi])
 
   const contextText = React.useMemo(() => {
     if (!log?.context) return ''
@@ -4387,29 +4397,20 @@ const NoteEditor = ({
             </Block>
           </div>
         )}
-        {systemHelp && (
+        {isSystemHelpOn && detectTriggers(value).includes('system-help') && (
           <div className="mt-8">
             <Block label="SYSTEM:" blockView>
-              <div className="opacity-80" style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}>
-                {systemHelp.split('\n').map((line, idx) => {
-                  if (!line.trim()) return <div key={idx} style={{ height: '0.75rem' }} />
-                  if (line.startsWith('/')) {
-                    const spaceIdx = line.search(/\s{2,}/)
-                    const cmd = spaceIdx > -1 ? line.slice(0, spaceIdx) : line
-                    const desc = spaceIdx > -1 ? line.slice(spaceIdx).trim() : ''
-                    return (
-                      <div key={idx} style={{ display: 'flex', gap: '1.5rem', padding: '3px 0', fontSize: '14px', lineHeight: '1.5' }}>
-                        <span style={{ minWidth: '100px', opacity: 1 }}>{cmd}</span>
-                        <span style={{ opacity: 0.6 }}>{desc}</span>
-                      </div>
-                    )
-                  }
-                  return (
-                    <div key={idx} style={{ fontSize: '11px', letterSpacing: '0.08em', opacity: 0.4, paddingBottom: '4px', paddingTop: idx > 0 ? '12px' : '0' }}>
-                      {line}
-                    </div>
-                  )
-                })}
+              {LOG_COMMANDS.map((command) => (
+                <div key={command.trigger} className="mb-8 sm:mb-0 sm:flex sm:gap-x-16">
+                  <div className="sm:w-[260px] shrink-0">
+                    /{command.keywords[0]} {command.argument} {command.emojis[0]}
+                  </div>
+                  <div className="opacity-60">{command.help}</div>
+                </div>
+              ))}
+              <div className="mt-8 sm:flex sm:gap-x-16">
+                <div className="sm:w-[260px] shrink-0">Ctrl/Cmd + Enter</div>
+                <div className="opacity-60">Save entry now</div>
               </div>
             </Block>
           </div>

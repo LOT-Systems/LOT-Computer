@@ -950,7 +950,7 @@ async function executeWeeklyLOTAIStory(): Promise<JobResult> {
 
       // Write lot_ai_story log event
       await Log.create({
-        userId: parseInt(userId),
+        userId,
         event: 'lot_ai_story',
         text: storyText,
         metadata: {
@@ -967,7 +967,7 @@ async function executeWeeklyLOTAIStory(): Promise<JobResult> {
 
       // Store in user metadata for API access
       try {
-        const user = await User.findOne({ where: { id: parseInt(userId) } })
+        const user = await User.findOne({ where: { id: userId } })
         if (user) {
           const meta = (user.metadata as any) || {}
           await user.set({
