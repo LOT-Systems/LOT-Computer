@@ -127,6 +127,7 @@ struct cubiq_fsm {
     const char *reason;      /* why the FSM changed the gesture, static string or NULL */
     cubiq_g12 *g12;          /* NULL on a v.0 */
     int last_g12;            /* last cubiq_g12_result, -1 none */
+    cubiq_g12s *g12s;        /* R33: NULL = off (default). Set after init: the two-sided rule replaces g12 for JUMP */
     cubiq_enter_hook hook;
     void *hook_ctx;
     struct { uint8_t s; int64_t t; } trace[CUBIQ_TRACE_MAX];

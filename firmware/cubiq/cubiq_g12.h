@@ -67,4 +67,36 @@ cubiq_g12_result cubiq_g12_record(cubiq_g12 *g, cubiq_g12_flight kind, int32_t r
  * (or -1 with fewer than 5). */
 int32_t cubiq_g12_allowed_mm(const cubiq_g12 *g, const char **reason, int32_t *worst_mdps);
 
+/* ------------------------------------------------------------------ v0.2 draft: the two-sided rule (R33, F253-F256)
+ * v0.1 above asks "how fast did it turn?" and forgets the direction. Gravity turns the cube nose-down during the push
+ * (R32 F252), so a well aimed cube does NOT read zero on a LEAP, and a cube that reads zero rolls backward on a JUMP.
+ * The two-sided rule judges each flight against a signed window of its own gesture:
+ *   rate > 0 = nose down (toward the launch direction). The sign is safety-critical: B81 checks it on every unit.
+ *   - each sample is stored as the longest range it supports (0, 150 or 200 mm); a JUMP needs 5 samples and gets the
+ *     shortest of them. No scaling between gestures: a LEAP window for LEAPs, a JUMP window for JUMPs.
+ *   - a flight of the wrong length is refused ONLY if its rate is fine. Wrong length AND wrong rate (a slipping tip)
+ *     is stored as 0. Contact is refused. A saturated gyro is stored as 0.
+ * Windows: simulated population, feet of grip <= 0.4 and restitution <= 0.25 (scripts/cubiq-r33-two-sided.py). They are
+ * NOT valid for grippier or bouncier feet. OFF BY DEFAULT: the FSM uses this rule only if cubiq_fsm.g12s is set by the
+ * integrator after cubiq_fsm_init; it then replaces v0.1. Not calibrated on any hardware. */
+typedef struct {
+    int32_t lo_mdps, hi_mdps; /* inclusive */
+} cubiq_g12s_window;
+
+/* [gesture flown][0: supports 150 mm, 1: supports 200 mm] */
+extern const cubiq_g12s_window CUBIQ_G12S_WINDOW[3][2];
+extern const int32_t CUBIQ_G12S_FLIGHT_US[3][2]; /* [gesture flown][min, max], inclusive */
+
+typedef struct {
+    int32_t rate[CUBIQ_G12_N];     /* as measured, for diagnosis */
+    uint8_t range_mm[CUBIQ_G12_N]; /* 0, 150 or 200 */
+    uint8_t head, count;
+} cubiq_g12s;
+
+void cubiq_g12s_reset(cubiq_g12s *g);
+cubiq_g12_result cubiq_g12s_record(cubiq_g12s *g, cubiq_g12_flight kind, int32_t rate_mdps, int64_t flight_us,
+                                   int saturated, int contact);
+/* 0, 150 or 200. *reason is a static string when the answer is 0, else NULL. */
+int32_t cubiq_g12s_allowed_mm(const cubiq_g12s *g, const char **reason);
+
 #endif

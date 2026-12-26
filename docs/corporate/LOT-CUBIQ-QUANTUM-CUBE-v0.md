@@ -874,6 +874,16 @@ entry — never editing or removing a prior one.
   a cube should test the ground before it jumps.
   Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R32.md, Section 09.
 
+  USE CASE 33 — THE ROW COUNT                               2026-12-26
+  A bus driver, 58, Usership tier, who knits in the evening with both
+  hands full. A tap on the side table counts a row; every eighth row a
+  NUDGE through the wood says the cables cross next. A Memory question
+  waits for the end of a row. Wool sheds, which is why R33 matters here:
+  feet may slide a little, the tip that pushes off must not. Proves that
+  a notification can keep count for people whose hands and eyes are both
+  taken. The tap-to-count signal does not exist yet.
+  Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R33.md, Section 10.
+
 --------------------------------------------------------------------------------
 08 // BRAND
 --------------------------------------------------------------------------------

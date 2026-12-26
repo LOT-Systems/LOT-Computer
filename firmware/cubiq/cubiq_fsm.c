@@ -202,7 +202,7 @@ static int cubiq_fsm_start_walk_(cubiq_fsm *f, const cubiq_plan *p, const cubiq_
     if (g == G_JUMP) {
         const char *why = "G12_no_record";
         int32_t worst;
-        int32_t ok = f->g12 ? cubiq_g12_allowed_mm(f->g12, &why, &worst) : 0;
+        int32_t ok = f->g12s ? cubiq_g12s_allowed_mm(f->g12s, &why) : f->g12 ? cubiq_g12_allowed_mm(f->g12, &why, &worst) : 0;
         f->range_mm = f->range_mm >= 200 ? 200 : 150; /* v.1 offers two ranges (R10 D51, R11 D58) */
         if (ok == 0) { g = G_LEAP; f->reason = why; f->downgraded = 1; }
         else if (f->range_mm > ok) { f->range_mm = ok; f->reason = "G12_range_150"; }
@@ -255,9 +255,18 @@ static void start_decock(cubiq_fsm *f, int64_t target) {
     go(f, S_DECOCK, f->decock_dur);
 }
 
+static void clear_g12(cubiq_fsm *f) {
+    if (f->g12) cubiq_g12_reset(f->g12);
+    if (f->g12s) cubiq_g12s_reset(f->g12s);
+}
+
 static void land_g12(cubiq_fsm *f, const cubiq_inputs *in, int64_t measured) {
-    if (!f->g12 || (f->gesture != G_LEAP && f->gesture != G_JUMP)) return;
+    if ((!f->g12 && !f->g12s) || (f->gesture != G_LEAP && f->gesture != G_JUMP)) return;
     cubiq_g12_flight k = f->gesture == G_LEAP ? G12_LEAP : (f->range_mm >= 200 ? G12_JUMP200 : G12_JUMP150);
+    if (f->g12s) { /* R33: a stride is a shorter push and spins differently (F252): not a LEAP sample */
+        if (f->stride_um == 0) f->last_g12 = (int)cubiq_g12s_record(f->g12s, k, in->pitch_rate_mdps, measured, in->gyro_sat, in->contact);
+        return;
+    }
     f->last_g12 = (int)cubiq_g12_record(f->g12, k, in->pitch_rate_mdps, measured, in->gyro_sat, in->contact);
 }
 
@@ -388,7 +397,7 @@ static void complete(cubiq_fsm *f, const cubiq_inputs *in) {
                 if (f->end <= f->t) f->end = f->t + 1;
             } else {
                 f->fall_latch = 1;
-                if (f->g12) cubiq_g12_reset(f->g12);
+                clear_g12(f);
                 f->reason = "flight_overrun";
                 go(f, S_SAFE_HOLD, -1);
             }
@@ -423,7 +432,7 @@ static int preempt(cubiq_fsm *f, const cubiq_inputs *in) {
     if (in->fall && !ballistic) { /* F97: masked while ballistic */
         if (!f->fall_latch) {
             f->fall_latch = 1;
-            if (f->g12) cubiq_g12_reset(f->g12); /* G8 clears the G12 record (R11 D58) */
+            clear_g12(f); /* G8 clears the G12 record (R11 D58) */
         }
         switch (s) {
         case S_IDLE:

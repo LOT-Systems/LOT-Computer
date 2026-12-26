@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CUBIQ(tm) — printable frame for the first LEAP bench rig (R32). Writes STL and a section drawing, and checks the design.
+"""CUBIQ(tm) — printable frame for the first LEAP bench rig (R32; 25 deg added in R33). Writes STL and a section drawing, and checks the design.
     pip install manifold3d ; python3 hardware/cubiq/leap-rig.py
 Units mm, g. Origin under the centre of the cube, z = 0 is the table. All masses are from the drawing, not from a scale."""
 import math
@@ -158,7 +158,7 @@ def build(deg):
 
 def main():
     parts = []
-    for n, deg in enumerate((30, 20)):
+    for n, deg in enumerate((30, 25, 20)):
         fr, p = build(deg)
         ox = 60 + n * 105
         a = math.radians(deg)
@@ -174,8 +174,8 @@ def main():
              '<path d="M-27,0 L27,0" stroke="#222" stroke-width=".5"/></g>',
              '<text x="%d" y="86" font-size="4.2" text-anchor="middle">%d deg axis, cut through the middle</text>' % (ox, deg)]
         parts += g
-    svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -14 225 116" font-family="monospace" fill="#222"><rect x="0" y="-14" width="225" height="116" fill="#fff"/>'
-           '<text x="6" y="-6" font-size="5">CUBIQ LEAP rig frame, R32 (45 mm cube, mm)</text>' + "".join(parts) +
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -14 330 116" font-family="monospace" fill="#222"><rect x="0" y="-14" width="330" height="116" fill="#fff"/>'
+           '<text x="6" y="-6" font-size="5">CUBIQ LEAP rig frame, R33 (45 mm cube, mm)</text>' + "".join(parts) +
            '<text x="6" y="93" font-size="3.6">red dot: centre of mass    red line: thrust axis    black: silicone tip</text>'
            '<text x="6" y="98.5" font-size="3.6">grey: plunger, cocked      pale: spring space         tan: spring cap</text></svg>')
     with open(os.path.join(HERE, "leap-rig-section.svg"), "w") as f:
