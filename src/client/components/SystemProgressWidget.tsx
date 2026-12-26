@@ -1644,7 +1644,11 @@ export function SystemProgressWidget() {
   // Load latest deployment info
   React.useEffect(() => {
     fetch('/api/system/deployment-status')
-      .then(res => res.json())
+      .then(res => {
+        // An error body (rate limit, server error) is not a deployment
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        return res.json()
+      })
       .then(data => setDeployment(data))
       .catch(err => console.error('Failed to load deployment status:', err))
   }, [])
@@ -1668,7 +1672,10 @@ export function SystemProgressWidget() {
     if (!deployment) return
 
     fetch('/api/system/feedback-analytics')
-      .then(res => res.json())
+      .then(res => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        return res.json()
+      })
       .then(data => setAnalytics(data))
       .catch(err => console.error('Failed to load analytics:', err))
   }, [deployment])
