@@ -25,7 +25,9 @@ import {
   useChatMessages,
   useLikeChatMessage,
 } from '#client/queries'
+import { MailDraft } from '#client/components/MailDraft'
 import { MailInbox } from '#client/components/MailInbox'
+import { isMailCommand, parseMailDraft } from '#client/utils/mail'
 import { sync } from '../sync'
 import { PublicChatMessage, UserTag } from '#shared/types'
 import {
@@ -126,9 +128,15 @@ export const Sync = React.memo(function SyncInner() {
 
   const onChangeMessage = React.useCallback((value: string) => setMessage(value), [])
 
+  // "/email to Hitomi." works here too. The chat is public, so a message that
+  // holds the command, finished or not, must never be posted.
+  const isMail = isMailCommand(message)
+  const mailDraft = React.useMemo(() => parseMailDraft(message), [message])
+
   const onSubmitMessage = React.useCallback(
     (ev?: React.FormEvent) => {
       ev?.preventDefault()
+      if (isMailCommand(message)) return
       createChatMessage({ message })
     },
     [message]
@@ -184,7 +192,7 @@ export const Sync = React.memo(function SyncInner() {
 
   return (
     <div className="max-w-[700px]">
-      <div className="flex items-center mb-80">
+      <div className={cn('flex items-center', isMail ? 'mb-16' : 'mb-80')}>
         <span className="mr-8 whitespace-nowrap leading-normal">
           {me!.firstName}
         </span>
@@ -210,13 +218,23 @@ export const Sync = React.memo(function SyncInner() {
               type="submit"
               kind="secondary"
               size="small"
-              disabled={!message.trim()}
+              disabled={!message.trim() || isMail}
             >
               Send
             </Button>
           </div>
         </form>
       </div>
+
+      {isMail && (
+        <div className="mb-80">
+          {mailDraft ? (
+            <MailDraft draft={mailDraft} onSent={() => setMessage('')} />
+          ) : (
+            <div className="text-acc/40">/email to [name]. Your message</div>
+          )}
+        </div>
+      )}
 
       <MailInbox />
 

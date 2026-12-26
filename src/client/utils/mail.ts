@@ -31,3 +31,7 @@ export function parseMailDraft(text: string): MailDraft | null {
   if (!to) return null
   return { raw: match[0], to, body: match[2].trim() }
 }
+
+/** True for any line that starts with "/email", even an unfinished command */
+export const isMailCommand = (text: string): boolean =>
+  /^[ \t]*\/email\b/im.test(text)
