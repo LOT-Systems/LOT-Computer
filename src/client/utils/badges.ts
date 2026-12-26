@@ -8102,9 +8102,24 @@ export async function checkAndAwardBadges(): Promise<BadgeType[]> {
   return newBadges
 }
 
-function syncBadgesToServer(newBadges?: string[]): void {
-  if (typeof window === 'undefined') return
+// Badges awarded in one pass go up as one request (a check often awards several)
+let pendingNewBadges: string[] = []
+let badgeSyncQueued = false
 
+function syncBadgesToServer(newBadges: string[] = []): void {
+  if (typeof window === 'undefined') return
+  pendingNewBadges.push(...newBadges)
+  if (badgeSyncQueued) return
+  badgeSyncQueued = true
+  setTimeout(() => {
+    badgeSyncQueued = false
+    const batch = pendingNewBadges
+    pendingNewBadges = []
+    postBadges(batch)
+  }, 0)
+}
+
+function postBadges(newBadges: string[]): void {
   try {
     const earnedBadges = getEarnedBadges()
     const badgeTheme = getBadgeTheme()
@@ -8115,8 +8130,9 @@ function syncBadgesToServer(newBadges?: string[]): void {
       body: JSON.stringify({
         earnedBadges,
         badgeTheme,
-        newBadges: newBadges || [],
+        newBadges,
       }),
+      keepalive: true,
     }).catch(() => {})
   } catch { /* non-critical */ }
 }
@@ -8129,14 +8145,15 @@ export function hydrateBadgesFromServer(serverBadges: {
   if (!serverBadges) return
 
   try {
-    if (serverBadges.earnedBadges && serverBadges.earnedBadges.length > 0) {
-      const localBadges = getEarnedBadges()
-      const merged = Array.from(new Set([...localBadges, ...serverBadges.earnedBadges]))
-      if (merged.length > localBadges.length) {
-        saveEarnedBadges(merged as BadgeType[])
-        console.log('[Badges] Hydrated from server:', merged)
-      }
+    const stored = serverBadges.earnedBadges ?? []
+    const localBadges = getEarnedBadges()
+    const merged = Array.from(new Set([...localBadges, ...stored.filter((id) => id in BADGES)]))
+    if (merged.length > localBadges.length) {
+      saveEarnedBadges(merged as BadgeType[])
+      console.log('[Badges] Hydrated from server:', merged.length)
     }
+    // Badges earned while the server only accepted 3 ids exist in this browser alone
+    if (localBadges.some((id) => !stored.includes(id))) syncBadgesToServer()
 
     if (serverBadges.badgeTheme === 'water' || serverBadges.badgeTheme === 'architecture') {
       const localTheme = localStorage.getItem('badge_theme')

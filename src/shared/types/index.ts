@@ -74,6 +74,7 @@ export type UserProfile = {
   joinedAt?: Date | string | null;
   memoryEngine?: 'ai' | 'standard';
   isAdmin?: boolean;
+  metadata?: Record<string, any>;
 };
 
 export type User = {

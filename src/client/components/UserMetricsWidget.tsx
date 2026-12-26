@@ -8,10 +8,11 @@
 
 import React from 'react'
 import { Block } from '#client/components/ui'
-import { useOSStatus, useOSVersion, useOSPerformance } from '#client/queries'
+import { useOSStatus, useOSVersion, useOSPerformance, useProfile } from '#client/queries'
 import { ProgressBars } from '#client/utils/progressBars'
 import { useLogContext } from '#client/hooks/useLogContext'
 import { useStore } from '@nanostores/react'
+import * as stores from '#client/stores'
 import { intentionEngine, getUserIndex, getUserState, classifyPhysiologicalCohort, recordOSSignal } from '#client/stores/intentionEngine'
 
 type MetricsView = 'status' | 'performance' | 'version' | 'physiology' | 'qos'
@@ -29,46 +30,20 @@ export function UserMetricsWidget() {
   const { data: version, isLoading: versionLoading } = useOSVersion()
   const logCtx = useLogContext()
   const engineState = useStore(intentionEngine)
-  const [cohortData, setCohortData] = React.useState<{
+  const { data: profile } = useProfile()
+  const me = useStore(stores.me)
+  // The weekly cohort job's result wins over the live profile. Both are already loaded
+  // for other widgets, so this widget makes no request of its own.
+  const weekly = (me?.metadata?.physiologicalCohort ?? {}) as {
     archetype?: string
     behavioralCohort?: string
-    energyStatus?: string
-    energyTrajectory?: string
     computedAt?: string
-  } | null>(null)
-
-  React.useEffect(() => {
-    // Load physiological cohort from server API
-    fetch('/api/cohorts')
-      .then(res => res.json())
-      .then(data => {
-        if (data.archetype || data.behavioralCohort) {
-          setCohortData(prev => ({
-            ...prev,
-            archetype: data.archetype,
-            behavioralCohort: data.behavioralCohort,
-          }))
-        }
-      })
-      .catch(() => {})
-    // Also pull user metadata from weekly cohort job
-    fetch('/api/me')
-      .then(res => res.json())
-      .then(data => {
-        const pc = data?.metadata?.physiologicalCohort
-        if (pc) {
-          setCohortData(prev => ({
-            ...prev,
-            archetype: pc.archetype ?? prev?.archetype,
-            behavioralCohort: pc.behavioralCohort ?? prev?.behavioralCohort,
-            energyStatus: pc.energyStatus,
-            energyTrajectory: pc.energyTrajectory,
-            computedAt: pc.computedAt,
-          }))
-        }
-      })
-      .catch(() => {})
-  }, [])
+  }
+  const cohortData = {
+    archetype: weekly.archetype ?? profile?.archetype,
+    behavioralCohort: weekly.behavioralCohort ?? profile?.behavioralCohort,
+    computedAt: weekly.computedAt,
+  }
 
   const cycleView = () => {
     setView(prev => {
@@ -259,9 +234,9 @@ export function UserMetricsWidget() {
           {/* Archetype: server-derived if available, otherwise client QIE classification */}
           <div className="flex justify-between items-baseline">
             <span className="opacity-30">Archetype</span>
-            <span>{cohortData?.archetype ?? qieCohort.archetype}</span>
+            <span>{cohortData.archetype ?? qieCohort.archetype}</span>
           </div>
-          {cohortData?.behavioralCohort && (
+          {cohortData.behavioralCohort && (
             <div className="flex justify-between items-baseline">
               <span className="opacity-30">Cohort</span>
               <span>{cohortData.behavioralCohort}</span>
@@ -311,7 +286,7 @@ export function UserMetricsWidget() {
             </div>
           )}
 
-          {cohortData?.computedAt && (
+          {cohortData.computedAt && (
             <div className="opacity-20 text-xs mt-4">
               Updated {new Date(cohortData.computedAt).toISOString().slice(0, 10)}
             </div>

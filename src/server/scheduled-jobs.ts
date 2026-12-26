@@ -263,12 +263,7 @@ async function executeMonthlyEmailJob(): Promise<JobResult> {
 
         if (result.success) {
           // Update user metadata with last summary date
-          await user.set({
-            metadata: {
-              ...metadata,
-              lastMonthlySummaryDate: new Date().toISOString()
-            }
-          }).save()
+          await user.mergeMetadata({ lastMonthlySummaryDate: new Date().toISOString() })
 
           results.sent++
           results.details.push({
@@ -520,11 +515,11 @@ async function executeWeeklyCohortJob(): Promise<JobResult> {
   isWeeklyCohortJobRunning = true
 
   try {
-    const { User } = await import('#server/models/user.js')
-    const { Log } = await import('#server/models/log.js')
-    const { analyzeEnergyState } = await import('#server/utils/energy.js')
-    const { determineUserCohort } = await import('#server/utils/memory/cohort-determination.js')
-    const { extractUserTraits } = await import('#server/utils/memory/trait-extraction.js')
+    const { User } = await import('#server/models/user')
+    const { Log } = await import('#server/models/log')
+    const { analyzeEnergyState } = await import('#server/utils/energy')
+    const { determineUserCohort } = await import('#server/utils/memory/cohort-determination')
+    const { extractUserTraits } = await import('#server/utils/memory/trait-extraction')
     const { Op } = await import('sequelize')
 
     const sevenDaysAgo = dayjs().subtract(7, 'day').toDate()
@@ -570,20 +565,16 @@ async function executeWeeklyCohortJob(): Promise<JobResult> {
         )
 
         // Persist to user metadata
-        const metadata = (user as any).metadata as any || {}
-        await (user as any).set({
-          metadata: {
-            ...metadata,
-            physiologicalCohort: {
-              archetype: cohort.archetype,
-              behavioralCohort: cohort.behavioralCohort,
-              description: cohort.description,
-              energyStatus: energyState.status,
-              energyTrajectory: energyState.trajectory,
-              computedAt: new Date().toISOString(),
-            },
-          }
-        }).save()
+        await user.mergeMetadata({
+          physiologicalCohort: {
+            archetype: cohort.archetype,
+            behavioralCohort: cohort.behavioralCohort,
+            description: cohort.description,
+            energyStatus: energyState.status,
+            energyTrajectory: energyState.trajectory,
+            computedAt: new Date().toISOString(),
+          },
+        })
 
         results.processed++
         console.log(`  ${user.email}: ${cohort.archetype} / ${cohort.behavioralCohort} / ATP ${energyState.currentLevel}%`)
@@ -860,8 +851,8 @@ async function executeWeeklyLOTAIStory(): Promise<JobResult> {
   console.log('─'.repeat(60))
 
   try {
-    const { Log } = await import('#server/models/log.js')
-    const { User } = await import('#server/models/user.js')
+    const { Log } = await import('#server/models/log')
+    const { User } = await import('#server/models/user')
     const { Op } = await import('sequelize')
 
     const sevenDaysAgo = dayjs().subtract(7, 'day').toDate()
@@ -950,7 +941,7 @@ async function executeWeeklyLOTAIStory(): Promise<JobResult> {
 
       // Write lot_ai_story log event
       await Log.create({
-        userId: parseInt(userId),
+        userId, // a UUID: parseInt() made every weekly story insert fail
         event: 'lot_ai_story',
         text: storyText,
         metadata: {
@@ -967,22 +958,18 @@ async function executeWeeklyLOTAIStory(): Promise<JobResult> {
 
       // Store in user metadata for API access
       try {
-        const user = await User.findOne({ where: { id: parseInt(userId) } })
+        const user = await User.findOne({ where: { id: userId } })
         if (user) {
-          const meta = (user.metadata as any) || {}
-          await user.set({
-            metadata: {
-              ...meta,
-              weeklyStory: {
-                text: storyText,
-                weekNumber,
-                weekYear,
-                weekTone,
-                dominantMood,
-                generatedAt: new Date().toISOString(),
-              },
+          await user.mergeMetadata({
+            weeklyStory: {
+              text: storyText,
+              weekNumber,
+              weekYear,
+              weekTone,
+              dominantMood,
+              generatedAt: new Date().toISOString(),
             },
-          }).save()
+          })
         }
       } catch (_) {}
 

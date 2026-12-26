@@ -318,6 +318,8 @@ const App = () => {
         }
       }
 
+      stores.confirmThemeFromServer(!!user.metadata?.theme)
+
       // Sync timeChime setting from user (server) to local store
       if (user.timeChime !== undefined) {
         stores.isTimeChimeEnabled.set(user.timeChime)
@@ -325,9 +327,7 @@ const App = () => {
       }
 
       // Sync badges from server metadata to localStorage (multi-device support)
-      if (user.metadata?.badges) {
-        hydrateBadgesFromServer(user.metadata.badges as any)
-      }
+      hydrateBadgesFromServer((user.metadata?.badges ?? {}) as any)
 
       if (!user.firstName && !user.lastName) {
         stores.goTo('settings')

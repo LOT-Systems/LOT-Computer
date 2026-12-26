@@ -12,7 +12,7 @@ import { useStore } from '@nanostores/react'
 import * as stores from '#client/stores'
 import { ProgressBars } from '#client/utils/progressBars'
 import { selfAssembly, phaseSymbol, phaseLabel, recomputeAssembly, type AssembledModule } from '#client/stores/selfAssembly'
-import { useEnergy, useLogs } from '#client/queries'
+import { useEnergy, useLogs, useProfile } from '#client/queries'
 import {
   getPhysiologicalReport,
   getEnrichedPhysiologicalReport,
@@ -1534,7 +1534,9 @@ export function SystemProgressWidget() {
   const assembly = useStore(selfAssembly)
   const { data: energyData } = useEnergy()
   const { data: logs = [] } = useLogs()
-  const [cohortData, setCohortData] = React.useState<{ archetype?: string; behavioralCohort?: string } | null>(null)
+  // Shares the cached /api/user-profile request with the other widgets
+  const { data: profile } = useProfile()
+  const cohortData = profile?.archetype || profile?.behavioralCohort ? profile : null
 
   // Last 3 non-empty user-written note entries for OS Journal field surface
   const recentEntries = React.useMemo(() => {
@@ -1570,18 +1572,6 @@ export function SystemProgressWidget() {
   React.useEffect(() => {
     const stop = startBackgroundQOSMonitor()
     return stop
-  }, [])
-
-  // Load physiological cohort classification from user-profile (server-derived archetype)
-  React.useEffect(() => {
-    fetch('/api/user-profile')
-      .then(res => res.json())
-      .then(data => {
-        if (data.archetype || data.behavioralCohort) {
-          setCohortData({ archetype: data.archetype, behavioralCohort: data.behavioralCohort })
-        }
-      })
-      .catch(() => {})
   }, [])
 
   // Load OS journal (vitals snapshots + signal reports) when view is active

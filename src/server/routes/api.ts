@@ -647,17 +647,14 @@ export default async (fastify: FastifyInstance) => {
       const { theme, baseColor, accentColor, customThemeEnabled } = req.body
 
       // Store theme in user metadata for public profile
-      const currentMetadata = req.user.metadata || {}
-      const updatedMetadata = {
-        ...currentMetadata,
+      await req.user.mergeMetadata({
         theme: {
           theme,
           baseColor: baseColor || null,
           accentColor: accentColor || null,
           customThemeEnabled,
         },
-      }
-      await req.user.set({ metadata: updatedMetadata }).save()
+      })
       sync.emit('settings_updated', { userId: req.user.id })
 
       reply.ok()
@@ -681,30 +678,33 @@ export default async (fastify: FastifyInstance) => {
     }>, reply) => {
       const { earnedBadges, badgeTheme, newBadges } = req.body
 
-      const validBadges = ['milestone_7', 'milestone_30', 'milestone_100']
+      // The badge codex lives in the client bundle, so check the id format rather than
+      // a list: a fixed list of 3 ids silently dropped every other badge ever earned.
+      const isBadgeId = (b: unknown): b is string => typeof b === 'string' && /^[a-z0-9_]{1,64}$/.test(b)
       const validThemes = ['water', 'architecture']
 
-      const filtered = (earnedBadges || []).filter(b => validBadges.includes(b))
+      const filtered = (Array.isArray(earnedBadges) ? earnedBadges : []).filter(isBadgeId).slice(0, 2000)
       const theme = badgeTheme && validThemes.includes(badgeTheme) ? badgeTheme : null
 
       const currentMetadata = req.user.metadata || {}
       const serverBadges: string[] = (currentMetadata as any).badges?.earnedBadges || []
-      const merged = Array.from(new Set([...serverBadges, ...filtered]))
+      const merged = Array.from(new Set([...serverBadges, ...filtered])).slice(0, 2000)
 
-      const updatedMetadata = {
-        ...currentMetadata,
+      await req.user.mergeMetadata({
         badges: {
           earnedBadges: merged,
           badgeTheme: theme,
           lastSynced: new Date().toISOString(),
         },
-      }
-      await req.user.set({ metadata: updatedMetadata }).save()
+      })
 
-      if (newBadges && newBadges.length > 0) {
+      // Streak milestones only: the other ~830 badges would flood the Log
+      const milestones = Array.from(new Set(Array.isArray(newBadges) ? newBadges : [])).filter(
+        (b) => /^milestone_\d{1,3}$/.test(b) && !serverBadges.includes(b)
+      )
+      if (milestones.length > 0) {
         const context = await getLogContext(req.user)
-        for (const badgeId of newBadges) {
-          if (!validBadges.includes(badgeId)) continue
+        for (const badgeId of milestones) {
           await fastify.models.Log.create({
             userId: req.user.id,
             event: 'badge_unlock',
@@ -732,13 +732,7 @@ export default async (fastify: FastifyInstance) => {
       const { soundDescription } = req.body
 
       // Update user metadata with current sound description
-      const currentMetadata = req.user.metadata || {}
-      const updatedMetadata = {
-        ...currentMetadata,
-        currentSound: soundDescription,
-      }
-
-      await req.user.set({ metadata: updatedMetadata }).save()
+      await req.user.mergeMetadata({ currentSound: soundDescription ?? null })
 
       reply.ok()
     }
@@ -804,13 +798,7 @@ export default async (fastify: FastifyInstance) => {
       }
 
       // Update user metadata with privacy settings
-      const currentMetadata = req.user.metadata || {}
-      const updatedMetadata = {
-        ...currentMetadata,
-        privacy,
-      }
-
-      await req.user.set({ metadata: updatedMetadata }).save()
+      await req.user.mergeMetadata({ privacy })
       sync.emit('settings_updated', { userId: req.user.id })
 
       reply.ok()
@@ -2713,15 +2701,12 @@ export default async (fastify: FastifyInstance) => {
         const currentMetadata = req.user.metadata as any || {}
         const storyVersion = (currentMetadata.memoryStoryVersion || 0) + 1
 
-        await req.user.set({
-          metadata: {
-            ...currentMetadata,
-            lastMemoryStory: story,
-            lastMemoryStoryDate: new Date().toISOString(),
-            memoryStoryVersion: storyVersion,
-            memoryStoryAnswerCount: logs.length
-          }
-        }).save()
+        await req.user.mergeMetadata({
+          lastMemoryStory: story,
+          lastMemoryStoryDate: new Date().toISOString(),
+          memoryStoryVersion: storyVersion,
+          memoryStoryAnswerCount: logs.length
+        })
 
         console.log(`Memory Story v${storyVersion} saved to user metadata`)
       } catch (saveError: any) {
@@ -3148,12 +3133,7 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
       }
 
       // Save to metadata
-      await req.user.set({
-        metadata: {
-          ...currentMetadata,
-          world: updatedWorld
-        }
-      }).save()
+      await req.user.mergeMetadata({ world: updatedWorld })
 
       console.log(`Generated world element for user ${req.user.id}: ${elementType}`)
 
@@ -3736,15 +3716,12 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
       if (userState || recognizedPatterns) {
         try {
           const currentMetadata = req.user.metadata as any || {}
-          await req.user.set({
-            metadata: {
-              ...currentMetadata,
-              quantumIntentState: userState,
-              quantumIntentPatterns: recognizedPatterns,
-              quantumIntentLastSync: new Date().toISOString(),
-              quantumIntentSignalCount: (currentMetadata.quantumIntentSignalCount || 0) + signals.length,
-            }
-          }).save()
+          await req.user.mergeMetadata({
+            quantumIntentState: userState,
+            quantumIntentPatterns: recognizedPatterns,
+            quantumIntentLastSync: new Date().toISOString(),
+            quantumIntentSignalCount: (currentMetadata.quantumIntentSignalCount || 0) + signals.length,
+          })
           console.log(`Quantum Intent state saved to user metadata`)
         } catch (metadataError: any) {
           console.error('Failed to save Quantum Intent state to metadata:', metadataError.message)
@@ -5118,7 +5095,7 @@ OPERATOR RFI: ${query.trim()}`
       const fullPrompt = `${systemPrompt}\n\n${dataBlock}`
 
       try {
-        const { aiEngineManager } = await import('#server/utils/ai-engines.js')
+        const { aiEngineManager } = await import('#server/utils/ai-engines')
         const engine = aiEngineManager.getEngine('together')
 
         console.log(`🔍 QI RFI from ${req.user.email}: "${query.trim()}"`)
@@ -5337,7 +5314,7 @@ ${qieLogs.length > 0 ? qieLogs.map(l => `${(l.metadata?.pattern as string || '')
       const fullPrompt = `${systemPrompt}\n\n${dataBlock}`
 
       try {
-        const { aiEngineManager } = await import('#server/utils/ai-engines.js')
+        const { aiEngineManager } = await import('#server/utils/ai-engines')
         const engine = aiEngineManager.getEngine('together')
 
         console.log(`🔧 Assembly directive for ${req.user.email}`)
@@ -5481,7 +5458,7 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
       const fullPrompt = `${systemPrompt}\n\n${dataBlock}`
 
       try {
-        const { aiEngineManager } = await import('#server/utils/ai-engines.js')
+        const { aiEngineManager } = await import('#server/utils/ai-engines')
         const engine = aiEngineManager.getEngine('together')
 
         console.log(`🕯️ Prayer scripture for ${req.user.email}: "${(logText || '').substring(0, 80)}"`)
@@ -5628,7 +5605,7 @@ ${selfCareNotes.slice(0, 5).map(n => `- ${n}`).join('\n') || '- (none)'}`
       const fullPrompt = `${systemPrompt}\n\n${dataBlock}`
 
       try {
-        const { aiEngineManager } = await import('#server/utils/ai-engines.js')
+        const { aiEngineManager } = await import('#server/utils/ai-engines')
         const engine = aiEngineManager.getEngine('together')
 
         console.log(`📖 Story generation for ${req.user.email}: "${(logText || '').substring(0, 80)}"`)

@@ -2156,12 +2156,7 @@ export default async (fastify: FastifyInstance) => {
 
           if (result.success) {
             // Update user metadata with last summary date
-            await user.set({
-              metadata: {
-                ...metadata,
-                lastMonthlySummaryDate: new Date().toISOString()
-              }
-            }).save()
+            await user.mergeMetadata({ lastMonthlySummaryDate: new Date().toISOString() })
 
             results.sent++
             results.details.push({

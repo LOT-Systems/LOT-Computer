@@ -232,6 +232,9 @@ state.isMirrorOn.subscribe((value) => {
   }
 })
 
+/** Tell the theme store whether the profile had a theme; enables saving changes. */
+export let confirmThemeFromServer: (serverHasTheme: boolean) => void = () => {}
+
 // Initialize CSS custom properties on module load
 // This ensures theme colors are available immediately for Tailwind utilities
 if (typeof document !== 'undefined') {
@@ -254,40 +257,44 @@ if (typeof document !== 'undefined') {
 
   // Save theme changes to backend for public profile
   let saveThemeTimeout: NodeJS.Timeout | null = null
-  let isInitialLoad = true
+  const themePayload = () =>
+    JSON.stringify({
+      theme: theme.get(),
+      baseColor: baseColor.get(),
+      accentColor: accentColor.get(),
+      customThemeEnabled: isCustomThemeEnabled.get(),
+    })
+  let savedTheme: string | null = null
+
+  // Set by app.tsx once the profile is loaded. Until then nothing is saved: every page
+  // load used to write the theme back, which made each open tab refetch the profile.
+  confirmThemeFromServer = (serverHasTheme: boolean) => {
+    savedTheme = serverHasTheme ? themePayload() : ''
+    saveThemeToBackend()
+  }
 
   const saveThemeToBackend = () => {
-    // Skip the very first call (happens when subscriptions are set up)
-    if (isInitialLoad) {
-      isInitialLoad = false
-      return
-    }
+    if (savedTheme === null) return
 
     // Don't save on public profile pages
     if (typeof window !== 'undefined' && window.location.pathname.startsWith('/u/')) {
       return
     }
 
-    const currentTheme = theme.get()
-    const currentBase = baseColor.get()
-    const currentAcc = accentColor.get()
-    const currentCustomEnabled = isCustomThemeEnabled.get()
-
     if (saveThemeTimeout) clearTimeout(saveThemeTimeout)
     saveThemeTimeout = setTimeout(() => {
       // Only save if fetch API is available
       if (typeof fetch === 'undefined') return
+      const body = themePayload()
+      if (body === savedTheme) return
+      savedTheme = body
 
       fetch('/api/theme-change', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          theme: currentTheme,
-          baseColor: currentBase,
-          accentColor: currentAcc,
-          customThemeEnabled: currentCustomEnabled,
-        }),
+        body,
       }).catch(err => {
+        savedTheme = '' // let the next change retry
         // Silent fail - theme will still work locally
         console.debug('Theme save skipped:', err.message)
       })

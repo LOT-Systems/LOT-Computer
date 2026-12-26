@@ -99,6 +99,23 @@ export class User
     return this.email === 'vadikmarmeladov@gmail.com'
   }
 
+  /**
+   * Write only the given metadata keys, in one atomic statement. Saving a spread of
+   * `this.metadata` writes back every key as it was when the request began, so two
+   * overlapping requests erase each other (a slow Story save could undo a privacy change).
+   */
+  async mergeMetadata(patch: Record<string, unknown>): Promise<void> {
+    const [rows] = await sequelize.query(
+      `UPDATE users SET metadata = COALESCE(metadata, '{}'::jsonb) || $patch::jsonb, "updatedAt" = NOW()
+       WHERE id = $id RETURNING metadata`,
+      { bind: { patch: JSON.stringify(patch), id: this.id } }
+    )
+    const saved = (rows as { metadata: UserModel['metadata'] }[])[0]
+    if (!saved) return
+    this.setDataValue('metadata', saved.metadata)
+    this.changed('metadata', false)
+  }
+
   async ping() {
     return this.set({ lastSeenAt: new Date() }).save()
   }

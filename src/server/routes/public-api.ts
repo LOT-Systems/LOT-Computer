@@ -988,15 +988,7 @@ export default async (fastify: FastifyInstance) => {
       // Increment profile visit counter
       const currentVisits = user.metadata?.profileVisits || 0
       const newVisits = currentVisits + 1
-      await models.User.update(
-        {
-          metadata: {
-            ...user.metadata,
-            profileVisits: newVisits
-          }
-        },
-        { where: { id: user.id } }
-      )
+      await user.mergeMetadata({ profileVisits: newVisits })
 
       // Build public profile response
       const profile: any = {
@@ -1078,10 +1070,7 @@ export default async (fastify: FastifyInstance) => {
             if (answerLogs.length >= 3) {
               const story = await generateMemoryStory(user, answerLogs)
               profile.memoryStory = story
-              await models.User.update(
-                { metadata: { ...meta, lastMemoryStory: story, lastMemoryStoryDate: new Date().toISOString(), memoryStoryVersion: (meta.memoryStoryVersion || 0) + 1, memoryStoryAnswerCount: answerLogs.length } },
-                { where: { id: user.id } }
-              )
+              await user.mergeMetadata({ lastMemoryStory: story, lastMemoryStoryDate: new Date().toISOString(), memoryStoryVersion: (meta.memoryStoryVersion || 0) + 1, memoryStoryAnswerCount: answerLogs.length })
             }
           }
         } catch (error: any) {
