@@ -368,6 +368,15 @@ export default async (fastify: FastifyInstance) => {
       if (body.tags) {
         body.tags = body.tags.map((tag: string) => tag.toLowerCase())
       }
+      // Stamp the first day of Usership: the 12-month year counts from here,
+      // not from signup. Kept if the tag is removed and granted again.
+      const hadUsership = user.tags.some((tag) => tag.toLowerCase() === 'usership')
+      const startsUsership = !hadUsership && !!body.tags?.includes('usership')
+      if (startsUsership && !user.metadata?.usershipStartedAt) {
+        user.set({
+          metadata: { ...user.metadata, usershipStartedAt: new Date().toISOString() },
+        })
+      }
       await user.set(body).save()
       return user
     }

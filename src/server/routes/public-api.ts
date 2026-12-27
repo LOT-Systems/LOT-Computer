@@ -15,6 +15,7 @@ import { extractUserTraits, determineUserCohort, calculateCorrelatedIndexes } fr
 import { generateMemoryStory } from '#server/utils/memory/story-generator'
 import { aiEngineManager } from '#server/utils/ai-engines'
 import { AI_ENGINE_PREFERENCE } from '#server/utils/memory/constants'
+import { DEMO_USERSHIP_YEAR } from '#server/utils/demo-usership-year'
 import config from '#server/config'
 import { toCelsius } from '#shared/utils'
 import fs from 'fs'
@@ -809,6 +810,7 @@ export default async (fastify: FastifyInstance) => {
         },
         soundDescription: 'Renaissance courtyard — distant church bells, fountain water, quill on parchment',
         memoryStory: 'The art of governance is the art of understanding human nature. Every morning in the Palazzo Vecchio, I observe the citizens below — their patterns of movement, their exchanges, their quiet rebellions. The weather shapes their temperament: rain brings introspection, sun brings ambition. A prince must read both the skies and the souls beneath them.',
+        usershipYear: DEMO_USERSHIP_YEAR,
         theme: {
           theme: 'dark',
           baseColor: null,

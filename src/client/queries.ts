@@ -25,6 +25,7 @@ import {
   UserSettings,
   WeatherRecord,
 } from '#shared/types'
+import type { UsershipYear } from '#shared/utils/usershipYear'
 import dayjs from '#client/utils/dayjs'
 import { DATE_TIME_FORMAT } from '#shared/constants'
 
@@ -285,6 +286,11 @@ export const useMyMemoryStory = () =>
   }>('/api/memory/story', {
     refetchOnWindowFocus: false,
   })()
+
+export const useUsershipYear = createQuery<UsershipYear>('/api/usership/year', {
+  refetchOnWindowFocus: false,
+  staleTime: 60 * 60 * 1000, // Chapters change once a month
+})
 
 // Get user's psychological profile (archetypes, values, patterns)
 export const useProfile = () =>

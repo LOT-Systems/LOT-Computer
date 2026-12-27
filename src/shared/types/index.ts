@@ -331,6 +331,8 @@ export type PublicProfile = {
   correlatedIndexes?: CorrelatedIndexes;
   // Self-assembly phase (server-computed from engagement data)
   assemblyPhase?: 'dormant' | 'awakening' | 'forming' | 'assembled' | 'integrated';
+  // Twelve-month chapters (demo account only — never exposed for real members)
+  usershipYear?: import('../utils/usershipYear').UsershipYear;
   // Demo account flag
   isDemo?: boolean;
   // Legacy level unlock widgets
