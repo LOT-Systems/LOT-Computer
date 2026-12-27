@@ -6,6 +6,7 @@
  * Made in the USA | brand.lot-systems.com
  */
 
+import { operatorText } from '#server/utils/story-compression'
 import dayjs from '#server/utils/dayjs'
 
 /**
@@ -860,8 +861,9 @@ async function executeWeeklyLOTAIStory(): Promise<JobResult> {
   console.log('─'.repeat(60))
 
   try {
-    const { Log } = await import('#server/models/log.js')
-    const { User } = await import('#server/models/user.js')
+    // No ".js" here: package.json "imports" appends it, and ".js.js" does not resolve
+    const { Log } = await import('#server/models/log')
+    const { User } = await import('#server/models/user')
     const { Op } = await import('sequelize')
 
     const sevenDaysAgo = dayjs().subtract(7, 'day').toDate()
@@ -894,7 +896,8 @@ async function executeWeeklyLOTAIStory(): Promise<JobResult> {
       const checkins = logs.filter((l: any) => l.event === 'emotional_checkin')
       const selfCare  = logs.filter((l: any) => ['self_care_complete', 'self_care_completed'].includes(l.event))
       const intentions = logs.filter((l: any) => l.event === 'intention')
-      const notes = logs.filter((l: any) => ['note', 'journal'].includes(l.event))
+      // The Log keeps one empty note open as the input field; it is not an entry
+      const notes = logs.filter((l: any) => l.event === 'note' && operatorText(l.text))
       const totalLogs = logs.length
 
       // Derive dominant mood
@@ -950,7 +953,7 @@ async function executeWeeklyLOTAIStory(): Promise<JobResult> {
 
       // Write lot_ai_story log event
       await Log.create({
-        userId: parseInt(userId),
+        userId, // UUID
         event: 'lot_ai_story',
         text: storyText,
         metadata: {
@@ -967,7 +970,7 @@ async function executeWeeklyLOTAIStory(): Promise<JobResult> {
 
       // Store in user metadata for API access
       try {
-        const user = await User.findOne({ where: { id: parseInt(userId) } })
+        const user = await User.findOne({ where: { id: userId } })
         if (user) {
           const meta = (user.metadata as any) || {}
           await user.set({

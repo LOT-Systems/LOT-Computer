@@ -40,6 +40,20 @@ import { analyzeUserPatterns, findCohortMatches, type PatternInsight } from '#se
 import { generateContextualPrompts, generatePatternAwareQuestion, analyzePatternEvolution } from '#server/utils/contextual-prompts'
 import { analyzeEnergyState, generateEnergySuggestions } from '#server/utils/energy'
 import { generateUserNarrative } from '#server/utils/rpg-narrative'
+import {
+  SHIFT_WINDOW_DAYS,
+  STORY_MAX_ROWS,
+  STORY_PERIODS,
+  STORY_SOURCE_EVENTS,
+  composeLocalStory,
+  compressStory,
+  detectShift,
+  isStoryPeriod,
+  operatorText,
+  renderDigest,
+  renderShiftForPrompt,
+  toMoments,
+} from '#server/utils/story-compression'
 import { generateChatCatalysts, generateConversationStarters, shouldShowChatCatalyst } from '#server/utils/cohort-chat-catalyst'
 import { generateCompassionateInterventions, shouldShowIntervention } from '#server/utils/compassionate-interventions'
 import dayjs from '#server/utils/dayjs'
@@ -1086,6 +1100,8 @@ export default async (fastify: FastifyInstance) => {
       'emotional_checkin', 'settings_change', 'system_snapshot',
       'weekly_summary_response', 'calendar_entry', 'qi_rfi',
       'assembly_directive', 'prayer_scripture',
+      // /story output — requested by the operator, rendered as STORY [PERIOD]:
+      'generated_story',
       // Physiological + archetype events (background job outputs)
       'physiological_cohort', 'archetype_shift', 'scheduled_job',
       // Achievement + goal events
@@ -1218,7 +1234,7 @@ export default async (fastify: FastifyInstance) => {
       where: {
         userId: req.user.id,
         ...(req.user.hideActivityLogs
-          ? { event: 'note' }
+          ? { event: { [Op.in]: ['note', 'generated_story'] } }
           : { event: { [Op.in]: displayableEvents } }),
       },
       order: [['createdAt', 'DESC']],
@@ -1596,7 +1612,10 @@ export default async (fastify: FastifyInstance) => {
       reply
     ) => {
       const text = (req.body.text || '').trim().slice(0, MAX_LOG_TEXT_LENGTH)
-      const log = await fastify.models.Log.findByPk(req.params.id)
+      // Scoped to the owner: a log id alone must never grant write access
+      const log = await fastify.models.Log.findOne({
+        where: { id: req.params.id, userId: req.user.id },
+      })
       if (!log) return reply.throw.notFound()
       if (log.event !== 'note') return log
 
@@ -1609,9 +1628,14 @@ export default async (fastify: FastifyInstance) => {
 
       await log.set({ text }).save()
       process.nextTick(async () => {
-        if (!Object.keys(log.context).length) {
-          const context = await getLogContext(req.user)
-          await log.set({ context }).save()
+        try {
+          if (!Object.keys(log.context || {}).length) {
+            const context = await getLogContext(req.user)
+            await log.set({ context }).save()
+          }
+        } catch (error: any) {
+          // Fire-and-forget: an unhandled rejection here would stop the server
+          console.error('Log context capture failed:', error?.message)
         }
       })
       return log
@@ -2219,7 +2243,28 @@ export default async (fastify: FastifyInstance) => {
           }
 
           // Build prompt with context - buildPrompt already handles duplicate detection
-          const prompt = await buildPrompt(req.user, logs, isWeekend, quantumState)
+          const basePrompt = await buildPrompt(req.user, logs, isWeekend, quantumState)
+
+          // The machine asks first: if the Log shows a spike or a change of
+          // pattern, let today's question open that topic.
+          let shiftBlock = ''
+          try {
+            const shiftLogs = await fastify.models.Log.findAll({
+              where: {
+                userId: req.user.id,
+                event: { [Op.in]: ['note', 'emotional_checkin'] },
+                createdAt: { [Op.gte]: dayjs().subtract(SHIFT_WINDOW_DAYS, 'day').toDate() },
+              },
+              order: [['createdAt', 'DESC']],
+              limit: 500,
+            })
+            shiftBlock = renderShiftForPrompt(
+              detectShift(toMoments(shiftLogs, req.user.timeZone), new Date())
+            )
+          } catch (error: any) {
+            console.warn('Signal shift detection skipped:', error?.message)
+          }
+          const prompt = basePrompt + shiftBlock
 
           // Generate question - AI already has instructions to avoid duplicates from buildPrompt
           const question = await completeAndExtractQuestion(prompt, req.user, promptsShownToday)
@@ -5071,10 +5116,9 @@ OPERATOR RFI: ${query.trim()}`
       const fullPrompt = `${systemPrompt}\n\n${dataBlock}`
 
       try {
-        const { aiEngineManager } = await import('#server/utils/ai-engines.js')
+        const { aiEngineManager } = await import('#server/utils/ai-engines')
         const engine = aiEngineManager.getEngine('together')
 
-        console.log(`🔍 QI RFI from ${req.user.email}: "${query.trim()}"`)
 
         const assessment = await engine.generateCompletion(fullPrompt, 512)
 
@@ -5290,10 +5334,9 @@ ${qieLogs.length > 0 ? qieLogs.map(l => `${(l.metadata?.pattern as string || '')
       const fullPrompt = `${systemPrompt}\n\n${dataBlock}`
 
       try {
-        const { aiEngineManager } = await import('#server/utils/ai-engines.js')
+        const { aiEngineManager } = await import('#server/utils/ai-engines')
         const engine = aiEngineManager.getEngine('together')
 
-        console.log(`🔧 Assembly directive for ${req.user.email}`)
 
         const directive = await engine.generateCompletion(fullPrompt, 256)
 
@@ -5434,10 +5477,8 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
       const fullPrompt = `${systemPrompt}\n\n${dataBlock}`
 
       try {
-        const { aiEngineManager } = await import('#server/utils/ai-engines.js')
+        const { aiEngineManager } = await import('#server/utils/ai-engines')
         const engine = aiEngineManager.getEngine('together')
-
-        console.log(`🕯️ Prayer scripture for ${req.user.email}: "${(logText || '').substring(0, 80)}"`)
 
         const scripture = await engine.generateCompletion(fullPrompt, 256)
 
@@ -5479,9 +5520,10 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
   )
 
   // ============================================================================
-  // STORY — Contextual AI Story
-  // Generates a 1-2 paragraph story based on recent logs, self-care events,
-  // and widget data. The story reflects the operator's recent journey.
+  // STORY — /story [day|week|month|year]
+  // LOT user data -> compressStory() -> AI vendor -> stored generated_story.
+  // Without a vendor the story is composed from the same digest.
+  // Reference: docs/technical/LOG-ENTRY-SYSTEM.md
   // ============================================================================
   fastify.post(
     '/story',
@@ -5489,7 +5531,8 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
     async (
       req: FastifyRequest<{
         Body: {
-          logText: string
+          logText?: string
+          period?: string
           quantumState?: {
             energy?: string
             clarity?: string
@@ -5513,105 +5556,118 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
         })
       }
 
-      const { logText, quantumState, userIndex } = req.body
+      const { quantumState, userIndex } = req.body || {}
+      const period = isStoryPeriod(req.body?.period) ? req.body.period : 'week'
+      const now = new Date()
+      const since = dayjs(now).subtract(Math.max(STORY_PERIODS[period].days, SHIFT_WINDOW_DAYS), 'day')
 
-      const logs = await fastify.models.Log.findAll({
-        where: { userId: req.user.id },
-        order: [['createdAt', 'DESC']],
-        limit: 200,
+      const [logs, machineLogs, storiesTold] = await Promise.all([
+        fastify.models.Log.findAll({
+          where: {
+            userId: req.user.id,
+            event: { [Op.in]: STORY_SOURCE_EVENTS },
+            createdAt: { [Op.gte]: since.toDate() },
+          },
+          order: [['createdAt', 'DESC']],
+          limit: STORY_MAX_ROWS,
+        }),
+        fastify.models.Log.findAll({
+          where: {
+            userId: req.user.id,
+            event: { [Op.in]: ['generated_story', 'prayer_scripture'] },
+          },
+          attributes: ['text'],
+          order: [['createdAt', 'DESC']],
+          limit: 200,
+        }),
+        fastify.models.Log.count({
+          where: { userId: req.user.id, event: 'generated_story' },
+        }),
+      ])
+
+      const machineTexts = machineLogs.map((l) => l.text || '').filter(Boolean)
+      const digest = compressStory(logs, {
+        period,
+        now,
+        timeZone: req.user.timeZone,
+        machineTexts,
       })
 
-      const recentEntries = logs
-        .filter(l => l.event === 'log_entry' || l.event === 'journal')
-        .slice(0, 10)
-        .map(l => (l.text || '').substring(0, 200))
-        .filter(Boolean)
-
-      const moodLogs = logs.filter(l => l.event === 'emotional_checkin').slice(0, 10)
-      const recentMoods = moodLogs.map(l => (l.metadata?.emotionalState as string || '').toUpperCase()).filter(Boolean)
-
-      const selfCareLogs = logs.filter(l =>
-        l.event === 'memory_answer' || l.event === 'self_care_checkin' || l.event === 'energy_checkin'
-      ).slice(0, 10)
-      const selfCareNotes = selfCareLogs.map(l => {
-        const q = (l.metadata?.question as string || '')
-        const a = (l.metadata?.option as string || l.metadata?.answer as string || '')
-        return q && a ? `${q}: ${a}` : ''
-      }).filter(Boolean)
-
-      let stateBlock = ''
-      if (quantumState && quantumState.energy) {
-        stateBlock = `OPERATOR STATE: ${quantumState.energy} energy, ${quantumState.clarity} clarity, ${quantumState.alignment} alignment`
-      }
-      if (userIndex && userIndex.overall !== undefined) {
-        stateBlock += `\nUSER INDEX: ${userIndex.overall}/100 (trend: ${userIndex.trend || '—'})`
+      if (!digest.moments.length) {
+        return {
+          story: `Nothing logged in this ${STORY_PERIODS[period].label} yet. Write one line and the story begins.`,
+          logId: null,
+          period,
+        }
       }
 
-      const systemPrompt = `You are the Story module of LOT Systems — a personal operating system that weaves the operator's recent data into a short narrative.
+      const shift = detectShift(toMoments(logs, req.user.timeZone, machineTexts), now)
+      const currentEntry = operatorText(req.body?.logText, machineTexts).slice(0, 600)
 
-The operator typed a log entry and invoked /story. Your task: write 1-2 paragraphs (100-200 words) that reflect their recent journey, mood trajectory, and self-care patterns. The story should feel personal, grounded, and real — not generic motivational writing.
+      const state: string[] = []
+      if (quantumState?.energy) {
+        state.push(`${quantumState.energy} energy, ${quantumState.clarity} clarity, ${quantumState.alignment} alignment`)
+      }
+      if (userIndex?.overall !== undefined) {
+        state.push(`user index ${userIndex.overall}/100 (trend: ${userIndex.trend || '—'})`)
+      }
+
+      const prompt = `You are the Story module of LOT Systems, a self-care system that compresses a person's own records into a short narrative.
+
+Write the story of the operator's ${STORY_PERIODS[period].label} in 1-2 paragraphs, under 180 words, second person ("You...").
 
 RULES:
-- Write in second person ("You...")
-- Draw from their actual log entries, moods, and self-care answers below
-- Reference specific details from their data — make it feel like THEIR story
-- If they've been consistent with check-ins, acknowledge the discipline
-- If there are gaps or struggle, acknowledge that with compassion
-- The tone should match their current energy: reflective if low, energized if high
-- End with a single forward-looking sentence — not a pep talk, just a quiet truth
-- Return ONLY the story paragraphs. No title. No commentary. No preamble.
-- Keep it under 200 words.`
+- Use only facts from the record below. Never invent events, people, places or feelings.
+- The high peak and the low peak are the spine of the story. If one is not recorded, do not mention it.
+- Weather, city and moon are the setting of a moment. Use one or two such details, not a list.
+- Acknowledge difficulty plainly. Do not diagnose, advise, praise or motivate.
+- End with one quiet sentence that is true of the record.
+- Return only the paragraphs. No title, no preamble.
 
-      const dataBlock = `
-OPERATOR LOG ENTRY: "${logText || '(no text)'}"
+THE RECORD
+${renderDigest(digest)}
 
-${stateBlock ? stateBlock : 'STATE: unknown'}
+CURRENT STATE: ${state.join('; ') || 'unknown'}
+WRITING NOW: ${currentEntry ? `"${currentEntry}"` : '(nothing besides the command)'}`
 
-RECENT MOODS: ${recentMoods.slice(0, 5).join(', ') || 'NO DATA'}
-
-RECENT LOG ENTRIES:
-${recentEntries.slice(0, 5).map(e => `- ${e}`).join('\n') || '- (none)'}
-
-SELF-CARE DATA:
-${selfCareNotes.slice(0, 5).map(n => `- ${n}`).join('\n') || '- (none)'}`
-
-      const fullPrompt = `${systemPrompt}\n\n${dataBlock}`
-
+      let story = ''
+      let source: 'ai' | 'local' = 'ai'
       try {
-        const { aiEngineManager } = await import('#server/utils/ai-engines.js')
-        const engine = aiEngineManager.getEngine('together')
-
-        console.log(`📖 Story generation for ${req.user.email}: "${(logText || '').substring(0, 80)}"`)
-
-        const story = await engine.generateCompletion(fullPrompt, 512)
-
-        const cleaned = story.trim().replace(/^["']|["']$/g, '')
-
-        const context = await getLogContext(req.user)
-        const storyLog = await fastify.models.Log.create({
-          userId: req.user.id,
-          text: cleaned,
-          event: 'generated_story',
-          context,
-          metadata: {
-            story: cleaned,
-            logText: (logText || '').substring(0, 500),
-            quantumState: quantumState || null,
-            timestamp: new Date().toISOString(),
-          },
-        })
-
-        return {
-          story: cleaned,
-          logId: storyLog.id,
-        }
+        const { aiEngineManager } = await import('#server/utils/ai-engines')
+        const completion = await aiEngineManager.getEngine('together').generateCompletion(prompt, 512)
+        story = completion.trim().replace(/^["']|["']$/g, '')
       } catch (error: any) {
-        console.error('Story generation failed:', error)
-        return {
-          story: 'The system holds your data quietly. When the engine returns, your story will be here.',
-          logId: null,
-        }
+        console.error('Story generation: vendor unavailable, composing locally:', error?.message)
       }
+      if (!story) {
+        story = composeLocalStory(digest)
+        source = 'local'
+      }
+
+      const metadata = {
+        story,
+        source,
+        period,
+        from: digest.from,
+        to: digest.to,
+        chapter: storiesTold + 1,
+        counts: digest.counts,
+        activeDays: digest.activeDays,
+        dominantMood: digest.dominantMood,
+        high: digest.high && { day: digest.high.day, mood: digest.high.mood },
+        low: digest.low && { day: digest.low.day, mood: digest.low.mood },
+        followUp: shift?.question || null,
+        shift: shift?.kind || null,
+      }
+      const storyLog = await fastify.models.Log.create({
+        userId: req.user.id,
+        text: story,
+        event: 'generated_story',
+        context: await getLogContext(req.user),
+        metadata,
+      })
+
+      return { ...metadata, logId: storyLog.id }
     }
   )
 }

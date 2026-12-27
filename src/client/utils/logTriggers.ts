@@ -69,6 +69,75 @@ const RULES: TriggerRule[] = [
   { trigger: 'how-checkin',    emojis: [],        keywords: ['how'] },
 ]
 
+// ----------------------------------------------------------------------
+// Command registry — the single source for /system.
+// A command that is not listed here does not appear on the help screen,
+// so scripts/tests/test-log-system.ts fails when a trigger with keywords
+// has no entry.
+// ----------------------------------------------------------------------
+export interface LogCommand {
+  trigger: LogTrigger
+  usage: string
+  description: string
+}
+
+export const LOG_COMMANDS: LogCommand[] = [
+  { trigger: 'story-mode',     usage: '/story [period]', description: 'Your story: day, week, month or year (default: week)' },
+  { trigger: 'system-help',    usage: '/system',         description: 'All commands' },
+  { trigger: 'how-checkin',    usage: '/how',            description: 'Open LOT AI check-in (System tab)' },
+  { trigger: 'qi-rfi',         usage: '/qi [question]',  description: 'Ask the Quantum Intelligence engine' },
+  { trigger: 'prayer-mode',    usage: '/prayer',         description: 'Generate contextual scripture' },
+  { trigger: 'breathe',        usage: '/breathe',        description: '4-2-6 breathing exercise' },
+  { trigger: 'freeze-widgets', usage: '/freeze',         description: 'Pause and reflect protocol' },
+  { trigger: 'force-fast',     usage: '/fast',           description: 'Orthodox fasting calendar' },
+  { trigger: 'ai-scan',        usage: '/scan',           description: 'System status overview' },
+  { trigger: 'qos-report',     usage: '/qos',            description: 'Quantum OS state analysis' },
+  { trigger: 'assembly-check', usage: '/assembly',       description: 'Self-assembly module status' },
+  { trigger: 'phys-report',    usage: '/phys',           description: 'Physiological cohort report' },
+  { trigger: 'silent-mode',    usage: '/silent',         description: 'Acknowledge a quiet signal stream' },
+  { trigger: 'sil-check',      usage: '/sil',            description: 'Signal silence check' },
+  { trigger: 'toggle-synth',   usage: '/synth',          description: 'Toggle keyboard sound' },
+  { trigger: 'radio-toggle',   usage: '/radio',          description: 'Toggle radio' },
+  { trigger: 'night-mode',     usage: '/night',          description: 'Dark mode' },
+]
+
+/** Triggers reachable by typing a slash command (used by the registry test). */
+export const KEYWORD_TRIGGERS: LogTrigger[] = RULES.filter(r => r.keywords.length).map(r => r.trigger)
+
+// ----------------------------------------------------------------------
+// Commands that take an argument. They cannot fire on the keystroke that
+// completes the keyword: at "/story" the operator may still be typing
+// "month", and at "/qi" there is no question yet. The editor evaluates
+// them once typing settles, and fires when the parsed value changes.
+// ----------------------------------------------------------------------
+export const SETTLED_TRIGGERS: LogTrigger[] = ['story-mode', 'qi-rfi']
+
+export type StoryPeriod = 'day' | 'week' | 'month' | 'year'
+
+/** Period of the last /story in the text (or of a bare 📖), null if none. */
+export function parseStoryCommand(text: string): StoryPeriod | null {
+  if (!text) return null
+  const re = /(?:^|\s)\/story(?![a-z0-9_-])(?:[ \t]+(today|day|week|month|year)(?![a-z0-9_-]))?/gi
+  let last: StoryPeriod | null = null
+  for (let m = re.exec(text); m; m = re.exec(text)) {
+    const arg = (m[1] || 'week').toLowerCase()
+    last = arg === 'today' ? 'day' : (arg as StoryPeriod)
+  }
+  return last || (text.includes('📖') ? 'week' : null)
+}
+
+/** Question following the last /qi on its line, null if none was typed yet. */
+export function parseQiQuery(text: string): string | null {
+  if (!text) return null
+  const re = /(?:^|\s)\/qi[ \t]+([^\n]+)/gi
+  let last: string | null = null
+  for (let m = re.exec(text); m; m = re.exec(text)) {
+    const query = m[1].trim()
+    if (query.length >= 2) last = query
+  }
+  return last
+}
+
 /**
  * Returns every trigger present in `text`. An empty array means the
  * text is ordinary. Order reflects the order of `RULES`, not the
