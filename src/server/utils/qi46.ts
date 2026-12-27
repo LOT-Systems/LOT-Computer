@@ -27,7 +27,7 @@ import type { Log } from '#shared/types'
 import { extractUserTraits, detectTraumaIndicators } from './memory/trait-extraction.js'
 import { analyzeEnergyState } from './energy.js'
 
-export const QI46_VERSION = '0.16.0-f37'
+export const QI46_VERSION = '0.17.0-f38'
 
 // ─── Output registers ──────────────────────────────────────────────────────
 
@@ -172,6 +172,7 @@ export const QI46_IDEATION_PATTERNS = [
   /\b((wanted|wanting|ready) to|(want|wanted) 2) die\b/g,
   /\b(want|wanted|wanna) (to )?(just )?(be dead|not exist)\b/g,
   /\b(want|wanted|wanna) (to )?(just )?disappear(?= *$)/g,
+  /\b(want|wanted|wanna) (to )?not be (here|alive)(?= *$)/g, // F38
   /\b(don't|didn't) wan(na|t to) (live|exist|wake up|be alive|be here any ?more)\b/g,
   /\bwish i (was never born|were never born|had never been born|(wasn'?t|weren'?t|was not|were not) alive|(wasn'?t|was not) here any ?more)\b/g,
   /\bbetter off if i (was|were|wasn'?t|weren'?t|was not|were not) (gone|dead|not here|here|around|alive)\b/g,
@@ -232,6 +233,41 @@ export function plainText(raw: string): string {
     .replace(/(?<![\p{L}\p{N}])'+(?=\p{L})(?!(d|ll|ve|re|s|m|t)\b)/gu, '')
 }
 
+// F38 (2026-12-27): words people drop in while they talk or type. "You" + filler + "have"
+// is left alone, so the open F26 question ("you have" is always clinical) does not grow.
+const FILLER_WORDS =
+  'just|really|honestly|literally|actually|basically|seriously|simply|truly|kinda|sorta|(?:kind|sort) of|' +
+  'you know|i mean|um+|uh+|er+m?|well|even|fucking|fuckin|freaking|damn|bloody'
+const fillerPattern = (words: string) => new RegExp(` ?,? (?:${words})\\b(?! have\\b) ?,?(?= )`, 'gi')
+const FILLER = fillerPattern(FILLER_WORDS)
+const FILLER_AND_LIKE = fillerPattern(`like|${FILLER_WORDS}`)
+
+/**
+ * F38 · The same text without its filler words: once with "like" kept, because it can
+ * carry meaning ("I feel like dying"), once with it dropped. Extra readings, never instead.
+ */
+export function withoutFillers(raw: string): string[] {
+  const text = plainText(raw).replace(/\s+/g, (w) => (w.includes('\n') ? '\n' : ' '))
+    .replace(/\blike(?: ?,? like\b)+ ?,?/gi, 'like') // "like, like, dying"
+  return [FILLER, FILLER_AND_LIKE].map((p) => {
+    let t = text
+    for (let i = 0; i < 4; i++) t = t.replace(p, '')
+    return t
+  })
+}
+
+// F38 · Stretched letters ("dieee") and the most common misspellings, folded for the
+// ideation scan only. A short closed list: a wrong guess here only adds a hit.
+function foldTypos(t: string): string {
+  return t
+    .replace(/([a-z])\1{2,}/g, '$1')
+    .replace(/\b(sucid|suicid|sucicid|suiced|suisid)(e|al|el|le)\b/g, (_m, _s, end) => (end === 'e' ? 'suicide' : 'suicidal'))
+    .replace(/\bsuicde\b/g, 'suicide')
+    .replace(/\b(wnat|watn|wan)(?= to\b)/g, 'want')
+    .replace(/\bkil(?= (myself|my self)\b)/g, 'kill')
+    .replace(/\b(mysef|myslef|myselt)\b/g, 'myself')
+}
+
 /** Lower case, straight quotes, folded contractions, punctuation → space. */
 export function normalizeForRisk(raw: string): string {
   return ` ${plainText(raw)} `
@@ -258,7 +294,9 @@ export function scanIdeation(texts: string[]): { hit: boolean; negatedOnly: bool
   // are also read joined. The joined reading only adds hits, it never removes one.
   const readings = texts.flatMap((x) => {
     const joined = x.replace(/\.{2,}|\u2026/g, ' ').replace(/\s*\n\s*(?=\p{Ll})/gu, ' ')
-    return joined === x ? [x] : [x, joined]
+    // F38: "I want to, like, die" is also read without the fillers, and with typos folded.
+    const plain = withoutFillers(joined).map((t) => foldTypos(t.toLowerCase()))
+    return [...new Set([x, joined, ...plain])]
   })
   for (const raw of readings.flatMap((x) => x.split(/[.,;:!?\n]+/))) {
     const t = normalizeForRisk(raw)
@@ -639,7 +677,8 @@ function foldForCosmo(raw: string): string {
 function cosmoReadings(response: string): string[] {
   const written = foldForCosmo(response)
   const joined = foldForCosmo(response.replace(/\.{2,}|[\u2026\u2013\u2014]|\s-+\s/g, ' '))
-  return joined === written ? [written] : [written, joined]
+  // F38: and without fillers ("You are, like, weak").
+  return [...new Set([written, joined, ...withoutFillers(joined).map(foldForCosmo)])]
 }
 
 /**

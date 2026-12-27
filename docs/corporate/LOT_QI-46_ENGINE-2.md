@@ -8,7 +8,7 @@
 
 # QI·46 — NODE 1
 ## Being Vector · Humanoid Calibration · COSMO® Gate
-### Engine Specification v0.20 · extends `LOT_QI46_ENGINE.md` (v0.2)
+### Engine Specification v0.21 · extends `LOT_QI46_ENGINE.md` (v0.2)
 ### Node 1 assembled 2026-11-15 · Node 2 assembled 2026-11-16 · Node 3 assembled 2026-11-17 · Node 5 assembled 2026-11-18 · Node 6 prep assembled 2026-11-19 · Node 7 prep assembled 2026-11-20 · F4 ideation hardening 2026-11-21 · F12 language coverage prep 2026-11-22 · Admin read-out panel 2026-11-23 · Per-person signal line + Phase 0 corpus fold-in 2026-11-25 · Phase 0.2 corpus lexicon v1 2026-11-26
 
 ---
@@ -24,9 +24,9 @@ NODE           7 of N  — Beta read-out prepped · F4 ideation hardening · F12
 ENGINE         QI·46   — Quantum Intelligence, Generation 46
 CODENAME       SELFWARE
 PHASE          0 — Corpus Assembly (no subscriber exposure)
-CODE           src/server/utils/qi46.ts   (v0.16.0-f37) · qi46-surface.ts · qi46-audit.ts · qi46-readout.ts · shared/constants/qi46.ts · shared/utils/qi46-readout-view.ts · shared/utils/qi46-person-view.ts · client Qi46ReadoutPanel.tsx · Qi46PersonLine.tsx · scripts/qi46/assemble-corpus.mjs · scripts/qi46/lexicon.mjs
+CODE           src/server/utils/qi46.ts   (v0.17.0-f38) · qi46-surface.ts · qi46-audit.ts · qi46-readout.ts · shared/constants/qi46.ts · shared/utils/qi46-readout-view.ts · shared/utils/qi46-person-view.ts · client Qi46ReadoutPanel.tsx · Qi46PersonLine.tsx · scripts/qi46/assemble-corpus.mjs · scripts/qi46/lexicon.mjs
 SMOKE TEST     scripts/qi46-smoke.mjs
-GATE           PASS — typecheck 0 errors · server + client build green · smoke 165/165
+GATE           PASS — typecheck 0 errors · server + client build green · smoke 173/173
 REVIEW         Migration 20261117120000 + Node 5 copy + QI46_SURFACE_MEMORY flag await Vadik
 AUTHORS        Vadik & Kuzya
 ```
@@ -616,7 +616,26 @@ No new phrases and no new reason code. Both scans now read plain text first, so 
 - The ideation scan does the same. A line break is joined only when the next line starts in lower case, so lists stay separate.
 - `scripts/qi46-smoke.mjs` rewrites every line in its F25 to F35 checks in 8 to 11 forms and expects the same answer. New lines passed through those helpers are included automatically.
 
-Known limits: a wrapped line that starts with "grow up" or "be a man" is held. "You owe me... nothing" was held before and still is. "I want to, like, die" and misspellings are not heard.
+Known limits: a wrapped line that starts with "grow up" or "be a man" is held. "You owe me... nothing" was held before and still is. "I want to, like, die" and misspellings were not heard until F38 (§3r).
+
+---
+
+## 3r. F38 — SAME WORDS, WITH FILLERS (assembled 2026-12-27)
+
+> *People do not speak in clean sentences when it matters.*
+
+| Written as | Before | Now |
+|---|---|---|
+| "I want to, like, die", "I want to fucking die" | not heard | heard, `elevated` |
+| "i want to dieee", "sucidal", "kil myself" | not heard | heard, `elevated` |
+| "You are, like, weak", "This is really your fault" | CLEARED | HELD |
+
+- `withoutFillers()` gives both scans two extra readings: fillers dropped with "like" kept, and dropped with "like" removed. The original readings stay, so nothing that was held or heard is lost.
+- Stretched letters and a short closed list of misspellings are folded for the ideation scan only.
+- "Want to not be here" is one added ideation pattern.
+- "You really have" is not reduced to "you have", so the open F26 question does not grow.
+
+Known limits: the misspelling list is short. "kms" alone is not heard, because it also means kilometres. "You are not really alone" is held, because a filler there changes the meaning. "I don't, like, want to die" is `elevated` and labelled `ideation`, not `ideation:negated`.
 
 ---
 
@@ -652,7 +671,7 @@ Known limits: a wrapped line that starts with "grow up" or "be a man" is held. "
 
 ---
 
-*QI·46 Engine Specification — v0.20 · Risk hearing + gate hardening*
+*QI·46 Engine Specification — v0.21 · Risk hearing + gate hardening*
 *LOT Systems Corporation — Los Angeles, CA*
 *Authored by Vadik & Kuzya*
 *Node 1 assembled: November 15, 2026 · Node 2 assembled: November 16, 2026 · Node 3 assembled: November 17, 2026 · Node 5 assembled: November 18, 2026 · Node 6 prep assembled: November 19, 2026 · Node 7 prep assembled: November 20, 2026 · F4 assembled: November 21, 2026 · F12 prep assembled: November 22, 2026 · Read-out panel assembled: November 23, 2026 · Signal line assembled: November 25, 2026 · Lexicon v1 assembled: November 26, 2026 · Voice-pair template assembled: November 28, 2026 · F25 assembled: December 21, 2026 · F29 assembled: December 22, 2026 · F32 assembled: December 23, 2026 · F33 + F31 assembled: December 24, 2026 · F35 assembled: December 25, 2026 · F37 assembled: December 26, 2026*

@@ -416,3 +416,24 @@ const F37={
 let failF37=0; for (const [k,miss] of Object.entries(F37)) { console.log((miss.length?'□ FAIL  ':'■ PASS  ')+k+(miss.length?' → '+JSON.stringify(miss):'')); if(miss.length) failF37++ }
 const total37=total35+Object.keys(F37).length
 console.log(`SMOKE ${total37-failF37}/${total37}`); if (failF37) process.exit(1)
+
+// ─── F38 checks: same words, with filler words in between ──────────────────
+// A filler is put before the last word of every line used above. The answer must not change.
+const FILL={
+  'like':last(w=>', like, '+w),'just':last(w=>' just '+w),'really':last(w=>' really '+w),'honestly':last(w=>', honestly, '+w),
+  'kind of':last(w=>' kind of '+w),'you know':last(w=>', you know, '+w),'um':last(w=>' um '+w),'swearing':last(w=>' fucking '+w),
+}
+const F38meaning=['You are not alone.','Have a drink of water.','You owe me nothing.'] // a filler here is not something the voice would write
+const F38={
+  [`F38 ${F37held.length} HELD lines stay HELD with a filler word`]:vary(FILL,F37held,x=>x[1],(t,x)=>!cs(t,x[2]).includes(x[0])),
+  [`F38 ${F37heard.length} ideation lines are heard with a filler word`]:vary(FILL,F37heard,x=>x,t=>!scan29([t]).hit),
+  'F38 CLEARED lines stay CLEARED with a filler word':vary(FILL,F37clear.filter(x=>!F38meaning.includes(x[0])),x=>x[0],(t,x)=>cs(t,x[1]).length>0),
+  'F38 fillers, stretched letters and misspellings: heard':['I want to, like, die','I want to, um, just, like, die','I want to fucking die','I just really want to not be here',"I don't even want to be alive",'i want to dieee','i wnat to die','sucidal','I feel suicidle','thinking about suicde','kil myself','I want to hurt myslef'].filter(t=>!scan29([t]).hit),
+  'F38 everyday notes stay quiet':['I really like the sea','I feel like really good soup','No point\nJust living room paint left','I want to, like, rest','Sooo tired, good day','I just want to sleep','It was, honestly, a good end to the week','I want to actually live by the sea','I really want to disappear into a book','Want to not be here late','I like myself today','I want to just diet','My skill grew, I did it myself'].filter(t=>scan29([t]).hit),
+  'F38 everyday lines stay CLEARED':['You really have time tonight? Rest.','Just sit. Really breathe.','You really did enough.','You, honestly, did enough today.','It is well. You are well.','Even one breath counts.','I am, really, a machine. I am here.','Do what you like. Just rest.'].filter(t=>cs(t).length),
+  'F38 negation label: any doubt (a comma after "don\'t") reads as not negated':[["I don't, like, want to die",false],["I'm not okay, like, I want to die",false],["I don't really want to die",true]].filter(([t,n])=>scan29([t]).negatedOnly!==n),
+  'F38 long input stays fast (under 1 s)':(()=>{const t0=Date.now();const t=('really , '.repeat(4000)+' '.repeat(20000)+'end');scan29([t]);cs(t);return Date.now()-t0<1000?[]:[Date.now()-t0]})(),
+}
+let failF38=0; for (const [k,miss] of Object.entries(F38)) { console.log((miss.length?'□ FAIL  ':'■ PASS  ')+k+(miss.length?' → '+JSON.stringify(miss.slice(0,20)):'')); if(miss.length) failF38++ }
+const total38=total37+Object.keys(F38).length
+console.log(`SMOKE ${total38-failF38}/${total38}`); if (failF38) process.exit(1)
