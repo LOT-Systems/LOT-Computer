@@ -3428,6 +3428,29 @@ export function analyzeIntentions(): IntentionPattern[] {
     }
   }
 
+  // Pattern 152: Physiological-Log Synchrony — energy/self-care/mood (body) AND log/journal (record) active
+  // in the same 12h window, with the record following the body signal. Surfaces the log-dependency edge:
+  // the Log is the written trace of the physiological state, not a separate channel.
+  const twelveHoursMs = 12 * 60 * 60 * 1000
+  const recent12h = signals.filter(s => now - s.timestamp < twelveHoursMs)
+  const body152 = recent12h.filter(s => s.source === 'energy' || s.source === 'selfcare' || s.source === 'mood')
+  const bodySources152 = new Set(body152.map(s => s.source))
+  const record152 = recent12h.filter(s => s.source === 'log' || s.source === 'journal')
+  if (bodySources152.size >= 2 && record152.length >= 2) {
+    const firstBody152 = Math.min(...body152.map(s => s.timestamp))
+    const recordAfter152 = record152.filter(s => s.timestamp >= firstBody152)
+    if (recordAfter152.length >= 2) {
+      const syncBonus = Math.min((bodySources152.size - 2) * 0.06 + (recordAfter152.length - 2) * 0.02, 0.12)
+      patterns.push({
+        pattern: 'physiological-log-synchrony',
+        confidence: Math.min(0.66 + syncBonus, 0.78),
+        suggestedWidget: 'log',
+        suggestedTiming: 'passive',
+        reason: `PHYSLOG: Physiological-log synchrony — ${bodySources152.size} body channels and ${recordAfter152.length} log entries aligned within 12h. The record follows the body. Log is dependent on physiological state.`,
+      })
+    }
+  }
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
 
@@ -6498,6 +6521,20 @@ export function recordRecoveryIntelligenceArc(negMoodCount: number, careCount: n
     recoveryVelocityMs,
     arc: 'FELT→TENDED→RECOVERED→REFLECTED',
     loopStatus: 'COMPLETE',
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Record a physiological-log-synchrony event — body channels (energy / self-care / mood) and
+ * log entries aligned within 12h. Feeds P152 detection and the Log→physiology dependency edge.
+ */
+export function recordPhysiologicalLogSynchrony(bodyChannels: number, logEntries: number) {
+  recordSignal('log', 'physiological_log_synchrony', {
+    bodyChannels,
+    logEntries,
+    windowHours: 12,
+    edge: 'BODY→LOG',
     hour: new Date().getHours(),
   })
 }

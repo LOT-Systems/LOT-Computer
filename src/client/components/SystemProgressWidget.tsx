@@ -1457,6 +1457,20 @@ const SESSION_REPORTS: { date: string; session: string; assembled: string[] }[] 
       '781 badges · 258 word-turns · 24 secret boss · 151 patterns · 51 archetypes · 48 jobs · 190+ dep nodes · FM v113 · Wiki v87 · Day 1073+. The system is documented through its highest confirmed state.',
     ],
   },
+  {
+    version: 'qie-v114',
+    date: '2026-12-27',
+    title: 'Self-Assembly Report 2026-12-27 · QIE v114 · Physiological-Log Synchrony',
+    assembled: [
+      'Widget dependency audit: P152 suggestedWidget=log; PHYSLOG added to PATTERN_DISPLAY and PatternRecognitionWidget names.',
+      'Log dependency audit: body channels (energy / self-care / mood) → log/journal edge made explicit as BODY→LOG.',
+      'P152 physiological-log-synchrony: 2+ body channels and 2+ log entries within 12h, record following body signal. Confidence 0.66–0.78.',
+      'recordPhysiologicalLogSynchrony() signal recorder added; physiological_log_synchrony allowlisted in routes/api.ts.',
+      'Logs.tsx: PHYSLOG: minimalist military handler (BODY CHANNELS / LOG ENTRIES / BODY → LOG / 12H WINDOW).',
+      'Docs: LOT-SR-20261227-01 benchmark report, assembly log 2026-12-27, ledger appended.',
+      '152 patterns · 51 archetypes · 48 jobs. Archetype and job counts unchanged this session.',
+    ],
+  },
 ]
 
 // Assembly transmissions — the system talking to the person
@@ -1494,8 +1508,13 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-08-05',
+  date: '2026-12-27',
   message: [
+    'ASSEMBLY RUN — 2026-12-27 · QIE v114 · P152 PHYSLOG',
+    'Physiological-log synchrony: body channels and log entries aligned within 12h. The record follows the body.',
+    'Log handler PHYSLOG: added. Dependency edge BODY→LOG documented.',
+    'Status: DEPLOYED.',
+    '---',
     'ASSEMBLY RUN — 2026-08-05 · WIKI-v87 · FM v113 SYNC · Day 1073+',
     'Built: LOT-WIKI-v87. Six-level coherence architecture now complete and documented.',
     'Feedback applied: "The concept outlives the author. The self speaks every language the genre built."',

@@ -1213,6 +1213,8 @@ export default async (fastify: FastifyInstance) => {
       'quantum_presence_crystallization',
       'total_field_coherence',
       'recovery_intelligence_arc',
+      // v114: physiological-log synchrony (P152)
+      'physiological_log_synchrony',
     ]
     const logs = await fastify.models.Log.findAll({
       where: {

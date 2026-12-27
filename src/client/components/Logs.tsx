@@ -3629,6 +3629,29 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'physiological_log_synchrony') {
+          const bodyChannels = log.metadata?.bodyChannels as number | undefined
+          const logEntries = log.metadata?.logEntries as number | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="PHYSLOG:" blockView>
+                <div className="uppercase tracking-widest mb-4">PHYSIOLOGICAL-LOG SYNCHRONY</div>
+                {bodyChannels !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">BODY CHANNELS</span>
+                    <span className="tabular-nums">{bodyChannels}</span>
+                  </div>
+                )}
+                {logEntries !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">LOG ENTRIES</span>
+                    <span className="tabular-nums">{logEntries}</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">BODY → LOG / 12H WINDOW</div>
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event !== 'note') {
           if (!log.text) return null
           return (
