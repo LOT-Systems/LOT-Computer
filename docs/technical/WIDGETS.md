@@ -130,7 +130,7 @@ Delivers smart prompts based on log data and quantum pattern recognition. Cycles
 A compassionate care layer that detects semantic struggle patterns and surfaces supportive interventions. Shows the highest-severity intervention with actionable suggestions. Cycles through available interventions.
 
 - **Data Source:** `/api/interventions` endpoint (struggle detection and severity analysis)
-- **Connection:** Records intervention signals categorized by severity level; rendered through the narrative utility layer
+- **Connection:** Display only; records no signal. Rendered through the narrative utility layer
 
 ### Chat Catalyst Widget
 
