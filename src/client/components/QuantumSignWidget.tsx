@@ -11,6 +11,8 @@ import { Block } from '#client/components/ui'
 import { useStore } from '@nanostores/react'
 import * as stores from '#client/stores'
 import { useLogs } from '#client/queries'
+import { useAmbientSky } from '#client/hooks/useAmbientSky'
+import { formatLunarCountdown } from '#shared/utils/astrology'
 
 /**
  * Quantum Sign Widget — For subscribers whose payment is their last money
@@ -23,6 +25,7 @@ import { useLogs } from '#client/queries'
 export function QuantumSignWidget() {
   const me = useStore(stores.me)
   const { data: logs = [] } = useLogs()
+  const { reading: sky, countdown } = useAmbientSky()
   const [view, setView] = React.useState<'sign' | 'actions' | 'patches'>('sign')
   const [dismissed, setDismissed] = React.useState(false)
 
@@ -149,6 +152,9 @@ export function QuantumSignWidget() {
             <div>
               <div className="mb-2">Astrology: {patches.astrology.name}</div>
               <div className="opacity-30">{patches.astrology.desc}</div>
+              <div className="opacity-30">
+                Now: {sky.hourlyZodiac} • {sky.rokuyo} • {sky.moonPhase} ({formatLunarCountdown(countdown)})
+              </div>
             </div>
             <div>
               <div className="mb-2">Psychology: {patches.psychology.name}</div>

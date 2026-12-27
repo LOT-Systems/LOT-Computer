@@ -133,7 +133,7 @@ export function CosmicUpdateWidget() {
   })
 
   // Recomputed per render (cheap, pure); keeps the caption on today's reading.
-  const astro = getAstroMotif((me as any)?.timeZone ?? null)
+  const astro = getAstroMotif(me?.timeZone)
 
   if (!hasAccess || !visible) return null
 

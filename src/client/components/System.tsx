@@ -22,7 +22,8 @@ import { cn, formatNumberWithCommas } from '#client/utils'
 import dayjs from '#client/utils/dayjs'
 import { getUserTagByIdCaseInsensitive } from '#shared/constants'
 import { toCelsius, toFahrenheit } from '#shared/utils'
-import { getAmbientReading, getDaysUntilRokuyo, getLunarCountdown, formatLunarCountdown, buildAstroRhythm, rhythmMatches } from '#shared/utils/astrology'
+import { useAmbientSky } from '#client/hooks/useAmbientSky'
+import { getDaysUntilRokuyo, formatLunarCountdown, buildAstroRhythm, rhythmMatches } from '#shared/utils/astrology'
 import { useBreathe } from '#client/utils/breathe'
 import { useProfile, useLogs, useAstroRhythm, useCommunityEmotion } from '#client/queries'
 import { useEvolutionSync } from '#client/hooks/useEvolutionSync'
@@ -190,29 +191,11 @@ export const System = React.memo(function SystemInner() {
     return { sunrise, sunset }
   }, [weather, isTimeFormat12h])
 
-  // Astrology recompute cadence — a plain [] useMemo only ever reads the
-  // clock at mount, so a tab left open drifts stale across zodiac-hour/day
-  // boundaries. Re-tick every 15 min, paused off-tab per the established
-  // background-work-off-tab doctrine (see SystemProgressWidget).
-  const [astrologyTick, setAstrologyTick] = React.useState(0)
-  React.useEffect(() => {
-    const id = setInterval(() => {
-      if (!document.hidden) setAstrologyTick(t => t + 1)
-    }, 15 * 60 * 1000)
-    return () => clearInterval(id)
-  }, [])
-
-  // Astrology calculations — ambient conditions (zodiac hour, moon phase,
-  // rokuyo), not a personal natal chart. v2 (2026-12-15): one canonical
-  // reading shared with the server's getLogContext(), anchored on the
-  // user's saved profile timeZone (falls back to device-local), so the
-  // dashboard and every Logs entry agree on the same day/hour.
-  const userTimeZone = (me as any)?.timeZone ?? null
-  const astrology = React.useMemo(
-    () => getAmbientReading(new Date(), userTimeZone),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [astrologyTick, userTimeZone]
-  )
+  // Ambient conditions (zodiac hour, moon phase, rokuyo), not a personal natal
+  // chart. The same reading the server's getLogContext() stamps on entries, in
+  // the saved profile time zone (device time if none). v10: one live clock,
+  // shared with Logs and Quantum Sign.
+  const { reading: astrology, countdown: lunarCountdown } = useAmbientSky()
 
   // Personal rhythm from Logs — which rokuyo / moon phase this user actually
   // writes under, read back from the astro* snapshot on each log's context.
@@ -250,13 +233,6 @@ export const System = React.memo(function SystemInner() {
     return parts.join(' • ')
   }, [astrology.rokuyoWindow, astrology.rokuyoHint, astrology.rokuyo, astrology.dayKey, astroAffinity])
 
-  // v4 (2026-12-17): lunar countdown (ambient).
-  // The countdown depends only on the instant, so it follows astrologyTick.
-  const lunarCountdown = React.useMemo(
-    () => getLunarCountdown(new Date(), userTimeZone),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [astrologyTick, userTimeZone]
-  )
   const lunarCountdownLabel = formatLunarCountdown(lunarCountdown)
   // An incomplete count is shown as a minimum ("5+ moons").
   const lunationsPartial = !rhythm.complete

@@ -597,7 +597,11 @@ export default async (fastify: FastifyInstance) => {
               )
             }
           }
-          await req.user.set({ timeZone: newTimeZone }).save()
+          // An empty lookup must not erase the zone of someone who has not moved
+          const moved = prevValues.city !== body.city || prevValues.country !== body.country
+          if (newTimeZone || moved) {
+            await req.user.set({ timeZone: newTimeZone }).save()
+          }
         } catch (err) {
           console.error('Error updating timezone:', err)
         }

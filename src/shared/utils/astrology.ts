@@ -972,3 +972,24 @@ export function restoreSky<T extends Record<string, any> | null | undefined>(c: 
     astroLunarDate: r.lunarDate,
   }
 }
+
+// ─────────────────────────────────────────────────────────────────────────
+// Ambient reading v10 (2026-12-27): "One Clock". The reading and the lunar
+// countdown taken at the same instant, for the client hook useAmbientSky().
+// ─────────────────────────────────────────────────────────────────────────
+
+export type AmbientSky = { reading: AmbientReading; countdown: LunarCountdown }
+
+export function getAmbientSky(instant: Date = new Date(), timeZone?: string | null): AmbientSky {
+  return { reading: getAmbientReading(instant, timeZone), countdown: getLunarCountdown(instant, timeZone) }
+}
+
+/** True when nothing shown would differ. Moon age is left out: it moves every 2.4 hours. */
+export function isSameSky(a: AmbientSky, b: AmbientSky): boolean {
+  return (
+    (Object.keys(a.reading) as (keyof AmbientReading)[]).every(k => a.reading[k] === b.reading[k]) &&
+    a.countdown.nextEvent === b.countdown.nextEvent &&
+    a.countdown.daysToEvent === b.countdown.daysToEvent &&
+    a.countdown.calendarDaysToEvent === b.countdown.calendarDaysToEvent
+  )
+}

@@ -324,6 +324,13 @@ A daily "quantum sign" message for subscribers (Usership or R&D tier). The messa
 - **Data Source:** System date for deterministic daily randomization; `/api/logs` to check recent activity levels; `user.tags` for subscription verification
 - **Connection:** Subscription-gated; activity-aware visibility logic
 
+### Astrology Block
+
+Ambient conditions in the user's saved time zone: Sun sign, zodiac hour, rokuyo, moon phase, and how they relate to the user's own Logs. Not a natal chart; no birth data.
+
+- **Data Source:** `useAmbientSky()` (client) and `getAmbientReading()` in `src/shared/utils/astrology.ts`; `GET /api/astrology/rhythm` for the personal lines
+- **Connection:** The same reading is stamped on Logs entries and shown in Quantum Sign; one `astrology` signal per day to the QIE. Full breakdown: newest `docs/assembly/*astrology-widget*.md`
+
 ### Cosmic Update Widget
 
 A sacred visual artifact generator for subscribers (Usership, R&D, or Legacy tier). Generates unique images from void-inspired prompts using the Together.AI FLUX image generation engine.

@@ -176,6 +176,16 @@ console.log('ALL ASTROLOGY v5 TESTS PASSED')
   console.log('ALL ASTROLOGY v8 TESTS PASSED')
 }
 
+// ── v10: one clock ──
+import { getAmbientSky, isSameSky } from '../../src/shared/utils/astrology'
+{
+  const at = (iso: string, tz = 'America/Los_Angeles') => getAmbientSky(new Date(iso), tz)
+  assert(isSameSky(at('2026-12-27T01:01:00Z'), at('2026-12-27T01:02:00Z')), 'an idle minute is the same sky')
+  assert(!isSameSky(at('2026-12-27T02:59:00Z'), at('2026-12-27T03:00:00Z')), 'a new zodiac hour is a new sky')
+  assert(!isSameSky(at('2026-12-27T07:59:00Z'), at('2026-12-27T08:00:00Z')), 'local midnight is a new sky')
+  assert(!isSameSky(at('2026-12-27T01:01:00Z'), at('2026-12-27T01:01:00Z', 'Asia/Tokyo')), 'another zone is another sky')
+}
+
 // ── v6: the QIE really runs, and the astrology bus reaches it ──
 // From QIE v112 to astrology v5, analyzeIntentions() threw a ReferenceError
 // whenever the bus held a signal (and crashed the dashboard on reload),

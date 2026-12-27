@@ -4000,7 +4000,9 @@ Ecosystem Synchrony signal: ecosystem_full_sync (all 5 nodes)`}</CodeBlock>
             stamps back: the day, hour and moon you write under most, across your
             full history. Entries from before the stamp existed get their sky from
             the local time saved with them. Only your own entries count, never
-            system events. No birth data is asked for or stored.
+            system events. No birth data is asked for or stored. The widget, Logs
+            and Quantum Sign share one live reading, in the time zone of the city
+            saved in Settings.
           </P>
 
           {/* ── WEATHER SOUND SYSTEM ────────────────────────────────── */}
