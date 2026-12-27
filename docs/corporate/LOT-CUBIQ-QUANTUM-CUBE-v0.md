@@ -884,6 +884,17 @@ entry — never editing or removing a prior one.
   taken. The tap-to-count signal does not exist yet.
   Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R33.md, Section 10.
 
+  USE CASE 34 — THE BRANCH LINE                             2026-12-27
+  ─────────────────────────────────────────────────────────────────
+  A retired signaller, 61, Usership tier, with a model railway along one
+  wall. Both hands and both eyes are on the train. A NUDGE through the
+  board says the next one is due; a short walk to the other station says
+  where. The cube must stop at the platform and never on the rails, which
+  is why R34 matters here: it checks how far strides miss, and lets the
+  cube correct its own spring. Proves that where the cube stands can be the
+  whole message. The timed walk signal does not exist yet.
+  Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R34.md, Section 10.
+
 --------------------------------------------------------------------------------
 08 // BRAND
 --------------------------------------------------------------------------------
