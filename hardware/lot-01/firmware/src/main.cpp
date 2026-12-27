@@ -47,15 +47,15 @@ struct WireBus {   // adapter for rv3028.h / bq25120a.h (one I²C device each)
   void sleepMs(uint32_t ms) { delay(ms); }
 };
 
-// The RTC CLKOUT drives EXTCOMIN through D1 day and night; GPIO8 (D1.A1) stays LOW so the OR follows the RTC.
+// The RTC CLKOUT drives EXTCOMIN directly, day and night. GPIO8 sits behind R15 (10k) and must stay an INPUT then: driven
+// LOW it would pull against the RTC and burn about 0.17 mA on average.
 // One register read per wake (≈0.1 ms); the EEPROM is written only on a unit's first boot.
 // Fallback if the RTC does not answer: GPIO8 toggles EXTCOMIN at 1 Hz with LEDC, but only while awake.
 static void lcdVcomSetup() {
   WireBus<rv3028::ADDR> bus;
   rtcState = rv3028::ensureClkout1Hz(bus);
   if (rtcState <= rv3028::OK_WRITTEN) {
-    pinMode(PIN_LCD_EXTCOMIN, OUTPUT);
-    digitalWrite(PIN_LCD_EXTCOMIN, LOW);
+    pinMode(PIN_LCD_EXTCOMIN, INPUT);
   } else {
     ledcSetup(LEDC_VCOM_CH, 1, 14);             // 1 Hz needs ≥ 9-bit resolution (APB 80 MHz, 18-bit divider)
     ledcAttachPin(PIN_LCD_EXTCOMIN, LEDC_VCOM_CH);
@@ -66,14 +66,13 @@ static void lcdVcomSetup() {
 // ---------------------------------------------------------------- pins that must keep their level in deep sleep
 // A GPIO floats in deep sleep unless it is held. DISP is the one you can see: when it is LOW the Sharp panel shows an
 // all-white screen, so the note would vanish between wakes. The others stop a floating line from running the motor,
-// powering the camera or selecting the LCD.
+// triggering the camera or selecting the LCD.
 struct SleepPin { uint8_t pin; uint8_t level; };
 static const SleepPin SLEEP_PINS[] = {
   {PIN_LCD_DISP, HIGH},      // keep showing the note
   {PIN_LCD_CS, LOW},         // SCS is active high
-  {PIN_LCD_EXTCOMIN, LOW},   // the RTC drives VCOM through D1
   {PIN_HAPTIC, LOW},
-  {PIN_CAM_PWDN, HIGH},      // camera off
+  {PIN_CAM_TRIG, LOW},       // no frames: the camera stays in standby
   {PIN_CHG_CD, LOW},         // charging runs on the dock; on battery the BQ25120A goes to its lowest quiescent current
 };
 
@@ -87,6 +86,8 @@ static void releaseSleepPins() {
 }
 
 static void holdSleepPins() {
+  if (rtcState > rv3028::OK_WRITTEN) ledcDetachPin(PIN_LCD_EXTCOMIN);
+  pinMode(PIN_LCD_EXTCOMIN, INPUT);  // never held: the RTC owns this line, R6 keeps it low if the RTC is missing
   for (const SleepPin& p : SLEEP_PINS) {
     pinMode(p.pin, OUTPUT);
     digitalWrite(p.pin, p.level);

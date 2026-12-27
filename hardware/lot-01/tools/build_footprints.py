@@ -25,7 +25,7 @@ FOOTPRINTS = {
                  {"1": "GND", "2": "CSB", "3": "SDI", "4": "SCK", "5": "SDO", "6": "VDDIO", "7": "GND", "8": "VDD"},
                  "U2 BME688"),
     # BAT54C (common cathode): 1 A1 · 2 A2 · 3 K (Nexperia/onsemi SOT-523 pinout)
-    "SOT-523": ("Package_TO_SOT_SMD", "SOT-523.kicad_mod", {"1": "A1", "2": "A2", "3": "K"}, "D1 EXTCOMIN diode-OR"),
+    "SOT-523": ("Package_TO_SOT_SMD", "SOT-523.kicad_mod", {"1": "A1", "2": "A2", "3": "K"}, "D1 camera IO supply"),
     # TPD1E10B06 (bidirectional TVS, 0402): pad 1 IO · pad 2 GND (TI DPY package; symmetric part)
     "0402": ("Diode_SMD", "D_0402_1005Metric.kicad_mod", {"1": "IO", "2": "GND"}, "D2 COPY-line ESD"),
     # 0806 (2016 metric) power inductors L1/L2: KiCad 8 has no generic L_0806_2016Metric (CI, Session 06), so the part

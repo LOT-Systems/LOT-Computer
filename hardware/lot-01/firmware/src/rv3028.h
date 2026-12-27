@@ -1,7 +1,7 @@
 // RV-3028-C7 RTC: CLKOUT 1 Hz → Sharp LCD EXTCOMIN (FW-03, Session 05).
 //
 // Why: the LS013B7DH03 memory LCD needs its VCOM inverted ≈1×/s or the image fades and the panel degrades.
-// Rev A feeds EXTCOMIN through diode-OR D1 from the RTC CLKOUT (A2) and MCU GPIO8 (A1), EXTMODE = H.
+// The RTC CLKOUT drives EXTCOMIN directly (S12: the diode in between cost too much voltage), EXTMODE = H.
 // The RTC runs it 24/7 at ≈45 nA, so the MCU never has to wake for it.
 //
 // Finding (S05): the RV-3028 ships with EEPROM Clkout = 0xC0 → CLKOE=1, FD=000 = 32.768 kHz. Until firmware

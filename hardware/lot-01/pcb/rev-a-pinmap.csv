@@ -7,9 +7,9 @@ gpio,signal,net,peer,dir,wake,note
 5,LCD_MOSI,LCD_SI,DS1 LS013B7DH03,out,,
 6,LCD_CS,LCD_SCS,DS1 LS013B7DH03,out,,SCS active high
 7,LCD_DISP,LCD_DISP,DS1 LS013B7DH03,out,,
-8,LCD_EXTCOMIN,LCD_EXTCOMIN,DS1 + U6 CLKOUT (diode-OR D1),out,,1 Hz from RTC while asleep
+8,LCD_EXTCOMIN,LCD_EXTCOMIN,DS1 + U6 CLKOUT (through R15 10k),out,,input while the RTC runs; drives 1 Hz only if the RTC does not answer
 9,CHG_INT,CHG_INT_N,U4 BQ25120A /INT,in,ext1,wake when placed on the dock
-10,CAM_PWDN,CAM_PWDN,CAM1 HM01B0,out,,camera off by default
+10,CAM_TRIG,CAM_TRIG,CAM1 HM01B0,out,,frame trigger; keep LOW. The module has no power-down pin (S12)
 11,ACC_INT,ACC_INT1,U3 LIS2DUX12 INT1,in,ext1,tap / pick-up wake (FW-09); replaces the Rev 0 VBAT_ADC pin (battery via BQ25120A VBMON)
 12,CAM_D0,CAM_D0,CAM1 HM01B0,in,,
 13,CAM_D1,CAM_D1,CAM1 HM01B0,in,,

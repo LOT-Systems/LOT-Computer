@@ -17,10 +17,10 @@ SHEET = (594.0, 420.0)            # A2
 GROUPS = [  # (title, x of the column, y, active parts, passives)
     ("1  Wireless charging and battery", 40, 30, ["ANT2", "U5", "U4", "BT1", "L2"], ["C13", "C5", "C12", "C6", "C7", "R4", "R5", "R8", "R9", "R10", "R11", "R13", "R14"]),
     ("2  3.3 V supply", 165, 30, ["U8", "L1"], ["C14", "C1", "C2", "C4", "R12"]),
-    ("3  Weather, motion, clock", 165, 135, ["U2", "U3", "U6"], ["C8", "C9", "C10", "R2", "R3"]),
+    ("3  Weather, motion, clock", 165, 135, ["U2", "U3", "U6"], ["C8", "C9", "C10", "R2", "R3", "R16"]),
     ("4  Processor and antenna", 290, 30, ["U1", "ANT1"], ["C15", "C3", "R7"]),
-    ("5  Screen", 415, 30, ["DS1", "D1"], ["C16", "R6"]),
-    ("6  Camera", 415, 150, ["CAM1"], []),
+    ("5  Screen", 415, 30, ["DS1"], ["C16", "R6", "R15"]),
+    ("6  Camera", 415, 150, ["CAM1", "D1"], ["C17"]),
     ("7  Copy key and motor", 415, 225, ["SW1", "D2", "U7", "M1"], ["R1", "C11"]),
     ("8  Test pads", 290, 310, [], [f"TP{i}" for i in range(1, 11)]),
 ]

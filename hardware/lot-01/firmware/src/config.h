@@ -20,12 +20,12 @@
 #define PIN_LCD_MOSI        5
 #define PIN_LCD_CS          6          // Sharp memory LCD SCS is ACTIVE HIGH
 #define PIN_LCD_DISP        7          // LOW = all-white screen; held HIGH in deep sleep (main.cpp SLEEP_PINS)
-#define PIN_LCD_EXTCOMIN    8          // D1.A1: held LOW; RTC CLKOUT gives 1 Hz (FW-03). LEDC 1 Hz only if the RTC is missing
+#define PIN_LCD_EXTCOMIN    8          // behind R15: INPUT while the RTC gives 1 Hz (FW-03). LEDC 1 Hz only if the RTC is missing
 #define LEDC_VCOM_CH        0
 #define PIN_I2C_SDA         2          // BME688 + BQ25120A + PTX30W/BQ51003 status
 #define PIN_I2C_SCL         3
 #define PIN_CHG_INT         9          // BQ25120A /INT
-#define PIN_CAM_PWDN        10         // HM01B0 power-down (camera off by default)
+#define PIN_CAM_TRIG        10         // HM01B0 frame trigger, keep LOW. The module has no power-down pin (S12)
 #define PIN_ACC_INT         11         // LIS2DUX12 INT1 — RTC GPIO, tap / pick-up wake (FW-09)
 // HM01B0 8-bit DVP on the LCD_CAM peripheral (Rev A; GPIO19/20 stay USB test pads)
 #define PIN_CAM_D0          12
