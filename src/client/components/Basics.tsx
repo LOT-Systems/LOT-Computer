@@ -45,7 +45,7 @@ export const Basics: React.FC = () => {
   return (
     <div
       className={cn(
-        'flex flex-col font-mono font-bold text-[12px] phone:text-[13px] text-acc gap-y-16',
+        'flex flex-col font-ration font-bold text-[12px] phone:text-[13px] text-acc gap-y-16',
         isMirrorOn && 'text-white'
       )}
     >
@@ -57,7 +57,7 @@ export const Basics: React.FC = () => {
       />
       {failed && (
         <div className="uppercase">
-          RECORD NOT READ. {basic ? 'LAST GOOD COPY SHOWN. ' : ''}<button className="font-mono font-bold underline uppercase" onClick={refresh}>RETRY RECORD</button>
+          RECORD NOT READ. {basic ? 'LAST GOOD COPY SHOWN. ' : ''}<button className="font-ration font-bold underline uppercase" onClick={refresh}>RETRY RECORD</button>
         </div>
       )}
       <Doctrine />
@@ -65,12 +65,12 @@ export const Basics: React.FC = () => {
       {basic?.nextIssue && (
         <div>
           <Bar>NEXT ISSUE {String(basic.issuesDispatched + 1).padStart(2, '0')} — {basic.nextIssue}</Bar>
-          <pre className="pt-8 overflow-x-auto leading-[1.5rem]">{card}</pre>
+          <pre className="font-ration pt-8 overflow-x-auto leading-[1.5rem]">{card}</pre>
           {basic.dispatches.length > 0 && (
             <div className="pt-8">
               <div className="uppercase font-bold">ISSUE LOG ({basic.dispatches.length})</div>
               {basic.dispatches.map((d) => (
-                <div key={d.issue} className="grid gap-x-8 py-4 border-b border-acc" style={{ gridTemplateColumns: '48px 96px 1fr' }}>
+                <div key={d.issue} className="grid gap-x-8 py-4 border-b-2 border-acc" style={{ gridTemplateColumns: '48px 96px 1fr' }}>
                   <span className="tabular-nums">{String(d.issue).padStart(2, '0')}</span>
                   <span>{d.ts.slice(0, 10)}</span>
                   <span className="text-right">{d.tracking}</span>

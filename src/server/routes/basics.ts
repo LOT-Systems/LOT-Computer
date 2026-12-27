@@ -113,6 +113,7 @@ export default async (fastify: FastifyInstance) => {
         nextIssue: r.nextIssue,
         due: !!r.nextIssue && r.nextIssue <= today,
         lapsed: !hasUsership(u),
+        unsized: !r.roster?.sizing,
         card: nextIssueCard(r),
       }))
       .sort((a, b) => String(a.nextIssue).localeCompare(String(b.nextIssue)))

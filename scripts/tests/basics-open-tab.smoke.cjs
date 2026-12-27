@@ -11,6 +11,7 @@ const path = require('path')
 const { chromium } = require('playwright')
 
 const ROOT = path.resolve(__dirname, '../../dist/client')
+const PUBLIC = path.resolve(__dirname, '../../public')
 const SERVER = fs.readFileSync(path.resolve(__dirname, '../../src/server/index.ts'), 'utf8')
 const fail = (m) => { console.error('basics-open-tab: FAIL ' + m); process.exitCode = 1 }
 
@@ -23,8 +24,9 @@ const TYPES = { '.js': 'text/javascript', '.css': 'text/css' }
 const srv = http.createServer((req, res) => {
   const u = req.url.split('?')[0]
   if (u === '/open-tab') { res.setHeader('content-type', 'text/html'); return res.end(HTML) }
-  const f = path.join(ROOT, path.normalize(u))
-  if (f.startsWith(ROOT) && fs.existsSync(f) && fs.statSync(f).isFile()) {
+  const root = u.startsWith('/fonts/') ? PUBLIC : ROOT
+  const f = path.join(root, path.normalize(u))
+  if (f.startsWith(root) && fs.existsSync(f) && fs.statSync(f).isFile()) {
     res.setHeader('content-type', TYPES[path.extname(f)] || 'application/octet-stream')
     return res.end(fs.readFileSync(f))
   }
@@ -52,6 +54,18 @@ srv.listen(0, async () => {
       if (!text.includes('RETURN WHEN SPENT')) fail(`${name}: terms (§5.3)`)
       if (!text.includes('SOCK, COTTON, CREW') || !text.includes('CARD, MANIFEST, PRINTED')) fail(`${name}: REV A register`)
       if (/COGS|LANDED \d|UNIT COST/i.test(text)) fail(`${name}: COGS leak`)
+      // House style: the bundled face really loads, no rounded corners, no rule thinner than 2px.
+      const style = await page.evaluate(async () => {
+        await document.fonts.ready
+        const all = [...document.querySelectorAll('#root *')].map((e) => getComputedStyle(e))
+        return {
+          face: [...document.fonts].some((f) => f.family.includes('LOT Ration') && f.status === 'loaded'),
+          fonts: all.filter((c) => !c.fontFamily.includes('LOT Ration')).length,
+          thin: all.filter((c) => c.borderBottomWidth === '1px' || c.borderTopWidth === '1px').length,
+          round: all.filter((c) => c.borderRadius !== '0px').length,
+        }
+      })
+      if (!style.face || style.fonts || style.thin || style.round) fail(`${name}: house style ${JSON.stringify(style)}`)
       if (sw > width) fail(`${name}: horizontal scroll ${sw}>${width}`)
       if (errs.length) fail(`${name}: errors ${JSON.stringify(errs)}`)
       console.log(`${name.padEnd(8)} ${width}px  chars ${text.length}  rows ${lines.size}  scrollW ${sw}`)

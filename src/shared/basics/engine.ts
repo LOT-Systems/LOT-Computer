@@ -308,6 +308,7 @@ export const applyEvent = (
     if (!ctx.tracking?.trim()) return { ok: false, error: 'TRACKING REQUIRED' }
     if (!payment) return { ok: false, error: 'PAYMENT REF REQUIRED: DO NOT SHIP UNPAID' }
     if (record.paymentsUsed.includes(payment)) return { ok: false, error: 'PAYMENT REF ALREADY USED' }
+    if (record.roster && !record.roster.sizing) return { ok: false, error: 'SIZES NOT ON ROSTER: DO NOT PACK' }
     if (ctx.rosterRev !== undefined && ctx.rosterRev !== record.rosterRev)
       return { ok: false, error: `ROSTER CHANGED: REPACK FROM CARD REV ${record.rosterRev}` }
   }

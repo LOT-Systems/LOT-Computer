@@ -35,6 +35,7 @@ import { nextIssueCard } from '../../src/shared/basics/card.ts'
 const { chromium } = createRequire(import.meta.url)('playwright') as typeof import('playwright')
 
 const ROOT = path.resolve(import.meta.dirname, '../../dist/client')
+const PUBLIC = path.resolve(import.meta.dirname, '../../public')
 const HTML =
   '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
   '<link rel="stylesheet" href="/css/index.css"></head><body><div id="root"></div>' +
@@ -57,6 +58,7 @@ let clock = new Date()
 const load = (): BasicRecord => normalizeRecord(stored, baselineState(true))
 const view = (r: BasicRecord) => ({ basic: r, card: nextIssueCard(r) })
 
+let extraRows: any[] = [] // more operators in the S-2 queue
 let down = false // simulate a failing Basics API
 const api = (method: string, url: string, body: any): [number, unknown] => {
   if (down && url.startsWith('/api/basics')) return [500, { error: 'x' }]
@@ -91,7 +93,8 @@ const api = (method: string, url: string, body: any): [number, unknown] => {
     if (r.state !== 'ON_STRENGTH' && r.state !== 'STEADY_STATE') return [200, []]
     const today = clock.toISOString().slice(0, 10)
     return [200, [{ userId: USER_ID, issue: r.issuesDispatched + 1, rosterRev: r.rosterRev, nextIssue: r.nextIssue,
-      due: !!r.nextIssue && r.nextIssue <= today, lapsed: !user.tags.length, card: nextIssueCard(r) }]]
+      due: !!r.nextIssue && r.nextIssue <= today, lapsed: !user.tags.length, unsized: !r.roster?.sizing, card: nextIssueCard(r) },
+      ...extraRows]]
   }
   if (url === '/api/basics/admin/dispatch' && method === 'POST') {
     const r = applyEvent(load(), 'ISSUE_DISPATCHED', { now: clock, hasUsership: true, tracking: body?.tracking, payment: body?.payment, rosterRev: body?.rosterRev })
@@ -121,8 +124,9 @@ const srv = http.createServer((req, res) => {
     })
     return
   }
-  const f = path.join(ROOT, path.normalize(u))
-  if (f.startsWith(ROOT) && fs.existsSync(f) && fs.statSync(f).isFile()) {
+  const root = u.startsWith('/fonts/') ? PUBLIC : ROOT
+  const f = path.join(root, path.normalize(u))
+  if (f.startsWith(root) && fs.existsSync(f) && fs.statSync(f).isFile()) {
     res.setHeader('content-type', TYPES[path.extname(f)] || 'application/octet-stream')
     return res.end(fs.readFileSync(f))
   }
@@ -219,6 +223,47 @@ srv.listen(0, async () => {
     if (await btn(page, 'DISPATCH').isEnabled()) fail('6 DISPATCH enabled for a lapsed operator')
     await page.screenshot({ path: path.resolve(import.meta.dirname, '../../dist/basics-lapsed.png'), fullPage: true })
     user.tags = ['Usership']
+
+    // 6p. PRINT: due cards only, one per page, nothing else on the paper
+    const row = { userId: USER_ID, issue: 1, rosterRev: 1, nextIssue: first, due: true, lapsed: false, unsized: false }
+    const mine = nextIssueCard(load())!
+    extraRows = [
+      { ...row, userId: '2', card: mine.replace('SMOKE OPERATOR', 'SECOND <B>OPERATOR') },
+      { ...row, userId: '3', lapsed: true, card: 'LAPSED CARD' },
+      { ...row, userId: '4', unsized: true, card: 'UNSIZED CARD' },
+      { ...row, userId: '5', due: false, card: 'EARLY CARD' },
+    ]
+    await page.reload()
+    await expectText(page, 'SIZES NOT ON ROSTER, DO NOT PACK', '6p unsized roster held in the queue')
+    await page.evaluate(() => { (window as any).prints = 0; window.print = () => { (window as any).prints++ } })
+    await btn(page, 'PRINT DUE CARDS (2)').click()
+    await page.waitForFunction(() => (window as any).prints === 1)
+    await page.emulateMedia({ media: 'print' })
+    const paper = await page.innerText('body')
+    if (!paper.includes('SMOKE OPERATOR') || !paper.includes('SECOND <B>OPERATOR')) fail('6p due card missing from paper')
+    if (/LAPSED CARD|UNSIZED CARD|EARLY CARD|DISPATCH|DOCTRINE|UPGRADE/.test(paper)) fail('6p something other than due cards on paper')
+    // 4in less two 0.2in margins = 345.6 CSS px
+    const wide = await page.evaluate(() => {
+      const r = document.createRange(); r.selectNodeContents(document.querySelector('#ration-print pre')!)
+      return r.getBoundingClientRect().width
+    })
+    if (!(wide > 0 && wide <= 345.6)) fail(`6p card is ${wide}px wide, over a 4in label`)
+    for (const [size, opt] of [['4x6', { width: '4in', height: '6in' }], ['Letter', { format: 'Letter' }]] as const) {
+      if (size === 'Letter') { // page.pdf() fires a real afterprint, which cleared the first sheet
+        await page.emulateMedia({ media: null })
+        await btn(page, 'PRINT DUE CARDS (2)').click()
+        await page.waitForFunction(() => (window as any).prints === 2)
+      }
+      const pdf = await page.pdf({ ...opt, margin: { top: '0.2in', bottom: '0.2in', left: '0.2in', right: '0.2in' }, path: path.resolve(import.meta.dirname, `../../dist/basics-cards-${size}.pdf`) })
+      const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length
+      if (pages !== 2) fail(`6p ${size}: ${pages} pages for 2 cards`)
+      else step(`6p ${size}: 2 due cards, 2 pages`)
+    }
+    await page.emulateMedia({ media: null })
+    if (await page.locator('#ration-print').count()) fail('6p print sheet left in the page')
+    else step('6p print sheet removed after printing')
+    extraRows = []
+
     await page.reload()
     await expectText(page, '— DUE', '6a dispatch queue shows issue 01 DUE')
     await page.getByPlaceholder('TRACKING').fill('1Z999SMOKE01')

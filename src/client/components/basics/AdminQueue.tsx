@@ -5,8 +5,15 @@
 
 import * as React from 'react'
 import { Bar } from './Ledger'
+import { printCards } from './printCards'
 
-type Row = { userId: string; issue: number; rosterRev: number; nextIssue: string | null; due: boolean; lapsed: boolean; card: string | null }
+type Row = { userId: string; issue: number; rosterRev: number; nextIssue: string | null; due: boolean; lapsed: boolean; unsized: boolean; card: string | null }
+
+/** Why this box must stay on the shelf, or null. */
+const holdReason = (r: Row): string | null =>
+  r.lapsed ? 'USERSHIP LAPSED, DO NOT SHIP' : r.unsized ? 'SIZES NOT ON ROSTER, DO NOT PACK' : null
+
+const CMD = 'font-ration font-bold uppercase px-16 py-4 border-2 border-acc hover:underline focus-visible:underline disabled:line-through'
 
 type Props = {
   /** Operator-side state version; queue re-reads when it changes. */
@@ -67,39 +74,57 @@ export const AdminQueue: React.FC<Props> = ({ version = 0, onDispatched }) => {
     setBusy(false)
   }
 
+  const print = async (list: Row[]) => {
+    setMsg('')
+    try { await printCards(list.map((r) => r.card!)) } catch { setMsg('PRINT FAILED') }
+  }
+  const packable = (rows ?? []).filter((r) => r.due && r.card && !holdReason(r))
+
   return (
     <div>
       <Bar>S-2 DISPATCH QUEUE ({rows?.length ?? '--'})</Bar>
       {msg && <div className="pt-4 uppercase font-bold">{msg}</div>}
       {failed && (
         <div className="pt-4 uppercase font-bold">
-          QUEUE NOT READ. OPERATORS MAY BE DUE. <button className="font-mono font-bold underline uppercase" onClick={load}>RETRY QUEUE</button>
+          QUEUE NOT READ. OPERATORS MAY BE DUE. <button className="font-ration font-bold underline uppercase" onClick={load}>RETRY QUEUE</button>
         </div>
       )}
       {rows?.length === 0 && <div className="pt-4">NO OPERATORS ON STRENGTH</div>}
+      {packable.length > 0 && (
+        <button className={`${CMD} mt-8 bg-bac text-acc`} onClick={() => print(packable)}>
+          PRINT DUE CARDS ({packable.length})
+        </button>
+      )}
       {rows?.map((r) => (
         <div key={r.userId} className="pt-8 border-b-2 border-acc pb-8">
           <div className="flex justify-between uppercase">
             <span>{r.userId.slice(0, 8)} / ISSUE {String(r.issue).padStart(2, '0')}</span>
-            <span className={r.due ? 'font-bold' : ''}>{r.nextIssue}{r.lapsed ? ' — USERSHIP LAPSED, DO NOT SHIP' : r.due ? ' — DUE' : ''}</span>
+            <span className={r.due ? 'font-bold' : ''}>{r.nextIssue}{holdReason(r) ? ` — ${holdReason(r)}` : r.due ? ' — DUE' : ''}</span>
           </div>
-          <pre className="overflow-x-auto leading-[1.5rem]">{r.card}</pre>
+          <pre className="font-ration overflow-x-auto leading-[1.5rem]">{r.card}</pre>
           <div className="flex flex-col sm:flex-row gap-8 pt-4">
             <input
-              className="flex-1 min-w-0 bg-bac text-acc border-2 border-acc px-8 py-4 font-mono uppercase"
+              className="flex-1 min-w-0 bg-bac text-acc border-2 border-acc px-8 py-4 font-ration uppercase"
               placeholder="TRACKING"
               value={track[r.userId] || ''}
               onChange={(e) => setTrack({ ...track, [r.userId]: e.target.value })}
             />
             <input
-              className="flex-1 min-w-0 bg-bac text-acc border-2 border-acc px-8 py-4 font-mono uppercase"
+              className="flex-1 min-w-0 bg-bac text-acc border-2 border-acc px-8 py-4 font-ration uppercase"
               placeholder="PAYMENT REF"
               value={paid[r.userId] || ''}
               onChange={(e) => setPaid({ ...paid, [r.userId]: e.target.value })}
             />
             <button
-              className="bg-acc text-bac px-16 py-4 uppercase disabled:opacity-50"
-              disabled={busy || r.lapsed}
+              className={`${CMD} bg-bac text-acc`}
+              disabled={!r.card || !!holdReason(r)}
+              onClick={() => print([r])}
+            >
+              PRINT CARD
+            </button>
+            <button
+              className={`${CMD} bg-acc text-bac`}
+              disabled={busy || !!holdReason(r)}
               onClick={() => dispatch(r)}
             >
               DISPATCH

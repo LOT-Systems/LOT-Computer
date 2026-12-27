@@ -12,6 +12,44 @@
 @tailwind components;
 @tailwind utilities;
 
+/* LOT-FM-001: LiberationMono-Bold is the only face. Declared for every weight so none is synthesized.
+   Unmodified file under SIL OFL 1.1, licence in public/fonts. Loaded only where font-ration is used. */
+@font-face {
+  font-family: 'LOT Ration';
+  src: url('/fonts/LiberationMono-Bold.ttf') format('truetype');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* LOT-FM-001 line 023: printed manifest cards (basics/printCards.ts). One card per page, nothing
+   else on the paper. 48 columns at 8.5pt fits a 4x6 in label and Letter. Other prints are untouched. */
+#ration-print {
+  display: none;
+}
+@media print {
+  html.printing-ration body > :not(#ration-print) {
+    display: none !important;
+  }
+  html.printing-ration,
+  html.printing-ration body {
+    background: #fff !important;
+  }
+  html.printing-ration #ration-print {
+    display: block;
+  }
+  #ration-print pre {
+    margin: 0;
+    font: 700 8.5pt/1.25 'LOT Ration', 'Liberation Mono', 'Courier New', monospace;
+    letter-spacing: 0;
+    color: #000;
+    white-space: pre;
+    break-inside: avoid;
+  }
+  #ration-print pre + pre {
+    break-before: page;
+  }
+}
+
 :root {
   --base-color: #fff;
 

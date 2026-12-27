@@ -2,11 +2,11 @@
 
 Envelope: USD 100/MO · margin ≥ 60% · landed ≤ USD 40 · 23-line load.
 
-| MONTH | BUILD | EXIT | STATE (2026-12-24) |
+| MONTH | BUILD | EXIT | STATE (2026-12-27) |
 |-------|-------|------|--------------------|
 | 1 | OPEN TAB: 23-line ledger, doctrine, price, status line, public JSON `GET /api/public/basics` | stranger reads what LOT issues, on what terms | DONE in-app + public page `/open-tab` (2026-10-06). `/basics` direct-load route restored + browser smoke `npm run basics:smoke` (2026-11-29) |
 | 2 | UPGRADE state machine, roster intake, additive billing record, STAND DOWN, issue log | Usership member goes ON STRENGTH and back OFF | DONE (billing LEDGERED only — no processor). EXIT browser-verified 2026-12-01: `npm run basics:upgrade-smoke`. Queue + operator view re-read without reload 2026-12-02. Sizing intake (TEE/BRIEF/SOCK) and live Postgres test 2026-12-22. AMEND ROSTER while ON STRENGTH 2026-12-23 |
-| 3 | load engine (monthly + quarterly), supplier quotes vs ceiling, printed manifest card, first dispatch, NEXT ISSUE advance | first real ration ships; margin verified ≥ 60% | ENGINE BUILT (card, load, dispatch queue, quote intake). Dispatch envelope-gated 2026-11-25. ONLY lines never reissued on rejoin, stale-card dispatch refused 2026-12-23. Lapsed Usership holds dispatch, and other metadata writers cannot erase the record 2026-12-24. No real shipment — blockers below |
+| 3 | load engine (monthly + quarterly), supplier quotes vs ceiling, printed manifest card, first dispatch, NEXT ISSUE advance | first real ration ships; margin verified ≥ 60% | ENGINE BUILT (card, load, dispatch queue, quote intake). Dispatch envelope-gated 2026-11-25. ONLY lines never reissued on rejoin, stale-card dispatch refused 2026-12-23. Lapsed Usership holds dispatch, and other metadata writers cannot erase the record 2026-12-24. Cards print (one or all due, 4x6 or Letter) and unsized rosters are held 2026-12-27. No real shipment — blockers below |
 
 ## Modules
 - `src/shared/basics/manifest.ts` — LOT-FM-001 REV A §2.1 register verbatim (items 001–023, CONSUMABLE/DURABLE/BRAND, month-list cadence, ONLY lines issue once), doctrine, terms (§5.3), price (no COGS). Conformed 2026-12-20; the earlier 23 lines were provisional and did not match the manual.
@@ -15,6 +15,7 @@ Envelope: USD 100/MO · margin ≥ 60% · landed ≤ USD 40 · 23-line load.
 - `src/client/components/OpenTab.tsx` + `entries/open-tab.tsx` — public page; `basics/Ledger.tsx` — ledger pieces shared with the tab.
 - `src/client/components/Basics.tsx`, `basics/Enroll.tsx`, `basics/useBasic.ts` — tab UI.
 - `src/shared/basics/card.ts` — printed manifest card (48-col text).
+- `src/client/components/basics/printCards.ts` — prints cards, one per page; print rules in `index.css` (`#ration-print`). House face `font-ration` = `public/fonts/LiberationMono-Bold.ttf` (OFL).
 - `src/server/basics/cogs.ts` — REV A §2.1 EST COGS + §1.2 fulfillment 7.00 / packaging 3.00 (server-only) + envelope; `npm run basics:envelope` exits 1 on breach.
 - Admin: `GET /api/basics/admin/queue`, `POST /api/basics/admin/dispatch {userId,tracking,rosterRev?}`, `GET /api/basics/admin/envelope`.
 - `src/server/basics/quotes.ts` + `quotes-csv.ts` + `quotes.data.ts` — supplier quote intake (data empty), CSV parser/validator; live quotes override estimates; QUOTED only at 23/23. `npm run basics:rfq` writes `docs/technical/BASICS-RFQ.md`.

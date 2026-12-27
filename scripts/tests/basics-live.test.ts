@@ -113,6 +113,8 @@ try {
   assert.equal(open.status, 200); assert.equal(open.json.manifest.length, 23)
   assert(!/cogs|cents|margin|supplier/i.test(open.text), 'COGS leak')
   assert((await call('GET', '/open-tab')).text.includes('/js/open-tab.js'))
+  const font = await fetch(BASE + '/fonts/LiberationMono-Bold.ttf')
+  assert.equal(font.status, 200); assert.equal((await font.arrayBuffer()).byteLength, fs.statSync(path.join(ROOT, 'public/fonts/LiberationMono-Bold.ttf')).size)
   assert.equal((await call('GET', '/basics', op.token)).status, 200)
   step('OPEN TAB: public JSON + page, no session, no COGS')
 

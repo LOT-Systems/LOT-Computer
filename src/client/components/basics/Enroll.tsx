@@ -21,7 +21,7 @@ const Cmd: React.FC<
   <button
     {...p}
     className={cn(
-      'font-mono font-bold text-[12px] uppercase px-16 py-8 border-2 border-acc',
+      'font-ration font-bold text-[12px] uppercase px-16 py-8 border-2 border-acc',
       solid ? 'bg-acc text-bac' : 'bg-bac text-acc',
       'hover:underline focus-visible:underline disabled:opacity-100 disabled:line-through disabled:cursor-not-allowed',
       className
@@ -36,11 +36,11 @@ const Field: React.FC<{
   w?: string
 }> = ({ label, value, onChange, w }) => (
   <label className={cn('flex flex-col gap-y-4', w)}>
-    <span className="font-mono text-[11px] uppercase">{label}</span>
+    <span className="font-ration text-[11px] uppercase">{label}</span>
     <input
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="font-mono font-bold text-[12px] uppercase bg-bac text-acc border-2 border-acc px-8 py-4 rounded-none outline-none focus:bg-acc focus:text-bac"
+      className="font-ration font-bold text-[12px] uppercase bg-bac text-acc border-2 border-acc px-8 py-4 rounded-none outline-none focus:bg-acc focus:text-bac"
     />
   </label>
 )
@@ -85,7 +85,7 @@ export const Enroll: React.FC<{
               aria-pressed={sizing[k] === v}
               onClick={() => setSizing((z) => ({ ...z, [k]: v }))}
               className={cn(
-                'font-mono font-bold text-[12px] w-[44px] py-4 border-2 border-acc text-center hover:underline focus-visible:underline',
+                'font-ration font-bold text-[12px] w-[44px] py-4 border-2 border-acc text-center hover:underline focus-visible:underline',
                 sizing[k] === v ? 'bg-acc text-bac' : 'bg-bac text-acc'
               )}
             >
@@ -105,7 +105,7 @@ export const Enroll: React.FC<{
   }
 
   return (
-    <div className="flex flex-col gap-y-16 font-mono text-[12px]">
+    <div className="flex flex-col gap-y-16 font-ration text-[12px]">
       {s === 'NONE' && (
         <div>BASIC REQUIRES USERSHIP / AI AS BASE LAYER. NO ENROLLMENT.</div>
       )}

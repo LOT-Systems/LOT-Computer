@@ -112,6 +112,14 @@ assert.deepEqual(normalizeRecord(legacy, 'NONE').onceIssued, ['012', '015']); as
 step('STAND_DOWN'); assert.equal(nextIssueCard(r), null); assert.equal(r.state, 'USERSHIP'); assert.equal(r.billing.amountCents, 0)
 assert.equal(r.roster, null); assert.equal(r.issueLog.length, 5)
 
+// a roster with no sizes prints SIZE? and must not be dispatched
+{
+  const on = applyEvent(emptyRecord('PENDING'), 'ROSTER_COMPLETE', { now, hasUsership: true, roster: { ...roster, sizing: undefined } }) as any
+  const due = { now: new Date(on.record.nextIssue + 'T12:00:00Z'), hasUsership: true, tracking: 'T', payment: 'P-UNSIZED' }
+  assert.equal((applyEvent(on.record, 'ISSUE_DISPATCHED', due) as any).error, 'SIZES NOT ON ROSTER: DO NOT PACK')
+  assert(applyEvent({ ...on.record, roster }, 'ISSUE_DISPATCHED', due).ok)
+}
+
 // guards
 assert(!applyEvent(emptyRecord('NONE'), 'UPGRADE', { now, hasUsership: false }).ok)
 assert(!applyEvent(emptyRecord('USERSHIP'), 'UPGRADE', { now, hasUsership: false }).ok)

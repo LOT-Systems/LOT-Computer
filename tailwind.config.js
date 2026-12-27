@@ -29,6 +29,8 @@ module.exports = {
     extend: {
       fontFamily: {
         base: ['Arial', 'Helvetica', 'sans-serif'],
+        // LOT-FM-001 house style: LiberationMono-Bold, self-hosted (index.css)
+        ration: ['LOT Ration', 'Liberation Mono', 'Courier New', 'monospace'],
       },
       lineHeight: {
         1: '1',

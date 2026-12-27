@@ -22,7 +22,7 @@ const COLS = '3ch 1fr auto 16ch'
 
 // Inversion bar: the only hierarchy device.
 export const Bar: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="bg-acc text-bac font-mono text-[12px] uppercase px-8 py-4">{children}</div>
+  <div className="bg-acc text-bac font-ration text-[12px] uppercase px-8 py-4">{children}</div>
 )
 
 // §4.3 STATUS LINE: ON STRENGTH | NEXT ISSUE: DD-MM | TIER
@@ -31,7 +31,7 @@ export const StatusLine: React.FC<{ status: string; nextIssue?: string | null; t
   nextIssue,
   tier,
 }) => (
-  <div role="status" className="bg-acc text-bac font-mono text-[12px] uppercase px-8 py-4">
+  <div role="status" className="bg-acc text-bac font-ration text-[12px] uppercase px-8 py-4">
     {status} | NEXT ISSUE: {nextIssue ? `${nextIssue.slice(8, 10)}-${nextIssue.slice(5, 7)}` : '--'} | TIER: {tier}
   </div>
 )
@@ -73,7 +73,7 @@ export const ManifestLedger: React.FC = () => (
           {rows.map((i) => (
             <div
               key={i.line}
-              className="grid gap-x-8 py-4 border-b border-acc"
+              className="grid gap-x-8 py-4 border-b-2 border-acc"
               style={{ gridTemplateColumns: COLS }}
             >
               <span className="tabular-nums">{i.line}</span>
@@ -92,7 +92,7 @@ export const IssueSchedule: React.FC = () => (
   <div>
     <Bar>ISSUE SCHEDULE — {SCHEDULE_HORIZON} MO</Bar>
     {Array.from({ length: SCHEDULE_HORIZON }, (_, k) => k + 1).map((n) => (
-      <div key={n} className="grid gap-x-8 py-4 border-b border-acc" style={{ gridTemplateColumns: '48px 1fr' }}>
+      <div key={n} className="grid gap-x-8 py-4 border-b-2 border-acc" style={{ gridTemplateColumns: '48px 1fr' }}>
         <span className="tabular-nums">{String(n).padStart(2, '0')}</span>
         <span>{issueLoad(n).length} / {RATION_COUNT} LINES</span>
       </div>
