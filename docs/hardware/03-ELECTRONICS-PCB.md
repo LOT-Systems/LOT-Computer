@@ -19,7 +19,7 @@
    │ DS1 LS013│◄─────┤  U1 ESP32-S3-PICO-1-N8R8   ├◄─────────┤ CAM1     │
    │ B7DH03   │      │  Wi-Fi/BLE → ANT1 chip ant │          │ HM01B0   │
    └────▲─────┘      └──┬────┬────┬────┬─────────┘          └──────────┘
-        │ EXTCOMIN (D1  │I²C │GPIO│GPIO│
+        │ EXTCOMIN 1 Hz │I²C │GPIO│GPIO│
    ┌────┴─────┐ OR)┌────▼──┐ ┌▼───┐ ┌▼──────────┐
    │ U6       │    │U2 BME │ │SW1 │ │U7 DRV2603 │
    │ RV-3028  │    │U3 LIS │ │Copy│ │+ M1 LRA   │
@@ -38,9 +38,9 @@ The source of truth is [`hardware/lot-01/pcb/rev-a-pinmap.csv`](../../hardware/l
 | HAPTIC_EN | 1 | DRV2603 EN (DRV2603 PWM tied to 3V3 = full-strength buzz) |
 | I²C SDA / SCL | 2 / 3 | BME688 0x76, LIS2DUX12 0x18, BQ25120A 0x6A, RV-3028 0x52, PTX30W, HM01B0 SCCB 0x24 |
 | LCD SCK / MOSI / SCS / DISP | 4 / 5 / 6 / 7 | SCS is active **high** |
-| LCD EXTCOMIN (awake) | 8 | Diode-OR with the RV-3028 CLKOUT |
+| LCD EXTCOMIN (backup only) | 8 | Behind R15 10 k. An input while the RV-3028 CLKOUT runs (S12) |
 | CHG_INT | 9 | BQ25120A /INT, EXT1 wake (placed on the dock) |
-| CAM_PWDN | 10 | Camera off by default |
+| CAM_TRIG | 10 | Keep low. The camera has no power-down pin (S12) |
 | ACC_INT | 11 | LIS2DUX12 INT1, EXT1 tap wake (enabled by `LOT_TAP_WAKE` after FW-09) |
 | CAM D0–D6 / D7 | 12–18 / 21 | HM01B0 8-bit DVP on the LCD_CAM peripheral |
 | CAM PCLK / VSYNC / HREF / MCLK | 38 / 39 / 40 / 41 | MCLK from LEDC, 6–24 MHz |
@@ -102,7 +102,7 @@ Peak current is 300–350 mA during Wi-Fi TX calibration. See risk R1. Mitigatio
 `python3 hardware/lot-01/tools/gen_netlist.py --check` builds the whole Rev A connectivity from
 `rev-a-pinmap.csv` (MCU side) plus the power tree, peripherals and passives declared in the script. It writes:
 
-- [`pcb/lot-01-rev-a.net`](../../hardware/lot-01/pcb/lot-01-rev-a.net): KiCad netlist ("E" S-expression), 59 parts, 55 nets (S11).
+- [`pcb/lot-01-rev-a.net`](../../hardware/lot-01/pcb/lot-01-rev-a.net): KiCad netlist ("E" S-expression), 62 parts, 56 nets (S12).
   Pins are **logical** datasheet names; schematic capture maps them to pads.
 - [`pcb/lot-01-rev-a-nets.md`](../../hardware/lot-01/pcb/lot-01-rev-a-nets.md): readable net list, rail budget and ERC report.
 
@@ -119,16 +119,16 @@ and a rail whose peak load is above 80 % of its regulator. It runs in CI on ever
 2. **Reference designators disagreed** between the pin map and the BOM (RTC/NFC swapped, LCD and camera called J1/J2,
    test pads called J1). The pin map now uses BOM refs: U5 PTX30W, U6 RV-3028, DS1 LCD, CAM1 camera, TP1–TP10.
 3. **Added from the check:** D1 BAT54C diode-OR for EXTCOMIN with R6 100 k pull-down; R11 100 k pull-down on /CD so
-   a dead MCU still lets the dock charge; D2 TPD1E10B06 ESD on the COPY line (the steel key is touchable).
+   a dead MCU still lets the dock charge (D1 was removed from the clock line in S12, §13); D2 TPD1E10B06 ESD on the COPY line (the steel key is touchable).
 
-**Open warnings:** PTX30W pinout and I²C address (Q6) · camera IO supply above its rating (§12) · cell data to confirm with
+**Open warnings:** PTX30W pinout and I²C address (Q6) · camera IO voltage and standby current (§13) · screen supply at its limit (§13) · cell data to confirm with
 the vendor (§12). Closed: TPS62840 ball C1 = EN and the antenna terminals (S11), /MR and /RESET (S10).
 
 ## 7. KiCad symbol library (Session 05)
 
 `python3 hardware/lot-01/tools/gen_kicad_sym.py --check` writes
 [`pcb/lib/lot01.kicad_sym`](../../hardware/lot-01/pcb/lib/lot01.kicad_sym) (KiCad 8 format) from the same part list as the
-netlist: **18 symbols, 148 pins**, one per active part (U1–U8, DS1, CAM1, ANT1/2, M1, BT1, SW1, D1, D2, L1, L2).
+netlist: **18 symbols, 152 pins**, one per active part (U1–U8, DS1, CAM1, ANT1/2, M1, BT1, SW1, D1, D2, L1, L2).
 Pin numbers equal the logical pin names in `lot-01-rev-a.net`, so a netlist import resolves every node; footprints map
 those names to pads. The check confirms the file is a balanced S-expression, has no duplicate pins, and that every
 netlist node has a symbol pin. CI also opens the library with the official `kicad/kicad:8.0` image
@@ -138,7 +138,7 @@ Footprints: [`pcb/lib/footprint-status.md`](../../hardware/lot-01/pcb/lib/footpr
 which can come from the KiCad stock library and which must be drawn from a datasheet. No pad geometry has been guessed.
 
 **Finding (Session 05): EXTCOMIN runs at 32 kHz on a fresh RTC.** The RV-3028-C7 leaves the factory with CLKOUT enabled
-at 32.768 kHz (EEPROM Clkout = 0xC0). Through D1 that reaches the LCD's EXTCOMIN, which expects about 1 Hz. Firmware
+at 32.768 kHz (EEPROM Clkout = 0xC0). That reaches the LCD's EXTCOMIN, which expects about 1 Hz. Firmware
 0.1.1 rewrites it to 1 Hz on the first boot (FW-03) and the factory test checks it (doc 08 §2). Rev B option: route
 CLKOUT through a 0 Ω link so the board can be built without the RTC driving the panel before first flash.
 
@@ -178,7 +178,7 @@ the sandbox. **Someone should open the TPS62840 table and pinout once before the
 
 ![Placement](../../hardware/lot-01/mech/img/placement.png)
 
-All 59 parts fit: 57 on the underside beside the battery, the antenna and the Copy dome on the face side. They use 60 % of the free area (S11)
+All 62 parts fit: 60 on the underside beside the battery, the antenna and the Copy dome on the face side. They use 61 % of the free area (S12)
 ([report](../../hardware/lot-01/mech/placement-report.md)). The checker enforces board edges, the cell, height, the antenna
 corner, overlaps and the distances that matter (regulator parts, decoupling). It does not check routing.
 
@@ -203,7 +203,7 @@ Seen from the underside. Blue: solder pads. Boxes without pads: parts whose foot
 | `lot-01-rev-a.kicad_pro` | Design rules: 0.1 mm track and gap, 0.2 mm drill | Yes |
 
 `tools/check_kicad.py` runs KiCad's own checks, here and in CI. Result: 0 electrical findings, all 53 multi-pin nets read back
-from the drawing equal the netlist, 0 design rule violations. 106 connections are waiting to be routed (S11). More will appear
+from the drawing equal the netlist, 0 design rule violations. 111 connections are waiting to be routed (S12). More will appear
 with the missing footprints; the 85 pins without pads are listed as expected gaps.
 
 **Four faults it brought out:**
@@ -240,7 +240,7 @@ current below 10.9 °C, lowers the charge voltage above 45.5 °C and stops above
 
 `gen_netlist.py` now fails on each fault. `tests/netlist_rules_test.py` proves it for faults 1 to 5; fault 6 falls under the general check for open pins.
 
-**Still open: camera IO voltage.** The camera's IO supply is on 3.3 V. Himax recommends 3.0 V at most (absolute maximum
+**Camera IO voltage (changed in S12, see §13).** The camera's IO supply is on 3.3 V. Himax recommends 3.0 V at most (absolute maximum
 4.0 V). Hobby boards run it at 3.3 V, but that is outside the rating. Feeding it from the 2.8 V rail could let the I²C
 pull-ups drive a camera that is switched off, which can block the bus. A Schottky diode in the supply is the smaller change. Decide on the dev kit.
 
@@ -255,3 +255,39 @@ chip, which supplies the rest. The pad **sizes** still need Espressif's drawing.
 [2450AT14A0100001T](https://www.johansontechnology.com/docs/3822/2450AT14A0100001T-rev2.0.pdf),
 [ESP32-S3-PICO-1](https://www.espressif.com/sites/default/files/documentation/esp32-s3-pico-1_datasheet_en.pdf),
 [HM01B0](https://cdn.sparkfun.com/assets/7/f/c/8/3/HM01B0-MNA-Datasheet.pdf).
+
+## 13. Session 12: screen, camera and clock read pin by pin
+
+U2 (weather), U6 (clock), U7 (motor driver), DS1 (screen) and CAM1 (camera) were compared with their datasheets. Five faults:
+
+| # | Fault in Rev A | Effect | Fix |
+|---|----------------|--------|-----|
+| 1 | The 1 Hz screen clock passed through a diode (D1) | Sharp needs the high level within 0.1 V of the supply. The diode loses about 0.2 V, so the panel might miss the clock and degrade | RTC output wired straight to the screen. GPIO8 joins through R15, 10 kΩ, as a backup |
+| 2 | R6 = 100 kΩ from that clock to ground | Draws about 16 µA day and night, as much as the whole device in sleep (≈ 15 µA) | R6 = 1 MΩ: under 2 µA |
+| 3 | Camera drawn with a power-down pin | No HM01B0 module pin table we found has one. Firmware could not have switched the camera off | GPIO 10 now drives the trigger pin, held low. The camera rests in standby |
+| 4 | Camera part in the buying list was HM01B0-MNA-**00**FT870 | That version has a separate 1.5 V supply pin and another pin order. Our board has no 1.5 V | HM01B0-MNA-**01**FT870 |
+| 5 | RTC backup pin tied straight to ground | Micro Crystal asks for 10 kΩ | R16 = 10 kΩ |
+
+**Camera IO supply (open since S11).** D1 is now used here. It drops 3.3 V to about 3.0 V while the camera runs and about 3.1 V in
+standby. Himax recommends 3.0 V at most, so this is close but not fully inside. C17 (1 µF) buffers it.
+
+**No fault found** in the U2 and U7 connections. U7 with PWM tied high gives its full 2.2 V RMS: compare that with the chosen motor's
+maximum before ordering.
+
+`gen_netlist.py` now rejects faults 1, 2 and 5 and a camera IO supply taken straight from 3.3 V. `tests/netlist_rules_test.py` proves it.
+
+**Still open, to measure on the dev kit (FW-18):**
+
+- **Camera standby current.** Copies of the datasheet give 3, 25 or 142 µA. At 142 µA the battery lasts about 4.5 days instead of 6.
+  If it is that high, Rev B needs a switch in the camera's IO supply.
+- **Screen supply.** Sharp recommends 3.3 V at most and our rail is 3.3 V nominal, so half of the tolerance lies above it (absolute maximum 3.6 V).
+  TI's regulator has lower steps, but the resistor value for them could not be read.
+- **Screen clock rate.** Two copies of the Sharp datasheet allow 1 to 60 Hz; a third says 54 to 65 Hz. We use 1 Hz. Check which one matches the parts delivered.
+- **Camera pins.** Only 15 of the 24 pins of the -01 version were readable. The connector cannot be drawn from that. Confirm the module size for the -01 version too: the CAD assumes 20.0 × 12.5 mm.
+
+**Sources**, read through search extracts, not opened PDFs:
+Sharp LS013B7DH03 ([DigiKey copy](https://media.digikey.com/pdf/Data%20Sheets/Sharp%20PDFs/LS013B7DH03_Spec.pdf), [Mouser copy](https://www.mouser.com/datasheet/2/365/LS013B7DH03%20SPEC_SMA-224806.pdf)),
+Himax HM01B0-MNA ([-01](https://cdn.sparkfun.com/assets/b/3/e/8/e/HM01B0-MNA-Datasheet.pdf), [-00](https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/4886/HM01B0-MNA-00FT870.pdf)),
+[RV-3028-C7](https://www.microcrystal.com/fileadmin/Media/Products/RTC/App.Manual/RV-3028-C7_App-Manual.pdf),
+[DRV2603](https://www.ti.com/lit/gpn/DRV2603), [BME688](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme688-ds000.pdf),
+[BAT54C](https://www.mouser.com/datasheet/2/149/BAT54C-192576.pdf).

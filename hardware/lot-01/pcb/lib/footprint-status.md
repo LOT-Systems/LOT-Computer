@@ -1,4 +1,4 @@
-# LOT-01 Rev A · footprint status (Session 11)
+# LOT-01 Rev A · footprint status (Session 12)
 
 Symbols: `lot01.kicad_sym` (generated, 18 symbols). Each footprint below maps the logical pin names used as symbol pin
 numbers to physical pads. **No pad geometry is guessed:** a footprint is drawn only from the vendor's land pattern.
@@ -14,7 +14,7 @@ numbers to physical pads. **No pad geometry is guessed:** a footprint is drawn o
 | U7 | DRV2603 | `LOT01:QFN10_2x2` | KiCad 8 stock `Package_DFN_QFN:Texas_RUN0010A_WQFN-10_2x2mm_P0.5mm` | ✅ S09 |
 | U8 | TPS62840 | `LOT01:DSBGA6` | KiCad 8 stock `Package_BGA:Texas_DSBGA-6_0.95x1.488mm_Layout2x3_P0.4mm` (TI YBG) | ✅ S09, all six balls confirmed in S11 |
 | DS1 | LS013B7DH03 | `LOT01:FPC10_0.5` | Sharp spec: 10-pin FPC, mates a 0.5 mm FFC connector (pick connector, then its stock footprint) | ⬜ choose connector |
-| CAM1 | HM01B0-MNA module | `LOT01:FPC_module` | Module vendor FPC drawing | ⬜ choose module vendor |
+| CAM1 | HM01B0-MNA-01FT870 (S12, not -00) | `LOT01:FPC_module` | Himax -01 datasheet, table 2.1 and drawing: 24 pins, 15 read so far | ⬜ needs the PDF |
 | SW1 | Snaptron GX04200 dome (S08) | `LOT01:DOME_4MM` | Snaptron land pattern. Two Snaptron tables for 4 mm domes disagree (P1 1.60 or 1.50 mm) and the letters are not explained in text (S11) | ⬜ draw. Replaces the KMR2 footprint, removed in S08 (part too tall, doc 06 §2 M-1) |
 | D1 | BAT54C | `LOT01:SOT-523` | KiCad 8 stock `Package_TO_SOT_SMD:SOT-523` | ✅ S06, pads A1/A2/K (check the chosen MPN's pinout, e.g. BAT54CT) |
 | D2 | TPD1E10B06 | `LOT01:0402` | KiCad 8 stock `Diode_SMD:D_0402_1005Metric` | ✅ S06, pads IO/GND (part is bidirectional) |

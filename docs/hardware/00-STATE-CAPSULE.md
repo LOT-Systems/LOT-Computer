@@ -1,6 +1,6 @@
 # 00 · State capsule: LOT-01 (read this first, every session)
 
-**Updated:** 2026-12-26, Session 11 · **Phase:** P0 Definition · **Canonical line:** S02 `gd8maa` → S03 `o50qlv` → S04 `vh62z2` → S05 `h4wtf2` → S06 `v9y37t` → S07 `p25juh` → S08 `sxex0u` → S09 `pfdnh7` → S10 `lvyqwd` → **S11 `claude/brave-lamport-vubkro`**
+**Updated:** 2026-12-27, Session 12 · **Phase:** P0 Definition · **Canonical line:** S02 `gd8maa` → S03 `o50qlv` → S04 `vh62z2` → S05 `h4wtf2` → S06 `v9y37t` → S07 `p25juh` → S08 `sxex0u` → S09 `pfdnh7` → S10 `lvyqwd` → S11 `vubkro` → **S12 `claude/brave-lamport-ita6m0`**
 
 This page is the compressed state of the whole project. Each session starts by reading it and ends by rewriting it.
 It replaces re-reading every document.
@@ -48,23 +48,23 @@ every new run starts with this capsule in its checkout.
 | Settings → Devices | ✅ S03 code. Not yet seen in a browser against a live DB | `DevicesSettings.tsx` |
 | QR pairing format | ✅ S03, JS + C++ vectors, in CI | `pair_payload.h`, `tests/` |
 | Rev A pin map | ✅ S03/S04 | `pcb/rev-a-pinmap.csv` |
-| Rev A netlist + ERC | ✅ **S11**: 59 parts, 55 nets, 0 errors, 3 open warnings. Six faults fixed, one a battery safety fault: 200 mA charge current (03 §12) | `tools/gen_netlist.py` |
+| Rev A netlist + ERC | ✅ **S12**: 62 parts, 56 nets, 0 errors, 4 open warnings. Every IC except U5 and U1 now read pin by pin: 6 faults fixed in S11, 5 in S12 (03 §12, §13) | `tools/gen_netlist.py` |
 | KiCad symbol library | ✅ S11: 18 symbols / 152 pins, opened by `kicad-cli` 8.0 in CI | `pcb/lib/lot01.kicad_sym` |
 | **Footprints** | 🟡 **S11**: 11 ✅ · 6 ⬜ · 2 🔴 Q6. **9 parts still have no pads; this blocks routing.** U1, SW1 and ANT1 need vendor drawings the sandbox cannot open (Q14) | `pcb/lib/LOT01.pretty/`, `footprint-status.md` |
-| **Firmware 0.1.3** | ✅ **S08 compile green**: DISP held on in sleep, 6 held pins, whole-word notes, rotation. Not yet run on hardware | CI run 51343156765 |
+| **Firmware 0.1.4** | ✅ **S12 compile green**: screen clock left to the RTC, camera trigger held low. Not yet run on hardware | CI run 52113838825 |
 | **FW-04 charger** | ✅ **S06**: charge state, dock detect, VBMON mV/%, ship mode + `ship` command; S11 camera supply; 23 host tests | `src/bq25120a.h` |
 | **FW-14 partition table** | ✅ **S05** 2 × 3 MB OTA + 1.88 MB LittleFS, size gate 85 % | `partitions_lot01.csv`, `check_partitions.py` |
 | **FW-03 RTC → LCD VCOM** | ✅ **S05** 7 host tests; register map to confirm on EVK (FW-15) | `src/rv3028.h` |
 | Host tool `lotctl` | ✅ | `tools/lotctl.py` |
-| **Component placement** | ✅ **S11**: all 59 parts fit, 60 % of the free area, with real footprint sizes. Five sizes are assumed (LCD and camera connectors, wire pads) | `pcb/placement.csv`, `mech/placement-report.md` |
-| **KiCad project** | ✅ **S10**: schematic + board with parts and nets. KiCad: 0 electrical findings, 53 nets equal the netlist, 0 rule violations | `pcb/lot-01-rev-a.kicad_pro`, `tools/check_kicad.py` |
-| Routing | ⬜ after the 9 footprints; 106 connections listed so far | — |
+| **Component placement** | ✅ **S12**: all 62 parts fit, 61 % of the free area, with real footprint sizes. Five sizes are assumed (LCD and camera connectors, wire pads) | `pcb/placement.csv`, `mech/placement-report.md` |
+| **KiCad project** | ✅ **S10**: schematic + board with parts and nets. KiCad: 0 electrical findings, 54 nets equal the netlist, 0 rule violations | `pcb/lot-01-rev-a.kicad_pro`, `tools/check_kicad.py` |
+| Routing | ⬜ after the 9 footprints; 111 connections listed so far | — |
 | **Enclosure CAD (STEP)** | ✅ **S08 Rev M2**: 15 parts, 0 clashes; camera relief added. Flex cables and NFC loop not modelled | `hardware/lot-01/mech/`, doc 06 |
 | **Tolerance stack** | 🟡 **S08**: all gaps pass by RSS; cell and key miss in the worst case. Most part tolerances assumed | `mech/tolerance-report.md` |
 | **Body drawing (PCBWay)** | ✅ **S08**: 3 sheets, for quote and DFM only | `mech/drawing/LOT01-body-drawing.pdf` |
 | **PCB outline** | ✅ **S08**: generated from the CAD, LCD flex notch cut in S10 (provisional) | `pcb/lot-01-rev-a-outline.kicad_pcb` |
 | ECO from CAD | ✅ S08: SW1 dome in netlist, symbol, BOM; LCD rotation (1 or 3 open, FW-16) | doc 03 §7 |
-| Brand alignment | ⬜ blocked: lot-systems.com domains refused by the network settings (11th session) | — |
+| Brand alignment | ⬜ blocked: lot-systems.com domains refused by the network settings (12th session) | — |
 
 ## 4. Open decisions for Vadik
 
@@ -77,24 +77,26 @@ every new run starts with this capsule in its checkout.
 | Q5 | Allow `lot-systems.com`, `brand.lot-systems.com`, `institute.lot-systems.com` in this routine's network settings | Yes: unblocks the brand pass. (PlatformIO no longer needed: CI compiles) |
 | Q6 | Request the Renesas PTX30W datasheet / EVK (pinout + I²C address are placeholders in the netlist) | Yes, with the Q4 order |
 | Q7 | Accept Rev A power change: add TPS62840 for 3V3 (+$1.30/unit) | Yes: the BQ25120A 300 mA buck cannot carry the ≈505 mA Wi-Fi peak |
-| Q8 | Open a PR to merge this line (now `claude/brave-lamport-vubkro`) into `master` | Yes: stops runs forking (one did on 12-19). Touches server routes + Settings UI, so review first |
+| Q8 | Open a PR to merge this line (now `claude/brave-lamport-ita6m0`) into `master` | Yes: stops runs forking (one did on 12-19). Touches server routes + Settings UI, so review first |
 | Q9 | (S06) Allow `*.blob.core.windows.net` (GitHub artifact downloads) in this routine's network settings | Optional: today CI prints generated files as base64 in the log instead |
 | **Q11** | (S07) Approve the new face: glass on top, a steel strip below with the key in the centre, camera on the right and 2 visible M1 screws ([picture](../../hardware/lot-01/mech/img/face.png)). Includes the dome switch in place of the KMR2 | Yes: the earlier layout does not fit in 40 mm. Alternative without screws: laser-welded seam, not serviceable |
 | **Q12** | (S08) Send the body files to PCBWay for a quote and a DFM review: 3 STEP files + the drawing, 10 sets then 110 | Yes: free, and it answers the open points (0.45 mm ledge, 0.40 mm wall, polish price). It does not commit to an order |
 | **Q13** | (S09) The PTX30W has its own battery charger (5–250 mA). Drop the BQ25120A in Rev B? | Decide with the PTX30W datasheet (Q6). It would save about $2 and several parts, but the camera rail, battery reading and ship mode need new homes |
 | **Q14** | (S10) Let this routine read vendor drawings: allow `www.ti.com`, `www.st.com`, `www.espressif.com`, `www.johansontechnology.com`, `www.snaptron.com`, `www.sharpsde.com` in the network settings, or put the PDFs in `docs/hardware/datasheets/` | Yes: 3 of the 9 missing footprints (U1, SW1, ANT1) need only the drawing in a public datasheet. It also lets a session check the charger values at the source |
 | **Q15** | (S11) Charge at 40 mA (full in roughly 100 min) instead of the 60 mA the dock document assumed | Yes: stays below 1C for every cell on the buying list. Raise it only if the chosen cell's data sheet allows it |
+| **Q16** | (S12) The screen may be going out of production: Mouser says obsolete, DigiKey says active. Ask Sharp or DigiKey in writing, and buy 120 screens (≈ $1.6k) if it is ending? | Ask now; it costs nothing. Decide on the purchase when they answer. The whole face is built around this screen |
 
 Closed: Q10 (S09): L1 is 2.2 µH, from TI's operating range of 1.5–2.9 µH.
 
-## 5. Next session (12)
+## 5. Next session (13)
 
-1. If Q14 is answered: open the BQ25120A pin table and confirm 03 §12, then draw U1, SW1, ANT1 and rebuild the board.
-2. If not: check the remaining parts pin by pin the same way (U2, U6, U7, DS1, CAM1). The U4 check found six faults.
-3. Choose the LCD and camera connectors, then fix DS1, CAM1 and the notch. KiCad 8 has a 1.2 mm high 10-pin candidate (Molex 54548-1071):
-   check its 1.2 mm against the 1.00 mm assumed, and its width against the space beside the cell.
-4. Fix the camera IO supply (03 §12, risk R18).
-5. Brand pass when the brand site is reachable (Q5).
+1. If Q14 is answered: open the BQ25120A, LS013B7DH03 and HM01B0-MNA-01 tables, confirm 03 §12 and §13, then draw U1, SW1, ANT1.
+2. If not: choose the LCD connector. KiCad 8 has a 1.2 mm high 10-pin candidate (Molex 54548-1071): check its height against the 1.00 mm
+   assumed, and its width against the space beside the cell. Then fix DS1 and the notch.
+3. Read the remaining 9 pins of the camera (HM01B0-MNA-01FT870, pins 10 to 18) and the TPS62840 resistor for 3.2 V.
+4. Compare the 2.2 V RMS of the motor driver with a real 8 mm motor's maximum, and choose the motor.
+5. Write the dev-kit test plan (FW-12, 15, 16, 17, 18 in one sheet), so P1 can start the day the parts arrive.
+6. Brand pass when the brand site is reachable (Q5).
 
 **Reading datasheets:** WebSearch with `mode: extended` returns real pin table text; `standard` mostly does not (S11). Ask for a few pins at
 a time and quote the pin description. It cannot read drawings, so pad sizes still need the PDF.

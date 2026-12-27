@@ -33,7 +33,7 @@ When you press **Copy**, the note is written to the **Log** tab on lot-systems.c
 | 07 | [Wireless charger](07-CHARGER.md) | Why Qi fails through steel; NFC charging dock |
 | 08 | [Manufacturing: 100-unit run](08-MANUFACTURING-100.md) | Test jig, QA, certification, logistics |
 | 09 | [User manual](09-USER-MANUAL.md) | The manual that ships in the box |
-| — | [Session reports](sessions/) | One compressed report after every session (latest: [S11](sessions/LOT-HW-SR-20261226-11.md)) |
+| — | [Session reports](sessions/) | One compressed report after every session (latest: [S12](sessions/LOT-HW-SR-20261227-12.md)) |
 | — | [Schematic Rev A (PDF)](pdf/LOT-01-SCHEMATIC-REV-A.pdf) | One A2 sheet, generated from the netlist (Session 10) |
 | — | [PDF manuals](pdf/) | PDFs built from these documents |
 
@@ -64,7 +64,7 @@ When you press **Copy**, the note is written to the **Log** tab on lot-systems.c
 | `hardware/lot-01/pcb/lot-01-rev-a.kicad_pro` | **The KiCad 8 project: open this.** Schematic and board with parts and nets, not routed (Session 10) |
 | `hardware/lot-01/tools/gen_schematic.py` · `gen_board.py` · `check_kicad.py` | Generate the schematic and the board; KiCad checks both (Session 10) |
 | `hardware/lot-01/pcb/lib/u1-pads.csv` | ESP32-S3-PICO-1 pad numbers, checked against the pin map (Session 11) |
-| `hardware/lot-01/tests/netlist_rules_test.py` | Proves the netlist check rejects the charger and antenna faults (Session 11) |
+| `hardware/lot-01/tests/netlist_rules_test.py` | Proves the netlist check rejects the charger, antenna, screen clock and camera faults (Sessions 11 and 12) |
 | `hardware/lot-01/firmware/src/note_layout.h` | Text size and word wrap for notes, 14 host checks (Session 08) |
 | `.github/workflows/lot01-hardware.yml` | CI: firmware compile (PlatformIO) + all host checks on every push to `hardware/lot-01/**` |
 

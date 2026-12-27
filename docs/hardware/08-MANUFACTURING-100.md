@@ -19,7 +19,8 @@ PCBWay PCBA (110) ─► flash + functional test (jig) ─► FPC loop + LCD + c
 | LIS2DUX12 WHO_AM_I | OK |
 | Camera frame | Non-blank 320×320 |
 | LCD pattern | Operator eye check, checkerboard |
-| LCD VCOM (Session 05) | 1.00 Hz ± 1 % on the EXTCOMIN net after first boot (RTC CLKOUT rewritten from the 32 kHz factory value); console `status` shows `rtc=0` |
+| LCD VCOM (Session 05) | 1.00 Hz ± 1 % on the EXTCOMIN net after first boot (RTC CLKOUT rewritten from the 32 kHz factory value); console `status` shows `rtc=0`. High level within 0.1 V of 3V3 (S12) |
+| Sleep current (Session 12) | Measure at VBAT with the camera in standby. Limit to be set from the dev kit (target ≈ 15 µA plus the camera) |
 | Haptic | Microphone threshold |
 | Wi-Fi | RSSI > −60 dBm at 1 m in the jig, `/pull` 200 on staging |
 | Copy | Jig presses the button → `device_copy` appears on the staging test account |

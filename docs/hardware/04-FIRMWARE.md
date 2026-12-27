@@ -1,6 +1,6 @@
 # 04 · Firmware: LOT-01
 
-Source: `hardware/lot-01/firmware/` (PlatformIO, Arduino-ESP32 on ESP-IDF). Version **0.1.3** (Session 08: screen stays on in sleep, whole-word notes, rotated screen).
+Source: `hardware/lot-01/firmware/` (PlatformIO, Arduino-ESP32 on ESP-IDF). Version **0.1.4** (Session 12: screen clock and camera pins follow the corrected board).
 
 ## 1. Build and flash
 
@@ -77,8 +77,8 @@ The host tool does this for you: `lotctl provision --port /dev/ttyACM0 --ssid �
 
 The Sharp panel needs its VCOM polarity inverted about once a second, or the image fades and the panel slowly degrades.
 
-- **Always (Session 05, FW-03):** the RV-3028-C7 CLKOUT runs at 1 Hz (≈45 nA) day and night and drives EXTCOMIN through
-  D1 (EXTMODE = H). GPIO8 on the other diode input is held LOW, so the panel follows the RTC alone.
+- **Always (Session 05, FW-03):** the RV-3028-C7 CLKOUT runs at 1 Hz (≈45 nA) day and night and drives EXTCOMIN
+  directly (EXTMODE = H). GPIO8 sits behind 10 kΩ and stays an **input** (S12): driven low, it would waste about 0.17 mA.
 - `src/rv3028.h` reads the Clkout register on every wake (≈0.1 ms). If it is not 1 Hz (a new RTC ships at 32 kHz), it
   writes the RAM mirror, copies it to the RTC EEPROM with auto refresh paused, waits for EEbusy and reads it back.
   The EEPROM is written once per unit. 7 host tests in `tests/rv3028_test.cpp` (fake register file) run in CI.
@@ -107,7 +107,7 @@ The Sharp panel needs its VCOM polarity inverted about once a second, or the ima
   defined the pin and never drove it, so no note would have been visible. It now goes HIGH after the first drawing (the
   panel memory is random at power-on) and is **held HIGH through deep sleep**.
 - **Held pins.** `SLEEP_PINS` in `main.cpp` lists every output that must keep its level in deep sleep: DISP high, LCD select
-  low, EXTCOMIN low, motor off, camera off, charger /CD low. Before, only /CD was held and the motor enable could float.
+  low, motor off, camera trigger low, charger /CD low. EXTCOMIN is not held since 0.1.4: the RTC drives it. Before, only /CD was held and the motor enable could float.
 - **Whole words.** `note_layout.h` picks the largest of three text sizes at which every word fits on a line.
   "Coffee time!" is now two large lines; 0.1.2 would have drawn "Coffee tim" and "e!". Notes up to the server's
   64-character limit are tested to keep all their text inside the box.
@@ -135,4 +135,5 @@ The Sharp panel needs its VCOM polarity inverted about once a second, or the ima
 | FW-15 | Check the RV-3028 register addresses (0x0E/0x0F/0x27/0x35) and the 1 Hz on TP-EXTCOMIN with a scope on the EVK | 0.2 |
 | FW-16 | Dev kit: confirm DISP held in deep sleep, the current with six held pins, and `LCD_ROTATION` 1 or 3 on the real panel | 0.2 |
 | FW-17 | BQ25120A EVM: confirm SYS is on by default on battery, enables U8, and drops in ship mode. Measure < 1 µA | 0.2 |
+| FW-18 | (S12) Dev kit: camera standby current and IO voltage, 3V3 at the screen, EXTCOMIN high level, screen at 1 Hz. The camera has no power-down pin: standby is register 0x0100 = 0 | 0.2 |
 | FW-10 | Fonts: LOT typeface bitmap at 16 px and 24 px (brand.lot-systems.com) | 0.3 |
