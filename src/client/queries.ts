@@ -592,8 +592,9 @@ export const useEmotionalCheckIns = (days: number = 30) =>
 // Stats API - Real-time metrics and community insights
 // ============================================================================
 
-export const useCollectiveStats = () =>
-  createQuery<{
+// Null: the user may not read this section, or it failed on the server.
+type StatsBundle = {
+  collective: {
     energyLevel: number
     clarityIndex: number
     alignmentScore: number
@@ -601,14 +602,8 @@ export const useCollectiveStats = () =>
     activeIntentions: number
     careMoments: number
     lastUpdated: number
-  }>('/api/stats/collective', {
-    refetchInterval: 120000, // Refetch every 2 minutes
-    refetchIntervalInBackground: false,
-    staleTime: 60000, // System remounts on every tab visit; don't refire 7 stats calls each time
-  })()
-
-export const useGrowthStats = () =>
-  createQuery<{
+  } | null
+  growth: {
     personal: {
       journeyDays: number
       questionsAnswered: number
@@ -622,25 +617,13 @@ export const useGrowthStats = () =>
       collectiveWisdom: number
     }
     lastUpdated: number
-  }>('/api/stats/growth', {
-    refetchInterval: 120000, // Refetch every 2 minutes
-    refetchIntervalInBackground: false,
-    staleTime: 60000, // System remounts on every tab visit; don't refire 7 stats calls each time
-  })()
-
-export const usePatternStats = () =>
-  createQuery<{
+  } | null
+  patterns: {
     patterns: { [key: string]: number }
     mostActive: string
     lastUpdated: number
-  }>('/api/stats/patterns', {
-    refetchInterval: 120000, // Refetch every 2 minutes
-    refetchIntervalInBackground: false,
-    staleTime: 60000, // System remounts on every tab visit; don't refire 7 stats calls each time
-  })()
-
-export const useWellnessStats = () =>
-  createQuery<{
+  } | null
+  wellness: {
     activeNow: number
     questionsToday: number
     reflectionsToday: number
@@ -648,14 +631,8 @@ export const useWellnessStats = () =>
     peakEnergyHour: string
     quietestHour: string
     lastUpdated: number
-  }>('/api/stats/wellness', {
-    refetchInterval: 120000, // Refetch every 2 minutes
-    refetchIntervalInBackground: false,
-    staleTime: 60000, // System remounts on every tab visit; don't refire 7 stats calls each time
-  })()
-
-export const useBadgeStats = () =>
-  createQuery<{
+  } | null
+  badges: {
     recentUnlocks: Array<{
       badge: string
       userName: string
@@ -663,29 +640,16 @@ export const useBadgeStats = () =>
     }>
     totalToday: number
     lastUpdated: number
-  }>('/api/stats/badges', {
-    refetchInterval: 120000, // Refetch every 2 minutes
-    refetchIntervalInBackground: false,
-    staleTime: 60000, // System remounts on every tab visit; don't refire 7 stats calls each time
-  })()
-
-export const useMemoryEngineStats = () =>
-  createQuery<{
+  } | null
+  'memory-engine': {
     questionsGenerated: number
     responseQuality: number
     avgResponseTime: number
     contextDepth: number
     aiDiversityScore: number
     lastUpdated: number
-  }>('/api/stats/memory-engine', {
-    refetchInterval: 120000, // Refetch every 2 minutes
-    refetchIntervalInBackground: false,
-    staleTime: 60000, // System remounts on every tab visit; don't refire 7 stats calls each time
-    retry: false, // Don't retry if user doesn't have access
-  })()
-
-export const useAIUsageStats = () =>
-  createQuery<{
+  } | null
+  'ai-usage': {
     today: {
       totalCalls: number
       totalTokens: number
@@ -699,12 +663,27 @@ export const useAIUsageStats = () =>
       totalImageGenerations: number
       startedAt: number
     }
-  }>('/api/stats/ai-usage', {
-    refetchInterval: 120000, // Refetch every 2 minutes
+  } | null
+}
+
+// All stats widgets share this one request instead of making seven.
+const useStats = <K extends keyof StatsBundle>(section: K) =>
+  useQuery<StatsBundle, AxiosError, NonNullable<StatsBundle[K]> | undefined>({
+    queryKey: ['/api/stats/all'],
+    queryFn: () => api.get<StatsBundle>('/api/stats/all').then((res) => res.data),
+    select: (all) => (all[section] ?? undefined) as NonNullable<StatsBundle[K]> | undefined,
+    refetchInterval: 120000,
     refetchIntervalInBackground: false,
-    staleTime: 60000, // System remounts on every tab visit; don't refire 7 stats calls each time
-    retry: false,
-  })()
+    staleTime: 60000, // System remounts on every tab visit
+  })
+
+export const useCollectiveStats = () => useStats('collective')
+export const useGrowthStats = () => useStats('growth')
+export const usePatternStats = () => useStats('patterns')
+export const useWellnessStats = () => useStats('wellness')
+export const useBadgeStats = () => useStats('badges')
+export const useMemoryEngineStats = () => useStats('memory-engine')
+export const useAIUsageStats = () => useStats('ai-usage')
 
 // ============================================================================
 // OS API - User Operating System metrics

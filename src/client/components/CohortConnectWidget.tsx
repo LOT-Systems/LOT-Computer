@@ -30,28 +30,12 @@ export const CohortConnectWidget: React.FC = () => {
   const [expandedMemberId, setExpandedMemberId] = React.useState<string | null>(null)
   const logCtx = useLogContext()
   const punctuation = usePunctuationContext()
-  const hasRecordedRef = React.useRef(false)
 
   // Resolved physiological classification from profile (server-derived archetype)
   const physiologicalArchetype = profileData?.archetype
   const physiologicalCohort = profileData?.behavioralCohort
   const energyLevel = energyData?.energyState?.currentLevel
   const energyTrajectory = energyData?.energyState?.trajectory
-
-  // Record cohort widget view signal once. Include punctuation tone
-  // so the intent engine can correlate cohort engagement with the
-  // user's current intonation.
-  if (!hasRecordedRef.current && cohortData?.matches?.length) {
-    // Deferred: writing the engine atom during render re-renders its subscribers mid-render
-    queueMicrotask(() => recordSignal('mood', 'cohort_widget_viewed', {
-      matchCount: cohortData.matches.length,
-      hour: new Date().getHours(),
-      punctuationTone: punctuation.aggregate.tone,
-      punctuationIntensity: punctuation.aggregate.intensity,
-      callForHelp: punctuation.callForHelp,
-    }))
-    hasRecordedRef.current = true
-  }
 
   if (isLoading || !cohortData?.matches || cohortData.matches.length === 0) {
     return null
@@ -108,7 +92,7 @@ export const CohortConnectWidget: React.FC = () => {
     .slice(0, 5)
 
   const handleViewProfile = (userId: string, similarity: number) => {
-    recordSignal('mood', 'cohort_profile_viewed', {
+    recordSignal('cohort', 'cohort_profile_viewed', {
       userId,
       similarity,
       connectionReadiness,
@@ -118,7 +102,7 @@ export const CohortConnectWidget: React.FC = () => {
   }
 
   const handleSendMessage = (userId: string, similarity: number) => {
-    recordSignal('mood', 'cohort_message_initiated', {
+    recordSignal('cohort', 'cohort_message_initiated', {
       userId,
       similarity,
       connectionReadiness,
@@ -130,7 +114,7 @@ export const CohortConnectWidget: React.FC = () => {
   const handleToggleExpand = (userId: string) => {
     const willExpand = expandedMemberId !== userId
     if (willExpand) {
-      recordSignal('mood', 'cohort_member_expanded', { userId, hour: new Date().getHours() })
+      recordSignal('cohort', 'cohort_member_expanded', { userId, hour: new Date().getHours() })
     }
     setExpandedMemberId(expandedMemberId === userId ? null : userId)
   }

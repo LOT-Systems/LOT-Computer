@@ -196,7 +196,8 @@ export const ContextualPromptsWidget = () => {
     if (!topPrompt.action) return
 
     // Record signal for QIE pattern tracking
-    recordSignal('mood', 'prompt_accepted', {
+    // Not 'mood': a click on a prompt says nothing about how the user feels
+    recordSignal('qos', 'prompt_accepted', {
       type: topPrompt.type,
       triggeredBy: topPrompt.triggeredBy,
       target: topPrompt.action.target,
@@ -222,7 +223,7 @@ export const ContextualPromptsWidget = () => {
   }
 
   const handleDismiss = async () => {
-    recordSignal('mood', 'prompt_skipped', {
+    recordSignal('qos', 'prompt_skipped', {
       type: topPrompt.type,
       triggeredBy: topPrompt.triggeredBy,
       hour: new Date().getHours()

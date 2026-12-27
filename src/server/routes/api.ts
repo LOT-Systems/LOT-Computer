@@ -1271,10 +1271,6 @@ export default async (fastify: FastifyInstance) => {
       textLength: (log.text || '').length,
       textTrimmed: (log.text || '').trim(),
       isEmpty: !log.text || log.text.trim() === '',
-      hasPlaceholder: log.text ? (
-        log.text.toLowerCase().includes('will be deleted') ||
-        log.text.toLowerCase().includes('log record')
-      ) : false,
       createdAt: log.createdAt,
       isSystemSnapshot: log.event === 'system_snapshot',
       metadata: log.metadata,
@@ -1283,11 +1279,11 @@ export default async (fastify: FastifyInstance) => {
 
     // Count different types
     const emptyNotes = analysis.filter(x =>
-      x.event === 'note' && (x.isEmpty || x.hasPlaceholder)
+      x.event === 'note' && x.isEmpty
     )
     const snapshots = analysis.filter(x => x.isSystemSnapshot)
     const validNotes = analysis.filter(x =>
-      x.event === 'note' && !x.isEmpty && !x.hasPlaceholder
+      x.event === 'note' && !x.isEmpty
     )
 
     return {
@@ -1320,12 +1316,8 @@ export default async (fastify: FastifyInstance) => {
       },
     })
 
-    // Filter to truly empty logs (empty text or placeholder text)
-    const logsToDelete = emptyLogs.filter(log => {
-      if (!log.text || log.text.trim() === '') return true
-      const text = log.text.trim().toLowerCase()
-      return text.includes('will be deleted') || text.includes('log record')
-    })
+    // Empty text only. Matching words would delete real notes that contain them.
+    const logsToDelete = emptyLogs.filter(log => !log.text?.trim())
 
     const idsToDelete = logsToDelete.map(log => log.id)
 
@@ -1427,7 +1419,7 @@ export default async (fastify: FastifyInstance) => {
       btn.textContent = 'Cleaning up...';
 
       try {
-        const response = await fetch('/logs/delete-empty', { method: 'POST' });
+        const response = await fetch('/api/logs/delete-empty', { method: 'POST' });
         const data = await response.json();
 
         result.style.display = 'block';
@@ -1471,14 +1463,8 @@ export default async (fastify: FastifyInstance) => {
         },
       })
 
-      // Filter to truly empty logs (empty text or placeholder text)
-      const logsToDelete = emptyLogs.filter(log => {
-        if (!log.text || log.text.trim() === '') return true
-        const text = log.text.trim().toLowerCase()
-        return text.includes('will be deleted') ||
-               text.includes('log record') ||
-               text.includes('type here')
-      })
+      // Empty text only. Matching words would delete real notes that contain them.
+      const logsToDelete = emptyLogs.filter(log => !log.text?.trim())
 
       const idsToDelete = logsToDelete.map(log => log.id)
 
@@ -4121,15 +4107,14 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
     })
   }
 
-  /**
-   * GET /api/stats/collective
-   * Collective Consciousness Dashboard - Aggregate quantum states
-   * Cached for 30s — community-wide data identical for all users
-   */
-  fastify.get('/stats/collective', async (req, reply) => {
-    if (!req.user) return reply.throw.authException()
-
-    try {
+  // One entry per stats widget. Served one by one at /stats/<name>, and together
+  // at /stats/all, which is what the System tab loads.
+  const statsSections: Record<string, (req: FastifyRequest) => Promise<any>> = {
+    /**
+     * Collective Consciousness Dashboard - Aggregate quantum states
+     * Cached for 30s — community-wide data identical for all users
+     */
+    collective: async () => {
       return await getCached('stats:collective', 30_000, async () => {
         // Get active users (logged in within last 15 minutes)
         const fifteenMinutesAgo = dayjs().subtract(15, 'minutes').toDate()
@@ -4190,20 +4175,12 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
           lastUpdated: Date.now()
         }
       })
-    } catch (error) {
-      console.error('Error fetching collective stats:', error)
-      return reply.status(500).send({ error: 'Failed to fetch stats' })
-    }
-  })
+    },
 
-  /**
-   * GET /api/stats/growth
-   * Personal + Community Growth Milestones
-   */
-  fastify.get('/stats/growth', async (req, reply) => {
-    if (!req.user) return reply.throw.authException()
-
-    try {
+    /**
+     * Personal + Community Growth Milestones
+     */
+    growth: async (req) => {
       // Personal stats
       const firstLog = await fastify.models.Log.findOne({
         where: { userId: req.user.id },
@@ -4265,20 +4242,12 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
       }
 
       return stats
-    } catch (error) {
-      console.error('Error fetching growth stats:', error)
-      return reply.status(500).send({ error: 'Failed to fetch stats' })
-    }
-  })
+    },
 
-  /**
-   * GET /api/stats/patterns
-   * Live Intention Patterns - Anonymous real-time quantum pattern distribution
-   */
-  fastify.get('/stats/patterns', async (req, reply) => {
-    if (!req.user) return reply.throw.authException()
-
-    try {
+    /**
+     * Live Intention Patterns - Anonymous real-time quantum pattern distribution
+     */
+    patterns: async () => {
       return await getCached('stats:patterns', 30_000, async () => {
         const sixHoursAgo = dayjs().subtract(6, 'hours').toDate()
 
@@ -4317,21 +4286,13 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
           lastUpdated: Date.now()
         }
       })
-    } catch (error) {
-      console.error('Error fetching pattern stats:', error)
-      return reply.status(500).send({ error: 'Failed to fetch stats' })
-    }
-  })
+    },
 
-  /**
-   * GET /api/stats/wellness
-   * Community Wellness Pulse - Aggregated activity metrics
-   * Cached for 30s — community-wide data identical for all users
-   */
-  fastify.get('/stats/wellness', async (req, reply) => {
-    if (!req.user) return reply.throw.authException()
-
-    try {
+    /**
+     * Community Wellness Pulse - Aggregated activity metrics
+     * Cached for 30s — community-wide data identical for all users
+     */
+    wellness: async () => {
       return await getCached('stats:wellness', 30_000, async () => {
         const fifteenMinutesAgo = dayjs().subtract(15, 'minutes').toDate()
         const todayStart = dayjs().startOf('day').toDate()
@@ -4391,20 +4352,12 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
           lastUpdated: Date.now()
         }
       })
-    } catch (error) {
-      console.error('Error fetching wellness stats:', error)
-      return reply.status(500).send({ error: 'Failed to fetch stats' })
-    }
-  })
+    },
 
-  /**
-   * GET /api/stats/badges
-   * Recent Badge Unlocks Feed - Anonymous badge achievements
-   */
-  fastify.get('/stats/badges', async (req, reply) => {
-    if (!req.user) return reply.throw.authException()
-
-    try {
+    /**
+     * Recent Badge Unlocks Feed - Anonymous badge achievements
+     */
+    badges: async () => {
       return await getCached('stats:badges', 30_000, async () => {
         const twentyFourHoursAgo = dayjs().subtract(24, 'hours').toDate()
 
@@ -4446,28 +4399,12 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
           lastUpdated: Date.now()
         }
       })
-    } catch (error) {
-      console.error('Error fetching badge stats:', error)
-      return reply.status(500).send({ error: 'Failed to fetch stats' })
-    }
-  })
+    },
 
-  /**
-   * GET /api/stats/memory-engine
-   * Memory Engine Performance Stats - Usership/Admin only
-   */
-  fastify.get('/stats/memory-engine', async (req, reply) => {
-    if (!req.user) return reply.throw.authException()
-
-    // Only show to Usership/Admin users
-    const hasAccess = req.user.tags.some(
-      tag => ['usership', 'admin'].includes(tag.toLowerCase())
-    )
-    if (!hasAccess) {
-      return reply.status(403).send({ error: 'Usership required' })
-    }
-
-    try {
+    /**
+     * Memory Engine Performance Stats - Usership/Admin only
+     */
+    'memory-engine': async (req) => {
       const todayStart = dayjs().startOf('day').toDate()
 
       // Questions generated today
@@ -4535,34 +4472,56 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
       }
 
       return stats
-    } catch (error) {
-      console.error('Error fetching memory engine stats:', error)
-      return reply.status(500).send({ error: 'Failed to fetch stats' })
-    }
-  })
+    },
 
-  /**
-   * GET /api/stats/ai-usage
-   * AI Engine Usage Stats - Non-monetary usage metrics
-   * Usership/Admin only
-   */
-  fastify.get('/stats/ai-usage', async (req, reply) => {
-    if (!req.user) return reply.throw.authException()
-
-    const hasAccess = req.user.tags.some(
-      tag => ['usership', 'admin'].includes(tag.toLowerCase())
-    )
-    if (!hasAccess) {
-      return reply.status(403).send({ error: 'Usership required' })
-    }
-
-    try {
+    /**
+     * AI Engine Usage Stats - Non-monetary usage metrics
+     * Usership/Admin only
+     */
+    'ai-usage': async () => {
       const { aiUsageTracker } = await import('#server/utils/ai-engines')
       return aiUsageTracker.getStats()
-    } catch (error) {
-      console.error('Error fetching AI usage stats:', error)
-      return reply.status(500).send({ error: 'Failed to fetch AI usage stats' })
-    }
+    },
+  }
+  const USERSHIP_STATS = ['memory-engine', 'ai-usage']
+  const canReadStats = (req: FastifyRequest, name: string) =>
+    !USERSHIP_STATS.includes(name) ||
+    (req.user.tags || []).some((tag) => ['usership', 'admin'].includes(tag.toLowerCase()))
+
+  for (const [name, compute] of Object.entries(statsSections)) {
+    fastify.get(`/stats/${name}`, async (req, reply) => {
+      if (!req.user) return reply.throw.authException()
+      if (!canReadStats(req, name)) {
+        return reply.status(403).send({ error: 'Usership required' })
+      }
+      try {
+        return await compute(req)
+      } catch (error) {
+        console.error(`Error fetching ${name} stats:`, error)
+        return reply.status(500).send({ error: 'Failed to fetch stats' })
+      }
+    })
+  }
+
+  /**
+   * GET /api/stats/all
+   * Every section in one response. A section the user may not read, or that
+   * failed, is null, so one fault cannot hide the other widgets.
+   */
+  fastify.get('/stats/all', async (req, reply) => {
+    if (!req.user) return reply.throw.authException()
+    const entries = await Promise.all(
+      Object.entries(statsSections).map(async ([name, compute]) => {
+        if (!canReadStats(req, name)) return [name, null]
+        try {
+          return [name, await compute(req)]
+        } catch (error) {
+          console.error(`Error fetching ${name} stats:`, error)
+          return [name, null]
+        }
+      })
+    )
+    return Object.fromEntries(entries)
   })
 
   /**

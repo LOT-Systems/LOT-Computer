@@ -1,5 +1,6 @@
 /**
- * Log API test: ownership of notes, filtered reads, export, and usage counts.
+ * Log API test: ownership of notes, filtered reads, export, usage counts, note
+ * cleanup, combined stats, and direct messages.
  *
  *   APP_HOST=http://localhost:4400 TOKEN_A=<sessions.token> TOKEN_B=<sessions.token> \
  *     [TOKEN_ADMIN=<sessions.token>] node scripts/tests/log-api.cjs
@@ -50,5 +51,26 @@ const call = async (token, method, path, body) => {
   }
   r = await call(A, 'PUT', `/api/logs/${note.id}`, { text: '' })
   check('A can delete own note', r.json?.deleted === true && !(await readBack()))
+
+  // Cleanup removes empty notes only, never notes that mention its old keywords
+  const words = (await call(A, 'POST', '/api/logs', { text: 'I type here: this log record will be deleted, or not' })).json
+  await call(A, 'POST', '/api/logs/delete-empty')
+  await call(A, 'GET', '/api/logs/cleanup-now')
+  check('cleanup keeps a real note', (await call(A, 'GET', '/api/logs')).json.some((l) => l.id === words.id))
+  await call(A, 'PUT', `/api/logs/${words.id}`, { text: '' })
+
+  const sections = ['collective', 'growth', 'patterns', 'wellness', 'badges', 'memory-engine', 'ai-usage']
+  const all = (await call(A, 'GET', '/api/stats/all')).json
+  const differ = []
+  for (const name of sections) {
+    const one = (await call(A, 'GET', `/api/stats/${name}`)).json
+    const shape = (o) => JSON.stringify(Object.keys(o || {}).sort())
+    if (!all?.[name] || shape(one) !== shape(all[name])) differ.push(name)
+  }
+  check('combined stats match the single endpoints', !differ.length, differ.join(','))
+
+  const me = (await call(B, 'GET', '/api/me')).json
+  r = await call(A, 'GET', `/api/direct-messages/${me?.id}`)
+  check('direct messages load', r.status === 200, `status=${r.status}`)
   process.exit(failed ? 1 : 0)
 })().catch((e) => { console.error(e); process.exit(1) })
