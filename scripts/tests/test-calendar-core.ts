@@ -15,6 +15,8 @@ import {
   getActiveRun,
   getNextEvent,
   isLongRun,
+  nextAlertAt,
+  resolveStopAt,
   clockLogText,
   trackedMs,
   trackedToday,
@@ -25,7 +27,7 @@ import {
   getUpcoming,
   parseLocal,
 } from '../../src/client/utils/calendar'
-import { calendarAlertLogId, calendarStopLogId } from '../../src/server/utils/calendar-alert-id'
+import { calendarAlertLogId, calendarEntryLogId, calendarStopLogId } from '../../src/server/utils/calendar-alert-id'
 
 let n = 0
 const ok = (name: string, fn: () => void) => {
@@ -435,6 +437,44 @@ ok('lead series edit: from its day on, time and text untouched', () => {
   assert.deepEqual(['2026-12-23', '2026-12-24', '2026-12-25'].map((k) => [m.get(k)!.lead, m.get(k)!.time]), [[15, '09:00'], [60, '09:00'], [60, '09:00']])
   const d23 = [alertRow(`${e.id}#2026-12-23`, 't0', L(2026, 12, 23, 9))]
   assert.deepEqual(due([e, x, ...d23], L(2026, 12, 24, 8)), [`${e.id}#2026-12-24:t15`])
+})
+
+// ── v10 ─────────────────────────────────────────────────────────────────────
+ok('nextAlertAt: early alert, then T-0, then nothing', () => {
+  const es = buildEntries([entry('2026-12-23', '14:00', D(8))], NOW)
+  assert.equal(nextAlertAt(es, +D(13)), +D(13, 45))
+  assert.equal(nextAlertAt(es, +D(13, 45)), +D(14))
+  assert.equal(nextAlertAt(es, +D(14)), null)
+})
+ok('nextAlertAt: earliest of many; all-day at 08:00; closed and snoozed-early skipped', () => {
+  const allDay = entry('2026-12-24', null, D(8))
+  const shut = entry('2026-12-23', '15:00', D(8))
+  const status = { id: 's-v10', event: 'calendar_status', createdAt: iso(D(9)), metadata: { entryId: shut.id, status: 'cancelled' } }
+  assert.equal(nextAlertAt(buildEntries([allDay, shut, status], NOW), +D(14)), +L(2026, 12, 24, 8))
+  const e = entry('2026-12-23', '14:00', D(8), { lead: 60 })
+  const es = buildEntries([e, edit(e.id, '2026-12-23', '14:10', D(13), 'snooze')], NOW)
+  assert.equal(nextAlertAt(es, +D(13, 5)), +D(14, 10))
+})
+const openRun = (startedAt: Date) => ({ id: 'r', entryId: 'e', text: 'X', type: 'task' as const, startedAt: +startedAt, endedAt: null, discarded: false })
+ok('resolveStopAt: first such time after the start, past midnight too', () => {
+  const run = openRun(D(16, 30))
+  assert.equal(resolveStopAt(run, '18:00', +L(2026, 12, 26, 9)), +D(18))
+  assert.equal(resolveStopAt(run, '01:15', +L(2026, 12, 26, 9)), +L(2026, 12, 24, 1, 15))
+  assert.equal(resolveStopAt(run, '16:30', +L(2026, 12, 26, 9)), +L(2026, 12, 24, 16, 30))
+})
+ok('resolveStopAt: a time still ahead, or invalid, is refused', () => {
+  const run = openRun(D(16, 30))
+  assert.equal(resolveStopAt(run, '19:00', +D(18)), null)
+  assert.equal(resolveStopAt(run, '15:00', +D(18)), null)
+  assert.equal(resolveStopAt(run, '18:00', +D(18)), +D(18))
+  for (const bad of ['', '25:00', 'x']) assert.equal(resolveStopAt(run, bad, +D(18)), null)
+})
+ok('entry id: same key same row; other key, other user or no key differ', () => {
+  const id = calendarEntryLogId('u1', { key: 'k1' })
+  assert.equal(id, calendarEntryLogId('u1', { key: 'k1', text: 'x' }))
+  assert.notEqual(id, calendarEntryLogId('u1', { key: 'k2' }))
+  assert.notEqual(id, calendarEntryLogId('u2', { key: 'k1' }))
+  assert.equal(calendarEntryLogId('u1', {}), null)
 })
 
 console.log(`\n${n}/${n} PASS`)

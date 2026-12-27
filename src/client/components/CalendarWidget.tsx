@@ -41,6 +41,7 @@ import {
   isValidTime,
   leadLabel,
   parseLocal,
+  resolveStopAt,
   toDateKey,
   trackedMs,
   trackedToday,
@@ -367,13 +368,28 @@ export function CalendarWidget() {
     onEndSeries: () => endSeries(e),
   })
   const [clockState, setClockState] = React.useState<'idle' | 'saving' | 'failed'>('idle')
-  const stopClock = (discard: boolean) => {
+  // "Stop at": the end time of a clock that was left running. null = closed.
+  const [stopAt, setStopAt] = React.useState<string | null>(null)
+  const [stopAtError, setStopAtError] = React.useState(false)
+  const activeRunId = activeRun?.id
+  React.useEffect(() => {
+    setStopAt(null)
+    setStopAtError(false)
+    setClockState('idle')
+  }, [activeRunId])
+  const stopClock = (discard: boolean, endedAt?: number) => {
     if (clockState === 'saving') return
     setClockState('saving')
-    track.stop(discard).then(
+    track.stop(discard, activeRunId, endedAt).then(
       () => setClockState('idle'),
       () => setClockState('failed')
     )
+  }
+  const stopClockAt = () => {
+    if (!activeRun || !stopAt) return
+    const end = resolveStopAt(activeRun, stopAt, Date.now())
+    setStopAtError(end === null)
+    if (end !== null) stopClock(false, end)
   }
 
   const today = toDateKey(now)
@@ -404,6 +420,10 @@ export function CalendarWidget() {
     setFormError(null)
   }
 
+  // One key per distinct entry: retrying a save whose reply was lost returns the first row
+  // instead of adding the entry twice.
+  const entryKey = React.useRef({ content: '', key: '' })
+
   const handleAddEntry = () => {
     const text = entryText.trim()
     if (!selectedDate || !text || isSaving) return
@@ -423,12 +443,17 @@ export function CalendarWidget() {
     const type = entryType
     const repeat = entryRepeat
     const lead = entryLead
+    const content = JSON.stringify([date, time, text, type, repeat, lead])
+    if (entryKey.current.content !== content) {
+      entryKey.current = { content, key: `${Date.now()}-${Math.random().toString(36).slice(2)}` }
+    }
 
     createLog(
       {
         text: `[SCHEDULE] ${type}: ${text} (${dateLabel}${time ? ` · ${time}` : ''}${repeat ? ` · ${repeat}` : ''})`,
         event: 'calendar_entry',
         metadata: {
+          key: entryKey.current.key,
           date,
           text,
           entryType: type,
@@ -440,6 +465,7 @@ export function CalendarWidget() {
       },
       {
         onSuccess: () => {
+          entryKey.current = { content: '', key: '' }
           queryClient.invalidateQueries(['/api/calendar'])
           queryClient.invalidateQueries(['/api/logs'])
           try {
@@ -497,13 +523,63 @@ export function CalendarWidget() {
                 {entries.find((e) => e.id === activeRun.entryId)?.text || activeRun.text}
               </span>
             </div>
-            <div className="flex gap-16 mt-4 text-acc/40">
-              <button className="hover:text-acc transition-opacity" onClick={() => stopClock(false)}>
-                Stop
-              </button>
-              <button className="hover:text-acc transition-opacity" onClick={() => stopClock(true)}>
-                Discard
-              </button>
+            <div className="flex flex-wrap items-center gap-x-16 gap-y-4 mt-4 text-acc/40">
+              {stopAt === null ? (
+                <>
+                  <button className="hover:text-acc transition-opacity" onClick={() => stopClock(false)}>
+                    Stop
+                  </button>
+                  <button
+                    className="hover:text-acc transition-opacity"
+                    onClick={() => setStopAt('')}
+                    title="Forgot to stop? Enter when you finished"
+                  >
+                    Stop at
+                  </button>
+                  <button className="hover:text-acc transition-opacity" onClick={() => stopClock(true)}>
+                    Discard
+                  </button>
+                </>
+              ) : (
+                <>
+                  <input
+                    type="time"
+                    value={stopAt}
+                    onChange={(e) => {
+                      setStopAt(e.target.value)
+                      setStopAtError(false)
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') stopClockAt()
+                      if (e.key === 'Escape') setStopAt(null)
+                    }}
+                    aria-label="Stopped at"
+                    className={cn(INPUT_CLS, 'w-[6.5em]')}
+                    autoFocus
+                  />
+                  <button
+                    className="text-acc hover:opacity-60 transition-opacity disabled:opacity-40"
+                    onClick={stopClockAt}
+                    disabled={!stopAt || clockState === 'saving'}
+                  >
+                    Save
+                  </button>
+                  <button
+                    className="hover:text-acc transition-opacity"
+                    onClick={() => {
+                      setStopAt(null)
+                      setStopAtError(false)
+                    }}
+                  >
+                    Back
+                  </button>
+                  {stopAtError && (
+                    <span className="text-acc/60 tabular-nums">
+                      Outside {dayjs(activeRun.startedAt).format('HH:mm')} – now
+                    </span>
+                  )}
+                </>
+              )}
               {clockState === 'failed' && <span className="text-acc/60">Not saved — retry</span>}
             </div>
           </div>

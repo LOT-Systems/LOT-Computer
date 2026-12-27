@@ -10,7 +10,8 @@
  * CalendarAlerts — app-root event watch.
  *
  * Mounted once next to <ConnectionStatus/> so alerts fire on every tab
- * (System unmounts when inactive). Every 15s it computes due alerts from
+ * (System unmounts when inactive). Every 15s, and at the exact moment the next
+ * alert opens (v10), it computes due alerts from
  * /api/calendar, fires each exactly once (server log + local ledger dedup),
  * shows a terminal-style dispatch banner, writes a `calendar_alert` Log row,
  * and — if enabled — raises an OS notification.
@@ -83,6 +84,7 @@ import {
   getActiveRun,
   getDueAlerts,
   isLongRun,
+  nextAlertAt,
   parseLocal,
   seriesIdOf,
   snoozeTarget,
@@ -165,14 +167,18 @@ export function useTrackTime() {
     const active = () =>
       getActiveRun(buildRuns(queryClient.getQueryData<CalendarLog[]>(['/api/calendar']) || []))
 
-    /** Pass `runId` to stop only that run, never one started since. */
-    const stop = async (discard = false, runId?: string): Promise<void> => {
+    /**
+     * Pass `runId` to stop only that run, never one started since.
+     * `endedAt` backdates the stop, for a clock that was left running.
+     */
+    const stop = async (discard = false, runId?: string, endedAt?: number): Promise<void> => {
       const run = active()
       if (!run || (runId && run.id !== runId)) return
       const now = new Date()
-      const elapsed = Math.max(0, now.getTime() - run.startedAt)
+      const elapsed = Math.max(0, (endedAt ?? now.getTime()) - run.startedAt)
+      const stoppedAt = endedAt === undefined ? null : toTimeKey(new Date(endedAt))
       await save({
-        text: `[${discard ? 'DISCARDED' : 'TRACKED'}] ${TYPE_CODE[run.type]}: ${run.text} · ${formatElapsed(elapsed)} · DTG ${formatDTG(now)}`,
+        text: `[${discard ? 'DISCARDED' : 'TRACKED'}] ${TYPE_CODE[run.type]}: ${run.text} · ${formatElapsed(elapsed)}${stoppedAt ? ` · stopped at ${stoppedAt}` : ''} · DTG ${formatDTG(now)}`,
         event: 'calendar_track',
         metadata: {
           action: 'stop',
@@ -185,6 +191,7 @@ export function useTrackTime() {
           sec: Math.floor(elapsed / 1000),
           dtg: formatDTG(now),
           ...(discard ? { discarded: true } : {}),
+          ...(stoppedAt ? { stoppedAt } : {}),
         },
       })
     }
@@ -520,6 +527,16 @@ export function CalendarAlerts() {
       document.removeEventListener('visibilitychange', onVis)
     }
   }, [check])
+
+  // Fire on time: wake up when the next alert opens. The poll above stays as the safety net.
+  // Re-armed on every poll, so a timer is only needed for alerts opening before the next one.
+  React.useEffect(() => {
+    const next = nextAlertAt(entries, now)
+    const wait = next === null ? Infinity : next - Date.now()
+    if (wait > 2 * TICK_MS) return
+    const id = setTimeout(check, Math.max(0, wait))
+    return () => clearTimeout(id)
+  }, [entries, now, check])
 
   // Auto-retire ROUTINE/PRIORITY dispatches; FLASH waits for ACK.
   React.useEffect(() => {

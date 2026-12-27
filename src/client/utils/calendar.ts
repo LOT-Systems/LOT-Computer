@@ -29,6 +29,8 @@
  * v9: `lead` is the early alert in minutes before a timed entry (0 = only at T-0). Rows without
  * it mean 15. The early stage keeps its stored name 't15' whatever the lead, so old alerts still count.
  *
+ * v10: calendar_entry rows carry `key`, one per submitted form, so a repeated save returns the same row.
+ *
  * v4: MISSED — if no LOT tab was open during a timed entry's T-0 window, the
  * next app open logs one `missed` alert (IMMEDIATE) instead of staying silent.
  * Open tasks/calls whose time has passed surface as OVERDUE in the widget.
@@ -398,6 +400,20 @@ export function getDueAlerts(
   return due
 }
 
+/** The next moment any alert opens, so it can fire on time instead of at the next poll. */
+export function nextAlertAt(entries: CalendarEntry[], nowMs: number): number | null {
+  let next = Infinity
+  for (const e of entries) {
+    if (e.status !== 'open') continue
+    for (const stage of ['t0', 't15', 'day'] as AlertStage[]) {
+      if (stage === 't15' && e.snoozed) continue
+      const opens = stageWindow(e, stage)?.[0]
+      if (opens !== undefined && opens > nowMs && opens < next) next = opens
+    }
+  }
+  return next === Infinity ? null : next
+}
+
 /**
  * Open tasks/calls whose time has passed (timed: after the T-0 grace; all-day: after the day),
  * within the lookback window. A series shows only its latest passed day. Notes never go overdue. Oldest first.
@@ -504,7 +520,9 @@ export function editLogText(before: CalendarEntry, after: { text: string; date: 
 // ── v6: time tracking ───────────────────────────────────────────────────────
 //
 // calendar_track — metadata { entryId, action: 'start', at: ISO, text, entryType }
-//                | metadata { entryId, action: 'stop', trackId, startedAt, endedAt, sec, discarded?, … }
+//                | metadata { entryId, action: 'stop', trackId, startedAt, endedAt, sec, discarded?, stoppedAt?, … }
+//
+// `stoppedAt` (HH:mm, v10) marks an end time entered by hand for a clock that was left running.
 //
 // `trackId` is the Log id of the start row. A stop row carries the whole run, so totals
 // never depend on the start row being in the feed. One clock runs at a time.
@@ -582,6 +600,21 @@ export function trackedToday(runs: Run[], now: Date): number {
 export function formatElapsed(elapsedMs: number): string {
   const s = Math.max(0, Math.floor(elapsedMs / 1000))
   return `${pad2(Math.floor(s / 3600))}:${pad2(Math.floor(s / 60) % 60)}:${pad2(s % 60)}`
+}
+
+/**
+ * End time for a clock that was left running: the first HH:mm after its start.
+ * null if that moment has not come yet, or the time is invalid.
+ */
+export function resolveStopAt(run: Run, time: string, nowMs: number): number | null {
+  const start = new Date(run.startedAt)
+  for (const day of [0, 1]) {
+    const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + day)
+    const end = parseLocal(toDateKey(date), time)?.getTime()
+    if (!time || end === undefined) return null
+    if (end > run.startedAt) return end <= nowMs ? end : null
+  }
+  return null
 }
 
 /** A clock left running this long is probably forgotten: one CLOCK CHECK alert per run. */

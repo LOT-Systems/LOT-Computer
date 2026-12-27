@@ -34,7 +34,7 @@ import {
 import { sync } from '../sync.js'
 import * as weather from '#server/utils/weather'
 import { getLogContext } from '#server/utils/logs'
-import { calendarAlertLogId, calendarStopLogId } from '#server/utils/calendar-alert-id'
+import { calendarAlertLogId, calendarEntryLogId, calendarStopLogId } from '#server/utils/calendar-alert-id'
 import { defaultQuestions, defaultReplies } from '#server/utils/questions'
 import { buildPrompt, completeAndExtractQuestion, generateMemoryStory, generateRecipeSuggestion, extractUserTraits, determineUserCohort, calculateIntelligentPacing } from '#server/utils/memory'
 import { analyzeUserPatterns, findCohortMatches, type PatternInsight } from '#server/utils/patterns'
@@ -1574,13 +1574,15 @@ export default async (fastify: FastifyInstance) => {
       const text = (req.body.text || '').trim().slice(0, MAX_LOG_TEXT_LENGTH)
       if (!text) return reply.throw.badParams('Log text is required')
 
-      // Calendar alerts and clock stops are idempotent: retries and other devices get the existing row back.
+      // Calendar entries, alerts and clock stops are idempotent: retries and other devices get the existing row back.
       const fixedId =
         req.body.event === 'calendar_alert'
           ? calendarAlertLogId(req.user.id, req.body.metadata)
           : req.body.event === 'calendar_track'
             ? calendarStopLogId(req.user.id, req.body.metadata)
-            : null
+            : req.body.event === 'calendar_entry'
+              ? calendarEntryLogId(req.user.id, req.body.metadata)
+              : null
       if (fixedId) {
         const existing = await fastify.models.Log.findByPk(fixedId)
         if (existing) return existing

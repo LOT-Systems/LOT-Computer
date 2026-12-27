@@ -37,6 +37,16 @@ export function calendarStopLogId(
   return hashId(`lot-calendar-stop:${JSON.stringify([userId, trackId])}`)
 }
 
+/** One submitted form creates one entry, however often the save is retried. Older clients send no key. */
+export function calendarEntryLogId(
+  userId: string,
+  metadata: Record<string, any> | null | undefined
+): string | null {
+  const { key } = metadata || {}
+  if (typeof key !== 'string' || !key) return null
+  return hashId(`lot-calendar-entry:${JSON.stringify([userId, key])}`)
+}
+
 function hashId(input: string): string {
   const b = createHash('sha256').update(input).digest().subarray(0, 16)
   b[6] = (b[6] & 0x0f) | 0x80 // UUID version 8 (custom)

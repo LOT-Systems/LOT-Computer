@@ -3,7 +3,7 @@
  *
  * Creates throwaway users, so run it against a DISPOSABLE local database only:
  *   DATABASE_URL=postgres://…@127.0.0.1/lot BASE_URL=http://127.0.0.1:4455 \
- *     [SHOTS=dir] node scripts/tests/calendar-live.cjs [api|alerts|devices|clock|repeat|series|lead|widgets|phone …]
+ *     [SHOTS=dir] node scripts/tests/calendar-live.cjs [api|alerts|devices|clock|repeat|series|lead|v10|widgets|phone …]
  * Needs the built server running (NODE_ENV not "production") and Playwright installed.
  */
 const { randomUUID } = require('crypto')
@@ -17,7 +17,7 @@ const SHOTS = process.env.SHOTS
 // server start, or wait a minute between parts.
 const OTHER_FEEDS =
   /\/api\/(stats|community-emotion|memory|narrative|weather|user-stats|quantum-intent|os\/|system\/|cohorts|patterns|pattern-evolution|user-profile|emotional-checkins|theme-change)/
-const PARTS = process.argv.length > 2 ? process.argv.slice(2) : ['api', 'alerts', 'devices', 'clock', 'repeat', 'series', 'lead', 'widgets', 'phone']
+const PARTS = process.argv.length > 2 ? process.argv.slice(2) : ['api', 'alerts', 'devices', 'clock', 'repeat', 'series', 'lead', 'v10', 'widgets', 'phone']
 const dbUrl = new URL(process.env.DATABASE_URL)
 if (!['127.0.0.1', 'localhost'].includes(dbUrl.hostname)) throw new Error('Refusing: DATABASE_URL is not local')
 
@@ -490,6 +490,74 @@ async function ui(part) {
       await page.goto(`${BASE}/log`)
       check('Log shows SERIES AMENDED', await until(async () => /SERIES AMENDED\s+Audit\s+from \S+ · 10:00 → 14:00/i.test(await page.locator('body').innerText())))
       if (SHOTS) await page.getByText('SERIES AMENDED').first().locator('xpath=ancestor::div[3]').screenshot({ path: path.join(SHOTS, 'log-series.png') })
+      check('no page errors', !page.errors.length, page.errors)
+      await ctx.close()
+    }
+    if (part === 'v10') {
+      const u = await makeUser()
+      const start = inMin(-5 * 60)
+      const taskId = await addEntry(u.id, 'Night shift', inMin(24 * 60), 'task')
+      await addLog(u.id, 'calendar_track', { action: 'start', entryId: taskId, at: start.toISOString(), text: 'Night shift', entryType: 'task' }, start)
+      // Opens at the next full minute that is at least 12 s away: longer than loading, unaligned with the poll.
+      const at = new Date(Math.ceil((Date.now() + 12000) / 60000) * 60000)
+      const flashId = await addEntry(u.id, 'On the dot', at)
+      await addLog(u.id, 'calendar_alert', { entryId: flashId, stage: 't15' }, new Date())
+      const { ctx, page } = await open(browser, u, { width: 375, height: 812 })
+      await page.goto(BASE)
+
+      // Clock left running: enter when it really stopped.
+      const stopAt = page.getByRole('button', { name: 'Stop at', exact: true })
+      await stopAt.click({ timeout: 20000 })
+      const input = page.getByLabel('Stopped at')
+      const save = page.getByRole('button', { name: 'Save', exact: true })
+      await input.fill(timeKey(inMin(120)))
+      await save.click()
+      check('Stop at: a time still ahead is refused', (await page.getByText(/^Outside \d\d:\d\d – now$/).isVisible()) && (await rows(u.id, 'calendar_track')).length === 1)
+      const wide = await input.locator('xpath=..').evaluate((e) => [...e.children].filter((c) => c.getBoundingClientRect().right > innerWidth).length)
+      check('phone 375px: the row fits', !wide, wide)
+      await input.fill(timeKey(new Date(start.getTime() + 90 * 60000)))
+      if (SHOTS) await input.locator('xpath=../..').screenshot({ path: path.join(SHOTS, 'stop-at.png') })
+      await save.click()
+      const stop = await until(async () => (await rows(u.id, 'calendar_track')).find((r) => r.metadata.action === 'stop'))
+      check('Stop at: logs 01:30:00, not 5 hours', stop?.metadata.sec === 5400 && / · 01:30:00 · stopped at \d\d:\d\d · DTG /.test(stop.text), stop)
+      check('… and the clock is gone', await until(async () => !(await page.getByText(/On clock/i).count())))
+
+      // Reply lost after the server saved the entry: the retry must not add it twice.
+      let lost = 0
+      await page.route('**/api/logs', async (r) => {
+        if (r.request().method() !== 'POST' || !/Lost reply/.test(r.request().postData() || '') || lost++) return r.fallback()
+        await r.fetch()
+        return r.abort()
+      })
+      await page.getByRole('button', { name: 'Add date' }).click()
+      await page.locator('button.font-bold', { hasText: /^[MTWFS]?\d+$/ }).first().click()
+      await page.getByRole('button', { name: 'Note / Task / Call' }).locator('visible=true').click()
+      const add = page.getByPlaceholder('Add note...')
+      const made = async (text) => (await rows(u.id, 'calendar_entry')).filter((r) => r.metadata.text === text).length
+      await add.fill('Lost reply')
+      await add.press('Enter')
+      await page.getByText('Not saved — retry').waitFor({ timeout: 10000 })
+      check('lost reply: the entry is saved, the form asks to retry', (await made('Lost reply')) === 1)
+      await add.press('Enter')
+      await add.waitFor({ state: 'detached', timeout: 10000 })
+      check('… the retry closes the form, still one entry', lost === 2 && (await made('Lost reply')) === 1, lost)
+      // The same text again, on purpose, is a new entry.
+      await page.getByRole('button', { name: 'Note / Task / Call' }).locator('visible=true').click()
+      await add.fill('Lost reply')
+      await add.press('Enter')
+      await add.waitFor({ state: 'detached', timeout: 10000 })
+      check('adding the same text again on purpose works', (await made('Lost reply')) === 2)
+
+      const flash = page.locator('[role=alert]', { hasText: 'On the dot' })
+      await flash.waitFor({ timeout: 75000 })
+      const fired = await until(async () => (await rows(u.id, 'calendar_alert')).find((r) => r.metadata.entryId === flashId && r.metadata.stage === 't0'))
+      const lateMs = fired ? new Date(fired.createdAt) - at : null
+      console.log(`  note  FLASH logged ${lateMs} ms after its time`)
+      check('FLASH is in the Log within 1.5 s of its time', lateMs !== null && lateMs >= 0 && lateMs < 1500, lateMs)
+
+      await page.goto(`${BASE}/log`)
+      check('Log shows the corrected stop', await until(async () => /TRACKED\s+01:30:00[\s\S]*stopped at \d\d:\d\d/i.test(await page.locator('body').innerText())))
+      if (SHOTS) await page.getByText('CAL-CLOCK:').first().locator('xpath=ancestor::div[3]').screenshot({ path: path.join(SHOTS, 'log-stop-at.png') })
       check('no page errors', !page.errors.length, page.errors)
       await ctx.close()
     }

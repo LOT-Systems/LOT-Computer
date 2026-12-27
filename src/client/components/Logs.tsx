@@ -2169,7 +2169,12 @@ export const Logs: React.FC = React.memo(function LogsInner() {
                     {md.entryType ? `${String(md.entryType).toUpperCase()}: ` : ''}{md.text}
                   </div>
                 )}
-                {md.dtg && <div className="opacity-40 mt-8 tabular-nums">DTG {md.dtg}</div>}
+                {md.dtg && (
+                  <div className="opacity-40 mt-8 tabular-nums">
+                    {md.stoppedAt && <div>stopped at {md.stoppedAt}</div>}
+                    DTG {md.dtg}
+                  </div>
+                )}
               </Block>
             </LogContainer>
           )
