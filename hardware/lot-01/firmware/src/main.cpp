@@ -5,6 +5,7 @@
 // Provisioning (USB-C CDC serial, 115200):
 //   wifi <ssid> <password>
 //   token lot1_<48 hex>          (from POST /api/devices/pair, or tools/lotctl.py pair)
+//   note <text> | buzz | i2c      (bench tests, doc 10)
 //   status | reboot | wipe | ship   (ship: arm BQ25120A ship mode off the dock; wakes on next dock, FW-04)
 
 #include <Arduino.h>
@@ -20,6 +21,7 @@
 #include "rv3028.h"
 #include "bq25120a.h"
 #include "note_layout.h"
+#include "haptic.h"
 
 static Adafruit_SharpMem lcd(PIN_LCD_SCK, PIN_LCD_MOSI, PIN_LCD_CS, LCD_W, LCD_H);
 static Preferences nvs;
@@ -72,6 +74,7 @@ static const SleepPin SLEEP_PINS[] = {
   {PIN_LCD_DISP, HIGH},      // keep showing the note
   {PIN_LCD_CS, LOW},         // SCS is active high
   {PIN_HAPTIC, LOW},
+  {PIN_HAPTIC_PWM, LOW},
   {PIN_CAM_TRIG, LOW},       // no frames: the camera stays in standby
   {PIN_CHG_CD, LOW},         // charging runs on the dock; on battery the BQ25120A goes to its lowest quiescent current
 };
@@ -117,12 +120,18 @@ static void drawNote(const String& text, const String& footer) {
   lcdDrawn = true;
 }
 
-static void haptic(uint8_t pulses) {
-  pinMode(PIN_HAPTIC, OUTPUT);
+static void buzz(uint8_t pulses) {
+  ledcSetup(LEDC_HAPTIC_CH, haptic::PWM_HZ, haptic::PWM_BITS);
+  ledcWrite(LEDC_HAPTIC_CH, haptic::BRAKE);
+  ledcAttachPin(PIN_HAPTIC_PWM, LEDC_HAPTIC_CH);
   for (uint8_t i = 0; i < pulses; i++) {
-    digitalWrite(PIN_HAPTIC, HIGH); delay(60);
-    digitalWrite(PIN_HAPTIC, LOW);  delay(90);
+    digitalWrite(PIN_HAPTIC, HIGH); delay(haptic::START_MS);
+    ledcWrite(LEDC_HAPTIC_CH, haptic::duty(haptic::DRIVE_MV)); delay(haptic::ON_MS);
+    ledcWrite(LEDC_HAPTIC_CH, haptic::BRAKE); delay(haptic::BRAKE_MS);
+    digitalWrite(PIN_HAPTIC, LOW); delay(haptic::GAP_MS);
   }
+  ledcDetachPin(PIN_HAPTIC_PWM);
+  pinMode(PIN_HAPTIC_PWM, OUTPUT); digitalWrite(PIN_HAPTIC_PWM, LOW);
 }
 
 // ---------------------------------------------------------------- sensing
@@ -192,6 +201,13 @@ static void serialConsole(uint32_t windowMs) {
       bq25120a::Result r = bq25120a::armShipMode(cb);
       Serial.println(r == bq25120a::OK ? "OK ship (lift off the dock; dock to wake)"
                      : r == bq25120a::ERR_ON_DOCK ? "ERR ship: on dock" : "ERR ship: charger");
+    } else if (line.startsWith("note ")) {       // bench: draw without the site
+      drawNote(line.substring(5, 5 + MSG_MAX), "TEST"); Serial.println("OK note");
+    } else if (line == "buzz") {
+      buzz(1); Serial.printf("OK buzz %u mV\n", (unsigned)haptic::outputMv(haptic::duty(haptic::DRIVE_MV)));
+    } else if (line == "i2c") {
+      for (uint8_t a = 8; a < 0x78; a++) { Wire.beginTransmission(a); if (Wire.endTransmission() == 0) Serial.printf("0x%02X ", a); }
+      Serial.println("OK i2c");
     } else if (line == "wipe") {
       nvs.clear(); Serial.println("OK wipe");
     } else if (line == "reboot") {
@@ -231,7 +247,7 @@ void setup() {
     if (buttonWake && lastTxt.length()) {
       // "Copy": send the note on screen to the Log tab.
       bool ok = api.copy(lastId, lastTxt);
-      haptic(ok ? 1 : 3);
+      buzz(ok ? 1 : 3);
       drawNote(lastTxt, ok ? "COPIED > LOG" : "COPY FAILED");
     }
     api.telemetry(tel);
@@ -242,7 +258,7 @@ void setup() {
         nvs.putString(NVS_LAST_ID, m.id);
         nvs.putString(NVS_LAST_TXT, m.text);
         drawNote(m.text, "LOT");
-        haptic(m.priority >= 2 ? 2 : 1);  // pager buzz
+        buzz(m.priority >= 2 ? 2 : 1);  // pager buzz
       }
     }
     wifiDown();

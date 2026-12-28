@@ -245,14 +245,14 @@
       (pin passive line (at 10.16 -1.27 180) (length 2.54) (name "2" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27)))))
     )
   )
-  (symbol "LRA_0832" (pin_numbers hide) (pin_names (offset 1.016)) (in_bom yes) (on_board yes)
+  (symbol "LRA_VG0832012" (pin_numbers hide) (pin_names (offset 1.016)) (in_bom yes) (on_board yes)
     (property "Reference" "M" (at 0 5.08 0) (effects (font (size 1.27 1.27))))
-    (property "Value" "LRA_0832" (at 0 -5.08 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "LRA_VG0832012" (at 0 -5.08 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "LOT01:pads" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
     (property "Datasheet" "" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
     (property "Description" "LOT-01 Rev A · M1" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
-    (symbol "LRA_0832_0_1" (rectangle (start -7.62 3.81) (end 7.62 -3.81) (stroke (width 0.254) (type default)) (fill (type background))))
-    (symbol "LRA_0832_1_1"
+    (symbol "LRA_VG0832012_0_1" (rectangle (start -7.62 3.81) (end 7.62 -3.81) (stroke (width 0.254) (type default)) (fill (type background))))
+    (symbol "LRA_VG0832012_1_1"
       (pin passive line (at 10.16 1.27 180) (length 2.54) (name "+" (effects (font (size 1.27 1.27)))) (number "+" (effects (font (size 1.27 1.27)))))
       (pin passive line (at 10.16 -1.27 180) (length 2.54) (name "-" (effects (font (size 1.27 1.27)))) (number "-" (effects (font (size 1.27 1.27)))))
     )

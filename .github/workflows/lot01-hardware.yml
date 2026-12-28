@@ -54,6 +54,10 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -I hardware/lot-01/firmware/src \
             hardware/lot-01/tests/bq25120a_test.cpp -o /tmp/bq && /tmp/bq
+      - name: Motor drive level (Session 13, C++)
+        run: |
+          g++ -std=c++11 -Wall -Wextra -Werror -I hardware/lot-01/firmware/src \
+            hardware/lot-01/tests/haptic_test.cpp -o /tmp/hp && /tmp/hp
       - name: Note layout on the 128x128 screen (C++)
         run: |
           g++ -std=c++11 -Wall -Wextra -Werror -fsanitize=address,undefined -I hardware/lot-01/firmware/src \

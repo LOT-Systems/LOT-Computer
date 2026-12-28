@@ -10,7 +10,7 @@ Most purchased-part tolerances are assumed (second table), so this ranks the ris
 | Room above the cell: 10 % swelling of a 2.0 mm cell | 0.20 | 0.40 | 0.26 | 0.05 | OK by RSS, worst case short by 0.15 |
 | Copy cap above the dome: the cap must not press the dome at rest | 0.00 | 0.12 | 0.04 | -0.06 | OK by RSS, worst case short by 0.06 |
 | Copy cap: travel left after the click: the dome must collapse before the cap hits the board | 0.00 | 0.16 | 0.08 | -0.02 | OK by RSS, worst case short by 0.02 |
-| Motor under H2: it must not touch the plate while it vibrates | 0.05 | 0.25 | 0.14 | 0.09 | OK |
+| Motor under H2: it must not touch the plate while it vibrates | 0.05 | 0.20 | 0.09 | 0.04 | OK by RSS, worst case short by 0.01 |
 | Camera under H2, without the relief: the body must close (Session 07 design) | 0.00 | 0.06 | -0.05 | -0.10 | **FAILS** |
 | Camera under H2, with the 0.20 mm relief: the body must close | 0.00 | 0.26 | 0.14 | 0.05 | OK |
 | Board edge to H1 wall: the board must drop in | 0.00 | 0.15 | 0.05 | 0.02 | OK |

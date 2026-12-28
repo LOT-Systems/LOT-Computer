@@ -36,7 +36,7 @@ STACKS = [  # (name, needed gap, why, nominal gap, contributors)
     ("Copy cap: travel left after the click", 0.0, "the dome must collapse before the cap hits the board",
      (E.JOIN - 0.2) - (E.LEDGE_Z - UNDER_LCD) - DOME_H + (DOME_H - DOME_TRAVEL),
      ["H2 ledge", "adhesive + NFC loop", "LCD", "foam", "cap flange", "dome"]),
-    ("Motor under H2", 0.05, "it must not touch the plate while it vibrates", CAV - 0.05 - 3.20, ["H1 cavity depth", "PSA", "motor"]),
+    ("Motor under H2", 0.05, "it must not touch the plate while it vibrates", CAV - 0.05 - 3.25, ["H1 cavity depth", "PSA", "motor"]),
     ("Camera under H2, without the relief", 0.0, "the body must close (Session 07 design)", CAV - 0.05 - 3.39, ["H1 cavity depth", "PSA", "camera"]),
     ("Camera under H2, with the 0.20 mm relief", 0.0, "the body must close",
      CAV - 0.05 - 3.39 + E.CAM_RELIEF, ["H1 cavity depth", "PSA", "camera", "H2 relief"]),

@@ -96,7 +96,7 @@ def build():
         pcb = pcb.edges(cq.selectors.BoxSelector((x0 - .1, y - .1, 0), (x0 + .1, y + .1, 9))).edges("|Z").fillet(0.45)
     p["PCB"] = pcb
     p["SW1_DOME"] = cyl(0, STRIP_Y, 5.0, PCB_Z + PCB_T, PCB_Z + PCB_T + 0.30)
-    p["LRA"] = cyl(LRA_X, STRIP_Y, 8.0, FLOOR + 0.05, FLOOR + 3.25)
+    p["LRA"] = cyl(LRA_X, STRIP_Y, 8.0, FLOOR + 0.05, FLOOR + 3.30)          # VG0832012, 3.25 mm (S13)
     p["CAM1"] = slab(CAM_X - 4, CAM_X + 4, STRIP_Y - 4, STRIP_Y + 4, FLOOR + 0.05, FLOOR + 3.44)
     p["BT1"] = slab(-17.2, 12.8, -0.8, 17.2, FLOOR + 0.05, FLOOR + 2.05)
     b = PCB_Z                                                                             # bottom-side parts hang here

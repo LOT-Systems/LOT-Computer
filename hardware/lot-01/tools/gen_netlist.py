@@ -42,7 +42,7 @@ PARTS = {
     "CAM1": ("HM01B0-MNA-01", "FPC_module", {**{f"D{i}": "out" for i in range(8)}, "PCLK": "out", "VSYNC": "out", "HSYNC": "out",
              "MCLK": "in", "SDA": "io", "SCL": "in", "TRIG": "in", "AVDD": "pwr_in", "IOVDD": "pwr_in", "GND": "gnd"}),
     "SW1": ("GX04200", "DOME_4MM", {"1": P, "2": P}),            # metal dome, S08: KMR2 is too tall for the body
-    "M1":  ("LRA_0832", "pads", {"+": P, "-": P}),
+    "M1":  ("LRA_VG0832012", "pads", {"+": P, "-": P}),
     "BT1": ("LiPo_2mm_50mAh", "pads", {"+": P, "-": P, "NTC": P}),
     "ANT1": ("2450AT14A0100", "0603", {"FEED": P, "NC": "nc"}),     # S11: terminal 2 is NC, a solder anchor, not ground
     "ANT2": ("NFC_loop_FPC", "FPC", {"A": P, "B": P}),
@@ -62,6 +62,7 @@ PASSIVES = {
     "R13": ("14k", "VRECT", "BAT_NTC"), "R14": ("14.3k", "BAT_NTC", "GND"),
     # S12: GPIO8 reaches the screen clock through R15, so it cannot fight the RTC output. R16: Micro Crystal asks for 10k
     "R15": ("10k", "EXTCOMIN_MCU", "LCD_EXTCOMIN"), "R16": ("10k", "U6_VBACKUP", "GND"),
+    "R17": ("100k", "HAPTIC_EN", "GND"),          # S13: motor stays off while the ESP32 is in reset or being flashed
     "C1": ("100u", "VBAT", "GND"), "C2": ("100u", "VBAT", "GND"), "C3": ("1u", "EN", "GND"),
     "C4": ("22u", "3V3", "GND"), "C5": ("4.7u", "VRECT", "GND"), "C6": ("10u", "V1P8", "GND"),
     "C7": ("1u", "V2P8", "GND"), "C8": ("100n", "3V3", "GND"), "C9": ("100n", "3V3", "GND"),
@@ -82,7 +83,7 @@ WIRES = [  # (net, [ref.pin, ...])
     ("VBAT", ["BT1.+", "U4.BAT", "U4.VINLS", "U8.VIN", "TP3.1"]),
     ("VRECT", ["U5.VOUT", "U4.IN"]),
     ("3V3", ["U8.VOS", "L1.2", "U1.3V3", "U2.VDD", "U2.VDDIO", "U2.CSB", "U3.VDD", "U3.VDD_IO", "U3.CS", "U5.VDDIO",
-             "U6.VDD", "U6.EVI", "U7.VDD", "U7.PWM", "U7.LRA_ERM", "DS1.VDD", "DS1.VDDA", "DS1.EXTMODE", "D1.A1", "D1.A2", "TP1.1"]),
+             "U6.VDD", "U6.EVI", "U7.VDD", "U7.LRA_ERM", "DS1.VDD", "DS1.VDDA", "DS1.EXTMODE", "D1.A1", "D1.A2", "TP1.1"]),
     ("V1P8", ["U4.SYS", "L2.2", "U8.EN"]),           # enables U8, so BQ25120A ship mode really cuts 3V3 (S09)
     ("V2P8", ["U4.LSLDO", "CAM1.AVDD"]),             # camera analog rail
     ("U8_SW", ["U8.SW", "L1.1"]), ("U4_SW", ["U4.SW", "L2.1"]), ("U8_VSET", ["U8.VSET"]), 
@@ -98,7 +99,7 @@ WIRES = [  # (net, [ref.pin, ...])
 ]
 # peer pins for each MCU-side net from the pin map (net name → peer pins)
 PEERS = {
-    "COPY_N": ["SW1.1", "D2.IO", "TP5.1"], "HAPTIC_EN": ["U7.EN"],
+    "COPY_N": ["SW1.1", "D2.IO", "TP5.1"], "HAPTIC_EN": ["U7.EN"], "HAPTIC_PWM": ["U7.PWM"],
     "I2C_SDA": ["U2.SDI", "U3.SDA", "U4.SDA", "U5.SDA", "U6.SDA", "CAM1.SDA"],
     "I2C_SCL": ["U2.SCK", "U3.SCL", "U4.SCL", "U5.SCL", "U6.SCL", "CAM1.SCL"],
     "LCD_SCK": ["DS1.SCLK"], "LCD_SI": ["DS1.SI"], "LCD_SCS": ["DS1.SCS"], "LCD_DISP": ["DS1.DISP"],
@@ -197,6 +198,9 @@ def straps(nets):
     if not 6e-6 <= cout <= 40e-6: err.append(f"3V3 has {cout * 1e6:.1f} uF: the TPS62840 allows 3-40 uF effective")
     want = "3V3" if PARTS["M1"][0].startswith("LRA") else "GND"
     if net.get("U7.LRA_ERM") != want: err.append(f"U7 LRA_ERM is on {net.get('U7.LRA_ERM')}: motor {PARTS['M1'][0]} needs {want}")
+    # Motor level (S13): PWM high all the time is 2.2 V RMS, the VG0832012 allows 1.85 V
+    if not any(p.startswith("U1.IO") for p in nets.get(net.get("U7.PWM"), [])): err.append(f"U7 PWM is on {net.get('U7.PWM')}: it must come from a GPIO, a fixed high level overdrives the motor")
+    if not any({a, b} == {net.get("U7.EN"), "GND"} for _, a, b in PASSIVES.values()): err.append("U7 EN needs a pull-down: it floats while the ESP32 is in reset")
     if net.get("U8.EN") != net.get("U4.SYS"): err.append("U8.EN is not on the BQ25120A SYS rail: ship mode would leave 3V3 on")
     if net.get("U4.MR_N"): err.append(f"U4 /MR is on {net['U4.MR_N']}: ship mode needs it high, leave it open")
     # Charger (Session 11): these values decide how the lithium cell is treated

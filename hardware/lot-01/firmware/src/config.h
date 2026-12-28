@@ -16,6 +16,8 @@
 // --- Pins (ESP32-S3-PICO-1; GPIO26-37 reserved for in-package flash/PSRAM) --
 #define PIN_BUTTON          0          // "Copy" — RTC GPIO, wake source (active low)
 #define PIN_HAPTIC          1          // LRA driver enable (DRV2603 EN) / ERM MOSFET gate
+#define PIN_HAPTIC_PWM      48         // DRV2603 PWM: sets the motor voltage, see haptic.h (S13)
+#define LEDC_HAPTIC_CH      2          // not 1: channels 0 and 1 share a timer, and channel 0 may run the 1 Hz screen clock
 #define PIN_LCD_SCK         4
 #define PIN_LCD_MOSI        5
 #define PIN_LCD_CS          6          // Sharp memory LCD SCS is ACTIVE HIGH

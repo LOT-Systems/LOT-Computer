@@ -20,10 +20,10 @@ CSV, REP, PNG = E.HERE.parent / "pcb" / "placement.csv", E.HERE / "placement-rep
 EDGE = 0.20                       # courtyard to board edge
 FLOOR_GAP = 0.15                  # part to steel floor (insulating film)
 # courtyard w, h; part height; source: K = KiCad 8 stock courtyard, B = package body + 0.25 mm per side, A = assumed
-SIZE = {
+SIZE = {   # DS1: Hirose FH34SRJ-10S-0.5SH, 7.0 x 3.8 x 1.0 mm (S13)
     "U1": (7.5, 7.5, 1.11, "B"), "U2": (3.5, 3.5, 0.93, "K"), "U3": (2.5, 2.5, 0.74, "K"), "U4": (3.0, 3.0, 0.63, "K"),
     "U5": (2.28, 2.28, 0.50, "B"), "U6": (2.76, 3.70, 0.80, "K"), "U7": (3.26, 3.26, 0.80, "K"), "U8": (2.96, 3.50, 0.50, "K"),
-    "DS1": (4.5, 7.5, 1.00, "A"), "CAM1": (10.0, 5.0, 1.00, "A"), "ANT1": (0.8, 1.6, 0.65, "B"), "SW1": (5.0, 5.0, 0.30, "B"),
+    "DS1": (4.5, 7.5, 1.00, "B"), "CAM1": (10.0, 5.0, 1.00, "A"), "ANT1": (0.8, 1.6, 0.65, "B"), "SW1": (5.0, 5.0, 0.30, "B"),
     "D1": (2.3, 2.1, 0.90, "K"), "D2": (1.86, 0.94, 0.55, "K"), "L1": (2.5, 2.1, 1.00, "K"), "L2": (2.5, 2.1, 1.00, "K"),
     "M1": (3.0, 2.0, 0.10, "A"), "BT1": (4.0, 2.0, 0.10, "A"), "ANT2": (3.0, 2.0, 0.10, "A"),
 }

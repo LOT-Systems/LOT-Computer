@@ -29,4 +29,4 @@ gpio,signal,net,peer,dir,wake,note
 43,U0TX,U0TXD,TP6,out,,factory console
 44,U0RX,U0RXD,TP7,in,,factory console
 47,CHG_CD,CHG_CD,U4 BQ25120A /CD,out,,HIGH on battery (I2C on); LOW when CHG_INT reports VIN so charging runs; gpio_hold in deep sleep
-48,SPARE_48,,,,,reserved
+48,HAPTIC_PWM,HAPTIC_PWM,U7 DRV2603 PWM,out,,drive level 1.70 V RMS (firmware haptic.h); never tie to 3V3: that is 2.2 V and the motor maximum is 1.85 V (S13)

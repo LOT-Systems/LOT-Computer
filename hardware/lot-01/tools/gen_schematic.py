@@ -21,7 +21,7 @@ GROUPS = [  # (title, x of the column, y, active parts, passives)
     ("4  Processor and antenna", 290, 30, ["U1", "ANT1"], ["C15", "C3", "R7"]),
     ("5  Screen", 415, 30, ["DS1"], ["C16", "R6", "R15"]),
     ("6  Camera", 415, 150, ["CAM1", "D1"], ["C17"]),
-    ("7  Copy key and motor", 415, 225, ["SW1", "D2", "U7", "M1"], ["R1", "C11"]),
+    ("7  Copy key and motor", 415, 225, ["SW1", "D2", "U7", "M1"], ["R1", "R17", "C11"]),
     ("8  Test pads", 290, 310, [], [f"TP{i}" for i in range(1, 11)]),
 ]
 FLAGS = ["VBAT", "3V3", "GND"]     # fed by passive pins (cell, inductor), so KiCad needs a power flag
