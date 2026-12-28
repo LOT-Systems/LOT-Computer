@@ -11,14 +11,17 @@ import dayjs from '#server/utils/dayjs'
 import { LogContext, User } from '#shared/types'
 import { DATE_TIME_FORMAT, WEATHER_STALE_TIME_MINUTES } from '#shared/constants'
 import { getAmbientReading, getLunarCountdown } from '#shared/utils/astrology'
+import { getEffectiveTimeZone } from '#server/utils/time-zone'
 import { models } from '../models/index.js'
 
 export async function getLogContext(user: User): Promise<LogContext> {
   // Same canonical reading the dashboard Astrology block renders (shared
-  // getAmbientReading), in the user's saved timeZone — so a log entry and
+  // getAmbientReading), in the user's saved timeZone (v11: else the
+  // browser's, which is what the widget falls back to) — so a log entry and
   // the widget the user was looking at when they wrote it always agree.
   const now = new Date()
-  const astro = getAmbientReading(now, user.timeZone)
+  const timeZone = getEffectiveTimeZone(user)
+  const astro = getAmbientReading(now, timeZone)
   const lunar = getLunarCountdown(now)
 
   const context: LogContext = {
@@ -27,9 +30,9 @@ export async function getLogContext(user: User): Promise<LogContext> {
     weatherDescription: null,
     country: user.country,
     city: user.city,
-    timeZone: user.timeZone,
-    date: user.timeZone
-      ? dayjs().tz(user.timeZone).format(DATE_TIME_FORMAT)
+    timeZone,
+    date: timeZone
+      ? dayjs(now).tz(timeZone).format(DATE_TIME_FORMAT)
       : null,
     astroRokuyo: astro.rokuyo,
     astroRokuyoWindow: astro.rokuyoWindow,

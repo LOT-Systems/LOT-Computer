@@ -6,6 +6,8 @@
  * Made in the USA | brand.lot-systems.com
  */
 
+import { timeZoneHeaders } from '#client/utils/time-zone'
+
 /**
  * Badge System for LOT — Dual Theme Support
  *
@@ -8111,7 +8113,7 @@ function syncBadgesToServer(newBadges?: string[]): void {
 
     fetch('/api/sync-badges', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...timeZoneHeaders() },
       body: JSON.stringify({
         earnedBadges,
         badgeTheme,

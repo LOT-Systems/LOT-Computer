@@ -11,6 +11,7 @@ import { Block, Button } from '#client/components/ui'
 import { useContextualPrompts } from '#client/queries'
 import * as stores from '#client/stores'
 import axios from 'axios'
+import { timeZoneHeaders } from '#client/utils/time-zone'
 import { useLogContext } from '#client/hooks/useLogContext'
 import { recordSignal } from '#client/stores/intentionEngine'
 
@@ -231,7 +232,7 @@ export const ContextualPromptsWidget = () => {
     try {
       await axios.post('/api/logs', {
         text: `Skipped prompt: ${topPrompt.message}`
-      })
+      }, { headers: timeZoneHeaders() })
     } catch (error) {
       console.error('Failed to log skip action:', error)
     }

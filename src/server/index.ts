@@ -26,6 +26,7 @@ import {
 } from '#server/utils'
 import { models, SessionWithUser } from '#server/models'
 import config from '#server/config'
+import { rememberDeviceTimeZone } from '#server/utils/time-zone'
 import {
   auditFromRequest,
   AuditEvent,
@@ -300,6 +301,7 @@ fastify.register(async (fastify: FastifyInstance) => {
             session.touch()
 
             req.user = session.user
+            rememberDeviceTimeZone(req.user, req.headers['x-time-zone'])
           }
         } catch (err) {
           // Log but don't crash - allow page to render as logged-out

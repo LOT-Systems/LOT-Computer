@@ -186,6 +186,18 @@ import { getAmbientSky, isSameSky } from '../../src/shared/utils/astrology'
   assert(!isSameSky(at('2026-12-27T01:01:00Z'), at('2026-12-27T01:01:00Z', 'Asia/Tokyo')), 'another zone is another sky')
 }
 
+// ── v11: the device zone fills in for a missing profile zone ──
+import { getEffectiveTimeZone, parseTimeZone, rememberDeviceTimeZone } from '../../src/server/utils/time-zone'
+{
+  assert(parseTimeZone('Asia/Tokyo') === 'Asia/Tokyo' && parseTimeZone('UTC') === 'UTC', 'real zones are accepted')
+  assert([undefined, '', 'Mars/Base', '+09:00', ['Asia/Tokyo'], "UTC'; --", 'A'.repeat(99)].every(v => parseTimeZone(v) === null), 'anything else is refused')
+  const bare = { timeZone: null }, saved = { timeZone: 'America/New_York' }
+  assert(getEffectiveTimeZone(bare) === null, 'no zone known')
+  rememberDeviceTimeZone(bare, 'Asia/Tokyo'); rememberDeviceTimeZone(saved, 'Asia/Tokyo')
+  assert(getEffectiveTimeZone(bare) === 'Asia/Tokyo' && bare.timeZone === null, 'device zone is used, profile untouched')
+  assert(getEffectiveTimeZone(saved) === 'America/New_York', 'a saved zone wins')
+}
+
 // ── v6: the QIE really runs, and the astrology bus reaches it ──
 // From QIE v112 to astrology v5, analyzeIntentions() threw a ReferenceError
 // whenever the bus held a signal (and crashed the dashboard on reload),

@@ -8,6 +8,7 @@
 
 import { literal, Op } from 'sequelize'
 import { Log } from '#server/models/log'
+import { getEffectiveTimeZone } from '#server/utils/time-zone'
 import {
   AstroLogEntry,
   AstroRhythm,
@@ -52,5 +53,5 @@ export async function getAstroRhythm(
     ...row,
     metadata: { emotionalState },
   }))
-  return buildAstroRhythm(entries, getAmbientReading(now, user.timeZone), rows.length <= maxEntries)
+  return buildAstroRhythm(entries, getAmbientReading(now, getEffectiveTimeZone(user)), rows.length <= maxEntries)
 }

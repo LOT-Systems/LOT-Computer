@@ -18,6 +18,7 @@ import {
   USER_SETTING_NAME_BY_ID,
 } from '#shared/constants'
 import { cn } from '#client/utils'
+import { timeZoneHeaders } from '#client/utils/time-zone'
 import { warmAudioContext } from '#client/utils/sovietChime'
 import { GrowthMilestones, BadgeUnlockFeed } from './stats'
 import { InvestmentSwitch } from './InvestmentSwitch'
@@ -157,7 +158,7 @@ export const Settings = React.memo(function SettingsInner() {
     try {
       const response = await fetch('/api/settings', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...timeZoneHeaders() },
         body: JSON.stringify({
           ...state,
           timeChime: newValue

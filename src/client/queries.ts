@@ -27,11 +27,18 @@ import {
 } from '#shared/types'
 import type { AstroRhythm } from '#shared/utils/astrology'
 import dayjs from '#client/utils/dayjs'
+import { timeZoneHeaders } from '#client/utils/time-zone'
 import { DATE_TIME_FORMAT } from '#shared/constants'
 
 const api = axios.create({
   baseURL: '/',
-  withCredentials: true  // Send cookies with requests
+  withCredentials: true, // Send cookies with requests
+})
+
+// Read per request: the device may change zone while the tab stays open
+api.interceptors.request.use((config) => {
+  config.headers = { ...config.headers, ...timeZoneHeaders() }
+  return config
 })
 
 // Utils
