@@ -20,6 +20,10 @@
  *    mean the trigger fires twice if the user edits around it; the
  *    call site is responsible for debouncing via "last seen" refs.
  *  - Triggers are additive: a single log can contain several.
+ *  - Commands that take an argument (/story, /qi) are NOT rules here: a rule
+ *    fires on the keystroke that completes the word, before the argument
+ *    exists. They are parsed by #shared/utils/story and fired after a pause.
+ *  - COMMAND_GUIDE is what /system prints. Add every new command to it.
  */
 
 export type LogTrigger =
@@ -37,9 +41,7 @@ export type LogTrigger =
   | 'assembly-check'    // /assembly — trigger self-assembly module status check
   | 'phys-report'       // /phys — generate physiological cohort report
   | 'sil-check'         // /sil — check for signal silence pattern
-  | 'qi-rfi'            // /qi — Quantum Intelligence RFI (Request for Information)
   | 'system-help'       // /system — list all available slash commands
-  | 'story-mode'        // /story — generate contextual story from recent data
   | 'how-checkin'       // /how — open LOT AI check-in (navigates to System tab)
 
 interface TriggerRule {
@@ -63,10 +65,28 @@ const RULES: TriggerRule[] = [
   { trigger: 'assembly-check', emojis: [],        keywords: ['assembly', 'assemble'] },
   { trigger: 'phys-report',    emojis: [],        keywords: ['phys', 'cohort-report'] },
   { trigger: 'sil-check',      emojis: [],        keywords: ['sil', 'silence-check'] },
-  { trigger: 'qi-rfi',         emojis: [],        keywords: ['qi'] },
   { trigger: 'system-help',    emojis: [],        keywords: ['system', 'commands'] },
-  { trigger: 'story-mode',     emojis: ['📖'],    keywords: ['story'] },
   { trigger: 'how-checkin',    emojis: [],        keywords: ['how'] },
+]
+
+export const COMMAND_GUIDE: { usage: string; description: string; aliases?: string }[] = [
+  { usage: '/story', description: 'Your last 7 days, compressed into a story', aliases: '📖' },
+  { usage: '/story day', description: 'Last 24 hours. Also: week, month, year' },
+  { usage: '/qi [question]', description: 'Ask the Quantum Intelligence engine about your record' },
+  { usage: '/prayer', description: 'Scripture for this entry', aliases: '/candle 🕯️' },
+  { usage: '/how', description: 'Open the LOT AI check-in (System tab)' },
+  { usage: '/scan', description: 'System status overview', aliases: '/ai' },
+  { usage: '/assembly', description: 'Self-assembly directive', aliases: '/assemble' },
+  { usage: '/phys', description: 'Physiological cohort report', aliases: '/cohort-report' },
+  { usage: '/qos', description: 'Re-run Quantum OS analysis in the background', aliases: '/os-report' },
+  { usage: '/fast', description: 'Orthodox fasting calendar' },
+  { usage: '/breathe', description: '4-2-6 breathing exercise', aliases: '/breath' },
+  { usage: '/freeze', description: 'Pause and reflect protocol', aliases: '/pause 🧊' },
+  { usage: '/silent', description: 'Signal silence check', aliases: '/quiet /sil /silence-check' },
+  { usage: '/synth', description: 'Toggle keyboard sound', aliases: '/keyboard 🎹' },
+  { usage: '/radio', description: 'Toggle radio', aliases: '🎧' },
+  { usage: '/night', description: 'Dark mode', aliases: '🌙' },
+  { usage: '/system', description: 'This list', aliases: '/commands' },
 ]
 
 /**

@@ -25,6 +25,7 @@ import {
   UserSettings,
   WeatherRecord,
 } from '#shared/types'
+import type { StoryPeriod } from '#shared/utils/story'
 import dayjs from '#client/utils/dayjs'
 import { DATE_TIME_FORMAT } from '#shared/constants'
 
@@ -889,12 +890,13 @@ export const usePrayerScripture = createMutation<
 >('post', '/api/prayer')
 
 // ============================================================================
-// STORY — Contextual AI Story
+// STORY — /story [day|week|month|year]
 // ============================================================================
 
 export const useStoryGeneration = createMutation<
   {
     logText: string
+    period?: StoryPeriod
     quantumState?: {
       energy?: string
       clarity?: string
@@ -910,5 +912,8 @@ export const useStoryGeneration = createMutation<
   {
     story: string
     logId: string | null
+    period?: StoryPeriod
+    chapter?: number
+    question?: string
   }
 >('post', '/api/story')
