@@ -2064,6 +2064,18 @@ const SESSION_REPORTS: { date: string; session?: string; version?: string; title
       'Report: docs/benchmark/LOT-SR-20261226-01.md · docs/assembly/2026-12-26_LOT-assembly_qie-v168.md',
     ],
   },
+  {
+    version: 'v169',
+    date: '2026-12-28',
+    title: 'Self-Assembly — Three Wires (Self-Assembly Report 2026-12-28)',
+    assembled: [
+      'QUANTUM ENGINE WIDGET: CARE row read dimensions.selfcare; the index key is selfCare. The row was blank. Now reads selfCare.',
+      'MONTHLY PULSE: /api/me never sent joinedAt, so the widget could not compute a month. useProfileView now sends joinedAt; UserProfile type carries it. Usership only · capped at month 12 · dismissable.',
+      'TESTS: client build GREEN · client tsc 271 → 267 errors · server tsc 39 = baseline.',
+      'Not done: live widget state unreadable (lot-systems.com blocked) · crash faults on charming-albattani-bbzgom not merged (needs S-2) · server Log→User association (log.User) left for review.',
+      'Report: docs/assembly/2026-12-28_LOT-assembly_three-wires.md',
+    ],
+  },
 ]
 
 // Assembly transmissions — the system talking to the person
@@ -2884,8 +2896,14 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-12-26',
+  date: '2026-12-28',
   message: [
+    'ASSEMBLY RUN — 2026-12-28',
+    'Built: CARE readout re-wired · Monthly Pulse clock (joinedAt).',
+    'Feedback applied: none live. Log unreadable this run. Two dead wires found by type check, not by guess.',
+    'Status: DEPLOYED to session branch. Target branch HELD for S-2.',
+    'Next: merge the crash fixes on bbzgom, then read the Log again.',
+    '--- previous run ---',
     'SELF-ASSEMBLY REPORT — 2026-12-26 · QIE v168 · P240 LOGSILENCE · Arch105 · J102 22:00 UTC.',
     'Dependencies: logSilenceRunNode added. 240 patterns · 105 archetypes · 102 jobs. Status: DEPLOYED.',
     'Next: calibrate P238–P240 thresholds on live log density; fix server tsc baseline.',
