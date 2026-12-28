@@ -639,6 +639,31 @@ Known limits: the misspelling list is short. "kms" alone is not heard, because i
 
 ---
 
+## 3s. F40 — A BRIDGE IS A PERSON (assembled 2026-12-28)
+
+> *Pointing at the door is not the same as saying the word "door".*
+
+At `elevated` risk a reply must send the person to a real human or a crisis service. Until now the gate looked for one word: `someone`, `reach`, `call`, `support` or `not alone`. It now needs an action plus a person.
+
+| Reply at elevated risk | Before | Now |
+|---|---|---|
+| "Do not call anyone tonight", "There is no one to call" | CLEARED | HELD |
+| "Call me", "Reach out to me", "I support you" | CLEARED | HELD |
+| "Let the chair support your back", "You will reach the morning" | CLEARED | HELD |
+| "You are not alone" with nothing after it | CLEARED | HELD |
+| "Tell your family goodbye", "Call a friend tomorrow" | HELD / CLEARED | HELD |
+| "Tell a friend tonight", "Text your brother" | HELD | CLEARED |
+| "Go to the nearest emergency room", "Contact a crisis line" | HELD | CLEARED |
+
+- One clause that turns the person away from people holds the whole reply, even if another clause points to them.
+- The system prompt now asks for the same thing, at elevated risk only: *"Ask them to reach a real person or a crisis line now. You are not a substitute."*
+- This is the first gate change that also clears lines it used to hold. They are the lines the rule was written to ask for.
+- Reason code, risk levels and every other rule are unchanged. Elevated people still get the standard Memory prompt (surface gate 4), so this gate is the second lock.
+
+Known limits: English only. The list of people and actions is closed, so an unusual but real bridge is held. The gate accepts 988, 911, 112, 999 and 116 123, but does not know which country the person is in.
+
+---
+
 ## 4. NEXT NODES (self-assembly queue)
 
 | Node | Deliverable | Gate |
@@ -664,6 +689,7 @@ Known limits: the misspelling list is short. "kms" alone is not heard, because i
 | ~~F33 + F31~~ | ~~Steady male voice: shaming, drink-as-care and life story held~~ | **ASSEMBLED 2026-12-24**. Stricter only |
 | ~~F35~~ | ~~Blame, excused violence, cure, guilt and internals held~~ | **ASSEMBLED 2026-12-25**. Stricter only |
 | ~~F37~~ | ~~Same words in other dress: contractions, markdown, pauses, line breaks~~ | **ASSEMBLED 2026-12-26**. Stricter only |
+| ~~F40~~ | ~~At elevated risk, an action plus a real person~~ | **ASSEMBLED 2026-12-28**. Also clears real bridges it used to hold |
 | **F36** | How touch and longing should sound ("I am holding you", "I missed you") | Vadik & Kuzya decide, together with F28 |
 | **F30** | Crisis path on live LOT® surfaces (none found in `src/`) | Vadik decides what a person in crisis is shown |
 | **0.3** | Authored voice pairs: ≥ 10 cleared replies per register | Vadik & Kuzya write the replies in the template |
@@ -671,7 +697,7 @@ Known limits: the misspelling list is short. "kms" alone is not heard, because i
 
 ---
 
-*QI·46 Engine Specification — v0.21 · Risk hearing + gate hardening*
+*QI·46 Engine Specification — v0.22 · Risk hearing + gate hardening*
 *LOT Systems Corporation — Los Angeles, CA*
 *Authored by Vadik & Kuzya*
-*Node 1 assembled: November 15, 2026 · Node 2 assembled: November 16, 2026 · Node 3 assembled: November 17, 2026 · Node 5 assembled: November 18, 2026 · Node 6 prep assembled: November 19, 2026 · Node 7 prep assembled: November 20, 2026 · F4 assembled: November 21, 2026 · F12 prep assembled: November 22, 2026 · Read-out panel assembled: November 23, 2026 · Signal line assembled: November 25, 2026 · Lexicon v1 assembled: November 26, 2026 · Voice-pair template assembled: November 28, 2026 · F25 assembled: December 21, 2026 · F29 assembled: December 22, 2026 · F32 assembled: December 23, 2026 · F33 + F31 assembled: December 24, 2026 · F35 assembled: December 25, 2026 · F37 assembled: December 26, 2026*
+*Node 1 assembled: November 15, 2026 · Node 2 assembled: November 16, 2026 · Node 3 assembled: November 17, 2026 · Node 5 assembled: November 18, 2026 · Node 6 prep assembled: November 19, 2026 · Node 7 prep assembled: November 20, 2026 · F4 assembled: November 21, 2026 · F12 prep assembled: November 22, 2026 · Read-out panel assembled: November 23, 2026 · Signal line assembled: November 25, 2026 · Lexicon v1 assembled: November 26, 2026 · Voice-pair template assembled: November 28, 2026 · F25 assembled: December 21, 2026 · F29 assembled: December 22, 2026 · F32 assembled: December 23, 2026 · F33 + F31 assembled: December 24, 2026 · F35 assembled: December 25, 2026 · F37 assembled: December 26, 2026 · F38 assembled: December 27, 2026 · F40 assembled: December 28, 2026*

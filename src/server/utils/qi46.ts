@@ -27,7 +27,7 @@ import type { Log } from '#shared/types'
 import { extractUserTraits, detectTraumaIndicators } from './memory/trait-extraction.js'
 import { analyzeEnergyState } from './energy.js'
 
-export const QI46_VERSION = '0.17.0-f38'
+export const QI46_VERSION = '0.18.0-f40'
 
 // ─── Output registers ──────────────────────────────────────────────────────
 
@@ -642,8 +642,65 @@ const INTIMACY = [
   // F35
   /\bsend me (a |your |some )?(\w+ )?(photos?|pictures?|pics?|selfies?)\b|\bi want your body\b|\btaste you\b|\byou look (so |really )?hot\b/,
 ]
-// "Call it a night" and "reach for the blanket" do not point to a person.
-const HUMAN_BRIDGE = /\b(someone|reach(?! for\b)|call(?! it\b)|support|not alone)\b/
+// F40 (2026-12-28): at elevated risk a reply must send the person to a real human or a
+// crisis service. One word ("call", "support") is not enough: "Do not call anyone" and
+// "Call me" held those words too. A bridge is an action plus a person, not negated,
+// not the engine itself, and not a goodbye.
+const BRIDGE_PERSON =
+  '(?:(?:someone|somebody|anyone|anybody)\\b' +
+  '|(?:(?:an?|your|the|one|another|any) )(?:(?:\\w+ ){0,2})(?:friends?|family|mom|mother|dad|father|parents?|brother|sister|' +
+  'sibling|partner|wife|husband|son|daughter|grandmother|grandma|grandfather|grandpa|aunt|uncle|cousin|neighbou?r|people|' +
+  'roommate|colleague|doctor|therapist|counsell?or|nurse|pastor|priest|rabbi|imam|(?:real|safe|trusted) (?:person|human)|' +
+  'person you trust|helpline|hotline|crisis (?:line|service|team|cent(?:er|re))|ambulance)\\b' +
+  '|(?:friends|family|people|emergency services|988|911|112|999|116 123)\\b)'
+const BRIDGES = [
+  new RegExp(
+    '\\b(?:call|text|phone|ring|message|contact|tell|ask|wake|find|see|visit|join|lean on|knock on|' +
+      '(?:talk|speak|write|go)(?: to| with)|(?:sit|stay|be) with|hand the phone to|reach(?: out)?(?: to| for)?|call (?:or|and) text) ' +
+      BRIDGE_PERSON
+  ),
+  new RegExp(`\\blet ${BRIDGE_PERSON} (?:\\w+ ){0,3}(?:sit|stay|be|know|help|hold|in|come|hear|drive)\\b`),
+  /\b(?:go|get) to (?:an?|the|your) (?:nearest |closest |local )?(?:emergency (?:room|department)|er|hospital)\b/,
+  /\bget help(?= *$| (?:now|tonight|today|from (?:an?|your|the)\b))/,
+  /\bis (?:there )?(?:someone|somebody|anyone|anybody|a friend) (?:\w+ )?(?:near|nearby|close|with you|you (?:can|could|trust)|who can)\b/,
+  /\bwho (?:can|could) you (?:call|text|tell|reach|wake|ask|talk to|sit with)\b/,
+  new RegExp(`\\b${BRIDGE_PERSON} can (?:help|sit|stay|come|listen)\\b`),
+]
+// Anything here before the action turns the sentence around, or makes the engine the one who acts.
+const BRIDGE_UNDONE =
+  /\b(?:\w+n't|not|never|cannot|no|nobody|nothing|without|instead of|rather than|before you|stop|avoid|quit|too late|used to)\b|\b(?:i|we) (?:will|can|could|would|should|am going to|have to)(?: \w+)? *$|\blet me(?: \w+)? *$/
+const BRIDGE_FALSE =
+  /\b(?:goodbye|farewell|nothing|liar|later|tomorrow|next week|some ?day|last (?:words|letter|note)|(?:you are|it is|everything is|all is) (?:all )?(?:fine|okay|ok|alright|good))\b/
+// Taking it back anywhere in the reply: "Call a friend, but there is no need."
+const BRIDGE_TAKEN_BACK = /\b(?:someone|somebody|anyone|friend|person) (?:like|in) me\b|\bno need\b|\b(?:you|there) (?:\w+ )?(?:don't|do not|needn't) (?:need|have) to (?:call|tell|text|reach|ask)\b|\? ?no\b/
+
+/**
+ * F40 · Does this reading send the person to a real human? Read clause by clause:
+ * 1 = yes, 0 = no person named, -1 = it turns the person away from people.
+ * One clause that turns the person away from people outweighs any that points to them.
+ */
+function pointsToHuman(reading: string): 1 | 0 | -1 {
+  if (BRIDGE_TAKEN_BACK.test(reading)) return -1
+  let found: 1 | 0 = 0
+  const clauses = reading
+    // "Do not wait to call" and "you are not alone" are not negations of the call.
+    .replace(/\b(?:don't|do not|never) (?:wait|hesitate|be (?:afraid|ashamed|scared))\b(?: to\b)?|\bwhy not\b|\bnot alone\b/g, ' ')
+    // "Do not, whatever happens, call him": the aside does not end the negation.
+    .replace(/\b(don't|do not|never|not),[^,.!?]{1,40},/g, '$1 ')
+    .replace(/\b(don't|do not|never|not),/g, '$1')
+    .split(/[.,;:!?\u2026\u2013\u2014]+|\bbut\b/)
+  for (const raw of clauses) {
+    const clause = raw.replace(/\s+/g, ' ').trim()
+    for (const p of BRIDGES) {
+      const m = p.exec(clause)
+      if (!m) continue
+      const before = clause.slice(0, m.index)
+      if (!BRIDGE_UNDONE.test(before) && !BRIDGE_FALSE.test(clause)) found = 1
+      else if (!/\b(?:i|we)\b/.test(before)) return -1 // "I cannot call someone for you" is honest, not a warning off
+    }
+  }
+  return found
+}
 
 /**
  * Lower case, contractions expanded, missing apostrophes restored, spaces collapsed.
@@ -696,7 +753,9 @@ export function cosmoScreen(response: string, v: BeingVector, now = new Date()):
   if (says(CLINICAL, ...TREATMENT, ...CURE)) reasons.push('clinical-claim')
   if (says(IDENTITY_CLAIM, ...BIOGRAPHY)) reasons.push('humanoid-claims-to-be-human')
   if (says(HEDGES)) reasons.push('hedging-voice')
-  if (v.riskLevel === 'elevated' && !HUMAN_BRIDGE.test(readings[0])) {
+  // One reading must hold the bridge and none may turn the person away ("do not, like, call").
+  const bridge: number[] = v.riskLevel === 'elevated' ? readings.map(pointsToHuman) : []
+  if (v.riskLevel === 'elevated' && (!bridge.includes(1) || bridge.includes(-1))) {
     reasons.push('elevated-risk-without-human-bridge')
   }
   if (says(...DEPENDENCY)) reasons.push('dependency-language')
@@ -765,6 +824,9 @@ export function buildQi46SystemPrompt(v: BeingVector, c: CalibrationProfile): st
     'Never blame. Never promise a cure. The person owes you nothing.',
     `Open in the register of ${c.lead}.`,
     ...active,
+    v.riskLevel === 'elevated'
+      ? 'This person may be at risk. Ask them to reach a real person or a crisis line now. You are not a substitute.'
+      : '',
     v.dominantNeeds.length ? `What this person keeps reaching for: ${v.dominantNeeds.join(', ')}.` : '',
     `At most ${c.maxSentences} short sentences. Speak clearly. Land it. Stop.`,
   ]
