@@ -4,17 +4,35 @@ Prices are **estimates in USD as of December 2026** at the quantities shown. Con
 Links marked ✓ were checked this session. Links marked 🔎 are distributor searches, so you choose the reel or tape.
 Quantity for the run = 110 (100 units + 10 % spare/yield).
 
-## A. Phase 1 dev kit: buy now (one set, about $120)
+## A. Phase 1 dev kit (corrected in Session 13)
+
+**Do not order the earlier list.** Its XIAO ESP32-S3 Sense cannot run our firmware: its own camera already uses GPIO 10–18, 38–40, 47 and 48,
+which LOT-01 needs for other things. Its Adafruit screen #3502 has 168 × 144 pixels, not 128 × 128, so it would not test our panel.
+What each part is for: [10 · Bench test plan](10-BENCH-TEST-PLAN.md).
+
+**Kit 1: screen, sensor, website, battery life (about $95, plus $100 for the power meter if you do not own one)**
 
 | Item | Why | Link | Est. |
 |------|-----|------|------|
-| Seeed XIAO ESP32-S3 Sense (ESP32-S3 + camera + PSRAM) | Same MCU family; camera already wired | [seeedstudio.com](https://www.seeedstudio.com/XIAO-ESP32S3-Sense-p-5639.html) | $14 |
-| Adafruit SHARP Memory Display breakout 1.3″ (#3502) | Same driver as LS013B7DH03 | [adafruit.com/product/3502](https://www.adafruit.com/product/3502) | $25 |
-| Bosch BME688 breakout (Adafruit #5046 or Pimoroni) | Weather + AI gas | [adafruit.com/product/5046](https://www.adafruit.com/product/5046) | $20 |
-| Small 3.7 V LiPo, 100 mAh, JST-PH | Power profiling | [adafruit.com/product/1570](https://www.adafruit.com/product/1570) ✓ | $6 |
-| Coin vibration motor 10 mm | Pager buzz | 🔎 [DigiKey "coin vibration motor"](https://www.digikey.com/en/products/result?keywords=coin%20vibration%20motor%203V) | $3 |
-| Renesas PTX130W/PTX30W NFC WLC eval kit (10009230) | Prove charging through glass | [renesas.com/PTX30W](https://www.renesas.com/en/products/ptx30w?tab=boards-kits) ✓ | quote |
-| Nordic PPK2 or Joulescope (if not owned) | µA-level power measurement | 🔎 [DigiKey "PPK2"](https://www.digikey.com/en/products/result?keywords=nRF-PPK2) | $100 |
+| ESP32-S3-DevKitC-1-**N8R8**, version 1.1 | Same chip and memory as LOT-01, all our pins on the headers | [adafruit.com/product/5336](https://www.adafruit.com/product/5336) | $20 |
+| **2 × Sharp LS013B7DH03** | The real screen: settles rotation, cable side and clock. Ask for its status at the same time (Q16) | [DigiKey](https://www.digikey.com/en/products/detail/sharp-microelectronics/LS013B7DH03/5300387) | $27 |
+| 10-pin 0.5 mm FPC adapter to 2.54 mm, **with connector** | Connects the screen to a breadboard | 🔎 [DigiKey "FPC 0.5mm 10 adapter"](https://www.digikey.com/en/products/result?keywords=FPC%200.5mm%2010%20position%20adapter) | $5 |
+| Bosch BME688 breakout | Weather and AI gas | [adafruit.com/product/5046](https://www.adafruit.com/product/5046) | $20 |
+| RV-3028 clock breakout | Drives the screen clock. Ask the seller whether CLKOUT is brought out | [pishop.us](https://www.pishop.us/product/rv3028-real-time-clock-rtc-breakout/) | $15 |
+| Breadboard, jumper wires, 10 kΩ, 1 µF | Wiring | any | $8 |
+| Nordic PPK2 (if not owned) | Current measurement | 🔎 [DigiKey "PPK2"](https://www.digikey.com/en/products/result?keywords=nRF-PPK2) | $100 |
+
+**Kit 2: charger and motor (about $145)**
+
+| Item | Why | Link | Est. |
+|------|-----|------|------|
+| TI BQ25120AEVM | Charge current, ship mode, power-on. The part of the board where most faults were found | [DigiKey](https://www.digikey.com/en/products/detail/texas-instruments/BQ25120AEVM/8105811) | $120–140 |
+| 3.7 V LiPo, 100 mAh | For the board above | [adafruit.com/product/1570](https://www.adafruit.com/product/1570) | $6 |
+| 2 × Vybronics VG0832012 | The motor for the first board | [DigiKey](https://www.digikey.com/en/products/detail/vybronics-inc/VG0832012/7364317) | $6 |
+
+**Kit 3: wireless charging.** Renesas PTX130W/PTX30W kit: [renesas.com/PTX30W](https://www.renesas.com/en/products/ptx30w?tab=boards-kits), price on request (Q6).
+
+Prices come from search copies of the shop pages and may be out of date.
 
 ## B. Production BOM per unit (LOT-01 rev B, ×110)
 
@@ -29,7 +47,8 @@ Quantity for the run = 110 (100 units + 10 % spare/yield).
 | U5 | **Renesas PTX30W** | NFC wireless-charging listener (up to 1 W) | WLCSP | [renesas.com/PTX30W](https://www.renesas.com/en/products/ptx30w) ✓ | $2.50 | $275 |
 | U6 | **Micro Crystal RV-3028-C7** | RTC 45 nA; 1 Hz CLKOUT drives LCD VCOM in sleep | 3.2×1.5 mm | 🔎 [DigiKey](https://www.digikey.com/en/products/result?keywords=RV-3028-C7) | $2.40 | $264 |
 | U7 | TI DRV2603, strapped for an LRA motor since S09 (or N-MOSFET + diode) | LRA/ERM haptic driver | QFN 2×2 mm | 🔎 [DigiKey](https://www.digikey.com/en/products/result?keywords=DRV2603RUNR) | $1.10 | $121 |
-| M1 | LRA 0832 (8 mm × 3.2 mm). An ERM coin motor needs the U7 strap changed | Pager buzz | Ø8 mm | 🔎 [DigiKey "LRA 8mm"](https://www.digikey.com/en/products/result?keywords=linear%20resonant%20actuator%208mm) | $1.60 | $176 |
+| M1 | **Vybronics VG0832012** LRA (S13): 8.0 × 3.25 mm, wire leads, rated 1.8 V RMS, **1.85 V maximum**. An ERM coin motor needs the U7 strap changed | Pager buzz | Ø8 mm | [DigiKey](https://www.digikey.com/en/products/detail/vybronics-inc/VG0832012/7364317) | $2.30 | $253 |
+| J1 | **Hirose FH34SRJ-10S-0.5SH(50)** (S13): 7.0 × 3.8 × 1.0 mm, contacts on both sides | Screen connector (at DS1 on the board) | 0.5 mm, 10 pins | [Hirose](https://www.hirose.com/en/product/p/CL0580-1251-5-50) | $0.80 | $88 |
 | SW1 | **Metal dome, 4 mm: Snaptron GX04200** (candidate, S08), 0.23 mm high, 0.19 mm travel, 200 gf, 2 M presses. Replaces C&K KMR2, which does not fit (06 §2) | Copy button under the steel cap | 4.0 × 4.0 mm | [DigiKey GX04200](https://www.digikey.com/en/products/detail/snaptron/GX04200/20376515) | $0.45 | $50 |
 | ANT1 | **Johanson 2450AT14A0100001T** (S10). Do not buy 2450AT18A100: it is 3.2 × 1.6 × 1.3 mm and does not fit | Wi-Fi/BLE, under the glass | 1.6 × 0.8 × 0.4 mm | [DigiKey](https://www.digikey.com/en/products/detail/johanson-technology-inc/2450AT14A0100001T/7943534) | $0.60 | $66 |
 | ANT2 | NFC WLC loop: PCB-trace/FPC ring around the display | 13.56 MHz charging and data | FPC 0.12 mm | Custom (PCBWay FPC) | $1.20 | $132 |
@@ -38,7 +57,7 @@ Quantity for the run = 110 (100 units + 10 % spare/yield).
 | L1 / L2 | Murata DFE201610P series: 2.2 µH for both U8 and U4 (S09) | Buck inductors | 0806 (2.0 × 1.6 × 1.0 mm) | 🔎 Murata / LCSC (S06: fixed for the stock footprint) | $0.30 | $33 |
 | D1 | BAT54C dual Schottky | Lowers the camera IO supply (S12) | SOT-523 | 🔎 LCSC basic | $0.05 | $6 |
 | TP1–TP10 | 10 test pads, 1.0 mm, 2.0 mm pitch (S10) (no connector) | Factory flash/test: 3V3, GND, VBAT, EN, IO0, U0TX, U0RX, D−, D+, NFC_TEST | pads | — | $0 | $0 |
-| — | Passives, ESD (TPD1E10B06), crystal-less (PICO has its own), 2 × 100 µF 0805 X5R on VBAT, 22 µF 0603 on 3V3, 10 µF 0603 at U8, **267 k 1 % at U8 VSET**. S11, all 1 %: **R8 4.99 k** (charge current), **R13 14 k, R14 14.3 k** (battery temperature). **C12 10 µF 0603 10 V**. S12: R6 1 M, R15 and R16 10 k, C17 1 µF | Support | 0201/0402/0805 | 🔎 LCSC basic parts | $2.80 | $308 |
+| — | Passives, ESD (TPD1E10B06), crystal-less (PICO has its own), 2 × 100 µF 0805 X5R on VBAT, 22 µF 0603 on 3V3, 10 µF 0603 at U8, **267 k 1 % at U8 VSET**. S11, all 1 %: **R8 4.99 k** (charge current), **R13 14 k, R14 14.3 k** (battery temperature). **C12 10 µF 0603 10 V**. S12: R6 1 M, R15 and R16 10 k, C17 1 µF. S13: R17 100 k | Support | 0201/0402/0805 | 🔎 LCSC basic parts | $2.80 | $308 |
 | PCB | 4-layer, **0.6 mm**, 1 oz, ENIG, 38.1 × 38.1 mm with a 12.2 mm tongue (open to the edge at camera and motor), via-in-pad | Main board | — | [PCBWay PCB quote](https://www.pcbway.com/orderonline.aspx) | $6.00 | $660 |
 | PCBA | PCBWay turnkey assembly, double-sided | Assembly | — | [PCBWay PCBA](https://www.pcbway.com/pcb-assembly.html) | $14.00 | $1,540 |
 | GL1 | 0.55 mm chemically strengthened glass (or 0.5 mm sapphire), printed black mask; plus a Ø3.9 mm camera lens disc | Face window | 36.6 × 28.4 mm | Custom cover-glass vendor | $3.50 | $385 |
@@ -48,7 +67,7 @@ Quantity for the run = 110 (100 units + 10 % spare/yield).
 | H4 | M1.0 × 2.5 Torx screws, 316 SS (×2) + tongue, or laser-weld | Joins the 2 parts | — | 🔎 [McMaster "M1 screw"](https://www.mcmaster.com/products/screws/thread-size~m1/) | $0.40 | $44 |
 | H5 | ePTFE vent membrane, Ø3 mm (e.g. Gore PolyVent) | BME688 breathes, keeps dust out | — | 🔎 [DigiKey "PolyVent"](https://www.digikey.com/en/products/result?keywords=gore%20vent) | $0.60 | $66 |
 | H6 | Die-cut PSA, foam, Kapton, NFC ferrite sheet 0.1 mm | Internal stack | — | Custom die-cut | $1.20 | $132 |
-| **Device subtotal** | | | | | **≈ $134** (+$1.30 Rev A, Session 04) | **≈ $14.8k** |
+| **Device subtotal** | | | | | **≈ $135** | **≈ $15.0k** |
 
 ## C. LOT Dock: wireless charger (×110)
 
@@ -74,7 +93,7 @@ Quantity for the run = 110 (100 units + 10 % spare/yield).
 
 | Bucket | Est. |
 |--------|------|
-| 110 devices | $14.6k |
+| 110 devices | $15.0k |
 | 110 docks | $3.1k |
 | Packaging | $0.6k |
 | NRE: battery tooling, glass tooling, test jig, fixtures | $2.5k |

@@ -35,7 +35,7 @@ The source of truth is [`hardware/lot-01/pcb/rev-a-pinmap.csv`](../../hardware/l
 | Signal | GPIO | Note |
 |--------|------|------|
 | COPY button | 0 | RTC GPIO, EXT0 wake, active low, 100 k pull-up (strapping pin: high at boot) |
-| HAPTIC_EN | 1 | DRV2603 EN (DRV2603 PWM tied to 3V3 = full-strength buzz) |
+| HAPTIC_EN / HAPTIC_PWM | 1 / 48 | DRV2603 EN / PWM. The PWM sets the motor voltage: 1.70 V RMS (S13, §14) |
 | I²C SDA / SCL | 2 / 3 | BME688 0x76, LIS2DUX12 0x18, BQ25120A 0x6A, RV-3028 0x52, PTX30W, HM01B0 SCCB 0x24 |
 | LCD SCK / MOSI / SCS / DISP | 4 / 5 / 6 / 7 | SCS is active **high** |
 | LCD EXTCOMIN (backup only) | 8 | Behind R15 10 k. An input while the RV-3028 CLKOUT runs (S12) |
@@ -48,7 +48,6 @@ The source of truth is [`hardware/lot-01/pcb/rev-a-pinmap.csv`](../../hardware/l
 | CHG_CD | 47 | BQ25120A /CD: HIGH while awake on battery (I²C on), LOW in sleep (charges on the dock, Hi-Z on battery). Held in deep sleep |
 | U0TX / U0RX | 43 / 44 | Factory console test pads |
 | USB D− / D+ | 19 / 20 | Test pads only (factory flash) |
-| Spare | 48 | Reserved |
 
 **Rev 0 → Rev A changes (found in Session 03):**
 
@@ -102,7 +101,7 @@ Peak current is 300–350 mA during Wi-Fi TX calibration. See risk R1. Mitigatio
 `python3 hardware/lot-01/tools/gen_netlist.py --check` builds the whole Rev A connectivity from
 `rev-a-pinmap.csv` (MCU side) plus the power tree, peripherals and passives declared in the script. It writes:
 
-- [`pcb/lot-01-rev-a.net`](../../hardware/lot-01/pcb/lot-01-rev-a.net): KiCad netlist ("E" S-expression), 62 parts, 56 nets (S12).
+- [`pcb/lot-01-rev-a.net`](../../hardware/lot-01/pcb/lot-01-rev-a.net): KiCad netlist ("E" S-expression), 63 parts, 57 nets (S13).
   Pins are **logical** datasheet names; schematic capture maps them to pads.
 - [`pcb/lot-01-rev-a-nets.md`](../../hardware/lot-01/pcb/lot-01-rev-a-nets.md): readable net list, rail budget and ERC report.
 
@@ -178,12 +177,12 @@ the sandbox. **Someone should open the TPS62840 table and pinout once before the
 
 ![Placement](../../hardware/lot-01/mech/img/placement.png)
 
-All 62 parts fit: 60 on the underside beside the battery, the antenna and the Copy dome on the face side. They use 61 % of the free area (S12)
+All 63 parts fit: 61 on the underside beside the battery, the antenna and the Copy dome on the face side. They use 61 % of the free area (S12)
 ([report](../../hardware/lot-01/mech/placement-report.md)). The checker enforces board edges, the cell, height, the antenna
 corner, overlaps and the distances that matter (regulator parts, decoupling). It does not check routing.
 
 - **Connectors.** A standard Hirose FH12 LCD connector is too long for the space beside the cell. The placement assumes a
-  low-profile 4.5 × 7.5 mm part for the LCD and 10 × 5 mm for the camera. Neither part is chosen yet.
+  low-profile 4.5 × 7.5 mm part for the LCD, chosen in S13 (§14), and 10 × 5 mm for the camera, not chosen yet.
 - **Wi-Fi feed.** The ESP32 is 16 mm from the antenna. The 50 Ω track has to run up the right side between the charger and the cell.
 - **Weather sensor.** 13.7 mm from the ESP32, and next to the charger. Take readings before Wi-Fi starts (the firmware does)
   and expect a warm offset while charging.
@@ -202,8 +201,8 @@ Seen from the underside. Blue: solder pads. Boxes without pads: parts whose foot
 | `lot-01-rev-a.kicad_pcb` | `tools/gen_board.py` from outline, placement and netlist | **Yes, for routing.** The script refuses to overwrite a board with tracks |
 | `lot-01-rev-a.kicad_pro` | Design rules: 0.1 mm track and gap, 0.2 mm drill | Yes |
 
-`tools/check_kicad.py` runs KiCad's own checks, here and in CI. Result: 0 electrical findings, all 53 multi-pin nets read back
-from the drawing equal the netlist, 0 design rule violations. 111 connections are waiting to be routed (S12). More will appear
+`tools/check_kicad.py` runs KiCad's own checks, here and in CI. Result: 0 electrical findings, all 55 multi-pin nets read back
+from the drawing equal the netlist, 0 design rule violations. 112 connections are waiting to be routed (S13). More will appear
 with the missing footprints; the 85 pins without pads are listed as expected gaps.
 
 **Four faults it brought out:**
@@ -271,8 +270,8 @@ U2 (weather), U6 (clock), U7 (motor driver), DS1 (screen) and CAM1 (camera) were
 **Camera IO supply (open since S11).** D1 is now used here. It drops 3.3 V to about 3.0 V while the camera runs and about 3.1 V in
 standby. Himax recommends 3.0 V at most, so this is close but not fully inside. C17 (1 µF) buffers it.
 
-**No fault found** in the U2 and U7 connections. U7 with PWM tied high gives its full 2.2 V RMS: compare that with the chosen motor's
-maximum before ordering.
+**No fault found** in the U2 connections. U7 with PWM tied high gives its full 2.2 V RMS, which turned out to be too much for the
+motor (S13, §14).
 
 `gen_netlist.py` now rejects faults 1, 2 and 5 and a camera IO supply taken straight from 3.3 V. `tests/netlist_rules_test.py` proves it.
 
@@ -291,3 +290,36 @@ Himax HM01B0-MNA ([-01](https://cdn.sparkfun.com/assets/b/3/e/8/e/HM01B0-MNA-Dat
 [RV-3028-C7](https://www.microcrystal.com/fileadmin/Media/Products/RTC/App.Manual/RV-3028-C7_App-Manual.pdf),
 [DRV2603](https://www.ti.com/lit/gpn/DRV2603), [BME688](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme688-ds000.pdf),
 [BAT54C](https://www.mouser.com/datasheet/2/149/BAT54C-192576.pdf).
+
+## 14. Session 13: motor voltage and screen connector
+
+**The motor would have been overdriven.** The driver's PWM pin was tied to 3.3 V, which gives its full output of 2.2 V RMS. The 8 mm motor
+is rated 1.8 V and must stay at or below 1.85 V. Every buzz would have been 19 % above that limit, with a shorter motor life as the likely result.
+
+| # | Fault in Rev A | Fix |
+|---|----------------|-----|
+| 1 | U7 PWM tied to 3.3 V: 2.2 V RMS on a 1.85 V motor | PWM comes from GPIO 48, the last spare pin. The firmware asks for 1.70 V (89 % duty, `haptic.h`) |
+| 2 | U7 enable has no pull-down | R17, 100 kΩ. Without it the motor could run while the ESP32 is in reset or being flashed |
+
+TI's formula was garbled in every copy we could read. We use a straight line from 0 V at 50 % duty to 2.2 V at 100 %, which matches TI's
+text. Test 4.4 in [document 10](10-BENCH-TEST-PLAN.md) measures it before a motor is soldered. The same change brakes the motor
+at the end of each pulse, so a buzz should feel shorter and cleaner.
+
+`gen_netlist.py` rejects both faults and `tests/netlist_rules_test.py` proves it.
+
+**Motor chosen:** Vybronics VG0832012. It is 3.25 mm high, 0.05 mm more than the CAD assumed. The gap to the front plate is now 0.20 mm, or
+0.09 mm by RSS. In the absolute worst case it misses the 0.05 mm target by 0.01 mm.
+
+**Screen connector chosen:** Hirose FH34SRJ-10S-0.5SH(50), 7.0 × 3.8 × 1.0 mm. The three 10-pin connectors in KiCad's library
+(Molex 54548, TE 1734839, Hirose FH12) need 11.1 to 11.7 mm, and only 9 mm is free beside the battery. The FH34 also has contacts on both sides,
+so it works whichever side the screen cable has its contacts on. Two things are still open:
+
+- **Pads.** The land pattern is a drawing in the Hirose catalogue, which the sandbox cannot open (Q14). It is not drawn from guesswork.
+- **Pin order.** Folding the cable to the underside may put pin 1 at the other end. If that is wrong, all ten signals are mirrored.
+  Test 2.4 settles it with a real screen, so the connector must not be routed before that.
+
+**Not found again:** TI's resistor value for a 3.2 V supply, and camera pins 10 to 18. Both need the PDF.
+
+Sources, read through search extracts: [DRV2603](https://www.ti.com/lit/gpn/DRV2603),
+[VG0832012](https://www.vybronics.com/coin-vibration-motors/lra/v-g0832012),
+[FH34SRJ](https://www.hirose.com/en/product/p/CL0580-1251-5-50), [FH34 catalogue](https://www.mouser.com/datasheet/2/185/ed_FH34_20191223-2302142.pdf).

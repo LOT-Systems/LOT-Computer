@@ -1,0 +1,77 @@
+# 10 · Bench test plan (phase P1): LOT-01
+
+One sheet to work from the day the dev-kit parts arrive. It replaces the scattered notes FW-12 and FW-15 to FW-18.
+Parts to order: [02 §A](02-BOM-BUYING-LIST.md). Kit 1 is enough for part 2 and part 3. Kit 2 adds part 4.
+
+**You also need:** a computer with USB, a multimeter, and an oscilloscope for tests 3.3 and 4.4 (a cheap USB one is fine).
+
+## 1. Wiring (kit 1)
+
+Board: ESP32-S3-DevKitC-1-**N8R8**, version **1.1**. Version 1.0 has its colour LED on GPIO 48, which LOT-01 uses for the motor.
+
+| From | To | Note |
+|------|----|------|
+| 3V3, GND | All modules | |
+| GPIO 2 / GPIO 3 | SDA / SCL of the BME688 and RV-3028 boards | The boards bring their own pull-ups |
+| GPIO 4 / 5 / 6 / 7 | Screen adapter: SCLK / SI / SCS / DISP | |
+| RV-3028 CLKOUT | Screen EXTCOMIN | If the clock board does not bring CLKOUT out, wire GPIO 8 here instead. The picture then only gets its clock while the board is awake |
+| 3V3 | Screen VDD, VDDA, EXTMODE | 1 µF from VDD to GND, close to the adapter |
+| GND | Screen VSS, VSSA | |
+| GPIO 9 | 3V3 through 10 kΩ | **Do not skip.** Left open, the board wakes up again as soon as it goes to sleep |
+| GPIO 0 | The BOOT button on the board | This is the Copy key |
+
+**Screen cable.** The adapter's pin 1 may sit at the wrong end, depending on which side of the cable has the contacts.
+Before power: use the multimeter to check that VSS on the cable reaches GND on your wiring. A mirrored cable puts 3.3 V on the wrong pins.
+Write down which way it was right. It decides the connector orientation on the real board (test 2.4).
+
+## 2. First light (about 1 hour, no website needed)
+
+Flash with `pio run -t upload` through the port marked **USB**, then open the serial console (`pio device monitor`).
+The console listens for 2 minutes while the device has no token.
+
+| # | Do | Pass | Result |
+|---|----|------|--------|
+| 2.1 | Type `i2c` | `0x76` (weather) and `0x52` (clock) are listed. `0x77` instead: the BME688 board's address jumper must be changed | |
+| 2.2 | Type `note Coffee time!` | Two large lines, black on silver, words whole | |
+| 2.3 | Look at the direction of the text with the cable on the **left** of the screen, as in the body | Upright. If upside down, set `LCD_ROTATION` to 3 (FW-16) | |
+| 2.4 | Look at the cable: which face has the metal contacts, seen from the front of the screen? | Noted, with a photo. Measure cable width, length and thickness (expected 0.3 mm) | |
+| 2.5 | Type `status` | `rtc=0` or `rtc=1`: the clock chip answers and runs at 1 Hz | |
+
+## 3. Sleep, clock and website
+
+| # | Do | Pass | Result |
+|---|----|------|--------|
+| 3.1 | Provision Wi-Fi and token (`lotctl provision`), send "Coffee time!" from **Settings → Devices** | The note appears within one poll | |
+| 3.2 | Press BOOT while a note is showing | "COPIED > LOG" on the screen, `COPY:` entry in the Log tab | |
+| 3.3 | Scope on EXTCOMIN | 1.00 Hz, high level within 0.1 V of the 3.3 V supply (FW-15) | |
+| 3.4 | Let it sleep for 10 minutes | The note stays visible and does not fade (FW-16) | |
+| 3.5 | PPK2 in series with the board's 3V3 pin, USB unplugged: record one full wake | Charge per wake. Budget: 0.076 mAh (110 mA for 2.5 s). Ignore the **sleep** reading: the board's own USB chip and LED draw far more than LOT-01 | |
+| 3.6 | Same recording: highest peak | Below 500 mA (risk R1) | |
+
+3.1 and 3.2 need the connector running on a server: it is only on the hardware branch today (Q8).
+
+## 4. Charger and motor (kit 2)
+
+| # | Do | Pass | Result |
+|---|----|------|--------|
+| 4.1 | BQ25120A board: remove its ISET resistor, fit **4.99 kΩ**. Battery simulator or a 100 mAh cell at 3.7 V | 38 to 42 mA. Near 200 mA: stop, wrong resistor | |
+| 4.2 | Connect its I²C, /CD to GPIO 47 and /INT to GPIO 9 (remove the 10 kΩ if the board has its own). Compare `status` and the battery reading with a multimeter | Within 2 % (FW-12). Lifting the supply changes `chg=` as in 04 §5a (risk R12) | |
+| 4.3 | Battery only, then ship mode (`ship`) | The SYS output is 1.8 V as soon as the battery is connected, and 0 V in ship mode. Current below 1 µA (FW-17). **This proves the board can switch itself off and on** | |
+| 4.4 | First EVT board, **before the motor is soldered**: 25 Ω across the motor pads, type `buzz`, scope across the resistor | 1.70 V RMS, never above 1.85 V (FW-19) | |
+| 4.5 | Motor soldered, body closed, `buzz` on a table and in a pocket | Felt, not loud. If weak, raise `DRIVE_MV`, at most to 1800 | |
+
+4.4 waits for the EVT board on purpose: TI's own driver board costs about $180 and was hard to find in stock, and the test takes
+five minutes on ours.
+
+## 5. Waits for more parts
+
+| Test | Needs |
+|------|-------|
+| Camera standby current and 3.0 V supply (FW-18) | One HM01B0-MNA-**01**FT870 module and a 24-pin adapter. Camera boards with their own regulators cannot show it |
+| Regulator output at 3.3 V (FW-18) | First EVT board: 08 §2, first line |
+| Charging through the glass | Renesas kit (Q6) |
+| Wi-Fi range inside steel (risk R3) | Aluminium mock body and an antenna sample |
+
+## 6. When the sheet is full
+
+Commit the results to this file. A failed line stops the PCB order; a line that is not yet run is allowed only if it is in part 5.

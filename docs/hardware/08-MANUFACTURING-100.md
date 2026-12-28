@@ -21,7 +21,7 @@ PCBWay PCBA (110) ─► flash + functional test (jig) ─► FPC loop + LCD + c
 | LCD pattern | Operator eye check, checkerboard |
 | LCD VCOM (Session 05) | 1.00 Hz ± 1 % on the EXTCOMIN net after first boot (RTC CLKOUT rewritten from the 32 kHz factory value); console `status` shows `rtc=0`. High level within 0.1 V of 3V3 (S12) |
 | Sleep current (Session 12) | Measure at VBAT with the camera in standby. Limit to be set from the dev kit (target ≈ 15 µA plus the camera) |
-| Haptic | Microphone threshold |
+| Haptic | **First board, before the motor is soldered:** `buzz` gives 1.70 V RMS across 25 Ω, never above 1.85 V (S13). Every unit: microphone threshold |
 | Wi-Fi | RSSI > −60 dBm at 1 m in the jig, `/pull` 200 on staging |
 | Copy | Jig presses the button → `device_copy` appears on the staging test account |
 | Charge current limit (Session 11) | **Measure on the first board before connecting a cell:** 5 V on the charger input, a battery simulator at 3.7 V: 38 to 42 mA. About 200 mA means the wrong R8 |

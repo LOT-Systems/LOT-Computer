@@ -39,7 +39,7 @@ The note stays on screen while LOT-01 sleeps. The screen uses almost no power to
 
 ## Charging
 
-Place LOT-01 face-down in the dock. The dock light breathes while charging and stays solid when full (about 75 minutes).
+Place LOT-01 face-down in the dock. The dock light breathes while charging and stays solid when full (about 100 minutes).
 A full charge lasts about 6 days at the default settings.
 
 ## Care

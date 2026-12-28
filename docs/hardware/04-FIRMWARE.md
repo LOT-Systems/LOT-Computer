@@ -1,6 +1,6 @@
 # 04 · Firmware: LOT-01
 
-Source: `hardware/lot-01/firmware/` (PlatformIO, Arduino-ESP32 on ESP-IDF). Version **0.1.4** (Session 12: screen clock and camera pins follow the corrected board).
+Source: `hardware/lot-01/firmware/` (PlatformIO, Arduino-ESP32 on ESP-IDF). Version **0.1.5** (Session 13: motor voltage set by the firmware, bench commands).
 
 ## 1. Build and flash
 
@@ -58,6 +58,7 @@ Each wake sends **one** compact telemetry packet and receives **at most one** no
 | `rv3028.h` | RTC CLKOUT 1 Hz for the LCD VCOM (FW-03), header-only, host-tested |
 | `bq25120a.h` | Charger: charge state, dock detect, VBMON battery mV/%, ship mode (FW-04, Session 06), camera supply (S11), header-only, 23 host tests |
 | `note_layout.h` | Text size and word wrap for the 128 × 128 screen (Session 08), header-only, host-tested |
+| `haptic.h` | Motor voltage and buzz timing (Session 13), header-only, 7 host tests |
 | `../partitions_lot01.csv` | 8 MB flash layout, two OTA slots (FW-14) |
 
 ## 4. Provisioning console (USB serial)
@@ -68,6 +69,9 @@ Each wake sends **one** compact telemetry packet and receives **at most one** no
 | `token lot1_<48 hex>` | Store the device token (from `POST /api/devices/pair`) |
 | `status` | Print firmware version, boot count, RTC result, charge state (`chg=CHARGING/0`), SSID, token present |
 | `ship` | Arm BQ25120A ship mode (< 1 µA). Refused on the dock (`ERR ship: on dock`). Lift the unit off; it wakes the next time it is docked |
+| `note <text>` | Draw a note without the website (Session 13) |
+| `buzz` | One buzz; prints the motor voltage asked for |
+| `i2c` | List the chips that answer on the I²C bus |
 | `wipe` | Clear NVS (factory reset) |
 | `reboot` | Restart |
 
@@ -116,6 +120,12 @@ The Sharp panel needs its VCOM polarity inverted about once a second, or the ima
 - **Rotation.** The panel lies on its side, so `LCD_ROTATION` is 1. It may have to be 3: that depends on the side the LCD
   cable leaves, which needs the Sharp drawing or a sample (FW-16).
 
+## 5c. The buzz (Session 13, 0.1.5)
+
+One pulse is 100 ms on at 1.70 V RMS, then 40 ms of active braking. Until 0.1.4 it was 60 ms at the driver's full 2.2 V, which is above the
+motor's maximum. The motor needs up to 50 ms to reach full strength, so 60 ms was also barely a tick. `haptic.h` cannot ask for more
+than 1.85 V, whatever value is passed in. LEDC channel 2 is used because channels 0 and 1 share a timer and channel 0 can run the screen clock.
+
 ## 6. Backlog
 
 | ID | Item | Version |
@@ -136,4 +146,5 @@ The Sharp panel needs its VCOM polarity inverted about once a second, or the ima
 | FW-16 | Dev kit: confirm DISP held in deep sleep, the current with six held pins, and `LCD_ROTATION` 1 or 3 on the real panel | 0.2 |
 | FW-17 | BQ25120A EVM: confirm SYS is on by default on battery, enables U8, and drops in ship mode. Measure < 1 µA | 0.2 |
 | FW-18 | (S12) Dev kit: camera standby current and IO voltage, 3V3 at the screen, EXTCOMIN high level, screen at 1 Hz. The camera has no power-down pin: standby is register 0x0100 = 0 | 0.2 |
+| FW-19 | (S13) Measure the motor drive: 1.70 V RMS across 25 Ω, before a motor is soldered (doc 10, test 4.4) | 0.2 |
 | FW-10 | Fonts: LOT typeface bitmap at 16 px and 24 px (brand.lot-systems.com) | 0.3 |

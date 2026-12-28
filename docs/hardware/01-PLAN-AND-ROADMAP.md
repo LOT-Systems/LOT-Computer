@@ -44,8 +44,8 @@ Ship **100 working LOT-01 units** that:
 
 | Phase | Window | Exit criteria | Spend (est.) |
 |-------|--------|---------------|--------------|
-| **P0 Definition** | 15–31 Dec 2026 | This doc set; server connector merged to staging; dev-kit parts ordered | $0 + dev kit about $120 |
-| **P1 Proto-0 (dev kit)** | Jan 2027, 3 weeks | XIAO ESP32-S3 Sense + Sharp breakout + BME688 breakout run this firmware against **staging**: pull, Copy to Log, telemetry. Power profile measured | about $150 |
+| **P0 Definition** | 15–31 Dec 2026 | This doc set; server connector merged to staging; dev-kit parts ordered | $0 + dev kit about $240 (02 §A, S13) |
+| **P1 Proto-0 (dev kit)** | Jan 2027, 3 weeks | ESP32-S3-DevKitC-1 + the real Sharp screen + BME688 board run this firmware against **staging**. The [bench test plan](10-BENCH-TEST-PLAN.md) is filled in | in P0 |
 | **P2 EVT** | Feb–Mar 2027, 6 weeks | Rev A 4-layer 0.6 mm PCB from PCBWay (10 assembled). Aluminium CNC mock body. NFC charging working on the eval kit. Firmware 0.2 (BSEC2 IAQ, RTC VCOM, OTA) | about $2.5k |
 | **P3 DVT** | Apr–May 2027, 8 weeks | Rev B PCB. **316L stainless** two-part body from PCBWay CNC, 10 sets, mirror-polished back. Antenna tuned inside the metal. Custom 2.0 mm cell qualified. FCC/CE pre-scan. Dock rev A | about $9k |
 | **P4 PVT / pilot** | Jun 2027, 4 weeks | 110 units built (10 spare). Test jig. 100 % functional test. Certification filed | about $14k + certification |
@@ -74,6 +74,8 @@ Ship **100 working LOT-01 units** that:
 | R18: camera IO supply above its rating (found Session 11) | Medium | 3.3 V on a pin rated 3.0 V: long-term camera reliability | S12: diode D1 brings it to about 3.0 V, 3.1 V in standby. Measure on the dev kit (03 §13) |
 | R19: the screen may be going out of production (found Session 12) | **High** | Mouser lists the LS013B7DH03 as obsolete, DigiKey as active with 20 to 28 weeks lead time. The body, glass and board are built around it | Ask Sharp or DigiKey for the status in writing. If it is ending, buy 120 now (about $1.6k). The LS013B7DH05 (144 × 168) is active but has a different outline, so it means a new face |
 | R20: camera standby current (found Session 12) | Medium | 3 to 142 µA depending on the datasheet copy; no power-down pin. Worst case 4.5 days per charge instead of 6 | Measure in P1. If high, add a supply switch in Rev B |
+| R21: motor overdriven (found Session 13) | Medium → **Low** | 2.2 V RMS on a motor with a 1.85 V maximum, on every buzz | Voltage set by the firmware, clamped at the maximum; the netlist check rejects a fixed level. Measured before a motor is soldered |
+| R22: screen connector mirrored (found Session 13) | Medium | Folding the cable can reverse the pin order: the screen would not work on any board | Test 2.4 with a real screen before routing |
 | R9: Pin map errors reaching the PCB order | Medium → **Low** | A respin costs ≈ 3 weeks and ≈ $1.5k | Session 03 found 3 (camera on USB pins, no tap-wake pin, no charger /CD pin). `check_pinmap.py` now gates every change |
 | R7: lot-systems.com brand pages not reachable from the build sandbox | Low | Brand alignment is not yet verified against brand.lot-systems.com | Allow those domains in the session's network settings; revisit the docs in Session 02 |
 

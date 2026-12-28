@@ -20,7 +20,7 @@ These parts are not modelled: LCD and camera flex cables, NFC loop, battery wire
 | M-4 | Camera beside the display, under the main glass | The module is 20.0 × 12.5 mm overall with its flex; the column beside the LCD is 4.8 mm wide | Camera **in the steel strip**, right of the key, behind its own Ø3.9 mm lens glass |
 | M-5 | 4 screws hidden under the glass edge | The ledge under the glass is 0.45 mm of steel: no room for a screw head | **2 × M1.0 screws** in the strip (visible), plus a tongue along the top edge |
 | M-6 | Antenna at least 3 mm from steel | Not possible in this body | **1.95 mm** to the nearest steel. Risk R3 raised to High |
-| M-7 | LRA 0832, 3.2 mm high, in the 2.0 mm bottom zone | Too tall | Sits beside the PCB tongue under the steel strip, 0.25 mm spare |
+| M-7 | LRA VG0832012, 3.25 mm high, in the 2.0 mm bottom zone | Too tall | Sits beside the PCB tongue under the steel strip, 0.20 mm spare (S13) |
 | M-9 | (S07) PCB holes for motor and camera 0.25 mm from the board edge | Too thin to route | Board ends above them; a tongue carries the key (03 §4, S08) |
 | M-10 | (S07) Camera 0.06 mm below the plate | A camera at its upper tolerance would stop the body closing | 0.20 mm relief in the underside of H2 (S08) |
 | M-8 | 0.3 mm gasket, IP54 target | No height for a gasket at the seam | No IP claim. Adhesive seal to be tried in DVT |
@@ -64,7 +64,7 @@ worst case has every part at its bad limit at once. Most purchased-part toleranc
 |-----|--------|-------------|------------|
 | Above the cell, for swelling | 0.20 | 0.26 | **0.05** |
 | Copy cap to dome at rest | 0.00 | 0.04 | **−0.06** |
-| Motor to plate | 0.05 | 0.14 | 0.09 |
+| Motor to plate (S13) | 0.05 | 0.09 | 0.04 |
 | Camera to plate, with the new relief | 0.00 | 0.14 | 0.05 |
 
 What follows from it:
