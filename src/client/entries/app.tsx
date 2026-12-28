@@ -29,6 +29,7 @@ import { useRadio } from '#client/utils/radio'
 import { sync } from '../sync'
 import { initRecipeWidget } from '#client/stores/recipeWidget'
 import { hydrateBadgesFromServer } from '#client/utils/badges'
+import { flushWidgetUsage } from '#client/stores/widgetUsage'
 import { initPerfObserver } from '#client/utils/perf'
 
 // Error boundary to prevent blank page when a widget crashes
@@ -244,8 +245,10 @@ const App = () => {
         stores.appVersion.set('0.0.3')
       })
 
-    getMe().then((user) => {
+    let retryTimer: ReturnType<typeof setTimeout> | undefined
+    const loadUser = () => getMe().then((user) => {
       stores.me.set(user)
+      flushWidgetUsage()
 
       // Seed counters immediately so System widget never shows 0 on first paint
       if ((user as any).usersTotal) stores.usersTotal.set((user as any).usersTotal)
@@ -283,9 +286,15 @@ const App = () => {
       }
     }).catch((err) => {
       console.error('[App] Failed to fetch user:', err)
-      // Redirect to login if auth fails
-      window.location.href = '/login'
+      // Only a rejected session goes to login. /login bounces a signed-in user
+      // straight back here, so redirecting on 429/5xx reloaded in a loop.
+      if (err?.response?.status === 401) {
+        window.location.href = '/login'
+      } else {
+        retryTimer = setTimeout(loadUser, 5000)
+      }
     })
+    loadUser()
 
     listenSSE(
       '/api/sync',
@@ -313,12 +322,14 @@ const App = () => {
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         getMe().then((user) => stores.me.set(user)).catch(() => {})
+        flushWidgetUsage()
       }
     }
     document.addEventListener('visibilitychange', onVisibilityChange)
 
     return () => {
       unbindRouter()
+      clearTimeout(retryTimer)
       document.removeEventListener('visibilitychange', onVisibilityChange)
     }
   }, [])

@@ -9,6 +9,7 @@
 import React from 'react'
 import { useStore } from '@nanostores/react'
 import * as stores from '#client/stores'
+import { trackWidgetUse } from '#client/stores/widgetUsage'
 import { cn } from '#client/utils'
 
 type Props = {
@@ -81,6 +82,7 @@ export const Block: React.FC<Props> = ({ blockView = false, ...props }) => {
             }
 
             // Safe to trigger parent onClick
+            trackWidgetUse(props.label)
             props.onClick()
           }}
         >
@@ -107,6 +109,7 @@ export const Block: React.FC<Props> = ({ blockView = false, ...props }) => {
                   if (props.onClick) {
                     e.stopPropagation()
                   }
+                  trackWidgetUse(props.label)
                   props.onLabelClick()
                 }
               }}
@@ -137,10 +140,12 @@ export const Block: React.FC<Props> = ({ blockView = false, ...props }) => {
                     if (props.onClick) {
                       e.stopPropagation()
                     }
+                    trackWidgetUse(props.label)
                     props.onChildrenClick()
                   } else if (props.onClick) {
                     // Stop propagation to prevent parent div from also calling onClick
                     e.stopPropagation()
+                    trackWidgetUse(props.label)
                     props.onClick()
                   }
                 }}

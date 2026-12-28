@@ -376,6 +376,20 @@ export const System = React.memo(function SystemInner() {
 
   const optimalWidget = React.useMemo(() => getOptimalWidget(), [logs])
 
+  // Intentions cooldown (random 2-3 days) is decided once per visit. Deciding it
+  // during render made the widget vanish on the next re-render, because showing
+  // it had just restarted the cooldown.
+  const [intentionsDue] = React.useState(() => {
+    const lastShown = localStorage.getItem('intentions-last-shown')
+    const cooldownMs = (2 + Math.random()) * 24 * 60 * 60 * 1000
+    return !lastShown || Date.now() - parseInt(lastShown) >= cooldownMs
+  })
+  React.useEffect(() => {
+    if (intentionsDue || optimalWidget?.widget === 'intentions') {
+      localStorage.setItem('intentions-last-shown', Date.now().toString())
+    }
+  }, [intentionsDue, optimalWidget?.widget])
+
   // Community pulse — atmosphere layer
   const convergence = React.useMemo(() => getConvergenceSignal(), [])
   const ambientIntensity = React.useMemo(() => getAmbientIntensity(), [])
@@ -882,27 +896,13 @@ export const System = React.memo(function SystemInner() {
         {(() => {
           const hasIntention = !!localStorage.getItem('current-intention')
 
-          // Check cooldown (2-3 days since last shown)
-          const lastShown = localStorage.getItem('intentions-last-shown')
-          const twoDaysMs = 2 * 24 * 60 * 60 * 1000
-          const threeDaysMs = 3 * 24 * 60 * 60 * 1000
-
-          // Random cooldown between 2-3 days
-          const cooldownPeriod = twoDaysMs + Math.random() * (threeDaysMs - twoDaysMs)
-          const cooldownPassed = !lastShown || (Date.now() - parseInt(lastShown)) >= cooldownPeriod
-
           const intentionSuggestsIntentions = optimalWidget?.widget === 'intentions'
 
           // Show if:
           // 1. User has an existing intention to display, OR
           // 2. Intention engine detects seeking-direction or morning-clarity patterns, OR
           // 3. Cooldown passed (fallback for periodic prompting)
-          if (hasIntention || intentionSuggestsIntentions || cooldownPassed) {
-            // Update last shown time
-            if (!lastShown || cooldownPassed || intentionSuggestsIntentions) {
-              localStorage.setItem('intentions-last-shown', Date.now().toString())
-            }
-
+          if (hasIntention || intentionSuggestsIntentions || intentionsDue) {
             // Store quantum reasoning for widget to display
             if (intentionSuggestsIntentions && optimalWidget?.reason) {
               localStorage.setItem('intentions-quantum-reason', optimalWidget.reason)
@@ -1042,6 +1042,7 @@ export const System = React.memo(function SystemInner() {
 
       {/* Stats stack */}
       <WidgetErrorBoundary name="Stats">
+        <LazyMount>
         <div className={cn('flex flex-col', density.sectionGap)}>
           <IntentionPatterns />
           <CollectiveConsciousness />
@@ -1050,6 +1051,7 @@ export const System = React.memo(function SystemInner() {
           <GrowthMilestones />
           <BadgeUnlockFeed />
         </div>
+        </LazyMount>
       </WidgetErrorBoundary>
 
       {/* Calendar — Personal date planner */}

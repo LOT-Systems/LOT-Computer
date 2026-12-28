@@ -13,7 +13,7 @@ import * as stores from '#client/stores'
 import { fetchJson } from '#client/utils/fetchJson'
 import { ProgressBars } from '#client/utils/progressBars'
 import { selfAssembly, phaseSymbol, phaseLabel, recomputeAssembly, type AssembledModule } from '#client/stores/selfAssembly'
-import { useEnergy, useLogs } from '#client/queries'
+import { useEnergy, useLogs, useProfile } from '#client/queries'
 import {
   getPhysiologicalReport,
   getEnrichedPhysiologicalReport,
@@ -1535,7 +1535,8 @@ export function SystemProgressWidget() {
   const assembly = useStore(selfAssembly)
   const { data: energyData } = useEnergy()
   const { data: logs = [] } = useLogs()
-  const [cohortData, setCohortData] = React.useState<{ archetype?: string; behavioralCohort?: string } | null>(null)
+  const { data: profile } = useProfile()
+  const cohortData = profile?.archetype || profile?.behavioralCohort ? profile : null
 
   // Last 3 non-empty user-written note entries for OS Journal field surface
   const recentEntries = React.useMemo(() => {
@@ -1573,35 +1574,23 @@ export function SystemProgressWidget() {
     return stop
   }, [])
 
-  // Load physiological cohort classification from user-profile (server-derived archetype)
-  React.useEffect(() => {
-    fetchJson('/api/user-profile')
-      .then(data => {
-        if (data.archetype || data.behavioralCohort) {
-          setCohortData({ archetype: data.archetype, behavioralCohort: data.behavioralCohort })
-        }
-      })
-      .catch(() => {})
-  }, [])
-
   // Load OS journal (vitals snapshots + signal reports) when view is active
   React.useEffect(() => {
     if (view !== 'os-journal') return
-    fetchJson('/api/logs?events=os_vitals_snapshot,os_signal_report&limit=10')
-      .then((data: any[]) => {
-        if (!Array.isArray(data)) return
-        const entries = data.map((l: any) => ({
-          date: l.metadata?.date ?? new Date(l.createdAt).toISOString().slice(0, 10),
-          streak: l.metadata?.weeklyStreakScore ?? l.metadata?.streak,
-          density: l.metadata?.logCount7d ?? l.metadata?.activityDensity,
-          health: l.metadata?.health,
-          archetype: l.metadata?.archetype,
-          diversityScore: l.metadata?.diversityScore,
-          topSource: l.metadata?.topSource,
-        }))
-        setOsJournalLogs(entries)
-      })
-      .catch(() => {})
+    // Only real vitals: this used to list every ordinary log as a snapshot
+    const entries = logs
+      .filter((l) => (l.event as string) === 'os_vitals_snapshot' || (l.event as string) === 'os_signal_report')
+      .slice(0, 10)
+      .map((l: any) => ({
+        date: l.metadata?.date ?? new Date(l.createdAt).toISOString().slice(0, 10),
+        streak: l.metadata?.weeklyStreakScore ?? l.metadata?.streak,
+        density: l.metadata?.logCount7d ?? l.metadata?.activityDensity,
+        health: l.metadata?.health,
+        archetype: l.metadata?.archetype,
+        diversityScore: l.metadata?.diversityScore,
+        topSource: l.metadata?.topSource,
+      }))
+    setOsJournalLogs(entries)
   }, [view])
 
   const cycleView = () => {

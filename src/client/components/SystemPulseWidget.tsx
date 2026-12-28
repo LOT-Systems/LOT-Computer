@@ -238,7 +238,7 @@ export function SystemPulseWidget() {
               </div>
               <div className="flex justify-between items-baseline">
                 <span className="opacity-30 uppercase tracking-widest">Conf</span>
-                <span className="tabular-nums">{Math.round(cohortClassification.confidence * 100)}%</span>
+                <span className="tabular-nums">{cohortClassification.confidence}%</span>
               </div>
               <div className="flex justify-between items-baseline">
                 <span className="opacity-30 uppercase tracking-widest">ATP</span>

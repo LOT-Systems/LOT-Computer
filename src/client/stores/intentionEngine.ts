@@ -77,6 +77,7 @@ const SIGNAL_RETENTION = 7 * 24 * 60 * 60 * 1000 // 7 days
 const MAX_SIGNALS = 1000 // Prevent unbounded growth
 const ANALYSIS_COOLDOWN = 5 * 60 * 1000 // 5 minutes
 const SYNC_INTERVAL = 10 // Sync every 10 signals
+const LAST_SYNC_KEY = 'intention-last-synced'
 const SYNC_COOLDOWN = 5 * 60 * 1000 // Don't sync more than once per 5 minutes
 
 const DEFAULT_USER_INDEX: UserIndex = {
@@ -110,6 +111,12 @@ export const intentionEngine = atom<IntentionEngineState>({
 
 // Load signals and user index from localStorage on init
 if (typeof window !== 'undefined') {
+  // Without this every page load re-uploaded the whole 7-day signal history
+  const lastSynced = Number(localStorage.getItem(LAST_SYNC_KEY)) || 0
+  if (lastSynced > 0 && lastSynced <= Date.now()) {
+    intentionEngine.set({ ...intentionEngine.get(), lastSyncedTimestamp: lastSynced })
+  }
+
   const stored = localStorage.getItem('intention-signals')
   const storedIndex = localStorage.getItem('user-index')
   let loadedIndex = DEFAULT_USER_INDEX
@@ -218,9 +225,8 @@ export function recordSignal(
 
   // Enforce MAX_SIGNALS limit (keep most recent)
   if (recentSignals.length > MAX_SIGNALS) {
-    recentSignals = recentSignals
-      .sort((a, b) => b.timestamp - a.timestamp)
-      .slice(0, MAX_SIGNALS)
+    // Stored oldest-first; pattern checks rely on that order
+    recentSignals = recentSignals.slice(-MAX_SIGNALS)
   }
 
   intentionEngine.set({
@@ -3706,11 +3712,13 @@ export function getUserState(): UserState {
   return intentionEngine.get().userState
 }
 
+let isSyncing = false
+
 /**
  * Sync signals to server for persistence and cross-device continuity
  */
 export async function syncToServer(): Promise<boolean> {
-  if (typeof window === 'undefined') return false
+  if (typeof window === 'undefined' || isSyncing) return false
 
   const state = intentionEngine.get()
   const now = Date.now()
@@ -3729,6 +3737,7 @@ export async function syncToServer(): Promise<boolean> {
     return false
   }
 
+  isSyncing = true
   try {
     console.log(`Syncing ${unsyncedSignals.length} Quantum Intent signals to server...`)
 
@@ -3752,17 +3761,25 @@ export async function syncToServer(): Promise<boolean> {
 
     const result = await response.json()
 
-    // Update last synced timestamp
+    if (result.savedSignals < result.totalSignals) {
+      throw new Error(`Server saved ${result.savedSignals}/${result.totalSignals} signals`)
+    }
+
+    // Update last synced timestamp on the current state: `state` predates the
+    // request, and writing it back would drop signals recorded meanwhile
     intentionEngine.set({
-      ...state,
+      ...intentionEngine.get(),
       lastSyncedTimestamp: now
     })
+    try { localStorage.setItem(LAST_SYNC_KEY, String(now)) } catch {}
 
     console.log(`Synced ${result.savedSignals}/${result.totalSignals} signals successfully`)
     return true
   } catch (error: any) {
     console.error('Failed to sync Quantum Intent signals:', error.message)
     return false
+  } finally {
+    isSyncing = false
   }
 }
 

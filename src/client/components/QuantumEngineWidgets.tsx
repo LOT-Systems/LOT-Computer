@@ -7,7 +7,6 @@
  */
 
 import * as React from 'react'
-import { fetchJson } from '#client/utils/fetchJson'
 import { useStore } from '@nanostores/react'
 import { Block, Button } from '#client/components/ui'
 import {
@@ -22,7 +21,7 @@ import {
   getCircadianPhase,
 } from '#client/stores/intentionEngine'
 import { getEcosystemNarrative } from '#client/utils/narrative'
-import { useEnergy } from '#client/queries'
+import { useEnergy, useProfile } from '#client/queries'
 import { selfAssembly, phaseSymbol, phaseLabel, recomputeAssembly } from '#client/stores/selfAssembly'
 
 function usePersistedState(key: string): [boolean, React.Dispatch<React.SetStateAction<boolean>>] {
@@ -166,7 +165,8 @@ export const QuantumEngineWidgets: React.FC = () => {
   const engineState = useStore(intentionEngine)
   const assemblyState = useStore(selfAssembly)
   const { data: energyData } = useEnergy()
-  const [cohortData, setCohortData] = React.useState<{ archetype?: string; behavioralCohort?: string } | null>(null)
+  const { data: profile } = useProfile()
+  const cohortData = profile?.archetype || profile?.behavioralCohort ? profile : null
   const [readiness, setReadiness] = React.useState<number | null>(null)
 
   const connectedCount = [carConnected, homeConnected, computerConnected, phoneConnected, watchConnected, robotConnected].filter(Boolean).length
@@ -174,17 +174,6 @@ export const QuantumEngineWidgets: React.FC = () => {
     () => getEcosystemNarrative(connectedCount, TOTAL_DEVICES),
     [connectedCount]
   )
-
-  // Load cohort/archetype from user-profile (server-derived)
-  React.useEffect(() => {
-    fetchJson('/api/user-profile')
-      .then(data => {
-        if (data.archetype || data.behavioralCohort) {
-          setCohortData({ archetype: data.archetype, behavioralCohort: data.behavioralCohort })
-        }
-      })
-      .catch(() => {})
-  }, [])
 
   // Compute readiness from physiological report
   React.useEffect(() => {
