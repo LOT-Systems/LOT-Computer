@@ -1999,6 +1999,11 @@ export async function checkAndRunScheduledJobs(): Promise<void> {
   if (shouldRunDailyLogGapCheck()) {
     await executeDailyLogGapCheck()
   }
+  // Check daily log-return check (23:00 UTC) — J103
+  if (shouldRunDailyLogReturnCheck()) {
+    await executeDailyLogReturnCheck()
+  }
+
   // Check daily log-silence run check (22:00 UTC) — J102
   if (shouldRunDailyLogSilenceRunCheck()) {
     await executeDailyLogSilenceRunCheck()
@@ -9552,7 +9557,7 @@ async function executeDailyLogBridgeCheck(): Promise<JobResult> {
           attributes: ['event'],
         })
         const notes = rows.filter((l: any) => l.event === 'note').length
-        const widgetEvents = new Set(rows.map((l: any) => l.event).filter((e: string) => e !== 'note' && e !== 'log_widget_bridge'))
+        const widgetEvents = new Set(rows.map((l: any) => l.event).filter((e: string) => e !== 'note' && !LOG_DERIVED_EVENTS.includes(e)))
         if (notes >= 3 && widgetEvents.size >= 3) {
           await (Log as any).create({
             userId,
@@ -9614,7 +9619,7 @@ async function executeDailyLogGapCheck(): Promise<JobResult> {
           attributes: ['event'],
         })
         const notes = rows.filter((l: any) => l.event === 'note').length
-        const widgetEvents = new Set(rows.map((l: any) => l.event).filter((e: string) => e !== 'note' && e !== 'log_gap' && e !== 'log_widget_bridge'))
+        const widgetEvents = new Set(rows.map((l: any) => l.event).filter((e: string) => e !== 'note' && !LOG_DERIVED_EVENTS.includes(e)))
         if (notes === 0 && widgetEvents.size >= 3) {
           await (Log as any).create({
             userId,
@@ -9636,6 +9641,9 @@ async function executeDailyLogGapCheck(): Promise<JobResult> {
     return { jobName, executedAt, success: false, error: error.message }
   }
 }
+
+// Log events written by the log-chain jobs (J100–J103). Never counted as widget activity.
+const LOG_DERIVED_EVENTS = ['log_gap', 'log_widget_bridge', 'log_silence_run', 'log_return']
 
 // ─── J102: Daily Log-Silence Run Check (22:00 UTC) ───────────────────────────
 // Escalation of J101. Yesterday AND today (UTC days): each has 3+ distinct non-note event types
@@ -9663,7 +9671,7 @@ async function executeDailyLogSilenceRunCheck(): Promise<JobResult> {
     const { Op } = await import('sequelize')
     const todayStart = dayjs().startOf('day').toDate()
     const yesterdayStart = dayjs().subtract(1, 'day').startOf('day').toDate()
-    const derived = ['log_gap', 'log_widget_bridge', 'log_silence_run']
+    const derived = LOG_DERIVED_EVENTS
     const activeUsers = await User.findAll({
       where: { lastSeenAt: { [Op.gte]: dayjs().subtract(1, 'day').toDate() } },
       order: [['lastSeenAt', 'DESC']],
@@ -9704,6 +9712,73 @@ async function executeDailyLogSilenceRunCheck(): Promise<JobResult> {
   } catch (error: any) {
     console.error('Daily log silence run check failed:', error.message)
     isDailyLogSilenceRunRunning = false
+    return { jobName, executedAt, success: false, error: error.message }
+  }
+}
+
+// ─── J103: Daily Log-Return Check (23:00 UTC) ────────────────────────────────
+// Closes the log chain. Today has 1+ notes; the two days before today had zero notes and 3+ distinct
+// non-note event types in total → writes log_return (P241). Once per user per day.
+
+let isDailyLogReturnRunning = false
+let lastDailyLogReturnRun: Date | null = null
+
+function shouldRunDailyLogReturnCheck(): boolean {
+  const now = dayjs()
+  if (isDailyLogReturnRunning) return false
+  if (lastDailyLogReturnRun && dayjs(lastDailyLogReturnRun).isSame(now, 'day')) return false
+  return now.hour() === 23 // 23:00 UTC daily
+}
+
+async function executeDailyLogReturnCheck(): Promise<JobResult> {
+  const jobName = 'daily-log-return-check'
+  const executedAt = new Date().toISOString()
+  if (isDailyLogReturnRunning) return { jobName, executedAt, success: false, error: 'Already running' }
+  isDailyLogReturnRunning = true
+  console.log('DAILY LOG-RETURN CHECK — 23:00 UTC')
+  try {
+    const { User } = await import('#server/models/user.js')
+    const { Log } = await import('#server/models/log.js')
+    const { Op } = await import('sequelize')
+    const todayStart = dayjs().startOf('day').toDate()
+    const priorStart = dayjs().subtract(2, 'day').startOf('day').toDate()
+    const derived = LOG_DERIVED_EVENTS
+    const activeUsers = await User.findAll({
+      where: { lastSeenAt: { [Op.gte]: dayjs().subtract(1, 'day').toDate() } },
+      order: [['lastSeenAt', 'DESC']],
+      limit: 2000,
+    })
+    let written = 0
+    for (const user of activeUsers) {
+      try {
+        const userId = (user as any).id
+        const rows = await (Log as any).findAll({
+          where: { userId, createdAt: { [Op.gte]: priorStart } },
+          attributes: ['event', 'createdAt'],
+        })
+        const today = rows.filter((l: any) => new Date(l.createdAt) >= todayStart)
+        const prior = rows.filter((l: any) => new Date(l.createdAt) < todayStart)
+        const todayNotes = today.filter((l: any) => l.event === 'note').length
+        const priorNotes = prior.filter((l: any) => l.event === 'note').length
+        const priorWidgets = new Set(prior.map((l: any) => l.event).filter((e: string) => e !== 'note' && !derived.includes(e))).size
+        if (todayNotes >= 1 && priorNotes === 0 && priorWidgets >= 3) {
+          await (Log as any).create({
+            userId,
+            event: 'log_return',
+            text: `Log return: ${todayNotes} entries today after 48h silence.`,
+            metadata: { logCount: todayNotes, widgetSourceCount: priorWidgets, gap: 'LOG<-SILENCE', window: '72h', hour: 23 },
+          })
+          written++
+        }
+      } catch {}
+    }
+    console.log(`  Log-return events written: ${written}`)
+    lastDailyLogReturnRun = new Date()
+    isDailyLogReturnRunning = false
+    return { jobName, executedAt, success: true, signalsCreated: written }
+  } catch (error: any) {
+    console.error('Daily log return check failed:', error.message)
+    isDailyLogReturnRunning = false
     return { jobName, executedAt, success: false, error: error.message }
   }
 }

@@ -5576,6 +5576,21 @@ export function analyzeIntentions(): IntentionPattern[] {
     })
   }
 
+  // Pattern 241: Log Return — log entries resume today after 48h+ of silence while widgets stayed active.
+  // Closes the log chain (P238 bridge · P239 gap · P240 run · P241 return). Log-based dependency. Feeds Arch106 and J103.
+  const prior241 = signals.filter(s => now - s.timestamp >= 24 * 60 * 60 * 1000 && now - s.timestamp < 72 * 60 * 60 * 1000)
+  const priorWidgets241 = new Set(prior241.filter(s => s.source !== 'log').map(s => s.source))
+  const priorLogs241 = prior241.filter(s => s.source === 'log').length
+  if (logSig238.length >= 1 && priorLogs241 === 0 && priorWidgets241.size >= 3) {
+    patterns.push({
+      pattern: 'log-return',
+      confidence: Math.min(0.64 + (priorWidgets241.size - 3) * 0.04 + (logSig238.length - 1) * 0.03, 0.85),
+      suggestedWidget: 'memory',
+      suggestedTiming: 'soon',
+      reason: `LOGRETURN: ${logSig238.length} log entries today after 48h silence · ${priorWidgets241.size} widget sources during silence. Dependencies: log ← ${Array.from(priorWidgets241).slice(0, 4).join(' · ')}.`,
+    })
+  }
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
 
@@ -6461,6 +6476,8 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
 
   // ── v168 nodes (J102 · P240 · Arch105) ──────────────────────────────────────────
   logSilenceRunNode:               ['log', 'mood', 'planner', 'selfcare', 'energy', 'intentions', 'memory', 'qos'],
+  // ── v169 nodes (J103 · P241 · Arch106) ────────────────────────────────────
+  logReturnNode:                   ['log', 'mood', 'planner', 'selfcare', 'energy', 'intentions', 'memory', 'qos'],
 }
 
 /**
@@ -7423,6 +7440,16 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['log-silence-run'],
     hourRange: [8, 23],
     directive: 'TWO DAYS SILENT. LOW ENERGY IS NOT A REASON TO VANISH. THREE WORDS COUNT. WRITE THEM.',
+  },
+
+  // ── Arch106: Log Return Operator (2026-12-28 v169) ──────────────────────────
+  {
+    archetype: 'Log Return Operator',
+    energyBands: ['low', 'moderate', 'high'],
+    dominantSources: ['log', 'mood', 'planner', 'selfcare', 'intentions'],
+    patternConditions: ['log-return'],
+    hourRange: [6, 23],
+    directive: 'LOG RESUMED. SILENCE BROKEN. KEEP IT SHORT. TIME, STATE, ACTION. HOLD THE LINE.',
   },
 ]
 
@@ -11892,6 +11919,11 @@ export function recordLucidOperatingWindow(thetaConf: number, qidcConf: number, 
 /** Record a log-widget-bridge event (P238 / Arch103 / J100). */
 export function recordLogWidgetBridge(logCount: number, widgetSourceCount: number) {
   recordSignal('log', 'log_widget_bridge', { logCount, widgetSourceCount, bridge: 'LOG↔WIDGETS', hour: new Date().getHours() })
+}
+
+/** Record a log-return event (P241 / Arch106 / J103). */
+export function recordLogReturn(widgetSourceCount: number, logCount: number) {
+  recordSignal('log', 'log_return', { widgetSourceCount, logCount, gap: 'LOG<-SILENCE', window: '72h', hour: new Date().getHours() })
 }
 
 /** Record a log-silence-run event (P240 / Arch105 / J102). */

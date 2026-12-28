@@ -78,3 +78,4 @@ ID             | CLASS        | SUMMARY                                         
 20261223-01    | ENGINEERING | QIE v166: P238 log-widget-bridge · Arch103 · J100 · LOGBRIDGE handler · System widget report | GREEN(client) | pending | WORDS: ~230
 20261224-01    | ENGINEERING | QIE v167: P239 log-gap · Arch104 · J101 · LOGGAP handler · About counters synced · System widget report | GREEN(client) | pending | WORDS: ~250
 20261226-01    | ENGINEERING | QIE v168: P240 log-silence-run · Arch105 · J102 · LOGSILENCE handler · About counters synced · System widget report | GREEN(client) | pending | WORDS: ~270
+20261228-01    | ENGINEERING | QIE v169: P241 log-return · Arch106 · J103 · LOGRETURN handler · derived-event list unified J100–J103 · About counters synced · System widget report | GREEN(client) | pending | WORDS: ~250

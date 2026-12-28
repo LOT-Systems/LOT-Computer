@@ -2064,6 +2064,22 @@ const SESSION_REPORTS: { date: string; session?: string; version?: string; title
       'Report: docs/benchmark/LOT-SR-20261226-01.md · docs/assembly/2026-12-26_LOT-assembly_qie-v168.md',
     ],
   },
+  {
+    version: 'v169',
+    date: '2026-12-28',
+    title: 'QIE Engineering — Log Return (Self-Assembly Report 2026-12-28)',
+    assembled: [
+      'WIDGET DEPENDENCIES: logReturnNode added to WIDGET_DEPENDENCY_MAP (log + 7 widget sources). Closes the log chain: bridge · gap · run · return.',
+      'LOG DEPENDENCIES: new log_return event wired through the api.ts display list and a Logs.tsx handler. Audit: J100/J101/J102 each excluded a different subset of derived log events from the widget count; all four jobs now share one LOG_DERIVED_EVENTS list.',
+      'P241 log-return: 1+ log entries in 24h after 0 log entries in the prior 48h, with 3+ widget sources active during the silence. Confidence 0.64–0.85. Widget: memory · timing: soon.',
+      'Arch106 Log Return Operator: energy low/moderate/high · dominant log/mood/planner/selfcare/intentions. PHYSIOLOGICAL COHORT REPORT: 106 archetypes; the exit from Arch105 Log Silence Watch is now a named cohort.',
+      'J103 daily-log-return-check: 23:00 UTC. Today 1+ notes; the two days before 0 notes and 3+ distinct widget event types → log_return. 103 jobs.',
+      'LOG UPDATE (minimalist/military): LOGRETURN: — LOG ENTRIES / WIDGET SOURCES / LOG < SILENCE · 72H.',
+      'COUNTERS: About.tsx synced v168 → v169 (241 patterns · 106 archetypes · 103 jobs); stale 237-pattern / 102-archetype / 99-job overview row corrected.',
+      '241 patterns · 106 archetypes · 103 jobs. Provisional: thresholds untested on live data. Not done: server tsc baseline, company/site MD development beyond counters, QOS expansion.',
+      'Report: docs/benchmark/LOT-SR-20261228-01.md · docs/assembly/2026-12-28_LOT-assembly_qie-v169.md',
+    ],
+  },
 ]
 
 // Assembly transmissions — the system talking to the person
@@ -2884,8 +2900,12 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-12-26',
+  date: '2026-12-28',
   message: [
+    'SELF-ASSEMBLY REPORT — 2026-12-28 · QIE v169 · P241 LOGRETURN · Arch106 · J103 23:00 UTC.',
+    'Dependencies: logReturnNode added; J100–J103 share one derived-event list. 241 patterns · 106 archetypes · 103 jobs. Status: DEPLOYED.',
+    'Next: calibrate P238–P241 thresholds on live log density; fix server tsc baseline.',
+    '--- previous run ---',
     'SELF-ASSEMBLY REPORT — 2026-12-26 · QIE v168 · P240 LOGSILENCE · Arch105 · J102 22:00 UTC.',
     'Dependencies: logSilenceRunNode added. 240 patterns · 105 archetypes · 102 jobs. Status: DEPLOYED.',
     'Next: calibrate P238–P240 thresholds on live log density; fix server tsc baseline.',
