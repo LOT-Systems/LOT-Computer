@@ -1,13 +1,13 @@
 /**
  * LOT-FM-001 / S-2 DISPATCH QUEUE — admin only. Lists operators ON STRENGTH,
- * shows the NEXT ISSUE card, records tracking and the confirmed payment, advances NEXT ISSUE.
+ * shows the NEXT ISSUE card, confirms or voids its payment, records tracking, advances NEXT ISSUE.
  */
 
 import * as React from 'react'
 import { Bar } from './Ledger'
 import { printCards } from './printCards'
 
-type Row = { userId: string; issue: number; rosterRev: number; nextIssue: string | null; due: boolean; lapsed: boolean; unsized: boolean; card: string | null }
+type Row = { userId: string; issue: number; rosterRev: number; nextIssue: string | null; due: boolean; lapsed: boolean; unsized: boolean; paid: string | null; finalIssue: boolean; card: string | null }
 
 /** Why this box must stay on the shelf, or null. */
 const holdReason = (r: Row): string | null =>
@@ -18,7 +18,7 @@ const CMD = 'font-ration font-bold uppercase px-16 py-4 border-2 border-acc hove
 type Props = {
   /** Operator-side state version; queue re-reads when it changes. */
   version?: number
-  /** Called after a dispatch lands, so the operator view can re-read. */
+  /** Called after a dispatch or payment lands, so the operator view can re-read. */
   onDispatched?: () => void
 }
 
@@ -44,34 +44,44 @@ export const AdminQueue: React.FC<Props> = ({ version = 0, onDispatched }) => {
   }, [])
   React.useEffect(() => { load() }, [load, version])
 
-  const dispatch = async ({ userId, rosterRev }: Row) => {
-    const tracking = (track[userId] || '').trim()
-    if (!tracking) return setMsg('TRACKING REQUIRED')
-    const payment = (paid[userId] || '').trim()
-    if (!payment) return setMsg('PAYMENT REF REQUIRED: DO NOT SHIP UNPAID')
+  const post = async (path: string, userId: string, payload: object, done: string) => {
     setBusy(true)
     setMsg('')
     try {
-      const res = await fetch('/api/basics/admin/dispatch', {
+      const res = await fetch(`/api/basics/admin/${path}`, {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId, tracking, payment, rosterRev }),
+        body: JSON.stringify({ userId, ...payload }),
       })
       const data = await res.json().catch(() => ({}))
-      setMsg(res.ok ? 'DISPATCHED' : String(data.error ?? 'REJECTED'))
+      setMsg(res.ok ? done : String(data.error ?? 'REJECTED'))
       // Re-read on rejection too: ROSTER CHANGED means the card on screen is out of date.
       await load()
       if (res.ok) {
-        // Next month's box needs its own tracking and payment.
-        setTrack((t) => ({ ...t, [userId]: '' }))
         setPaid((p) => ({ ...p, [userId]: '' }))
+        // Next month's box needs its own tracking.
+        if (path === 'dispatch') setTrack((t) => ({ ...t, [userId]: '' }))
         onDispatched?.()
       }
     } catch {
       setMsg('LINK DOWN')
     }
     setBusy(false)
+  }
+
+  const confirmPaid = ({ userId, issue }: Row) => {
+    const payment = (paid[userId] || '').trim()
+    if (!payment) return setMsg('PAYMENT REF REQUIRED')
+    return post('payment', userId, { issue, payment }, 'PAYMENT CONFIRMED')
+  }
+
+  const dispatch = async ({ userId, rosterRev, paid: onRecord }: Row) => {
+    const tracking = (track[userId] || '').trim()
+    if (!tracking) return setMsg('TRACKING REQUIRED')
+    const payment = (paid[userId] || '').trim()
+    if (!payment && !onRecord) return setMsg('PAYMENT REF REQUIRED: DO NOT SHIP UNPAID')
+    return post('dispatch', userId, { tracking, payment: onRecord ?? payment, rosterRev }, 'DISPATCHED')
   }
 
   const print = async (list: Row[]) => {
@@ -99,7 +109,7 @@ export const AdminQueue: React.FC<Props> = ({ version = 0, onDispatched }) => {
         <div key={r.userId} className="pt-8 border-b-2 border-acc pb-8">
           <div className="flex justify-between uppercase">
             <span>{r.userId.slice(0, 8)} / ISSUE {String(r.issue).padStart(2, '0')}</span>
-            <span className={r.due ? 'font-bold' : ''}>{r.nextIssue}{holdReason(r) ? ` — ${holdReason(r)}` : r.due ? ' — DUE' : ''}</span>
+            <span className={r.due ? 'font-bold' : ''}>{r.nextIssue}{holdReason(r) ? ` — ${holdReason(r)}` : r.due ? ' — DUE' : ''}{r.finalIssue ? ' — FINAL ISSUE' : ''}</span>
           </div>
           <pre className="font-ration overflow-x-auto leading-[1.5rem]">{r.card}</pre>
           <div className="flex flex-col sm:flex-row gap-8 pt-4">
@@ -109,12 +119,23 @@ export const AdminQueue: React.FC<Props> = ({ version = 0, onDispatched }) => {
               value={track[r.userId] || ''}
               onChange={(e) => setTrack({ ...track, [r.userId]: e.target.value })}
             />
-            <input
-              className="flex-1 min-w-0 bg-bac text-acc border-2 border-acc px-8 py-4 font-ration uppercase"
-              placeholder="PAYMENT REF"
-              value={paid[r.userId] || ''}
-              onChange={(e) => setPaid({ ...paid, [r.userId]: e.target.value })}
-            />
+            {r.paid ? (
+              <span className="flex-1 min-w-0 px-8 py-4 border-2 border-acc uppercase break-all">PAID {r.paid}</span>
+            ) : (
+              <input
+                className="flex-1 min-w-0 bg-bac text-acc border-2 border-acc px-8 py-4 font-ration uppercase"
+                placeholder="PAYMENT REF"
+                value={paid[r.userId] || ''}
+                onChange={(e) => setPaid({ ...paid, [r.userId]: e.target.value })}
+              />
+            )}
+            <button
+              className={`${CMD} bg-bac text-acc`}
+              disabled={busy}
+              onClick={() => (r.paid ? post('payment', r.userId, { issue: r.issue, void: true }, 'PAYMENT VOIDED') : confirmPaid(r))}
+            >
+              {r.paid ? 'VOID PAYMENT' : 'CONFIRM PAYMENT'}
+            </button>
             <button
               className={`${CMD} bg-bac text-acc`}
               disabled={!r.card || !!holdReason(r)}

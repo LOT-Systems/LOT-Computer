@@ -250,6 +250,26 @@ try {
   const again = await call('POST', '/api/basics/roster', op.token, { shipping, sizing: { tee: 'L', brief: 'M', sock: 'XL' }, cadenceStart: start })
   assert.equal(again.status, 200); assert(again.json.card.includes('ISSUE 01') && !again.json.card.includes('HANDLE, RAZOR'))
   step('rejoin: razor handle not issued twice')
+
+  // §6.4: paid, then STAND DOWN: the box still ships, then OFF STRENGTH
+  const pay = (token: string, body: object) => call('POST', '/api/basics/admin/payment', token, { userId: op.id, issue: 1, ...body })
+  assert.equal((await pay(op.token, { payment: 'FINAL' })).status, 403)
+  assert.equal((await pay(s2.token, { payment: 'pay spent' })).status, 409) // spent by another operator
+  assert.equal((await pay(s2.token, { payment: 'FINAL', issue: 2 })).status, 409)
+  const pays = await Promise.all(Array.from({ length: 8 }, (_, i) => pay(s2.token, { payment: 'FINAL ' + i })))
+  assert.equal(pays.filter((r) => r.status === 200).length, 1, 'one issue paid twice: ' + pays.map((r) => r.status))
+  assert.equal((await pay(s2.token, { void: true })).status, 200)
+  assert.equal((await pay(s2.token, { payment: 'FINAL' })).status, 200)
+  const leaving = (await call('POST', '/api/basics/stand-down', op.token, {})).json
+  assert.equal(leaving.basic.finalIssue, true); assert(leaving.card.includes('NEXT ISSUE NONE'))
+  await setDue(); await setTags('none') // the member dropped the AI plan as well
+  const lastRow = (await call('GET', '/api/basics/admin/queue', s2.token)).json[0]
+  assert.equal(lastRow.finalIssue, true); assert.equal(lastRow.lapsed, false); assert.equal(lastRow.paid, 'FINAL')
+  const last = await call('POST', '/api/basics/admin/dispatch', s2.token, { userId: op.id, tracking: 'LAST' })
+  assert.equal(last.status, 200, last.text); assert.equal(last.json.basic.state, 'USERSHIP')
+  assert(!JSON.stringify(await stored()).includes('Leakcheck'))
+  assert.equal((await call('GET', '/api/basics/admin/queue', s2.token)).json.length, 0)
+  step('paid then STAND DOWN: gated, one payment per issue, final box ships, then OFF STRENGTH, address deleted')
   console.log('basics-live: ALL PASS')
 } catch (e) {
   console.error('basics-live: FAIL', e)

@@ -26,7 +26,7 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 import type { Page } from 'playwright'
 import {
-  amendRoster, applyEvent, baselineState, normalizeRecord, validateRoster, addMonth,
+  amendRoster, applyEvent, baselineState, confirmPayment, normalizeRecord, voidPayment, validateRoster, addMonth,
   type BasicRecord, type RationEvent,
 } from '../../src/shared/basics/engine.ts'
 import { nextIssueCard } from '../../src/shared/basics/card.ts'
@@ -93,11 +93,17 @@ const api = (method: string, url: string, body: any): [number, unknown] => {
     if (r.state !== 'ON_STRENGTH' && r.state !== 'STEADY_STATE') return [200, []]
     const today = clock.toISOString().slice(0, 10)
     return [200, [{ userId: USER_ID, issue: r.issuesDispatched + 1, rosterRev: r.rosterRev, nextIssue: r.nextIssue,
-      due: !!r.nextIssue && r.nextIssue <= today, lapsed: !user.tags.length, unsized: !r.roster?.sizing, card: nextIssueCard(r) },
+      due: !!r.nextIssue && r.nextIssue <= today, lapsed: !user.tags.length && !r.finalIssue, paid: r.paid, finalIssue: r.finalIssue, unsized: !r.roster?.sizing, card: nextIssueCard(r) },
       ...extraRows]]
   }
   if (url === '/api/basics/admin/dispatch' && method === 'POST') {
     const r = applyEvent(load(), 'ISSUE_DISPATCHED', { now: clock, hasUsership: true, tracking: body?.tracking, payment: body?.payment, rosterRev: body?.rosterRev })
+    if (!r.ok) return [409, { ok: false, error: r.error }]
+    stored = r.record
+    return [200, { ok: true, basic: r.record }]
+  }
+  if (url === '/api/basics/admin/payment' && method === 'POST') {
+    const r = body?.void === true ? voidPayment(load(), body?.issue, clock) : confirmPayment(load(), body?.payment, body?.issue, clock)
     if (!r.ok) return [409, { ok: false, error: r.error }]
     stored = r.record
     return [200, { ok: true, basic: r.record }]
@@ -225,7 +231,7 @@ srv.listen(0, async () => {
     user.tags = ['Usership']
 
     // 6p. PRINT: due cards only, one per page, nothing else on the paper
-    const row = { userId: USER_ID, issue: 1, rosterRev: 1, nextIssue: first, due: true, lapsed: false, unsized: false }
+    const row = { userId: USER_ID, issue: 1, rosterRev: 1, nextIssue: first, due: true, lapsed: false, unsized: false, paid: null, finalIssue: false }
     const mine = nextIssueCard(load())!
     extraRows = [
       { ...row, userId: '2', card: mine.replace('SMOKE OPERATOR', 'SECOND <B>OPERATOR') },
@@ -308,6 +314,37 @@ srv.listen(0, async () => {
     catch { fail('7 UPGRADE not offered again after STAND DOWN') }
     // No reload: S-2 queue must drop the stood-down operator (F1, SR-20261201).
     await expectText(page, 'NO OPERATORS ON STRENGTH', '7e S-2 queue cleared without reload')
+
+    // 7f. §6.4: paid, then STAND DOWN. The box ships first, then OFF STRENGTH.
+    const re = applyEvent({ ...load(), state: 'PENDING' }, 'ROSTER_COMPLETE', { now: clock, hasUsership: true,
+      roster: (validateRoster({ shipping: { name: 'Smoke Operator', line1: '1 Main St', city: 'Austin', region: 'TX', postal: '78701' },
+        sizing: { tee: 'L', brief: 'M', sock: 'XL' }, cadenceStart: addMonth(first!) }, clock) as any).roster })
+    if (re.ok) stored = re.record; else fail('7f setup')
+    clock = new Date(addMonth(first!) + 'T12:00:00Z')
+    await page.reload()
+    await page.getByPlaceholder('PAYMENT REF').fill('in_typo')
+    await btn(page, 'CONFIRM PAYMENT').click()
+    await expectText(page, 'PAID IN_TYPO', '7f payment confirmed ahead of dispatch')
+    await btn(page, 'VOID PAYMENT').click()
+    await page.getByPlaceholder('PAYMENT REF').fill('in_final')
+    await btn(page, 'CONFIRM PAYMENT').click()
+    await expectText(page, 'PAID IN_FINAL', '7f typo voided, right payment confirmed')
+    await btn(page, 'STAND DOWN').click()
+    await expectText(page, 'PAID ISSUE 01 SHIPS', '7f confirmation says the paid issue ships first')
+    await btn(page, 'CONFIRM').click()
+    await expectText(page, 'STANDING DOWN — FINAL ISSUE SHIPS', '7f operator sees STANDING DOWN')
+    await expectText(page, '— FINAL ISSUE', '7f S-2 queue keeps the box, marked FINAL ISSUE')
+    if (await btn(page, 'STAND DOWN').count()) fail('7f STAND DOWN offered twice')
+    await page.screenshot({ path: path.resolve(import.meta.dirname, '../../dist/basics-final.png'), fullPage: true })
+    await page.setViewportSize({ width: 390, height: 844 })
+    const fw = await page.evaluate(() => document.documentElement.scrollWidth)
+    if (fw > 390) fail(`7f phone horizontal scroll ${fw}>390`)
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.getByPlaceholder('TRACKING').fill('1Z999FINAL')
+    await btn(page, 'DISPATCH').click()
+    await expectText(page, 'NO OPERATORS ON STRENGTH', '7f final box dispatched, queue cleared')
+    await expectText(page, '1Z999FINAL', '7f operator still sees the tracking number')
+    if (load().state !== 'USERSHIP' || load().roster) fail('7f stand-down not completed by the final dispatch')
 
     // 8. phone width
     await page.setViewportSize({ width: 390, height: 844 })

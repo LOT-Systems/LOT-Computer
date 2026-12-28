@@ -6,6 +6,7 @@
  *
  * USERSHIP/AI -> PENDING -> ON STRENGTH -> STEADY STATE
  * STAND DOWN (from any ration state) -> USERSHIP/AI. Drops ration, retains AI.
+ * §6.4: a paid issue still ships. STAND DOWN then cancels billing at once and completes on that dispatch.
  */
 import { RATION_MANIFEST, issueLoad } from './manifest'
 
@@ -195,7 +196,7 @@ export const nextFirstOfMonth = (now: Date): string => {
 // ─── issue log ────────────────────────────────────────────────────────────────
 export type IssueLogEntry = {
   ts: string
-  event: RationEvent | 'ROSTER_UPDATED'
+  event: RationEvent | 'ROSTER_UPDATED' | 'PAYMENT_CONFIRMED' | 'PAYMENT_VOIDED'
   from: RationState
   to: RationState
   note?: string
@@ -234,6 +235,10 @@ export type BasicRecord = {
   onceIssued: string[]
   /** Payment references already spent on an issue. Survives STAND DOWN: one payment, one box. */
   paymentsUsed: string[]
+  /** Payment confirmed for the NEXT ISSUE and not yet shipped. Also held in paymentsUsed. */
+  paid: string | null
+  /** Standing down with a paid issue outstanding: that issue ships, then OFF STRENGTH. */
+  finalIssue: boolean
   /** Roster revision. Printed on the card; a box packed from an older revision is not dispatched. */
   rosterRev: number
 }
@@ -247,6 +252,8 @@ export const normalizeRecord = (r: Partial<BasicRecord> | null | undefined, fall
   // Records stored before this field: derive from the issues already dispatched.
   onceIssued: r?.onceIssued ?? onceLinesThrough(r?.issuesDispatched ?? 0),
   paymentsUsed: r?.paymentsUsed ?? [],
+  paid: r?.paid ?? null,
+  finalIssue: r?.finalIssue ?? false,
   rosterRev: r?.rosterRev ?? (r?.roster ? 1 : 0),
 })
 
@@ -275,6 +282,8 @@ export const emptyRecord = (state: RationState): BasicRecord => ({
   dispatches: [],
   onceIssued: [],
   paymentsUsed: [],
+  paid: null,
+  finalIssue: false,
   rosterRev: 0,
 })
 
@@ -286,10 +295,17 @@ export type ApplyResult =
   | { ok: true; record: BasicRecord }
   | { ok: false; error: string }
 
+const cancelled = (b: Billing): Billing => ({ ...b, amountCents: 0, status: 'CANCELLED' })
+
+/** Ration dropped, address deleted. */
+const offStrength = (r: BasicRecord): BasicRecord => ({
+  ...r, state: 'USERSHIP', roster: null, nextIssue: null, finalIssue: false, billing: cancelled(r.billing),
+})
+
 /**
  * Apply an event to a record. Pure: returns a new record or an error.
  * `hasUsership` is re-checked on UPGRADE and on every dispatch: BASIC is additive, so a
- * lapsed AI plan can neither enter BASIC nor be shipped an issue.
+ * lapsed AI plan can neither enter BASIC nor be shipped an issue. Exception: the final paid issue.
  */
 export const applyEvent = (
   record: BasicRecord,
@@ -300,24 +316,33 @@ export const applyEvent = (
     return { ok: false, error: 'USERSHIP / AI REQUIRED AS BASE LAYER' }
   if (event === 'ROSTER_COMPLETE' && !ctx.roster)
     return { ok: false, error: 'ROSTER REQUIRED' }
-  const payment = normalizePayment(ctx.payment)
+  const given = normalizePayment(ctx.payment)
+  const payment = given || record.paid || ''
   if (event === 'ISSUE_DISPATCHED') {
-    if (!ctx.hasUsership) return { ok: false, error: 'USERSHIP / AI LAPSED: DO NOT SHIP' }
+    if (!ctx.hasUsership && !record.finalIssue) return { ok: false, error: 'USERSHIP / AI LAPSED: DO NOT SHIP' }
     if (!record.nextIssue || ctx.now.toISOString().slice(0, 10) < record.nextIssue)
       return { ok: false, error: `NOT DUE: NEXT ISSUE ${record.nextIssue ?? 'NONE'}` }
     if (!ctx.tracking?.trim()) return { ok: false, error: 'TRACKING REQUIRED' }
     if (!payment) return { ok: false, error: 'PAYMENT REF REQUIRED: DO NOT SHIP UNPAID' }
-    if (record.paymentsUsed.includes(payment)) return { ok: false, error: 'PAYMENT REF ALREADY USED' }
+    if (record.paid && payment !== record.paid) return { ok: false, error: `ISSUE ALREADY PAID: ${record.paid}` }
+    if (!record.paid && record.paymentsUsed.includes(payment)) return { ok: false, error: 'PAYMENT REF ALREADY USED' }
     if (record.roster && !record.roster.sizing) return { ok: false, error: 'SIZES NOT ON ROSTER: DO NOT PACK' }
     if (ctx.rosterRev !== undefined && ctx.rosterRev !== record.rosterRev)
       return { ok: false, error: `ROSTER CHANGED: REPACK FROM CARD REV ${record.rosterRev}` }
   }
-  const to = transition(record.state, event)
-  if (!to)
+  if (event === 'STAND_DOWN' && record.finalIssue)
+    return { ok: false, error: 'ALREADY STANDING DOWN: FINAL ISSUE PAID, SHIPS FIRST' }
+  const legal = transition(record.state, event)
+  if (!legal)
     return {
       ok: false,
       error: `ILLEGAL: ${event} FROM ${STATE_LABEL[record.state]}`,
     }
+  // The final issue completes the stand-down; a paid issue defers it.
+  const to: RationState =
+    event === 'ISSUE_DISPATCHED' && record.finalIssue ? 'USERSHIP'
+    : event === 'STAND_DOWN' && record.paid ? record.state
+    : legal
   const ts = ctx.now.toISOString()
   let next: BasicRecord = { ...record, state: to }
   if (event === 'ROSTER_COMPLETE') {
@@ -350,21 +375,16 @@ export const applyEvent = (
       issuesDispatched: d.issue,
       nextIssue: addMonth(record.nextIssue!),
       dispatches: [...record.dispatches, d].slice(-DISPATCH_MAX),
-      paymentsUsed: [...record.paymentsUsed, payment],
+      paymentsUsed: record.paid ? record.paymentsUsed : [...record.paymentsUsed, payment],
+      paid: null,
       onceIssued: [
         ...record.onceIssued,
         ...issueLoad(d.issue, record.onceIssued).filter((i) => i.once).map((i) => i.line),
       ],
     }
+    if (record.finalIssue) next = offStrength(next)
   }
-  if (event === 'STAND_DOWN') {
-    next = {
-      ...next,
-      roster: null,
-      nextIssue: null,
-      billing: { ...record.billing, amountCents: 0, status: 'CANCELLED' },
-    }
-  }
+  if (event === 'STAND_DOWN') next = record.paid ? { ...next, finalIssue: true, billing: cancelled(record.billing) } : offStrength(next)
   const entry: IssueLogEntry = {
     ts,
     event,
@@ -372,12 +392,51 @@ export const applyEvent = (
     to,
     ...(event === 'ISSUE_DISPATCHED'
       ? { note: `ISSUE ${next.issuesDispatched} ${ctx.tracking!.trim().slice(0, 40)}` }
+      : next.finalIssue
+      ? { note: `ISSUE ${record.issuesDispatched + 1} PAID, SHIPS FIRST` }
       : ctx.note
       ? { note: ctx.note.slice(0, 120) }
       : {}),
   }
   next.issueLog = [...record.issueLog, entry].slice(-ISSUE_LOG_MAX)
   return { ok: true, record: next }
+}
+
+const logged = (r: BasicRecord, event: IssueLogEntry['event'], from: RationState, now: Date, note: string): BasicRecord => ({
+  ...r, issueLog: [...r.issueLog, { ts: now.toISOString(), event, from, to: r.state, note }].slice(-ISSUE_LOG_MAX),
+})
+
+/** `issue` is the issue S-2 has on screen: a payment is never booked against a different box. */
+const paymentTarget = (record: BasicRecord, issue: unknown): string | null =>
+  !record.nextIssue ? 'NOT ON STRENGTH: NO ISSUE TO PAY'
+  : issue !== record.issuesDispatched + 1 ? `ISSUE CHANGED: NEXT IS ISSUE ${record.issuesDispatched + 1}`
+  : null
+
+/** S-2 confirms payment for the next issue ahead of dispatch. From here the box is owed. */
+export const confirmPayment = (record: BasicRecord, ref: unknown, issue: unknown, now: Date): ApplyResult => {
+  const error = paymentTarget(record, issue)
+  if (error) return { ok: false, error }
+  const payment = normalizePayment(ref)
+  if (!payment) return { ok: false, error: 'PAYMENT REF REQUIRED' }
+  if (record.paid) return { ok: false, error: `ISSUE ALREADY PAID: ${record.paid}` }
+  if (record.paymentsUsed.includes(payment)) return { ok: false, error: 'PAYMENT REF ALREADY USED' }
+  return {
+    ok: true,
+    record: logged({ ...record, paid: payment, paymentsUsed: [...record.paymentsUsed, payment] },
+      'PAYMENT_CONFIRMED', record.state, now, `ISSUE ${record.issuesDispatched + 1}`),
+  }
+}
+
+/** S-2 voids an unshipped payment (typed wrong, or refunded). Completes a stand-down that was waiting on it. */
+export const voidPayment = (record: BasicRecord, issue: unknown, now: Date): ApplyResult => {
+  const error = paymentTarget(record, issue)
+  if (error) return { ok: false, error }
+  if (!record.paid) return { ok: false, error: 'NO PAYMENT TO VOID' }
+  const open = { ...record, paid: null, paymentsUsed: record.paymentsUsed.filter((p) => p !== record.paid) }
+  return {
+    ok: true,
+    record: logged(record.finalIssue ? offStrength(open) : open, 'PAYMENT_VOIDED', record.state, now, `ISSUE ${record.issuesDispatched + 1}`),
+  }
 }
 
 /**

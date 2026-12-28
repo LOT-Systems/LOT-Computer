@@ -7,6 +7,7 @@
  *   POST /basics/roster/amend      change shipping or sizing while ON STRENGTH
  *   GET  /basics/admin/queue        admin: operators ON STRENGTH, due flag, card
  *   POST /basics/admin/dispatch     admin: { userId, tracking, payment, rosterRev? } -> advance NEXT ISSUE
+ *   POST /basics/admin/payment      admin: { userId, issue, payment } confirm, { userId, issue, void: true } reverse
  *   GET  /basics/admin/envelope     admin: COGS envelope (COGS never leaves server otherwise)
  *
  * Record lives in user.metadata.basics; User.save() keeps other metadata writers off it. Billing is LEDGERED only: no payment
@@ -15,8 +16,8 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { Op, type SaveOptions, type Transaction } from 'sequelize'
 import {
-  amendRoster, applyEvent, baselineState, normalizePayment, normalizeRecord, validateRoster,
-  type BasicRecord, type RationEvent, type Roster,
+  amendRoster, applyEvent, baselineState, confirmPayment, normalizePayment, normalizeRecord, validateRoster, voidPayment,
+  type ApplyResult, type BasicRecord, type RationEvent, type Roster,
 } from '#shared/basics/engine'
 import { nextIssueCard } from '#shared/basics/card'
 import { envelope } from '#server/basics/cogs'
@@ -42,8 +43,7 @@ export default async (fastify: FastifyInstance) => {
   // Read-check-write under a row lock: simultaneous clicks must not apply an event twice.
   const applyLocked = (
     userId: string,
-    event: RationEvent,
-    ctx: (user: FastifyRequest['user']) => Parameters<typeof applyEvent>[2],
+    change: (rec: BasicRecord, user: FastifyRequest['user']) => ApplyResult,
     paymentRef = ''
   ) =>
     fastify.sequelize.transaction(async (transaction) => {
@@ -59,7 +59,7 @@ export default async (fastify: FastifyInstance) => {
       const user: any = await fastify.models.User.findByPk(userId, { transaction, lock: transaction.LOCK.UPDATE })
       if (!user) return { ok: false as const, status: 404, error: 'OPERATOR NOT FOUND', record: null }
       const rec = load(user)
-      const r = applyEvent(rec, event, ctx(user))
+      const r = change(rec, user)
       if (!r.ok) return { ok: false as const, status: 409, error: r.error, record: rec }
       await save(user, r.record, transaction)
       return { ok: true as const, record: r.record }
@@ -75,7 +75,7 @@ export default async (fastify: FastifyInstance) => {
         if (!v.ok) return reply.status(400).send({ ok: false, errors: v.errors })
         roster = v.roster
       }
-      const r = await applyLocked(req.user.id, ev, (user) => ({ now: new Date(), hasUsership: hasUsership(user), roster }))
+      const r = await applyLocked(req.user.id, (rec, user) => applyEvent(rec, ev, { now: new Date(), hasUsership: hasUsership(user), roster }))
       if (!r.ok) return reply.status(r.status).send({ ok: false, error: r.error, ...(r.record ? view(r.record) : {}) })
       return { ok: true, ...view(r.record) }
     })
@@ -112,7 +112,10 @@ export default async (fastify: FastifyInstance) => {
         rosterRev: r.rosterRev,
         nextIssue: r.nextIssue,
         due: !!r.nextIssue && r.nextIssue <= today,
-        lapsed: !hasUsership(u),
+        // A final issue is already paid: a lapsed AI plan does not hold it.
+        lapsed: !hasUsership(u) && !r.finalIssue,
+        paid: r.paid,
+        finalIssue: r.finalIssue,
         unsized: !r.roster?.sizing,
         card: nextIssueCard(r),
       }))
@@ -130,9 +133,30 @@ export default async (fastify: FastifyInstance) => {
       // the USD 40 landed ceiling or the 60% margin floor.
       const env = envelope()
       if (!env.ok) return reply.status(409).send({ ok: false, error: `ENVELOPE BREACH: ${env.breach}` })
-      const r = await applyLocked(userId, 'ISSUE_DISPATCHED', (user) => ({ now: new Date(), hasUsership: hasUsership(user), tracking, payment, rosterRev }), normalizePayment(payment))
+      const r = await applyLocked(
+        userId,
+        (rec, user) => applyEvent(rec, 'ISSUE_DISPATCHED', { now: new Date(), hasUsership: hasUsership(user), tracking, payment, rosterRev }),
+        normalizePayment(payment)
+      )
       if (!r.ok) return reply.status(r.status).send({ ok: false, error: r.error })
       return { ok: true, basic: r.record, cogs: env.status }
+    }
+  )
+
+  fastify.post<{ Body: { userId?: string; issue?: number; payment?: string; void?: boolean } }>(
+    '/basics/admin/payment',
+    { preHandler: adminOnly },
+    async (req, reply) => {
+      const { userId, issue, payment, void: reverse } = req.body ?? {}
+      if (typeof userId !== 'string' || !UUID.test(userId))
+        return reply.status(404).send({ ok: false, error: 'OPERATOR NOT FOUND' })
+      const r = await applyLocked(
+        userId,
+        (rec) => (reverse === true ? voidPayment(rec, issue, new Date()) : confirmPayment(rec, payment, issue, new Date())),
+        reverse === true ? '' : normalizePayment(payment)
+      )
+      if (!r.ok) return reply.status(r.status).send({ ok: false, error: r.error })
+      return { ok: true, basic: r.record }
     }
   )
 

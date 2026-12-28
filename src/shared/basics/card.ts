@@ -31,8 +31,8 @@ export type CardInput = {
   issue: number
   due: string
   roster: Roster
-  /** Next issue date after this one */
-  next: string
+  /** Next issue date after this one. Null on the final issue. */
+  next: string | null
   /** Roster revision the card was cut from */
   rev?: number
   /** ONLY lines the operator already holds */
@@ -65,8 +65,8 @@ export const manifestCard = ({ issue, due, roster, next, rev = 1, onceIssued }: 
       pad(`${i.line}   ${i.nomenclature}${held.has(i.line) ? ' [HOLD]' : ''}`, spec(i.line, i.spec))
     ),
     THIN,
-    pad(`LINES THIS ISSUE ${load.length}/${RATION_COUNT}`, `NEXT ISSUE ${next}`),
-    'ISSUED. NOT SOLD. YOU ARE ON STRENGTH.',
+    pad(`LINES THIS ISSUE ${load.length}/${RATION_COUNT}`, `NEXT ISSUE ${next ?? 'NONE'}`),
+    next ? 'ISSUED. NOT SOLD. YOU ARE ON STRENGTH.' : 'ISSUED. NOT SOLD. FINAL ISSUE.',
     'RETURN WHEN SPENT. ELIMINATE ONE DISTRACTION.',
     RULE,
   ].join('\n')
@@ -76,7 +76,7 @@ export const manifestCard = ({ issue, due, roster, next, rev = 1, onceIssued }: 
 export const nextIssueCard = (r: BasicRecord): string | null =>
   r.roster && r.nextIssue
     ? manifestCard({
-        issue: r.issuesDispatched + 1, due: r.nextIssue, roster: r.roster, next: addMonth(r.nextIssue),
+        issue: r.issuesDispatched + 1, due: r.nextIssue, roster: r.roster, next: r.finalIssue ? null : addMonth(r.nextIssue),
         rev: r.rosterRev, onceIssued: r.onceIssued,
       })
     : null

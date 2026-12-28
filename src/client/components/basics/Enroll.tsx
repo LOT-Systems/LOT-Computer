@@ -151,10 +151,10 @@ export const Enroll: React.FC<{
             <span>BILLING</span>
             <span className="uppercase">
               {money(basic.billing.amountCents)} / MO — {basic.billing.status}
-              {basic.billing.processor === 'NOT_CONNECTED' && ' — NOT CHARGED, PROCESSOR NOT CONNECTED'}
+              {!basic.finalIssue && basic.billing.processor === 'NOT_CONNECTED' && ' — NOT CHARGED, PROCESSOR NOT CONNECTED'}
             </span>
-            <span>NEXT ISSUE</span>
-            <span>{basic.nextIssue ?? '—'}</span>
+            <span>{basic.finalIssue ? 'FINAL ISSUE' : 'NEXT ISSUE'}</span>
+            <span>{basic.nextIssue ?? '—'}{basic.paid ? ' — PAID' : ''}</span>
             <span>SIZING</span>
             <span className="uppercase">
               {basic.roster?.sizing
@@ -190,14 +190,16 @@ export const Enroll: React.FC<{
               <Cmd disabled={busy} onClick={openAmend}>
                 AMEND ROSTER
               </Cmd>
-              <Cmd disabled={busy} onClick={() => setConfirmDown(true)}>
-                STAND DOWN
-              </Cmd>
+              {!basic.finalIssue && (
+                <Cmd disabled={busy} onClick={() => setConfirmDown(true)}>
+                  STAND DOWN
+                </Cmd>
+              )}
             </div>
           ) : (
             <div className="flex flex-col gap-y-8">
               <div className="bg-acc text-bac px-8 py-4">
-                OFF STRENGTH. AI PLAN RETAINED. CONFIRM?
+                {basic.paid ? `BILLING ENDS NOW. PAID ISSUE ${String(basic.issuesDispatched + 1).padStart(2, '0')} SHIPS ${basic.nextIssue}, THEN ` : ''}OFF STRENGTH. AI PLAN RETAINED. CONFIRM?
               </div>
               <div className="flex gap-x-8">
                 <Cmd solid disabled={busy} onClick={() => act('/stand-down').then(() => setConfirmDown(false))}>

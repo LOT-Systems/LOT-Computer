@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {
-  amendRoster, applyEvent, normalizeRecord, emptyRecord, transition, validateRoster, withinEnvelope,
+  amendRoster, applyEvent, confirmPayment, voidPayment, normalizeRecord, emptyRecord, transition, validateRoster, withinEnvelope,
   marginOf, monthlyTotalCents, addMonth, BASIC_PRICE_CENTS, type Roster,
 } from '../../src/shared/basics/engine.ts'
 import { manifestCard, nextIssueCard, CARD_COLS } from '../../src/shared/basics/card.ts'
@@ -167,4 +167,33 @@ const lc = manifestCard({ issue: 1, due: '2026-11-01', roster: lv.roster, next: 
 assert(lc.every((l) => l.length <= CARD_COLS)); assert(!lc.includes('ISSUE 99'))
 assert(lc.map((l) => l.trim()).join(' ').includes(longAddr.toUpperCase()))
 assert.equal(lc.join('').split('Q').length - 1, 100)
+
+// §6.4: a paid issue ships before STAND DOWN completes
+{
+  const on = (applyEvent(emptyRecord('PENDING'), 'ROSTER_COMPLETE', { now, hasUsership: true, roster }) as any).record
+  const dueNow = new Date(on.nextIssue + 'T12:00:00Z')
+  const ship = (r: any, over: object = {}) => applyEvent(r, 'ISSUE_DISPATCHED', { now: dueNow, hasUsership: true, tracking: 'T', ...over }) as any
+  assert(!confirmPayment(on, '', 1, now).ok); assert(!confirmPayment(on, 'P1', 2, now).ok); assert(!confirmPayment(emptyRecord('USERSHIP'), 'P1', 1, now).ok)
+  const paid = (confirmPayment(on, ' p1 ', 1, now) as any).record
+  assert.equal(paid.paid, 'P1'); assert(!confirmPayment(paid, 'P2', 1, now).ok)
+  assert(!ship(paid, { payment: 'P2' }).ok) // one box, one payment
+  const s1 = ship(paid).record
+  assert.equal(s1.state, 'STEADY_STATE'); assert.equal(s1.paid, null); assert.deepEqual(s1.paymentsUsed, ['P1']); assert.equal(s1.dispatches[0].payment, 'P1')
+  assert(!ship(s1).ok) // the next box is not covered by the last payment
+  assert(!confirmPayment(s1, 'P1', 2, now).ok)
+
+  const down = (applyEvent(paid, 'STAND_DOWN', { now, hasUsership: true }) as any).record
+  assert.equal(down.state, 'ON_STRENGTH'); assert(down.finalIssue && down.roster && down.nextIssue)
+  assert.equal(down.billing.amountCents, 0); assert.equal(down.billing.status, 'CANCELLED')
+  assert(nextIssueCard(down)!.includes('NEXT ISSUE NONE')); assert(!nextIssueCard(down)!.includes('YOU ARE ON STRENGTH'))
+  assert(!applyEvent(down, 'STAND_DOWN', { now, hasUsership: true }).ok)
+  const off = ship(down, { hasUsership: false }).record // paid: ships even if the AI plan lapsed
+  assert.equal(off.state, 'USERSHIP'); assert.equal(off.roster, null); assert.equal(off.nextIssue, null); assert.equal(off.finalIssue, false)
+  assert.equal(off.issueLog.at(-1).to, 'USERSHIP'); assert.equal(off.issuesDispatched, 1)
+
+  const voided = (voidPayment(down, 1, now) as any).record // refunded: nothing is owed
+  assert.equal(voided.state, 'USERSHIP'); assert.equal(voided.roster, null); assert.deepEqual(voided.paymentsUsed, [])
+  const fixed = (voidPayment(paid, 1, now) as any).record // typo: still on strength, reference reusable
+  assert.equal(fixed.state, 'ON_STRENGTH'); assert(confirmPayment(fixed, 'P1', 1, now).ok); assert(!voidPayment(fixed, 1, now).ok)
+}
 console.log('basics-engine: ALL PASS')

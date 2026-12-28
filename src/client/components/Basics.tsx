@@ -40,7 +40,8 @@ export const Basics: React.FC = () => {
   const state = basic?.state ?? baselineState(hasUsership)
   const onStrength = state === 'ON_STRENGTH' || state === 'STEADY_STATE'
   // BASIC is additive to the AI plan: S-2 cannot dispatch while Usership is lapsed.
-  const lapsed = onStrength && !hasUsership
+  const final = !!basic?.finalIssue
+  const lapsed = onStrength && !hasUsership && !final
 
   return (
     <div
@@ -51,7 +52,7 @@ export const Basics: React.FC = () => {
     >
       <LedgerHead />
       <StatusLine
-        status={failed && !basic ? 'RECORD NOT READ' : lapsed ? 'ISSUE HELD — USERSHIP / AI LAPSED' : STATUS[state]}
+        status={failed && !basic ? 'RECORD NOT READ' : final ? 'STANDING DOWN — FINAL ISSUE SHIPS' : lapsed ? 'ISSUE HELD — USERSHIP / AI LAPSED' : STATUS[state]}
         nextIssue={basic?.nextIssue}
         tier={failed && !basic ? '--' : lapsed ? 'BASIC (HELD)' : onStrength ? 'USERSHIP / AI + BASIC' : state === 'NONE' ? 'NONE' : 'USERSHIP / AI'}
       />
@@ -64,7 +65,7 @@ export const Basics: React.FC = () => {
 
       {basic?.nextIssue && (
         <div>
-          <Bar>NEXT ISSUE {String(basic.issuesDispatched + 1).padStart(2, '0')} — {basic.nextIssue}</Bar>
+          <Bar>{final ? 'FINAL' : 'NEXT'} ISSUE {String(basic.issuesDispatched + 1).padStart(2, '0')} — {basic.nextIssue}</Bar>
           <pre className="font-ration pt-8 overflow-x-auto leading-[1.5rem]">{card}</pre>
           {basic.dispatches.length > 0 && (
             <div className="pt-8">
