@@ -31,6 +31,9 @@
  *
  * v10: calendar_entry rows carry `key`, one per submitted form, so a repeated save returns the same row.
  *
+ * v11: a one-off timed entry is a fixed moment (`at`). Its date and time are shown in the zone the
+ * device is in now, so the row always matches the alert. A repeat stays on the wall clock.
+ *
  * v4: MISSED — if no LOT tab was open during a timed entry's T-0 window, the
  * next app open logs one `missed` alert (IMMEDIATE) instead of staying silent.
  * Open tasks/calls whose time has passed surface as OVERDUE in the widget.
@@ -43,8 +46,8 @@ export type Repeat = 'daily' | 'weekly'
 
 export type CalendarEntry = {
   id: string
-  date: string // YYYY-MM-DD (local at creation)
-  time: string | null // HH:mm (local at creation)
+  date: string // YYYY-MM-DD, in the device's current time zone
+  time: string | null // HH:mm, in the device's current time zone
   at: number | null // absolute ms epoch for timed entries
   /** Early alert, minutes before `at`. 0 = none. */
   lead: number
@@ -102,6 +105,9 @@ export const pad2 = (n: number) => String(n).padStart(2, '0')
 export function toDateKey(d: Date): string {
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
 }
+
+/** Changes when the local day or the time zone does: entries must then be built again. */
+export const localDayKey = (d: Date) => `${toDateKey(d)}|${d.getTimezoneOffset()}`
 
 /** Parse YYYY-MM-DD (+ optional HH:mm) as LOCAL time. Never via Date(string) — that is UTC. */
 export function parseLocal(date: string, time?: string | null): Date | null {
@@ -199,6 +205,7 @@ export function buildEntries(
       date,
       time,
       at,
+      ...localParts(at),
       lead: isLead(log.metadata.lead) ? log.metadata.lead : DEFAULT_LEAD,
       text,
       type,
@@ -244,22 +251,37 @@ export function buildEntries(
   return entries.sort(compareEntries)
 }
 
+/** Date and time of a moment on this device's clock. Nothing for all-day entries. */
+const localParts = (at: number | null) =>
+  at === null ? {} : { date: toDateKey(new Date(at)), time: toTimeKey(new Date(at)) }
+
+/** The edit left date and time as the form showed them (a rename, or a new early alert). */
+const keepsSchedule = (m: Record<string, any>) =>
+  m.reason !== 'snooze' && !!m.from && m.from.date === m.date && (m.from.time || null) === (m.time || null)
+
 /** Apply one calendar_edit row to an entry in place. Invalid fields are ignored. */
 function applyEdit(entry: CalendarEntry, edit: CalendarLogLike): void {
   const m = edit.metadata || {}
   // A snooze only moves the time; its copy of the text must not undo a later rename.
   const nextText =
     m.reason !== 'snooze' && typeof m.text === 'string' && m.text.trim() ? m.text.trim() : entry.text
-  const nextDate = typeof m.date === 'string' && DATE_RE.test(m.date) ? m.date : entry.date
+  const keep = keepsSchedule(m)
+  let nextDate = !keep && typeof m.date === 'string' && DATE_RE.test(m.date) ? m.date : entry.date
   let nextTime: string | null = entry.time
-  if (m.time === null || m.time === '') nextTime = null
+  if (keep) {
+    // A rename must never move the entry, wherever it was made.
+  } else if (m.time === null || m.time === '') nextTime = null
   else if (typeof m.time === 'string' && TIME_RE.test(m.time)) nextTime = m.time
   if (!parseLocal(nextDate, nextTime)) return
 
-  let nextAt: number | null = null
-  if (nextTime) {
+  let nextAt: number | null = keep ? entry.at : null
+  if (nextTime && !keep) {
     const iso = typeof m.at === 'string' ? Date.parse(m.at) : NaN
     nextAt = Number.isFinite(iso) ? iso : parseLocal(nextDate, nextTime)?.getTime() ?? null
+    if (nextAt !== null) {
+      nextDate = toDateKey(new Date(nextAt))
+      nextTime = toTimeKey(new Date(nextAt))
+    }
   }
   const nextLead = isLead(m.lead) ? m.lead : entry.lead
   const scheduleChanged =
@@ -593,6 +615,14 @@ export function trackedMs(runs: Run[], nowMs: number, from = -Infinity, to = Inf
 export function trackedToday(runs: Run[], now: Date): number {
   const from = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
   const to = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime()
+  return trackedMs(runs, now.getTime(), from, to)
+}
+
+/** Tracked ms in the local week of `now`, Monday to Sunday. */
+export function trackedThisWeek(runs: Run[], now: Date): number {
+  const monday = now.getDate() - ((now.getDay() + 6) % 7)
+  const from = new Date(now.getFullYear(), now.getMonth(), monday).getTime()
+  const to = new Date(now.getFullYear(), now.getMonth(), monday + 7).getTime()
   return trackedMs(runs, now.getTime(), from, to)
 }
 

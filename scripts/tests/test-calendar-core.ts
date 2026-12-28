@@ -19,6 +19,7 @@ import {
   resolveStopAt,
   clockLogText,
   trackedMs,
+  trackedThisWeek,
   trackedToday,
   formatOverdue,
   getDueAlerts,
@@ -475,6 +476,70 @@ ok('entry id: same key same row; other key, other user or no key differ', () => 
   assert.notEqual(id, calendarEntryLogId('u1', { key: 'k2' }))
   assert.notEqual(id, calendarEntryLogId('u2', { key: 'k1' }))
   assert.equal(calendarEntryLogId('u1', {}), null)
+})
+
+// ── v11 ─────────────────────────────────────────────────────────────────────
+// A row made in another time zone: its written date and time differ from this device's for the same moment.
+const abroad = (date: string, time: string, at: Date) => {
+  const e = entry(date, time, D(1))
+  e.metadata!.at = iso(at)
+  return e
+}
+const rename = (entryId: string, from: { date: string; time: string | null }, writtenAt: Date, extra: Record<string, any> = {}): CalendarLogLike => ({
+  id: `x${++seq}`,
+  event: 'calendar_edit',
+  createdAt: iso(D(9)),
+  metadata: { entryId, reason: 'edit', ...from, from, text: 'Renamed', at: iso(writtenAt), ...extra },
+})
+ok('time zone change: the row shows the moment the alert fires, date included', () => {
+  const a = abroad('2026-12-23', '20:00', D(14))
+  const b = abroad('2026-12-24', '02:00', D(20))
+  const [x, y] = buildEntries([b, a], NOW)
+  assert.deepEqual([x.date, x.time, x.at], ['2026-12-23', '14:00', +D(14)])
+  assert.deepEqual([y.date, y.time, y.at], ['2026-12-23', '20:00', +D(20)])
+  assert.deepEqual(due([a], D(14)), [`${a.id}:t0`])
+})
+ok('time zone change: a rename never moves the entry or re-alerts', () => {
+  const a = abroad('2026-12-23', '20:00', D(14))
+  // Written by v10 abroad: same date and time as shown, but resolved in the wrong zone.
+  const x = rename(a.id, { date: '2026-12-23', time: '20:00' }, D(20))
+  const [e] = buildEntries([a, x], NOW)
+  assert.deepEqual([e.text, e.time, e.at, e.rev], ['Renamed', '14:00', +D(14), ''])
+  // A real move still moves, and a lead change still applies.
+  const [m] = buildEntries([a, { ...x, metadata: { ...x.metadata, time: '21:00', at: iso(D(15)) } }], NOW)
+  assert.deepEqual([m.time, m.at, m.rev], ['15:00', +D(15), x.id])
+  const [l] = buildEntries([a, rename(a.id, { date: '2026-12-23', time: '20:00' }, D(20), { lead: 60 })], NOW)
+  assert.deepEqual([l.lead, l.at], [60, +D(14)])
+})
+ok('a day of a series renamed abroad stays on its wall-clock time', () => {
+  const s = daily()
+  const x = rename(`${s.id}#2026-12-24`, { date: '2026-12-24', time: '09:00' }, L(2026, 12, 24, 15))
+  const e = byDay([s, x]).get('2026-12-24')!
+  assert.deepEqual([e.text, e.time, e.at], ['Renamed', '09:00', +L(2026, 12, 24, 9)])
+})
+ok('rename from a stale tab does not undo a move; all-day to timed still works', () => {
+  const e = entry('2026-12-23', '14:00', D(1))
+  const moved = edit(e.id, '2026-12-23', '16:00', D(8))
+  const [r] = buildEntries([e, moved, rename(e.id, { date: '2026-12-23', time: '14:00' }, D(14))], NOW)
+  assert.deepEqual([r.text, r.time, r.rev], ['Renamed', '16:00', moved.id])
+  const day = entry('2026-12-23', null, D(1))
+  const [t] = buildEntries([day, edit(day.id, '2026-12-23', '11:00', D(8))], NOW)
+  assert.deepEqual([t.time, t.at], ['11:00', +D(11)])
+  const [back] = buildEntries([e, edit(e.id, '2026-12-25', null, D(8))], NOW)
+  assert.deepEqual([back.date, back.time, back.at], ['2026-12-25', null, null])
+})
+ok('this week: Monday to Sunday, cut at midnight, discarded left out', () => {
+  const run = (a: Date, b: Date | null, discarded = false) => ({ id: 'r', entryId: 'e', text: 'X', type: 'task' as const, startedAt: +a, endedAt: b && +b, discarded })
+  // 21 Dec 2026 is a Monday.
+  const runs = [
+    run(L(2026, 12, 20, 23), L(2026, 12, 21, 1)), // Sunday into Monday: 1 h counts
+    run(L(2026, 12, 22, 9), L(2026, 12, 22, 11)),
+    run(L(2026, 12, 22, 12), L(2026, 12, 22, 15), true),
+    run(L(2026, 12, 23, 10), null), // running
+  ]
+  assert.equal(trackedThisWeek(runs, L(2026, 12, 23, 10, 30)), 3.5 * 3600_000)
+  assert.equal(trackedThisWeek(runs.slice(0, 3), L(2026, 12, 27, 23, 59)), 3 * 3600_000)
+  assert.equal(trackedThisWeek(runs.slice(0, 3), L(2026, 12, 28)), 0)
 })
 
 console.log(`\n${n}/${n} PASS`)

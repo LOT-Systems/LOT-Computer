@@ -3,7 +3,7 @@
  *
  * Creates throwaway users, so run it against a DISPOSABLE local database only:
  *   DATABASE_URL=postgres://…@127.0.0.1/lot BASE_URL=http://127.0.0.1:4455 \
- *     [SHOTS=dir] node scripts/tests/calendar-live.cjs [api|alerts|devices|clock|repeat|series|lead|v10|widgets|phone …]
+ *     [SHOTS=dir] node scripts/tests/calendar-live.cjs [api|alerts|devices|clock|repeat|series|lead|v10|v11|widgets|phone …]
  * Needs the built server running (NODE_ENV not "production") and Playwright installed.
  */
 const { randomUUID } = require('crypto')
@@ -17,7 +17,7 @@ const SHOTS = process.env.SHOTS
 // server start, or wait a minute between parts.
 const OTHER_FEEDS =
   /\/api\/(stats|community-emotion|memory|narrative|weather|user-stats|quantum-intent|os\/|system\/|cohorts|patterns|pattern-evolution|user-profile|emotional-checkins|theme-change)/
-const PARTS = process.argv.length > 2 ? process.argv.slice(2) : ['api', 'alerts', 'devices', 'clock', 'repeat', 'series', 'lead', 'v10', 'widgets', 'phone']
+const PARTS = process.argv.length > 2 ? process.argv.slice(2) : ['api', 'alerts', 'devices', 'clock', 'repeat', 'series', 'lead', 'v10', 'v11', 'widgets', 'phone']
 const dbUrl = new URL(process.env.DATABASE_URL)
 if (!['127.0.0.1', 'localhost'].includes(dbUrl.hostname)) throw new Error('Refusing: DATABASE_URL is not local')
 
@@ -124,13 +124,13 @@ async function api() {
   check('feed needs a session', (await fetch(`${BASE}/api/calendar`)).status === 401)
 }
 
-async function open(browser, user, viewport) {
+async function open(browser, user, viewport, timezoneId = Intl.DateTimeFormat().resolvedOptions().timeZone) {
   const ctx = await browser.newContext({
     viewport,
     deviceScaleFactor: 2,
     // The service worker's own requests bypass page.route, which would defeat the simulated outage.
     serviceWorkers: 'block',
-    timezoneId: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    ...(timezoneId ? { timezoneId } : {}),
   })
   await ctx.addCookies([{ name: 'auth_token', value: user.token, url: BASE }])
   return { ctx, page: await newPage(ctx) }
@@ -560,6 +560,65 @@ async function ui(part) {
       if (SHOTS) await page.getByText('CAL-CLOCK:').first().locator('xpath=ancestor::div[3]').screenshot({ path: path.join(SHOTS, 'log-stop-at.png') })
       check('no page errors', !page.errors.length, page.errors)
       await ctx.close()
+    }
+    if (part === 'v11') {
+      const u = await makeUser()
+      const phone = { width: 375, height: 812 }
+      const at = new Date(Math.ceil((Date.now() + 3 * 3600000) / 60000) * 60000)
+      const inZone = (d, timeZone) => d.toLocaleTimeString('en-GB', { timeZone, hour: '2-digit', minute: '2-digit' })
+      const [ny, tokyo] = [inZone(at, 'America/New_York'), inZone(at, 'Asia/Tokyo')]
+      // Written with the test machine's clock, opened in New York. The second one is due now.
+      const callId = await addEntry(u.id, 'Board call', at)
+      const due = inMin(-1)
+      await addEntry(u.id, 'Due call', due)
+      const { ctx, page } = await open(browser, u, phone, null)
+      // One CDP session for both zones: Playwright's own override could not be changed later.
+      const cdp = await ctx.newCDPSession(page)
+      await cdp.send('Emulation.setTimezoneOverride', { timezoneId: 'America/New_York' })
+      await page.goto(BASE)
+      const row = page.locator('button', { hasText: 'Board call' })
+      await row.waitFor({ timeout: 20000 })
+      check('opened in New York: the row shows New York time', (await row.innerText()).includes(ny), [await row.innerText(), ny])
+      const card = page.locator('[role=alert] .lot-cal-in', { hasText: 'Due call' })
+      await card.waitFor({ timeout: 20000 })
+      check('… and so does the FLASH', (await card.innerText()).includes(inZone(due, 'America/New_York')), await card.innerText())
+      await card.getByRole('button', { name: 'ACK' }).click()
+
+      const box = row.locator('xpath=..')
+      await row.click()
+      await box.getByRole('button', { name: 'Edit', exact: true }).click()
+      check('… and the edit form', (await box.getByLabel('Time (optional)').inputValue()) === ny)
+      await box.getByLabel('Entry text').fill('Board call B')
+      await box.getByRole('button', { name: 'Save', exact: true }).click()
+      const ed = await until(async () => (await rows(u.id, 'calendar_edit'))[0])
+      check('renaming abroad does not move the call', ed?.metadata.entryId === callId && ed.metadata.at === at.toISOString() && ed.text.startsWith('[AMENDED]'), ed)
+
+      // Time zone changes under an open tab.
+      await cdp.send('Emulation.setTimezoneOverride', { timezoneId: 'Asia/Tokyo' })
+      check('open tab, zone changes to Tokyo: the row follows', await until(async () => (await row.innerText()).includes(tokyo), 35000), [await row.innerText(), tokyo])
+      check('no page errors', !page.errors.length, page.errors)
+      await ctx.close()
+
+      // Week total, on a pinned Wednesday.
+      const w = await makeUser()
+      const taskId = await addEntry(w.id, 'Report', new Date('2027-01-08T12:00:00Z'), 'task')
+      const run = (from, to) =>
+        addLog(w.id, 'calendar_track', { action: 'stop', trackId: randomUUID(), entryId: taskId, startedAt: from, endedAt: to, sec: 1, text: 'Report', entryType: 'task' }, new Date())
+      await run('2027-01-03T09:00:00Z', '2027-01-03T14:00:00Z') // Sunday: last week
+      await run('2027-01-04T09:00:00Z', '2027-01-04T11:30:00Z')
+      const week = await open(browser, w, phone, 'UTC')
+      await week.page.clock.setFixedTime(new Date('2027-01-06T15:00:00Z'))
+      await week.page.goto(BASE)
+      const line = week.page.getByText('This week', { exact: true }).locator('xpath=..')
+      await line.waitFor({ timeout: 20000 })
+      check('week total: 02:30:00, last Sunday left out', (await line.innerText()).includes('02:30:00') && !(await week.page.getByText('Tracked today').count()), await line.innerText())
+      await run('2027-01-06T09:00:00Z', '2027-01-06T10:15:00Z')
+      await week.page.reload()
+      const total = line.locator('xpath=..')
+      check('with today: both lines', await until(async () => /Tracked today\s+01:15:00\s+This week\s+03:45:00/.test(await total.innerText().catch(() => ''))), await total.innerText())
+      if (SHOTS) await total.locator('xpath=..').screenshot({ path: path.join(SHOTS, 'week-total.png') })
+      check('no page errors', !week.page.errors.length, week.page.errors)
+      await week.ctx.close()
     }
     if (part === 'lead') {
       const u = await makeUser()

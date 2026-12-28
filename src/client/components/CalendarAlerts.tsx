@@ -84,6 +84,7 @@ import {
   getActiveRun,
   getDueAlerts,
   isLongRun,
+  localDayKey,
   nextAlertAt,
   parseLocal,
   seriesIdOf,
@@ -405,8 +406,9 @@ export function CalendarAlerts() {
   const [now, setNow] = React.useState(() => Date.now())
   const firedRef = React.useRef<Set<string>>(new Set(readLocalFired()))
 
-  // `today` keeps repeating entries expanding in a tab that stays open for weeks.
-  const today = toDateKey(new Date(now))
+  // `today` keeps repeating entries expanding in a tab that stays open for weeks,
+  // and moves them to the new local time after a time zone change (v11).
+  const today = localDayKey(new Date(now))
   const entries = React.useMemo(() => buildEntries(calendarLogs || []), [calendarLogs, today])
   const activeRun = React.useMemo(() => getActiveRun(buildRuns(calendarLogs || [])), [calendarLogs])
   const ownIds = React.useMemo(

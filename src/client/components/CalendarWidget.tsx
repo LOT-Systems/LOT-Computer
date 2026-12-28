@@ -40,10 +40,12 @@ import {
   getUpcoming,
   isValidTime,
   leadLabel,
+  localDayKey,
   parseLocal,
   resolveStopAt,
   toDateKey,
   trackedMs,
+  trackedThisWeek,
   trackedToday,
 } from '#client/utils/calendar'
 import { EntryPatch, useEditEntry, useEditSeries, useEndSeries, useSetEntryStatus, useTrackTime } from './CalendarAlerts'
@@ -345,7 +347,7 @@ export function CalendarWidget() {
   // Tick every second only when the next event is within 24h — otherwise 30s.
   const coarseNow = useNow(false)
   // Repeating entries expand to the end of the month in view.
-  const coarseDay = toDateKey(coarseNow)
+  const coarseDay = localDayKey(coarseNow)
   const gridEnd = toDateKey(weeks[weeks.length - 1][6])
   const entries = React.useMemo(
     () => buildEntries(calendarLogs || [], new Date(), gridEnd),
@@ -357,6 +359,7 @@ export function CalendarWidget() {
   const activeRun = getActiveRun(runs)
   const now = useNow(isSoon || !!activeRun)
   const todayMs = trackedToday(runs, now)
+  const weekMs = trackedThisWeek(runs, now)
   const rowProps = (e: CalendarEntry) => ({
     tracked: trackedMs(runs.filter((r) => r.entryId === e.id), now.getTime()),
     isRunning: activeRun?.entryId === e.id,
@@ -801,10 +804,21 @@ export function CalendarWidget() {
           </div>
         )}
 
-        {todayMs >= 1000 && (
-          <div className="flex justify-between gap-16 mt-16 text-acc/40 tabular-nums">
-            <span>Tracked today</span>
-            <span>{formatElapsed(todayMs)}</span>
+        {weekMs >= 1000 && (
+          <div className="mt-16 text-acc/40 tabular-nums">
+            {todayMs >= 1000 && (
+              <div className="flex justify-between gap-16">
+                <span>Tracked today</span>
+                <span>{formatElapsed(todayMs)}</span>
+              </div>
+            )}
+            {/* Only once it says more than today's line. */}
+            {weekMs - todayMs >= 1000 && (
+              <div className="flex justify-between gap-16">
+                <span>This week</span>
+                <span>{formatElapsed(weekMs)}</span>
+              </div>
+            )}
           </div>
         )}
 
