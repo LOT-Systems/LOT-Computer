@@ -10,6 +10,7 @@ import React from 'react'
 import { Block, Button } from '#client/components/ui'
 import { useStore } from '@nanostores/react'
 import * as stores from '#client/stores'
+import { fetchJson } from '#client/utils/fetchJson'
 import { ProgressBars } from '#client/utils/progressBars'
 import { selfAssembly, phaseSymbol, phaseLabel, recomputeAssembly, type AssembledModule } from '#client/stores/selfAssembly'
 import { useEnergy, useLogs } from '#client/queries'
@@ -1574,8 +1575,7 @@ export function SystemProgressWidget() {
 
   // Load physiological cohort classification from user-profile (server-derived archetype)
   React.useEffect(() => {
-    fetch('/api/user-profile')
-      .then(res => res.json())
+    fetchJson('/api/user-profile')
       .then(data => {
         if (data.archetype || data.behavioralCohort) {
           setCohortData({ archetype: data.archetype, behavioralCohort: data.behavioralCohort })
@@ -1587,8 +1587,7 @@ export function SystemProgressWidget() {
   // Load OS journal (vitals snapshots + signal reports) when view is active
   React.useEffect(() => {
     if (view !== 'os-journal') return
-    fetch('/api/logs?events=os_vitals_snapshot,os_signal_report&limit=10')
-      .then(res => res.json())
+    fetchJson('/api/logs?events=os_vitals_snapshot,os_signal_report&limit=10')
       .then((data: any[]) => {
         if (!Array.isArray(data)) return
         const entries = data.map((l: any) => ({
@@ -1643,8 +1642,7 @@ export function SystemProgressWidget() {
 
   // Load latest deployment info
   React.useEffect(() => {
-    fetch('/api/system/deployment-status')
-      .then(res => res.json())
+    fetchJson('/api/system/deployment-status')
       .then(data => setDeployment(data))
       .catch(err => console.error('Failed to load deployment status:', err))
   }, [])
@@ -1653,8 +1651,7 @@ export function SystemProgressWidget() {
   React.useEffect(() => {
     if (!deployment) return
 
-    fetch('/api/system/my-feedback')
-      .then(res => res.json())
+    fetchJson('/api/system/my-feedback')
       .then(data => {
         if (data.feedback) {
           setFeedback(data.feedback)
@@ -1667,8 +1664,7 @@ export function SystemProgressWidget() {
   React.useEffect(() => {
     if (!deployment) return
 
-    fetch('/api/system/feedback-analytics')
-      .then(res => res.json())
+    fetchJson('/api/system/feedback-analytics')
       .then(data => setAnalytics(data))
       .catch(err => console.error('Failed to load analytics:', err))
   }, [deployment])

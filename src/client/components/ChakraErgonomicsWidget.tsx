@@ -17,6 +17,7 @@ import {
 } from '#client/stores/chakraErgonomics'
 import type { ChakraLevel } from '#client/stores/chakraErgonomics'
 import { recordSignal } from '#client/stores/intentionEngine'
+import { useSignalOnce } from '#client/hooks/useSignalOnce'
 import { isRouteActive } from '#client/stores/router'
 
 type ChakraView = 'status' | 'session' | 'recommendations'
@@ -44,7 +45,6 @@ const STATUS_LABELS: Record<string, string> = {
 export function ChakraErgonomicsWidget() {
   const [view, setView] = React.useState<ChakraView>('status')
   const state = useStore(chakraErgonomics)
-  const hasInitRef = React.useRef(false)
 
   // Recompute on mount and every 2 minutes
   React.useEffect(() => {
@@ -59,7 +59,7 @@ export function ChakraErgonomicsWidget() {
   }, [])
 
   // Record signal once per mount
-  if (!hasInitRef.current) {
+  useSignalOnce(true, () => {
     const weakest = [...state.chakras].sort((a, b) => a.charge - b.charge)[0]
     if (weakest) {
       recordSignal('selfcare', `chakra_scan_${weakest.id}`, {
@@ -68,8 +68,7 @@ export function ChakraErgonomicsWidget() {
         durationMinutes: state.session.durationMinutes,
       })
     }
-    hasInitRef.current = true
-  }
+  })
 
   const cycleView = () => {
     setView(prev =>

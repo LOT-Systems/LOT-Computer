@@ -7,6 +7,7 @@
  */
 
 import * as React from 'react'
+import { fetchJson } from '#client/utils/fetchJson'
 import { useStore } from '@nanostores/react'
 import { Block, Button } from '#client/components/ui'
 import {
@@ -176,8 +177,7 @@ export const QuantumEngineWidgets: React.FC = () => {
 
   // Load cohort/archetype from user-profile (server-derived)
   React.useEffect(() => {
-    fetch('/api/user-profile')
-      .then(res => res.json())
+    fetchJson('/api/user-profile')
       .then(data => {
         if (data.archetype || data.behavioralCohort) {
           setCohortData({ archetype: data.archetype, behavioralCohort: data.behavioralCohort })
@@ -469,7 +469,7 @@ export const QuantumEngineWidgets: React.FC = () => {
                   </div>
                   <div className="flex justify-between items-baseline">
                     <span className="opacity-30 uppercase">CARE</span>
-                    <span className="tabular-nums">{userIndex.dimensions.selfcare}</span>
+                    <span className="tabular-nums">{userIndex.dimensions.selfCare}</span>
                   </div>
                   <div className="flex justify-between items-baseline">
                     <span className="opacity-30 uppercase">COG</span>
