@@ -1793,6 +1793,44 @@ export type BadgeType =
   | 'finish_him'  // ☠ FATALITY  LEGENDARY [HIDDEN]
   | 'hadouken_shout'  // ◄◄ ○ ►►  MYTHIC [HIDDEN]
   | 'take_this_sword'  // †→☺  MYTHIC [HIDDEN]
+  // ── Badge Engine v50 — THE DOJO (Word Turn v50) ──────────────────
+  // Word Turn v50
+  | 'dojo_enter'  // [⌂]  UNCOMMON
+  | 'kata_flow'  // →↓←↑  COMMON
+  | 'white_belt'  // ▭═  COMMON
+  | 'belt_up'  // ═■═▲  RARE
+  | 'breath_kiai'  // ◉))))  UNCOMMON
+  | 'sensei_voice'  // ‹●›  COMMON
+  | 'mat_roll'  // ◠◡◠◡  UNCOMMON
+  | 'mokuso'  // ( – )  RARE
+  | 'empty_cup'  // [∅]  RARE
+  | 'wax_on'  // ↻ ↺  COMMON
+  | 'ma_ai'  // ▌ · ▐  EPIC
+  | 'zanshin'  // ◉──→◉  EPIC
+  // Calendar EE v48
+  | 'kagami_biraki'  // ◯/◯·11  LEGENDARY
+  | 'kano_day'  // ⇄·28  LEGENDARY
+  | 'ueshiba_day'  // ≈◯≈·14  LEGENDARY
+  // Behavioral v44
+  | 'dojo_session'  // [⌂]x3  RARE
+  | 'kata_week'  // →↓←↑ 7d  RARE
+  | 'dawn_dojo'  // ◐ 05:00  EPIC
+  // Achievement RPG v48
+  | 'dojo_entry'  // [D]  COMMON
+  | 'dojo_class'  // [D][D]  UNCOMMON
+  | 'dojo_complete'  // [D][D][D]  RARE
+  | 'belt_arc'  // ═■═·◉  EPIC
+  | 'kata_arc'  // [D]·→↓  EPIC
+  | 'dojo_opus'  // [D]·∞·═■═  MYTHIC
+  // Mastery Tier v50
+  | 'yellow_belt'  // ═▲═ 21  RARE
+  | 'brown_belt'  // ═■═ 150  EPIC
+  | 'black_belt'  // ═█═ 300  LEGENDARY
+  | 'kata_master'  // →↓←↑ 60d  LEGENDARY
+  // Secret Boss v47
+  | 'no_mercy'  // ☠ NO MERCY  LEGENDARY [HIDDEN]
+  | 'secret_ingredient'  // ≋ ∅ ≋  MYTHIC [HIDDEN]
+  | 'know_kung_fu'  // ▌▌ KUNG FU  MYTHIC [HIDDEN]
 
 export interface Badge {
   id: BadgeType
@@ -16219,6 +16257,321 @@ export const BADGES: Record<BadgeType, Badge> = {
     name: 'Take This',
     description: 'Write "it\'s dangerous to go alone", "dangerous to go alone", "take this", "old man in the cave", "wooden sword" in any entry',
     unlockMessage: '↳ It is dangerous to go alone. Take this: a friend, a plan, a rest. †→☺',
+    rarity: 'mythic',
+    category: 'secret_boss',
+  },
+
+  // ── Badge Engine v50 — THE DOJO ──────────────────────────────────
+
+  dojo_enter: {
+    id: 'dojo_enter',
+    symbol: '[⌂]',
+    name: 'Bow In',
+    description: 'Write "dojo", "bow in", "step on the mat", "shoshin", "beginner\'s mind" in any entry',
+    unlockMessage: '↳ You bowed at the door. Everything outside can wait on the shoes rack. [⌂]',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+
+  kata_flow: {
+    id: 'kata_flow',
+    symbol: '→↓←↑',
+    name: 'Kata Flow',
+    description: 'Write "kata", "the form", "repetition", "muscle memory", "same drill" in any entry',
+    unlockMessage: '↳ Same moves, a thousand times, until the moves do you. The routine is the practice. →↓←↑',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+
+  white_belt: {
+    id: 'white_belt',
+    symbol: '▭═',
+    name: 'White Belt',
+    description: 'Write "white belt", "first day", "newbie", "total beginner", "day one" in any entry',
+    unlockMessage: '↳ Everyone holds this rank first. It is the only rank you cannot lose. ▭═',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+
+  belt_up: {
+    id: 'belt_up',
+    symbol: '═■═▲',
+    name: 'Belt Up',
+    description: 'Write "belt up", "new belt", "black belt", "promotion", "grading" in any entry',
+    unlockMessage: '↳ A belt is just where the fabric got tired. The skill is the point. ═■═▲',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  breath_kiai: {
+    id: 'breath_kiai',
+    symbol: '◉))))',
+    name: 'Kiai',
+    description: 'Write "kiai", "exhale", "out breath", "breathe out", "hara" in any entry',
+    unlockMessage: '↳ Breathe out like you mean it. The shout is just a loud exhale. ◉))))',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+
+  sensei_voice: {
+    id: 'sensei_voice',
+    symbol: '‹●›',
+    name: 'Sensei Voice',
+    description: 'Write "sensei", "my teacher", "my mentor", "the master", "senpai" in any entry',
+    unlockMessage: '↳ Every teacher was a student with one more year of falling down. ‹●›',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+
+  mat_roll: {
+    id: 'mat_roll',
+    symbol: '◠◡◠◡',
+    name: 'Ukemi',
+    description: 'Write "ukemi", "break fall", "fall safely", "roll out", "learning to fall" in any entry',
+    unlockMessage: '↳ Learn to fall and you stop being afraid of the floor. Roll, rise, continue. ◠◡◠◡',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+
+  mokuso: {
+    id: 'mokuso',
+    symbol: '( – )',
+    name: 'Mokuso',
+    description: 'Write "mokuso", "seiza", "still the mind", "close your eyes", "sit quietly" in any entry',
+    unlockMessage: '↳ Two minutes of kneeling silence before and after. The fight is optional; this is not. ( – )',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  empty_cup: {
+    id: 'empty_cup',
+    symbol: '[∅]',
+    name: 'Empty Cup',
+    description: 'Write "empty cup", "empty your cup", "unlearn", "drop the ego", "humble" in any entry',
+    unlockMessage: '↳ A full cup cannot be filled. Pour out what you already know. [∅]',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  wax_on: {
+    id: 'wax_on',
+    symbol: '↻ ↺',
+    name: 'Wax On, Wax Off',
+    description: 'Write "wax on", "wax off", "paint the fence", "sand the floor", "karate kid" in any entry',
+    unlockMessage: '↳ The chores were the training. The training was the chores. ↻ ↺',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+
+  ma_ai: {
+    id: 'ma_ai',
+    symbol: '▌ · ▐',
+    name: 'Ma-ai',
+    description: 'Write "ma-ai", "maai", "space between", "the pause", "breathing room" in any entry',
+    unlockMessage: '↳ The right distance is neither close nor far. Leave room to breathe. ▌ · ▐',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+
+  zanshin: {
+    id: 'zanshin',
+    symbol: '◉──→◉',
+    name: 'Zanshin',
+    description: 'Write "zanshin", "remaining mind", "stay aware", "follow through", "after the move" in any entry',
+    unlockMessage: '↳ The move ends. The attention does not. Stay present in the afterglow. ◉──→◉',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+
+  kagami_biraki: {
+    id: 'kagami_biraki',
+    symbol: '◯/◯·11',
+    name: 'Kagami Biraki',
+    description: 'Check in on Jan 11 (the dojo\'s New Year opening, break the mirror rice cakes)',
+    unlockMessage: '↳ Jan 11. The dojo opens the year. Break the rice cake, share the sweet, train. ◯/◯·11',
+    rarity: 'legendary',
+    category: 'calendar_easter_egg',
+  },
+
+  kano_day: {
+    id: 'kano_day',
+    symbol: '⇄·28',
+    name: 'The Gentle Way',
+    description: 'Check in on Oct 28 (Jigoro Kano, founder of judo, born 1860)',
+    unlockMessage: '↳ Oct 28. Maximum efficiency, minimum effort. Mutual welfare and benefit. ⇄·28',
+    rarity: 'legendary',
+    category: 'calendar_easter_egg',
+  },
+
+  ueshiba_day: {
+    id: 'ueshiba_day',
+    symbol: '≈◯≈·14',
+    name: 'Harmony',
+    description: 'Check in on Dec 14 (Morihei Ueshiba, founder of aikido, born 1883)',
+    unlockMessage: '↳ Dec 14. Do not fight the force. Blend, redirect, stay centered. ≈◯≈·14',
+    rarity: 'legendary',
+    category: 'calendar_easter_egg',
+  },
+
+  dojo_session: {
+    id: 'dojo_session',
+    symbol: '[⌂]x3',
+    name: 'Dojo Session',
+    description: 'Write 3 or more Dojo words in a single journal entry',
+    unlockMessage: '↳ Bow, drill, breathe, sit. A full class in one entry. [⌂]x3',
+    rarity: 'rare',
+    category: 'behavioral',
+  },
+
+  kata_week: {
+    id: 'kata_week',
+    symbol: '→↓←↑ 7d',
+    name: 'Kata Week',
+    description: '7 consecutive daily check-ins',
+    unlockMessage: '↳ Seven days, same form. The routine took root. →↓←↑ 7d',
+    rarity: 'rare',
+    category: 'behavioral',
+  },
+
+  dawn_dojo: {
+    id: 'dawn_dojo',
+    symbol: '◐ 05:00',
+    name: 'Dawn Dojo',
+    description: 'Check in between 5:00 and 6:59 AM local time',
+    unlockMessage: '↳ Before the world wakes, you were on the mat. ◐ 05:00',
+    rarity: 'epic',
+    category: 'behavioral',
+  },
+
+  dojo_entry: {
+    id: 'dojo_entry',
+    symbol: '[D]',
+    name: 'Dojo Entry',
+    description: 'Any 1 Word Turn v50 badge earned',
+    unlockMessage: '↳ You stepped on the mat. [D]',
+    rarity: 'common',
+    category: 'achievement_rpg',
+  },
+
+  dojo_class: {
+    id: 'dojo_class',
+    symbol: '[D][D]',
+    name: 'Dojo Class',
+    description: 'Any 10 Word Turn v50 badges earned',
+    unlockMessage: '↳ Ten drills in the logbook. [D][D]',
+    rarity: 'uncommon',
+    category: 'achievement_rpg',
+  },
+
+  dojo_complete: {
+    id: 'dojo_complete',
+    symbol: '[D][D][D]',
+    name: 'Dojo Complete',
+    description: 'All 12 Word Turn v50 badges earned',
+    unlockMessage: '↳ Every technique on the wall is learned. [D][D][D]',
+    rarity: 'rare',
+    category: 'achievement_rpg',
+  },
+
+  belt_arc: {
+    id: 'belt_arc',
+    symbol: '═■═·◉',
+    name: 'The Belt Arc',
+    description: 'dojo_complete AND all 3 Calendar v48 badges',
+    unlockMessage: '↳ Kagami Biraki, Kano and Ueshiba: the full dojo calendar. ═■═·◉',
+    rarity: 'epic',
+    category: 'achievement_rpg',
+  },
+
+  kata_arc: {
+    id: 'kata_arc',
+    symbol: '[D]·→↓',
+    name: 'The Kata Arc',
+    description: 'dojo_class AND kata_week AND yellow_belt',
+    unlockMessage: '↳ Words, a week of routine and three weeks of showing up. [D]·→↓',
+    rarity: 'epic',
+    category: 'achievement_rpg',
+  },
+
+  dojo_opus: {
+    id: 'dojo_opus',
+    symbol: '[D]·∞·═■═',
+    name: 'The Dojo Opus',
+    description: 'dojo_complete AND dojo_session AND black_belt',
+    unlockMessage: '↳ Three hundred days of practice. The belt is a footnote. [D]·∞·═■═',
+    rarity: 'mythic',
+    category: 'achievement_rpg',
+  },
+
+  yellow_belt: {
+    id: 'yellow_belt',
+    symbol: '═▲═ 21',
+    name: 'Yellow Belt',
+    description: '21 distinct check-in days',
+    unlockMessage: '↳ Twenty-one days. The habit has a grip now. ═▲═ 21',
+    rarity: 'rare',
+    category: 'mastery_tier',
+  },
+
+  brown_belt: {
+    id: 'brown_belt',
+    symbol: '═■═ 150',
+    name: 'Brown Belt',
+    description: '150 distinct check-in days',
+    unlockMessage: '↳ One hundred fifty days. You are teaching newcomers by example. ═■═ 150',
+    rarity: 'epic',
+    category: 'mastery_tier',
+  },
+
+  black_belt: {
+    id: 'black_belt',
+    symbol: '═█═ 300',
+    name: 'Black Belt',
+    description: '300 distinct check-in days',
+    unlockMessage: '↳ Three hundred days. Shodan: the beginning of the real training. ═█═ 300',
+    rarity: 'legendary',
+    category: 'mastery_tier',
+  },
+
+  kata_master: {
+    id: 'kata_master',
+    symbol: '→↓←↑ 60d',
+    name: 'Kata Master',
+    description: '60 consecutive daily check-ins',
+    unlockMessage: '↳ Sixty days in a row. The form lives in your hands now. →↓←↑ 60d',
+    rarity: 'legendary',
+    category: 'mastery_tier',
+  },
+
+  no_mercy: {
+    id: 'no_mercy',
+    symbol: '☠ NO MERCY',
+    hidden: true,
+    name: 'No Mercy',
+    description: 'Write "strike first", "strike hard", "no mercy", "sweep the leg", "cobra kai" in any entry',
+    unlockMessage: '↳ Strike first against procrastination. Strike hard against doubt. Show yourself mercy. ☠ NO MERCY',
+    rarity: 'legendary',
+    category: 'secret_boss',
+  },
+
+  secret_ingredient: {
+    id: 'secret_ingredient',
+    symbol: '≋ ∅ ≋',
+    hidden: true,
+    name: 'The Secret Ingredient',
+    description: 'Write "no secret ingredient", "there is no secret", "skadoosh", "dragon warrior", "inner peace" in any entry',
+    unlockMessage: '↳ There is no secret ingredient. It is just you, believing it. ≋ ∅ ≋',
+    rarity: 'mythic',
+    category: 'secret_boss',
+  },
+
+  know_kung_fu: {
+    id: 'know_kung_fu',
+    symbol: '▌▌ KUNG FU',
+    hidden: true,
+    name: 'I Know Kung Fu',
+    description: 'Write "i know kung fu", "jump program", "sparring program", "free your mind", "show me" in any entry',
+    unlockMessage: '↳ Download complete. Show me. Then rest, because you also need sleep. ▌▌ KUNG FU',
     rarity: 'mythic',
     category: 'secret_boss',
   },

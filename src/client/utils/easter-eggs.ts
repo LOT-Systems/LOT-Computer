@@ -2352,6 +2352,8 @@ export function runCheckInEasterEggs(
   awarded.push(...runLastSaveCheckIn())
   // v49 Arena: Jan 1 / Jan 17 / Nov 27, 10/100 days, 30/100 streaks, comeback, rematch, arcs
   awarded.push(...runArenaCheckIn())
+  // v50 Dojo: Jan 11 / Oct 28 / Dec 14, dawn check-in, 21/150/300-day belts, 7/60 kata streaks, arcs
+  awarded.push(...runDojoCheckIn())
 
   // Record activity after all checks (so gap detection works next time)
   recordActivity()
@@ -5143,9 +5145,12 @@ export function runEngineWordTurns(text: string): BadgeType[] {
   award(checkArenaEngine(text))
   award(checkArenaSecrets(text))
   award(checkArenaProgress())
+  award(checkDojoEngine(text))
+  award(checkDojoSecrets(text))
+  award(checkDojoProgress())
   award(checkObservatoryProgress())
   for (const session of [checkDreamSession, checkEmotionSession, checkPhilosophySession,
-    checkPhysSession, checkCyberSession, checkTarotSession, checkLabSession, checkObservatorySession, checkSolsticeSession, checkLastSaveSession, checkArenaSession]) {
+    checkPhysSession, checkCyberSession, checkTarotSession, checkLabSession, checkObservatorySession, checkSolsticeSession, checkLastSaveSession, checkArenaSession, checkDojoSession]) {
     const b = session(text)
     if (b) awarded.push(b)
   }
@@ -5687,6 +5692,114 @@ export function runArenaCheckIn(): BadgeType[] {
     streak: p.streak, checkInDays: countCheckInDays(),
     daysAway: daysAwayBeforeToday(), weekCount: maxCheckInsInWeek(),
   }))
+  return out
+}
+
+// ── Badge Engine v50 — THE DOJO ─────────────────────────────────────────
+
+const DJ_WORD_MAP: { regex: RegExp; badge: BadgeType }[] = [
+  { regex: /(?<![\w])(dojo|bow(ed)? in|step(ped)? on(to)? the mat|shoshin|beginner'?s mind)(?![\w])/i, badge: 'dojo_enter' },
+  { regex: /(?<![\w])(kata|the form|repetition|muscle memory|same drill)(?![\w])/i, badge: 'kata_flow' },
+  { regex: /(?<![\w])(white belt|first day|newbie|total beginner|day one)(?![\w])/i, badge: 'white_belt' },
+  { regex: /(?<![\w])(belt up|new belt|black belt|promotion|grading)(?![\w])/i, badge: 'belt_up' },
+  { regex: /(?<![\w])(kiai|exhale|out breath|breathe out|hara)(?![\w])/i, badge: 'breath_kiai' },
+  { regex: /(?<![\w])(sensei|my teacher|my mentor|the master|senpai)(?![\w])/i, badge: 'sensei_voice' },
+  { regex: /(?<![\w])(ukemi|break.?fall|fall safely|roll out|learning to fall)(?![\w])/i, badge: 'mat_roll' },
+  { regex: /(?<![\w])(mokuso|seiza|still the mind|close your eyes|sit quietly)(?![\w])/i, badge: 'mokuso' },
+  { regex: /(?<![\w])(empty (your )?cup|unlearn|drop the ego|humble)(?![\w])/i, badge: 'empty_cup' },
+  { regex: /(?<![\w])(wax on|wax off|paint the fence|sand the floor|karate kid)(?![\w])/i, badge: 'wax_on' },
+  { regex: /(?<![\w])(ma.?ai|space between|the pause|breathing room)(?![\w])/i, badge: 'ma_ai' },
+  { regex: /(?<![\w])(zanshin|remaining mind|stay aware|follow.?through|after the move)(?![\w])/i, badge: 'zanshin' },
+]
+
+const DJ_SECRET_WORDS: { regex: RegExp; badge: BadgeType }[] = [
+  { regex: /(?<![\w])(strike first|strike hard|no mercy|sweep the leg|cobra kai)(?![\w])/i, badge: 'no_mercy' },
+  { regex: /(?<![\w])(no secret ingredient|there is no secret|skadoosh|dragon warrior|inner peace)(?![\w])/i, badge: 'secret_ingredient' },
+  { regex: /(?<![\w])(i know kung fu|jump program|sparring program|free your mind|show me)(?![\w])/i, badge: 'know_kung_fu' },
+]
+
+const DJ_WORDS_V50 = DJ_WORD_MAP.map(e => e.regex)
+
+
+/** Check all Dojo (v50) word turns. */
+export function checkDojoEngine(journalText: string): BadgeType[] {
+  return DJ_WORD_MAP.filter(({ regex }) => regex.test(journalText)).map(({ badge }) => badge)
+}
+
+/** Check Dojo (v50) secret boss words. */
+export function checkDojoSecrets(journalText: string): BadgeType[] {
+  return DJ_SECRET_WORDS.filter(({ regex }) => regex.test(journalText)).map(({ badge }) => badge)
+}
+
+/** Award dojo_session if 3+ Dojo words appear in one entry. */
+export function checkDojoSession(journalText: string): BadgeType | null {
+  if (hasBadge('dojo_session')) return null
+  const hits = DJ_WORDS_V50.filter(rx => rx.test(journalText)).length
+  if (hits >= 3) {
+    awardBadge('dojo_session')
+    return 'dojo_session'
+  }
+  return null
+}
+
+/** Calendar EE v48 — Jan 11 (Kagami Biraki), Oct 28 (Kano), Dec 14 (Ueshiba). */
+export function checkDojoCalendar(now: Date = new Date()): BadgeType[] {
+  const month = now.getMonth() + 1, day = now.getDate()
+  const table: [BadgeType, number, number][] = [
+    ['kagami_biraki', 1, 11], ['kano_day', 10, 28], ['ueshiba_day', 12, 14],
+  ]
+  const out: BadgeType[] = []
+  for (const [badge, m, d] of table) {
+    if (month === m && day === d && !hasBadge(badge) && awardBadge(badge)) out.push(badge)
+  }
+  return out
+}
+
+/** dawn_dojo: a check-in between 05:00 and 06:59 local time. */
+export function checkDawnDojo(now: Date = new Date()): BadgeType | null {
+  const h = now.getHours()
+  if (h >= 5 && h < 7 && !hasBadge('dawn_dojo') && awardBadge('dawn_dojo')) return 'dawn_dojo'
+  return null
+}
+
+const DJ_WORD_IDS: BadgeType[] = [
+
+  'dojo_enter', 'kata_flow', 'white_belt', 'belt_up', 'breath_kiai', 'sensei_voice', 'mat_roll', 'mokuso', 'empty_cup', 'wax_on', 'ma_ai', 'zanshin'
+]
+const DJ_CAL_IDS: BadgeType[] = ['kagami_biraki', 'kano_day', 'ueshiba_day']
+
+/**
+ * Award Dojo belts (check-in days), kata streaks and the v48 achievement arcs.
+ * Safe to call repeatedly; each badge is awarded once.
+ */
+export function checkDojoProgress(
+  progress: { streak?: number; checkInDays?: number } = {},
+): BadgeType[] {
+  const out: BadgeType[] = []
+  const give = (b: BadgeType) => { if (!hasBadge(b) && awardBadge(b)) out.push(b) }
+  const { streak = 0, checkInDays = 0 } = progress
+  if (checkInDays >= 21) give('yellow_belt')
+  if (checkInDays >= 150) give('brown_belt')
+  if (checkInDays >= 300) give('black_belt')
+  if (streak >= 7) give('kata_week')
+  if (streak >= 60) give('kata_master')
+  const owned = DJ_WORD_IDS.filter(b => hasBadge(b)).length
+  if (owned >= 1) give('dojo_entry')
+  if (owned >= 10) give('dojo_class')
+  if (owned >= 12) give('dojo_complete')
+  if (hasBadge('dojo_complete') && DJ_CAL_IDS.every(b => hasBadge(b))) give('belt_arc')
+  if (hasBadge('dojo_class') && hasBadge('kata_week') && hasBadge('yellow_belt')) give('kata_arc')
+  if (hasBadge('dojo_complete') && hasBadge('dojo_session') && hasBadge('black_belt')) give('dojo_opus')
+  return out
+}
+
+/** Check-in hook: calendar + dawn + ledger-driven progress. Runs after the ledger is recorded for today. */
+export function runDojoCheckIn(): BadgeType[] {
+  const out: BadgeType[] = [...checkDojoCalendar()]
+  const dawn = checkDawnDojo()
+  if (dawn) out.push(dawn)
+  const p = recordObservatoryCheckIn()
+  out.push(...checkDojoProgress({ streak: p.streak, checkInDays: countCheckInDays() }))
   return out
 }
 
