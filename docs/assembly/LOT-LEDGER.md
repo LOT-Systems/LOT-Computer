@@ -20,3 +20,4 @@ Append-only index of every Benchmark session. One line per run.
 | 2026-12-25 | LOT-SR-20261225-01 | ENGINEERING | LOT® Mail v1.3 · adopted 0zkld8, no rebuild · thread returns first name + initial only · malformed thread id → 404 · empty send → 400 · 25/25 API · 10/10 browser · awaiting merge to master | — |
 | 2026-12-26 | LOT-SR-20261226-01 | ENGINEERING | LOT® Mail v1.4 · adopted cjthiv, no rebuild · /email in LOT Chat goes private, never public · 24/24 API · 14/14 browser · Cohort → thread · awaiting merge to master | — |
 | 2026-12-27 | LOT-SR-20261227-01 | VERIFICATION | LOT® Mail v1.4 · adopted 6jcurv, no code change · master System tab crash reproduced (dayMs, since 1846b80c), fixed on this branch · 33/33 API · 15/15 browser · awaiting merge to master | — |
+| 2026-12-28 | LOT-SR-20261228-01 | VERIFICATION | LOT® Mail v1.4 · adopted jxqtfg, no code change · 39/39 API · 12/12 browser · awaiting merge to master | — |
