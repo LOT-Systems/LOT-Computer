@@ -74,6 +74,7 @@ void cubiq_fsm_init(cubiq_fsm *f, cubiq_g12 *g12, cubiq_enter_hook hook, void *c
     f->pending = G_NONE;
     f->g12 = g12;
     f->last_g12 = -1;
+    f->trim_ppm = CUBIQ_TRIM_ONE;
     f->hook = hook;
     f->hook_ctx = ctx;
     f->trace[0].s = S_IDLE;
@@ -107,13 +108,60 @@ int64_t cubiq_fsm_stride_level_us(int64_t full, int32_t um) {
     return (full * um + CUBIQ_STRIDE_LEAP_UM / 2) / CUBIQ_STRIDE_LEAP_UM;
 }
 
+/* ---- self-correction (R35, spec in cubiq_fsm.h) */
+const cubiq_trim_cfg CUBIQ_TRIM_DRAFT = {
+    125200, 98854, 143034, 7000, 49000, 800000, 1200000, 930000,
+};
+
+void cubiq_trim_init(cubiq_trim *m, const cubiq_trim_cfg *cfg) {
+    cubiq_trim z = {0};
+    *m = z;
+    m->cfg = cfg ? *cfg : CUBIQ_TRIM_DRAFT;
+}
+
+int cubiq_trim_record(cubiq_trim *m, int32_t used_ppm, int32_t rate_mdps, int64_t flight_us, int saturated, int contact) {
+    const cubiq_trim_cfg *c = &m->cfg;
+    if (used_ppm < CUBIQ_TRIM_ONE / 10 || saturated || contact) return 0;
+    if (flight_us <= 0 || flight_us >= 1 << 18 || flight_us < c->min_us || flight_us > c->max_us) return 0;
+    if (rate_mdps < c->spin_lo_mdps || rate_mdps > c->spin_hi_mdps) return 0; /* a slipping tip ends here (F266) */
+    int64_t u2 = (int64_t)c->usual_us * c->usual_us;
+    int64_t s = flight_us * flight_us * CUBIQ_TRIM_ONE / u2;    /* < 2^18 squared x 2^20: fits */
+    s = s * CUBIQ_TRIM_ONE / used_ppm;                          /* what the flight says about the spring as built */
+    if (s <= 0) return 0;
+    m->strength[m->head] = (int32_t)s;
+    m->head = (uint8_t)((m->head + 1) % CUBIQ_TRIM_N);
+    if (m->count < CUBIQ_TRIM_N) m->count++;
+    return 1;
+}
+
+int32_t cubiq_trim_ppm(const cubiq_trim *m) {
+    if (m->count < CUBIQ_TRIM_N) return CUBIQ_TRIM_ONE;
+    int32_t v[CUBIQ_TRIM_N];
+    for (int i = 0; i < CUBIQ_TRIM_N; i++) {
+        int32_t x = m->strength[i];
+        int j = i;
+        for (; j > 0 && v[j - 1] > x; j--) v[j] = v[j - 1];
+        v[j] = x;
+    }
+    int64_t p = (int64_t)CUBIQ_TRIM_ONE * CUBIQ_TRIM_ONE / v[CUBIQ_TRIM_N / 2];
+    return p < m->cfg.lo_ppm ? m->cfg.lo_ppm : p > m->cfg.hi_ppm ? m->cfg.hi_ppm : (int32_t)p;
+}
+
+static int64_t trimmed(const cubiq_fsm *f, cubiq_gesture g, int64_t level) {
+    if (!f->trim) return level;
+    int64_t top = f->plan.v1 ? T_ARM_J200_US : T_ARM_LEAP_V0_US; /* the cam has no more travel than this */
+    int64_t v = level * f->trim_ppm / CUBIQ_TRIM_ONE;
+    if (g == G_JUMP && f->range_mm >= 200) v = v * f->trim->cfg.j200_ppm / CUBIQ_TRIM_ONE;
+    return v < top ? v : top;
+}
+
 static int64_t arm_target(const cubiq_fsm *f, cubiq_gesture g) {
-    if (g == G_JUMP) return f->range_mm >= 200 ? T_ARM_J200_US : T_ARM_J150_US;
+    if (g == G_JUMP) return trimmed(f, g, f->range_mm >= 200 ? T_ARM_J200_US : T_ARM_J150_US);
     int64_t full = f->plan.v1 ? T_ARM_LEAP_V1_US : T_ARM_LEAP_V0_US;
 #ifdef CUBIQ_R21_MUT_FIXED_LEVEL /* M19: the stride is planned but the cam still goes to the LEAP level */
     return full;
 #else
-    return cubiq_fsm_stride_level_us(full, f->stride_um);
+    return trimmed(f, g, cubiq_fsm_stride_level_us(full, f->stride_um));
 #endif
 }
 
@@ -194,6 +242,7 @@ static int cubiq_fsm_start_walk_(cubiq_fsm *f, const cubiq_plan *p, const cubiq_
     f->waiting = 0;
     f->recover_n = 0;
     f->range_mm = p->range_mm;
+    f->trim_ppm = f->trim ? cubiq_trim_ppm(f->trim) : CUBIQ_TRIM_ONE; /* frozen: a decock must undo what was armed */
     f->stride_um = 0;
     f->walk = 0;
     f->floor_um = 0;
@@ -258,9 +307,18 @@ static void start_decock(cubiq_fsm *f, int64_t target) {
 static void clear_g12(cubiq_fsm *f) {
     if (f->g12) cubiq_g12_reset(f->g12);
     if (f->g12s) cubiq_g12s_reset(f->g12s);
+    if (f->trim) f->trim->count = f->trim->head = 0; /* a fall can bend a spring: learn again */
+}
+
+static void land_trim(cubiq_fsm *f, const cubiq_inputs *in, int64_t measured) {
+    if (!f->trim || f->gesture != G_LEAP || f->stride_um != 0) return;
+    int64_t full = f->plan.v1 ? T_ARM_LEAP_V1_US : T_ARM_LEAP_V0_US;
+    int32_t used = (int32_t)(arm_target(f, G_LEAP) * CUBIQ_TRIM_ONE / full); /* after the cam's own limit */
+    cubiq_trim_record(f->trim, used, in->pitch_rate_mdps, measured, in->gyro_sat, in->contact);
 }
 
 static void land_g12(cubiq_fsm *f, const cubiq_inputs *in, int64_t measured) {
+    land_trim(f, in, measured);
     if ((!f->g12 && !f->g12s) || (f->gesture != G_LEAP && f->gesture != G_JUMP)) return;
     cubiq_g12_flight k = f->gesture == G_LEAP ? G12_LEAP : (f->range_mm >= 200 ? G12_JUMP200 : G12_JUMP150);
     if (f->g12s) { /* R33: a stride is a shorter push and spins differently (F252): not a LEAP sample */

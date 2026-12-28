@@ -895,6 +895,17 @@ entry — never editing or removing a prior one.
   whole message. The timed walk signal does not exist yet.
   Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R34.md, Section 10.
 
+  USE CASE 35 — THE BINDERY                                 2026-12-28
+  ─────────────────────────────────────────────────────────────────
+  A translator, 38, Usership tier, who binds books at the kitchen table on
+  Sundays. Both hands are covered in paste and the work is a chain of
+  waits. One HOP through the table says the paste is ready. Waxed paper
+  left on the table is a very slippery floor, which is why R35 matters
+  here: the cube must not learn a wrong strength from a bad start. Proves
+  that the cube can time a craft no phone may touch. The user-started list
+  of waits does not exist yet.
+  Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R35.md, Section 09.
+
 --------------------------------------------------------------------------------
 08 // BRAND
 --------------------------------------------------------------------------------

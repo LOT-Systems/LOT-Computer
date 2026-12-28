@@ -36,6 +36,10 @@
  * v0.7 (R22 §02-§03, D114 b; F185-F187): cubiq_fsm_start_walk(). A walk stride carries a turn floor and
  *   stays shortenable at 40 mm. cubiq_fsm_start and cubiq_fsm_start_stride are v0.6 exactly (proved by
  *   the R21 driver's diff, fuzz and scenarios built against both FSMs in scripts/cubiq-r22-walk-floor.py).
+ *
+ * v0.8 draft (R35, D154): cubiq_trim, the cube corrects its own arming from its own LEAP flight times. OFF BY DEFAULT:
+ *   f->trim is NULL after cubiq_fsm_init; the integrator sets it. NULL is v0.7 exactly (scripts/cubiq-r35-trim.py runs
+ *   every earlier driver on both).
  */
 #ifndef CUBIQ_FSM_H
 #define CUBIQ_FSM_H
@@ -102,6 +106,33 @@ typedef struct {
 
 #define CUBIQ_TRACE_MAX 96
 
+/* ---- self-correction (R34 F261, R35). A strong spring keeps the cube in the air longer; flight time^2 follows energy.
+ *   strength of this unit = median over the last 5 usable LEAPs of (flight / usual)^2 / (correction used for that LEAP)
+ *   correction            = 1 / strength, limited to [lo_ppm, hi_ppm]; 1 with fewer than 5
+ * A LEAP is usable only with a sound spin. That is a safety rule: a slipping tip also shortens the flight, and a cube
+ * that mistook it for a weak spring would arm harder and roll (R35 F266). All values are simulated, 25 deg plunger. */
+#define CUBIQ_TRIM_N 5
+#define CUBIQ_TRIM_ONE 1000000
+typedef struct {
+    int32_t usual_us;                 /* LEAP flight of the median cube */
+    int32_t min_us, max_us;           /* a flight outside is not a clean LEAP */
+    int32_t spin_lo_mdps, spin_hi_mdps; /* R34 F259: the LEAP window that supports a 150 mm JUMP */
+    int32_t lo_ppm, hi_ppm;           /* limits of the correction */
+    int32_t j200_ppm;                 /* D155: extra factor on JUMP 200 only */
+} cubiq_trim_cfg;
+extern const cubiq_trim_cfg CUBIQ_TRIM_DRAFT;
+
+typedef struct {
+    cubiq_trim_cfg cfg;
+    int32_t strength[CUBIQ_TRIM_N];   /* ppm */
+    uint8_t head, count;
+} cubiq_trim;
+
+void cubiq_trim_init(cubiq_trim *m, const cubiq_trim_cfg *cfg); /* cfg NULL = CUBIQ_TRIM_DRAFT */
+/* used_ppm: the correction in force on this LEAP. Returns 1 if the flight was recorded, 0 if ignored. */
+int cubiq_trim_record(cubiq_trim *m, int32_t used_ppm, int32_t rate_mdps, int64_t flight_us, int saturated, int contact);
+int32_t cubiq_trim_ppm(const cubiq_trim *m);
+
 typedef struct cubiq_fsm cubiq_fsm;
 typedef void (*cubiq_enter_hook)(void *ctx, cubiq_fsm *f, cubiq_state s);
 
@@ -128,6 +159,8 @@ struct cubiq_fsm {
     cubiq_g12 *g12;          /* NULL on a v.0 */
     int last_g12;            /* last cubiq_g12_result, -1 none */
     cubiq_g12s *g12s;        /* R33: NULL = off (default). Set after init: the two-sided rule replaces g12 for JUMP */
+    cubiq_trim *trim;        /* R35: NULL = off (default). Set after init */
+    int32_t trim_ppm;        /* correction frozen at the start of the gesture; CUBIQ_TRIM_ONE when off */
     cubiq_enter_hook hook;
     void *hook_ctx;
     struct { uint8_t s; int64_t t; } trace[CUBIQ_TRACE_MAX];
