@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Usership twelve months</title>
+<meta name="claude:search" content="Interactive storyboard of a twelve-month membership in a personal operating system. Step from the first day to month twelve and watch the screen gain widgets, a monthly memory letter, a badge and a year portrait. Plain black and white, label and value layout. Also: product roadmap, UX prototype, onboarding journey.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#000,#fff);--dim:light-dark(#5c5c5c,#a3a3a3);--line:light-dark(#d4d4d4,#333);--grid:light-dark(rgb(0 0 0/.16),rgb(255 255 255/.24))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Arial,Helvetica,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:clamp(20px,4vw,48px) max(16px,3vw)}
+h1,h2,h3{font-weight:400;margin:0;line-height:1.1}h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:20px}h3{font-size:16px;color:var(--dim);line-height:1.5}
+p{margin:0;max-width:66ch}small,.dim{color:var(--dim);font-size:14px}
+header p{margin-top:12px}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--line);min-height:44px;cursor:pointer;border-radius:4px}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.hatch,button:hover{background-image:linear-gradient(to right,var(--grid) 1px,transparent 1px),linear-gradient(to bottom,var(--grid) 1px,transparent 1px);background-size:4px 4px}
+#scale{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:4px;margin:28px 0 8px}
+#scale button{padding:0;height:56px}
+#scale button.done{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#scale button[aria-current=true]{outline:2px solid var(--ink);outline-offset:3px}
+nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:28px}nav button{padding:0 18px}nav span{margin-left:auto}
+#stage{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:start}
+#os{border:1px solid var(--line);border-radius:4px;padding:clamp(16px,2.4vw,32px);min-height:560px}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px}.row>span:first-child{color:var(--dim)}
+.row b{font-weight:400;padding:0 4px;margin-left:-4px;border-radius:4px}
+.sec{display:grid;margin-bottom:var(--gap)}
+.cells{letter-spacing:2px;white-space:nowrap}
+.letter{font-size:19px;line-height:1.5;margin:8px 0 14px}
+#side>div{padding:16px 0;border-top:1px solid var(--line)}#side>div:last-child{border-bottom:1px solid var(--line)}
+#side p{font-size:17px}
+section{margin-top:clamp(48px,7vw,96px)}
+#ladder>div{display:grid;grid-template-columns:minmax(110px,220px) minmax(0,1fr);gap:20px;align-items:baseline;padding:12px 0;border-top:1px solid var(--line)}
+#ladder strong{font-weight:400;font-size:clamp(28px,4.4vw,48px);line-height:1}
+#lines>div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px;padding:7px 0}
+#lines span:first-child{color:var(--dim)}
+#port{columns:2 340px;column-gap:56px}#port p{margin-bottom:14px;break-inside:avoid}
+@media(max-width:820px){#stage{grid-template-columns:minmax(0,1fr)}#os{min-height:0}}
+@media(max-width:560px){#scale{grid-template-columns:repeat(7,minmax(0,1fr))}#scale button{height:44px}.row{grid-template-columns:112px minmax(0,1fr);gap:10px}.letter{font-size:17px}#lines>div{grid-template-columns:92px minmax(0,1fr)}}
+</style></head><body><main>
+<header><h1>Usership, twelve months</h1><p>The first day is almost empty. Each month closes with a letter, a line, a word, a badge and one new part of the system. Choose a month.</p></header>
+<div id="scale" role="group" aria-label="Month"></div>
+<nav><button id="prev">Previous</button><button id="next">Next</button><span class="dim" id="season"></span></nav>
+<div id="stage"><div id="os" aria-live="polite"></div><div id="side"></div></div>
+<section><h2>What the year becomes</h2><div id="ladder"></div></section>
+<section><h2>Twelve lines, in their own words</h2><div id="lines"></div></section>
+<section><h2>The portrait: 365 words for 365 days</h2><div id="port"></div></section>
+<p class="dim" style="margin-top:48px">All entries, letters and counts are sample writing for the Machiavelli demo account. They are not historical quotations. Hatched rows are new that month.</p>
+</main>
+<script type="module">{
+// d: days in month, a: active days, m: mornings answered, c: self-care days, l: days with a Log entry, e: Log entries
+const months = [
+ {n:1,name:'Arrival',cal:'January',d:31,a:22,m:14,c:8,l:5,e:7,word:'Threshold',
+  learns:'Your mornings. What you drink, where you sit, what the first hour feels like.',
+  practice:'Answer the morning check-in. Nothing else is asked.',
+  affirm:'You came back on 22 days. That is how a record begins.',
+  opens:['Summary','Calendar'],opensWhy:'a month of check-ins can now be read back',
+  letter:'You arrived in the cold part of the year and answered fourteen mornings. Most of them said tired. You mentioned warm water, a desk facing the courtyard, and boots left at the door. You wrote seven times, always after dark. It is a small record, and it already has a shape. The day is for other people. The evening is yours.',
+  kept:'I take my boots off at the door and the day comes off with them.'},
+ {n:2,name:'Rhythm',cal:'February',d:28,a:21,m:16,c:9,l:7,e:11,word:'Evening',
+  learns:'Your hours. Which days run long, and what the next morning says about it.',
+  practice:'Close the desk at the same hour three nights a week.',
+  affirm:'16 mornings answered. The rhythm is yours, not the calendar’s.',
+  opens:['Intention','Planner'],opensWhy:'there is enough rhythm to plan around',
+  letter:'A rhythm showed itself. On nights you closed the desk before ten, the next morning usually said calm. On nights you answered letters until late, it said tired. You noticed this before the system did, and wrote it down on the ninth. Nine days had a walk in them. Eleven entries, four more than January.',
+  kept:'Nothing I decide before bread is worth keeping.'},
+ {n:3,name:'Pattern',cal:'March',d:31,a:27,m:21,c:12,l:11,e:19,word:'River',
+  learns:'What repeats. Two things that keep happening on the same day.',
+  practice:'Walk before the first letter of the day.',
+  affirm:'Three months. The walk is no longer a decision.',
+  opens:['Pattern Index','Psychology'],opensWhy:'three months is the shortest honest pattern',
+  letter:'The walk to the river became the hinge of the day. On most of the twelve days you took it, you wrote. On most of the others, you did not. You called the river a colleague who never interrupts. Twenty-one mornings answered, and hopeful appeared for the first time, on a Tuesday, in the rain.',
+  kept:'The river is the only adviser who does not want something.'},
+ {n:4,name:'Body',cal:'April',d:30,a:25,m:19,c:16,l:9,e:14,word:'Bread',
+  learns:'Sleep, food and strength. What the body asks for before the mind names it.',
+  practice:'One self-care act before noon.',
+  affirm:'16 days of care. The body keeps this record too.',
+  opens:['Needs','Dinner idea','Body'],opensWhy:'food and energy answers now have a baseline',
+  letter:'You turned toward the body this month. Sixteen days had some act of care in them, the most so far. Bread before letters became a rule you kept without effort. Your shoulder stopped appearing in your entries around the twentieth. You did not mention that it had stopped. The record noticed the silence.',
+  kept:'I have governed my appetite better than I ever governed a room.'},
+ {n:5,name:'Voice',cal:'May',d:31,a:28,m:22,c:14,l:18,e:41,word:'Ink',
+  learns:'Your own words. The phrases you use when no one is asking a question.',
+  practice:'Write one line in the Log before sleep. One is enough.',
+  affirm:'41 entries. The story is written in your words now.',
+  opens:['Arc','Story'],opensWhy:'the Log holds enough of your own language to quote',
+  letter:'You stopped answering and started writing. Forty-one entries, more than the first three months together. They grew longer after the tenth, when you began a page about a difficult friend and did not finish it. You use the word patience when you mean waiting, and the word fortune when you mean weather. The questions are shorter now because you are saying more.',
+  kept:'I write to find out what I have already decided.'},
+ {n:6,name:'Mirror',cal:'June',d:30,a:26,m:20,c:13,l:14,e:27,word:'Half',
+  learns:'Change. January and June, read side by side.',
+  practice:'Reread your first letter. Answer it in one line.',
+  affirm:'Six months. January would recognize you, and be surprised.',
+  opens:['Journey','Indexes'],opensWhy:'there are two halves to compare',
+  letter:'Half the year is written. In January most mornings said tired. In June most said calm. In January you wrote only after dark; in June nine entries came before noon. One thing has not moved: you still leave your boots at the door, and you still mention it. The unfinished page about the friend is finished. It took five lines.',
+  kept:'I was waiting for the season to change. It was waiting for me.'},
+ {n:7,name:'Others',cal:'July',d:31,a:24,m:15,c:11,l:7,e:10,word:'Table',
+  learns:'The people in the record. Who gives strength, and who costs it.',
+  practice:'Send one message to a person you wrote about.',
+  affirm:'You made room at the table. The record is quieter and warmer.',
+  opens:['Cohort','Connect','Community Wellness'],opensWhy:'you know your own pattern before you see others’',
+  letter:'You wrote less and sat with people more. Ten entries, and eight of them have someone else in them. Dinner moved later and lasted longer. The mornings after company said grateful, a word you had not used before this month. You ate outdoors when the heat allowed. Fewer lines in the Log is not less of a month.',
+  kept:'A long table forgives a short temper.'},
+ {n:8,name:'Weather',cal:'August',d:31,a:9,m:4,c:3,l:2,e:2,word:'Still',
+  learns:'Context. Heat, light, season and place, and what they do to you.',
+  practice:'Rest. The month opens whether or not you write.',
+  affirm:'The month is yours either way. Nothing was lost.',
+  opens:['Context','Biofield State'],opensWhy:'a season of weather sits beside a season of moods',
+  letter:'A quiet month. You were here on nine days and wrote twice, both times about the heat. That is all the record says, so that is all this letter says.',
+  kept:'Too hot for opinions.'},
+ {n:9,name:'Practice',cal:'September',d:30,a:26,m:22,c:17,l:12,e:22,word:'Return',
+  learns:'What stays. The habits that no longer need a reminder.',
+  practice:'Choose the one routine you would keep if you kept only one.',
+  affirm:'You returned. 22 mornings, without being asked twice.',
+  opens:['Recognized Patterns','Directive'],opensWhy:'a pattern that survives a break can be trusted',
+  letter:'You came back on the second and took the river walk the same day, as if August had been a comma. Seventeen days of care, the most so far. Nothing had to be rebuilt. The desk closed before ten on most nights and you no longer wrote about it. A routine stops being news when it becomes yours.',
+  kept:'I did not begin again. I continued.'},
+ {n:10,name:'Foresight',cal:'October',d:31,a:29,m:25,c:18,l:15,e:29,word:'Harvest',
+  learns:'What comes next. The hard week, seen a few days before it arrives.',
+  practice:'Prepare on Sunday for the hour you know will be hard.',
+  affirm:'You saw the hard week coming, and you packed for it.',
+  opens:['Signal Bus','Quantum OS'],opensWhy:'the record is long enough to look forward',
+  letter:'The heavy week came in the middle of the month, as it did in February and in May. This time you saw it. You planned two early nights and moved one dinner. The mornings in that week said calm four times out of six. Eighteen days of care, the highest count yet. You are no longer surprised by yourself.',
+  kept:'Fortune arrives on schedule if you have kept the schedule.'},
+ {n:11,name:'Authorship',cal:'November',d:30,a:28,m:24,c:17,l:17,e:38,word:'Author',
+  learns:'What you would change. You correct the story and the system keeps the correction.',
+  practice:'Edit one letter from this year. Strike a line, or add one.',
+  affirm:'You corrected the record. It is more true, and it is yours.',
+  opens:['Citizen Index','Architect'],opensWhy:'the last tools show how the system itself works',
+  letter:'You went back and changed the record. In the February letter you struck the word tired and wrote unwilling. In the July letter you added a name. Thirty-eight entries, several of them replies to your own earlier lines. The system asked one question a day and you often answered a better one.',
+  kept:'I would rather be corrected by myself than praised by anyone else.'},
+ {n:12,name:'Portrait',cal:'December',d:31,a:30,m:27,c:20,l:21,e:46,word:'Whole',
+  learns:'The whole. A year of days, read as one person.',
+  practice:'Read the year on the last evening. Then write the first line of the next.',
+  affirm:'One year. The portrait is finished, and still open.',
+  opens:['LOT® AI','Portrait'],opensWhy:'there is a year to speak from',
+  letter:'Thirty days present, twenty-seven mornings, forty-six entries: the fullest month of the year. You gave away two coats and kept the old boots. On the shortest day you walked to the river in the dark and wrote about the light on the far bank. In January the evening was yours. By December the morning is too.',
+  kept:'The door is the same. I come through it differently.'},
+]
+const seasons=[
+ {n:1,name:'Awakening',months:[1,2,3],ai:'It asks',q:8,density:'breathable',text:'The system learns your hours. It asks often and assumes nothing.'},
+ {n:2,name:'Exploration',months:[4,5,6],ai:'It connects',q:5,density:'comfortable',text:'Body, words and change over time. Questions refer to what you said before.'},
+ {n:3,name:'Integration',months:[7,8,9],ai:'It listens',q:3,density:'compact',text:'People, weather, habit. The system says less because it has less to ask.'},
+ {n:4,name:'Mastery',months:[10,11,12],ai:'It hands over the pen',q:1,density:'dense',text:'It looks ahead, takes your corrections, and gives you the year.'},
+]
+const portrait=`You arrived in January with cold hands and a rule about boots. The first weeks of your record are mostly the word tired, written after dark, by someone who gave the day away and kept only the evening.
+
+Then a rhythm appeared. You learned that a desk closed before ten makes a calmer morning. You learned it in February, before the system did. In March you began to walk to the river, and the walking brought the writing with it. That was the hinge of the year. Almost everything good that followed can be traced to it.
+
+Spring belonged to the body and the voice. You ate before you worked. A shoulder stopped hurting, and you forgot to mention it. In May you wrote more than in the three winter months together, and some of it was hard. There was a page about a friend that you could not finish. In June you finished it, in five lines. It did not take much. A desk, a lamp, a page, and ten minutes nobody else had asked for.
+
+By summer the record had other people in it. Dinners grew longer and entries grew fewer, and the mornings after company said grateful. Then August came, and you wrote twice, both times about the heat. Nothing was lost in that silence. You returned on the second of September and walked to the river the same day.
+
+Autumn was the season you stopped being surprised by yourself. The heavy week came as it always comes, and you had already moved a dinner and planned two early nights. In November you corrected your own story. You struck the word tired and wrote unwilling. It was the most honest edit of the year.
+
+December was the fullest month. You gave away two coats and kept the boots. On the shortest day you walked out in the dark to look at the light on the far bank.
+
+What stayed the same: the boots, the bread, the river, the closed desk. What changed: the morning. In January it belonged to other people. Now you are awake before they need you, and the first hour is yours.
+
+The record is whole. Tomorrow it continues.`
+const rows=[ // on-screen widgets: opens = month at whose close it appears; labels are the ones in src/client/components
+ {o:0,l:'Sky',v:n=>['Clear','Clear','Fog','Light rain','Few clouds','Sunny','Clear','Heat','Heat','Few clouds','Light rain','Fog','Clear'][n]},
+ {o:0,l:'Biofield',v:n=>['How is your morning?','Tired','Calm','Hopeful','Calm','Energized','Calm','Grateful','—','Calm','Calm','Grounded','Grounded'][n]},
+ {o:0,l:'Cleanness',v:n=>['Step outside and get sunlight (5 mins)','Warm water before anything else (2 mins)','Close the desk before ten (1 min)','Walk to the river (20 mins)','Stretch the left shoulder (5 mins)','Sit without writing (5 mins)','Walk before noon (20 mins)','Eat outdoors (30 mins)','Rest in the shade (20 mins)','Walk to the river (20 mins)','Early night (1 min)','Reread February (5 mins)','Read your year (4 mins)'][n]},
+ {o:1,l:'Summary',v:n=>'Mornings run calmer after an early night'},
+ {o:2,l:'Intention',v:n=>n<6?'Bread before letters':'Keep the first hour'},
+ {o:3,l:'Pattern Index',v:n=>'Walk, then writing'},
+ {o:4,l:'Needs',v:n=>'Sleep before company'},
+ {o:4,l:'Dinner idea',v:n=>'White beans, sage, oil'},
+ {o:5,l:'Arc',v:n=>n<9?'Exploration':'Integration'},
+ {o:6,l:'Journey',v:n=>'Tired to calm, six months'},
+ {o:7,l:'Cohort',v:n=>'3 people keep the same hours'},
+ {o:8,l:'Context',v:n=>'Rain brings longer entries'},
+ {o:9,l:'Recognized Patterns',v:n=>'River walk held through a break'},
+ {o:9,l:'Directive',v:n=>'Nothing today. Continue.'},
+ {o:10,l:'Signal Bus',v:n=>'Heavy week expected in 5 days'},
+ {o:11,l:'Citizen Index',v:n=>'Author'},
+ {o:12,l:'LOT® AI',v:n=>'Ask your year anything'},
+]
+const questions=['What do you drink first in the morning?','Where do you sit when the day is over?','Which hour did you close the desk last night?','Did you write before the walk, or after?','You mentioned bread. Before letters, still?','What did patience mean today?','What would January not believe?','Who was at the table?','','Still the river?','Is it the week you expected?','Which line is no longer true?','What is the first line of the next year?']
+const depth=x=>0.5*Math.min(1,x.l/12)+0.25*Math.min(1,x.m/20)+0.25*Math.min(1,x.c/15)
+const level=s=>s<.3?'Quiet':s<.7?'Steady':'Deep'
+
+const $=i=>document.getElementById(i),sum=k=>months.reduce((t,x)=>t+x[k],0),gaps=['24px','20px','14px','8px']
+let cur=Math.min(12,Math.max(0,parseInt((location.hash.match(/^#month-(\d+)$/)||[])[1]??3)))
+const row=(l,v,isNew)=>`<div class="row"><span>${l}:</span><span><b class="${isNew?'hatch':''}">${v}</b></span></div>`
+const cells=n=>'■'.repeat(n)+'□'.repeat(12-n)
+function draw(){
+ const x=months[cur-1],nxt=months[cur],s=seasons[Math.max(0,Math.ceil(cur/3)-1)]
+ $('scale').innerHTML=Array.from({length:13},(_,i)=>`<button data-i="${i}" class="${i&&i<=cur?'done':''}" aria-current="${i===cur}" aria-label="${i?'Month '+i+', '+months[i-1].name:'First day'}">${i||'Day 1'}</button>`).join('')
+ $('season').textContent=cur?`${s.name}. ${s.ai}.`:'Before the first month'
+ $('prev').disabled=cur===0;$('next').disabled=cur===12
+ const on=rows.filter(r=>r.o&&r.o<=cur),base=rows.filter(r=>!r.o),q=questions[cur]
+ $('os').style.setProperty('--gap',gaps[s.n-1])
+ $('os').innerHTML=`<div class="sec"><span>Niccolò Machiavelli</span><span>${x?(cur===12?'December 31':x.cal+' '+x.d):'January 1'}, Florence</span></div>
+ <div class="sec">${row('Months unlocked',`${cur}/12`)}${row('Year',`<span class="cells">${cells(cur)}</span>`)}</div>
+ ${x?`<div class="sec"><h3>Memory: ${x.name}</h3><p class="letter">${x.letter}</p><p class="dim">You wrote: “${x.kept}”</p></div>`:''}
+ <div class="sec">${row('Memory',q||'No question this week.')}</div>
+ <div class="sec">${base.map(r=>row(r.l,r.v(cur))).join('')}</div>
+ ${on.length?`<div class="sec">${on.map(r=>row(r.l,r.v(cur),r.o===cur)).join('')}</div>`:''}`
+ const it=x?[['Word of the month',x.word],['Affirmation',x.affirm],['Badge',`[${String(cur).padStart(2,'0')}] ${x.name}`],['Opens',`${x.opens.join(', ')}. Because ${x.opensWhy}.`],['The record',`${x.a} of ${x.d} days, ${x.m} mornings, ${x.c} days of care, ${x.e} Log entries. Depth: ${level(depth(x)).toLowerCase()}.`]]:[['On screen','A question, a check-in, one act of care. The rest of the system waits until there is something true to put in it.']]
+ if(nxt)it.push([`Month ${nxt.n}: ${nxt.name}`,`${nxt.learns} Practice: ${nxt.practice}`]);else it.push(['Month 13','The count continues. January is read beside last January.'])
+ $('side').innerHTML=it.map(([a,b])=>`<div><h3>${a}</h3><p>${b}</p></div>`).join('')
+}
+const go=i=>{cur=Math.min(12,Math.max(0,i));try{history.replaceState(null,'','#month-'+cur)}catch{};draw()}
+$('scale').onclick=e=>{const b=e.target.closest('button');if(b){go(+b.dataset.i);$('scale').children[cur].focus()}}
+$('prev').onclick=()=>go(cur-1);$('next').onclick=()=>go(cur+1)
+addEventListener('hashchange',()=>{const m=location.hash.match(/^#month-(\d+)$/);if(m)go(+m[1])})
+const lw=months.reduce((t,x)=>t+x.letter.split(/\s+/).length,0)
+$('ladder').innerHTML=[[sum('e')+sum('m')+sum('c'),`signals: ${sum('e')} Log entries, ${sum('m')} mornings, ${sum('c')} days of care`],[lw,'words in twelve monthly letters'],[portrait.split(/\s+/).length,'words in one portrait of the year'],[12,'words, one for each month: '+months.map(x=>x.word.toLowerCase()).join(', ')]].map(([a,b])=>`<div><strong>${a}</strong><span>${b}</span></div>`).join('')
+$('lines').innerHTML=months.map(x=>`<div><span>${x.cal}</span><span>${x.kept}</span></div>`).join('')
+$('port').innerHTML=portrait.split('\n\n').map(p=>`<p>${p}</p>`).join('')
+draw()
+}</script></body></html>
