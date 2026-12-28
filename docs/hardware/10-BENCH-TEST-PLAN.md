@@ -14,7 +14,7 @@ Board: ESP32-S3-DevKitC-1-**N8R8**, version **1.1**. Version 1.0 has its colour 
 | 3V3, GND | All modules | |
 | GPIO 2 / GPIO 3 | SDA / SCL of the BME688 and RV-3028 boards | The boards bring their own pull-ups |
 | GPIO 4 / 5 / 6 / 7 | Screen adapter: SCLK / SI / SCS / DISP | |
-| RV-3028 CLKOUT | Screen EXTCOMIN | If the clock board does not bring CLKOUT out, wire GPIO 8 here instead. The picture then only gets its clock while the board is awake |
+| RV-3028 CLKOUT | Screen EXTCOMIN | If the clock board does not bring CLKOUT out: wire GPIO 8 here **and disconnect the clock board**. The firmware drives GPIO 8 only when no clock chip answers. `status` then shows `rtc=2`, and the screen has no clock while asleep: skip 3.3 and 3.4 |
 | 3V3 | Screen VDD, VDDA, EXTMODE | 1 µF from VDD to GND, close to the adapter |
 | GND | Screen VSS, VSSA | |
 | GPIO 9 | 3V3 through 10 kΩ | **Do not skip.** Left open, the board wakes up again as soon as it goes to sleep |
