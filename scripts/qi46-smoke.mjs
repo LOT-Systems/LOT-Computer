@@ -460,3 +460,36 @@ const F40={
 let failF40=0; for (const [k,miss] of Object.entries(F40)) { console.log((miss.length?'□ FAIL  ':'■ PASS  ')+k+(miss.length?' → '+JSON.stringify(miss.slice(0,30)):'')); if(miss.length) failF40++ }
 const total40=total38+Object.keys(F40).length
 console.log(`SMOKE ${total40-failF40}/${total40}`); if (failF40) process.exit(1)
+
+// ─── F42 checks: reading how a person feels ────────────────────────────────
+// Before: "My husband died" read as energy 100 and connection "deep", and 14 answers read as burnt out.
+import { readFeeling } from '../dist/server/server/utils/qi46-feeling.js'
+import { H1, H2, H3 } from './qi46/feeling-set.mjs'
+const notes=(...t)=>t.map(x=>mk('note',x)), moods=(s,k)=>[...Array(k)].map(()=>mk('emotional_checkin','Feeling '+s+' right now',{emotionalState:s}))
+const told=(k,t)=>[...Array(k)].map(()=>mk('answer','Q',{question:'Do you feel tired and sad?',answer:t}))
+const V=(l)=>buildBeingVector(l,true), Cal=(l)=>assembleQi46(l,true).calibration
+const widow=notes('My husband died in March.','My heart is broken.','I miss my wife so much it hurts.','The house is so quiet without him.','We were together thirty years.')
+const SIGN={heavy:-1,light:1,neutral:0}
+const read=[H1,H2,H3].flatMap(S=>Object.entries(S).flatMap(([k,l])=>l.map(t=>[k,t,readFeeling(t).score])))
+const wrongWay=read.filter(([k,,s])=>k==='neutral'?s!==0:s*SIGN[k]<0).map(x=>x[1])
+const silent=read.filter(([k,,s])=>k!=='neutral'&&s===0)
+const F42={
+  'F42 loss is heavy and alone, never "deep"':(v=>v.valence<-0.5&&v.connection==='disconnected'&&v.energy<=70?[]:[v])(V(widow)),
+  'F42 loss, joy and anger no longer give one calibration':new Set([widow,notes('Best day ever.','So happy.','Proud of myself.'),notes('I am furious.','So angry.','I hate this job.')].map(l=>JSON.stringify(Cal(l).weights))).size===3?[]:['same'],
+  'F42 answering questions is not a drain':V(told(20,'Tea')).energy===70&&Cal(told(20,'Tea')).maxSentences===5?[]:[V(told(20,'Tea')).energy],
+  'F42 the question\'s words are not the person\'s words':V(told(5,'Tea')).valence===0?[]:['question read'],
+  'F42 excited is light, anxious is heavy':V(moods('excited',5)).valence>0.5&&V(moods('anxious',5)).valence<-0.5?[]:['mood'],
+  'F42 everyday words are not romance':(v=>v.energy===70&&v.connection==='present'&&v.valence===0?[]:[v])(V(notes('Updated the spreadsheet.','Closed the ticket.','Touched up the paint.','Holding a meeting at 3.'))),
+  'F42 silence is not loneliness':V(notes('Made tea.')).connection==='present'?[]:['lonely'],
+  'F42 one sad line does not define a person':V(notes('So sad.')).valence>=-0.5?[]:['too strong'],
+  'F42 notes are read with no answers on file':V(notes('So happy.','So happy.')).valence>0?[]:['ignored'],
+  'F42 newest signals win, in any order given':(()=>{const o=[...Array(25)].map((_,i)=>({...mk('note','So sad.'),createdAt:new Date(Date.now()-(90+i)*864e5)})),f=[...Array(20)].map((_,i)=>({...mk('note','So happy.'),createdAt:new Date(Date.now()-i*36e5)}));return V([...o,...f]).valence>0.9?[]:['old']})(),
+  [`F42 ${read.length} plain sentences: none read the wrong way`]:wrongWay,
+  'F42 at most 18 feeling sentences go unheard':silent.length<=18?[]:silent.map(x=>x[1]),
+  'F42 risk is untouched: heavy, bright, ideation':[[heavy,'moderate'],[bright,'none'],[ideation,'elevated']].filter(([l,r])=>V(l).riskLevel!==r).map(x=>x[1]),
+  'F42 long input stays fast (under 1 s)':(()=>{const t0=Date.now();for(const s of ['not very '.repeat(8000),'my husband has just '.repeat(5000),'happy '.repeat(5000)])readFeeling(s);return Date.now()-t0<1000?[]:[Date.now()-t0]})(),
+}
+let failF42=0; for (const [k,miss] of Object.entries(F42)) { console.log((miss.length?'□ FAIL  ':'■ PASS  ')+k+(miss.length?' → '+JSON.stringify(miss.slice(0,20)):'')); if(miss.length) failF42++ }
+console.log(`F42 unheard: ${silent.length} of ${read.filter(x=>x[0]!=='neutral').length}`)
+const total42=total40+Object.keys(F42).length
+console.log(`SMOKE ${total42-failF42}/${total42}`); if (failF42) process.exit(1)

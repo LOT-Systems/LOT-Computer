@@ -25,9 +25,9 @@
 
 import type { Log } from '#shared/types'
 import { extractUserTraits, detectTraumaIndicators } from './memory/trait-extraction.js'
-import { analyzeEnergyState } from './energy.js'
+import { readPerson } from './qi46-feeling.js'
 
-export const QI46_VERSION = '0.18.0-f40'
+export const QI46_VERSION = '0.19.0-f42'
 
 // ─── Output registers ──────────────────────────────────────────────────────
 
@@ -51,9 +51,9 @@ export interface BeingVector {
   consent: boolean
   signalCount: number            // how much of the person we actually heard
   confidence: number             // 0..1 — rises with signalCount
-  energy: number                 // 0..100 (Energy analyzer)
+  energy: number                 // 0..100 (check-ins, self-care, own words)
   energyTrajectory: 'improving' | 'stable' | 'declining' | 'critical'
-  valence: number                // -1..1  journal sentiment balance
+  valence: number                // -1..1  how recent signals feel (F42)
   selfAwareness: number          // 0..100
   emotionalRange: number         // 0..100
   growth: 'emerging' | 'developing' | 'deepening' | 'integrated'
@@ -97,36 +97,23 @@ export function buildBeingVector(logs: Log[], consent: boolean): BeingVector {
   if (signals.length === 0) return empty
 
   const { psychologicalDepth: d } = extractUserTraits(logs)
-  const energy = analyzeEnergyState(logs)
+  const read = readPerson(logs) // F42
   const trauma = detectTraumaIndicators(logs)
   const risk = qi46Risk(logs, trauma)
-
-  const s = d.journalSentiment
-  const total = s.positive + s.neutral + s.challenging
-  const journalValence = total > 0 ? (s.positive - s.challenging) / total : null
-  // Fallback / blend: emotional check-ins (journal sentiment only reads notes)
-  const checkins = energy.recentTransactions.filter((t) => t.activity.startsWith('Felt ') && t.energyCost !== 0)
-  const checkinValence = checkins.length
-    ? checkins.reduce((a, t) => a + Math.sign(t.energyCost), 0) / checkins.length
-    : null
-  const valence =
-    journalValence !== null && checkinValence !== null
-      ? (journalValence + checkinValence) / 2
-      : journalValence ?? checkinValence ?? 0
 
   return {
     ...empty,
     signalCount: signals.length,
     confidence: clamp(signals.length / 60),
-    energy: energy.currentLevel,
-    energyTrajectory: energy.trajectory,
-    valence: clamp(valence, -1, 1),
+    energy: read.energy,
+    energyTrajectory: read.trajectory,
+    valence: clamp(read.valence, -1, 1),
     selfAwareness: d.selfAwareness,
     emotionalRange: d.emotionalRange,
     growth: d.growthTrajectory,
     dominantNeeds: d.dominantNeeds.slice(0, 3),
     values: d.values.slice(0, 3),
-    connection: energy.romanticConnection.connectionQuality,
+    connection: read.connection,
     riskLevel: risk.level,
     riskSignals: risk.signals,
   }

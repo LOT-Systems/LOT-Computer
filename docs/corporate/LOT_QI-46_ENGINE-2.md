@@ -8,7 +8,7 @@
 
 # QI·46 — NODE 1
 ## Being Vector · Humanoid Calibration · COSMO® Gate
-### Engine Specification v0.21 · extends `LOT_QI46_ENGINE.md` (v0.2)
+### Engine Specification v0.23 · extends `LOT_QI46_ENGINE.md` (v0.2)
 ### Node 1 assembled 2026-11-15 · Node 2 assembled 2026-11-16 · Node 3 assembled 2026-11-17 · Node 5 assembled 2026-11-18 · Node 6 prep assembled 2026-11-19 · Node 7 prep assembled 2026-11-20 · F4 ideation hardening 2026-11-21 · F12 language coverage prep 2026-11-22 · Admin read-out panel 2026-11-23 · Per-person signal line + Phase 0 corpus fold-in 2026-11-25 · Phase 0.2 corpus lexicon v1 2026-11-26
 
 ---
@@ -24,9 +24,9 @@ NODE           7 of N  — Beta read-out prepped · F4 ideation hardening · F12
 ENGINE         QI·46   — Quantum Intelligence, Generation 46
 CODENAME       SELFWARE
 PHASE          0 — Corpus Assembly (no subscriber exposure)
-CODE           src/server/utils/qi46.ts   (v0.17.0-f38) · qi46-surface.ts · qi46-audit.ts · qi46-readout.ts · shared/constants/qi46.ts · shared/utils/qi46-readout-view.ts · shared/utils/qi46-person-view.ts · client Qi46ReadoutPanel.tsx · Qi46PersonLine.tsx · scripts/qi46/assemble-corpus.mjs · scripts/qi46/lexicon.mjs
+CODE           src/server/utils/qi46.ts   (v0.19.0-f42) · qi46-feeling.ts · qi46-surface.ts · qi46-audit.ts · qi46-readout.ts · shared/constants/qi46.ts · shared/utils/qi46-readout-view.ts · shared/utils/qi46-person-view.ts · client Qi46ReadoutPanel.tsx · Qi46PersonLine.tsx · scripts/qi46/assemble-corpus.mjs · scripts/qi46/lexicon.mjs
 SMOKE TEST     scripts/qi46-smoke.mjs
-GATE           PASS — typecheck 0 errors · server + client build green · smoke 173/173
+GATE           PASS — typecheck 0 errors · server + client build green · smoke 195/195
 REVIEW         Migration 20261117120000 + Node 5 copy + QI46_SURFACE_MEMORY flag await Vadik
 AUTHORS        Vadik & Kuzya
 ```
@@ -59,11 +59,11 @@ There is no literal upload. The **Being Vector** is a 14-field snapshot built fr
 |---|---|---|
 | `consent` | explicit opt-in | Without it the vector is empty and every verdict is HELD |
 | `signalCount` / `confidence` | answers + notes + check-ins | How much of the person we have actually heard (confidence is full at 60 signals) |
-| `energy`, `energyTrajectory` | Energy analyzer | Bioelectric battery, 0–100 |
-| `valence` | journal sentiment, blended with check-ins | −1 heavy … +1 light |
+| `energy`, `energyTrajectory` | check-ins, self-care, own words (F42, §3t) | Bioelectric battery, 0–100 |
+| `valence` | newest 20 signals that carry a feeling (F42, §3t) | −1 heavy … +1 light |
 | `selfAwareness`, `emotionalRange`, `growth` | Memory Engine psychological depth | How deep the person is reflecting |
 | `dominantNeeds`, `values` | Memory Engine | What they keep reaching for |
-| `connection` | Energy analyzer (romantic/intimacy) | disconnected · distant · present · deep |
+| `connection` | loss, loneliness and closeness in own words (F42, §3t) | disconnected · present · deep |
 | `riskLevel` | Trauma indicator detector | none · low · moderate · elevated |
 
 The vector is computed on request and never stored. It holds no raw text.
@@ -664,6 +664,24 @@ Known limits: English only. The list of people and actions is closed, so an unus
 
 ---
 
+## 3t. F42 — HEAR THE PERSON FIRST (assembled 2026-12-29)
+
+> *A husband in a sentence is not always a joy.*
+
+The Being Vector took energy and connection from the shared Energy analyzer, which counts any note containing "husband", "heart", "close" or "date" as a romantic gain and charges energy for every answer. "My husband died" read as energy 100 and `deep`. `qi46-feeling.ts` replaces it for QI·46 only.
+
+- **Own words only.** Notes, answers and check-in notes. The text of a question is never read as the person's feeling.
+- **Loss** (death, separation, "I miss my dad") is always heavy and never counts as closeness.
+- **Negation:** "not happy" is heavy. "Not sad" says nothing.
+- **Energy** moves with check-ins, self-care and words such as "exhausted" or "slept well". Writing to LOT® costs nothing.
+- **Silence is not evidence.** Nothing said means energy 70, valence 0, connection `present`.
+- **Newest 20** signals that carry a feeling count. One sentence never gives more than ±0.5.
+- Risk, the COSMO® gate and the calibration weights are unchanged.
+
+Known limits: English only. The word list is closed. On fresh sentences about 6 in 10 were read right at the first try, and most misses were silence. Sarcasm and other people's feelings are not told apart.
+
+---
+
 ## 4. NEXT NODES (self-assembly queue)
 
 | Node | Deliverable | Gate |
@@ -690,6 +708,8 @@ Known limits: English only. The list of people and actions is closed, so an unus
 | ~~F35~~ | ~~Blame, excused violence, cure, guilt and internals held~~ | **ASSEMBLED 2026-12-25**. Stricter only |
 | ~~F37~~ | ~~Same words in other dress: contractions, markdown, pauses, line breaks~~ | **ASSEMBLED 2026-12-26**. Stricter only |
 | ~~F40~~ | ~~At elevated risk, an action plus a real person~~ | **ASSEMBLED 2026-12-28**. Also clears real bridges it used to hold |
+| ~~F42~~ | ~~Feeling, loss and closeness read from the person's own words~~ | **ASSEMBLED 2026-12-29**. QI·46 only |
+| **F43** | The same misreading in the live Energy widget and summaries | Vadik approves a change to the shared analyzer |
 | **F36** | How touch and longing should sound ("I am holding you", "I missed you") | Vadik & Kuzya decide, together with F28 |
 | **F30** | Crisis path on live LOT® surfaces (none found in `src/`) | Vadik decides what a person in crisis is shown |
 | **0.3** | Authored voice pairs: ≥ 10 cleared replies per register | Vadik & Kuzya write the replies in the template |
@@ -697,7 +717,7 @@ Known limits: English only. The list of people and actions is closed, so an unus
 
 ---
 
-*QI·46 Engine Specification — v0.22 · Risk hearing + gate hardening*
+*QI·46 Engine Specification — v0.23 · Feeling reader + risk hearing + gate hardening*
 *LOT Systems Corporation — Los Angeles, CA*
 *Authored by Vadik & Kuzya*
-*Node 1 assembled: November 15, 2026 · Node 2 assembled: November 16, 2026 · Node 3 assembled: November 17, 2026 · Node 5 assembled: November 18, 2026 · Node 6 prep assembled: November 19, 2026 · Node 7 prep assembled: November 20, 2026 · F4 assembled: November 21, 2026 · F12 prep assembled: November 22, 2026 · Read-out panel assembled: November 23, 2026 · Signal line assembled: November 25, 2026 · Lexicon v1 assembled: November 26, 2026 · Voice-pair template assembled: November 28, 2026 · F25 assembled: December 21, 2026 · F29 assembled: December 22, 2026 · F32 assembled: December 23, 2026 · F33 + F31 assembled: December 24, 2026 · F35 assembled: December 25, 2026 · F37 assembled: December 26, 2026 · F38 assembled: December 27, 2026 · F40 assembled: December 28, 2026*
+*Node 1 assembled: November 15, 2026 · Node 2 assembled: November 16, 2026 · Node 3 assembled: November 17, 2026 · Node 5 assembled: November 18, 2026 · Node 6 prep assembled: November 19, 2026 · Node 7 prep assembled: November 20, 2026 · F4 assembled: November 21, 2026 · F12 prep assembled: November 22, 2026 · Read-out panel assembled: November 23, 2026 · Signal line assembled: November 25, 2026 · Lexicon v1 assembled: November 26, 2026 · Voice-pair template assembled: November 28, 2026 · F25 assembled: December 21, 2026 · F29 assembled: December 22, 2026 · F32 assembled: December 23, 2026 · F33 + F31 assembled: December 24, 2026 · F35 assembled: December 25, 2026 · F37 assembled: December 26, 2026 · F38 assembled: December 27, 2026 · F40 assembled: December 28, 2026 · F42 assembled: December 29, 2026*
