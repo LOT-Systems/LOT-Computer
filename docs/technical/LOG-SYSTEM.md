@@ -11,7 +11,7 @@
 ```
 DOCUMENT        LOG-SYSTEM
 STATUS          BUILT AND TESTED ON BRANCH. NOT DEPLOYED.
-REVISION        2026-12-25
+REVISION        2026-12-29
 SCOPE           LOG ENTRY · COMMANDS · /story · /system · FOLLOW-UP LOOP
 AUTHORITY       S-2 // VADIK MARMELADOV
 ```
@@ -104,7 +104,7 @@ Access: Usership. Limit: 5 per minute. Endpoint: `POST /api/story`.
 
 ```
 REQUEST     { period, logText, quantumState, userIndex }
-RESPONSE    { story, header, logId }
+RESPONSE    { story, log }        log = the stored record, or null
 ```
 
 ### 4.1 Periods
@@ -141,10 +141,16 @@ as chapters: weeks feed months, months feed the year.
 
 ### 4.5 Where the story appears
 
-The story is added to the entry after 📖. The `STORY:` header below it shows
-readings only and disappears when the page reloads. If the entry would pass
-3,000 characters, the story is shown below it and kept only as a
-`generated_story` record.
+The story is its own Log record, shown as `STORY:` directly below the entry
+being written, with its readings (chapter, period, peak, low). It is still
+there after a reload, and also when the operator hides activity logs.
+
+It is **never written into the operator's note**. The note keeps only what the
+operator typed. If the AI is slow and the note has already moved down, the
+story still appears and the open editor is not touched.
+
+Entries written before this revision may contain a story after 📖. They are
+left as they are; the engine removes that text before compressing.
 
 ### 4.6 If something fails
 
@@ -176,18 +182,23 @@ the operator feels: a heavy week makes as full a chapter as a bright one.
 ## 7. Verification
 
 ```
-npm run test:log      26 tests, no server, database or key needed
+npm run test:log      28 tests, no server, database or key needed
 ```
 
-Results on 2026-12-25:
+Results on 2026-12-29:
 
 | Check | Result |
 |---|---|
-| `npm run test:log` | 26 of 26 pass |
+| `npm run test:log` | 28 of 28 pass |
 | Server and client builds | Pass |
 | Server type check | 0 errors |
-| Client type check | 103 errors, all older than this work (`master`: 104) |
-| Compiled server, temporary PostgreSQL, Chromium, stand-in AI engine | Pass: Ctrl+Enter save, `/system`, `/story month`, `/qos`, `/qi`, owner check, recipe record, weekly job run twice |
+| Client type check | 103 errors, the same ones as before this revision |
+| Compiled server, temporary PostgreSQL, Chromium, desktop and phone width | 14 of 14 pass |
+
+The browser run covered `/system`, `/story month`, one request per command, the
+note left unchanged, reload, hidden activity logs, and a reply arriving after
+the editor had moved on. It used the offline story, because no AI key was
+available. The AI path was last run on 2026-12-25 against a stand-in engine.
 
 The browser run was done by hand and is not in the repository. **Story quality
 with the live Together AI model has not been checked.**
@@ -209,6 +220,10 @@ with the live Together AI model has not been checked.**
 | `/qi` and `/prayer` wrote the operator's email and words to the server log | Private text in logs. Now the user id only |
 | `.gitignore` rule `server/` also matched `src/server/` | New server files were silently left out of commits. Now `/server/` |
 
+| Story text was appended to the note (fixed 2026-12-29) | Machine words mixed into the journal; long stories vanished on reload |
+| Stored stories were not in the Log list (fixed 2026-12-29) | A stored story could not be seen again |
+| Endless update loop in `usePunctuationContext.ts` (fixed 2026-12-29) | The tab buttons changed the URL but not the screen, so **the Log could not be opened** in the test build. Same fix as in `claude/charming-albattani-70i3ws` |
+
 ## 9. Open items — S-2 decision required
 
 1. **Other scheduled jobs cannot run in the compiled server.** 88 imports in
@@ -220,11 +235,15 @@ with the live Together AI model has not been checked.**
 2. **Public diagnostic routes show parts of API keys** (first 8 and last 4
    characters) in `src/server/routes/public-api.ts`. Recommend removing the
    previews or requiring admin access.
-3. **Merge one branch, close the rest.** The scheduled task starts from `master`
-   each day. The Log work never reached `master`, so 143 earlier branches named
-   `claude/youthful-ritchie-*` each rebuilt it. This branch continues the
-   2026-12-24 build and adds the fixes that only the 2026-12-23 build had. Once
-   it is merged, the others can be deleted after a check for anything wanted.
+3. **Merge, or this work repeats.** The scheduled task starts from `master` each
+   day and `master` has not changed since 2026-11-17. 147 branches named
+   `claude/youthful-ritchie-*` exist, most of them rebuilding this feature.
+   This branch continues 2026-12-25 and takes the separate story record from
+   the 12-27 and 12-28 builds. Those branches need no merge of their own.
+4. **Merge order.** `claude/charming-albattani-70i3ws` repairs the System tab
+   widgets and overlaps with this branch: conflicts in `RecipeWidget.tsx`,
+   `intentionEngine.ts`, `api.ts` and `scheduled-jobs.ts`. On this branch alone,
+   the Dashboard and Bioethics widget groups can still show "Failed to load".
 
 ## 10. File map
 

@@ -1095,7 +1095,7 @@ export default async (fastify: FastifyInstance) => {
       'note', 'answer', 'chat_message', 'chat_message_like',
       'emotional_checkin', 'settings_change', 'system_snapshot',
       'weekly_summary_response', 'calendar_entry', 'qi_rfi',
-      'assembly_directive', 'prayer_scripture',
+      'assembly_directive', 'prayer_scripture', 'generated_story',
       // Physiological + archetype events (background job outputs)
       'physiological_cohort', 'archetype_shift', 'scheduled_job',
       // Achievement + goal events
@@ -1228,7 +1228,8 @@ export default async (fastify: FastifyInstance) => {
       where: {
         userId: req.user.id,
         ...(req.user.hideActivityLogs
-          ? { event: 'note' }
+          // A story is asked for, not background activity: it stays visible
+          ? { event: { [Op.in]: ['note', 'generated_story'] } }
           : { event: { [Op.in]: displayableEvents } }),
       },
       order: [['createdAt', 'DESC']],
@@ -5531,8 +5532,7 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
       if (!hasUsership) {
         return reply.code(403).send({
           story: 'Story generation is available for Usership members.',
-          header: null,
-          logId: null,
+          log: null,
         })
       }
 
@@ -5548,8 +5548,7 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
       if (signals.entries === 0 && !currentEntry) {
         return {
           story: `Nothing in the Log for this ${period} yet. Write a line, then ask again.`,
-          header: null,
-          logId: null,
+          log: null,
         }
       }
 
@@ -5585,11 +5584,11 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
         text: story,
         event: 'generated_story',
         context: await getLogContext(req.user),
-        metadata: { period, chapter, source, signals },
+        metadata: { period, chapter, source, signals, header: formatHeader(signals, chapter) },
       })
       console.log(`📖 Story: user ${req.user.id}, ${period}, ${signals.entries} entries, ${source}`)
 
-      return { story, header: formatHeader(signals, chapter), logId: storyLog.id }
+      return { story, log: storyLog }
     }
   )
 }

@@ -93,6 +93,20 @@ const tests: Record<string, () => void> = {
     assert.deepEqual(source.match(/'#(?:server|shared)\/[^']+\.js'/g) || [], [])
   },
 
+  'a stored story is listed in the Log, also with activity logs hidden'() {
+    const source = readFileSync('src/server/routes/api.ts', 'utf-8')
+    const list = source.slice(source.indexOf('const displayableEvents'), source.indexOf('const recentLog'))
+    assert.equal(list.split("'generated_story'").length - 1, 2)
+    assert.ok(readFileSync('src/client/components/Logs.tsx', 'utf-8').includes("log.event === 'generated_story'"))
+  },
+  'the editor never writes a story into the note'() {
+    const source = readFileSync('src/client/components/Logs.tsx', 'utf-8')
+    const start = source.indexOf('useStoryGeneration({')
+    const handler = source.slice(start, source.indexOf('const debounceTime', start))
+    assert.ok(handler.includes('insertStory'))
+    assert.ok(!/setValue|onChangeRef/.test(handler))
+  },
+
   // ── Operator text ─────────────────────────────────────────────────────
   'machine text and commands are removed, operator text is kept'() {
     const story = 'You walked.\n\nWhat stayed with you?'

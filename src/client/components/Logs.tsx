@@ -21,7 +21,6 @@ import {
   COUNTRY_BY_ALPHA3,
   USER_SETTING_NAMES,
   USER_SETTING_NAME_BY_ID,
-  MAX_LOG_TEXT_LENGTH,
 } from '#shared/constants'
 import { toCelsius } from '#shared/utils'
 import {
@@ -41,6 +40,18 @@ import { getFastingState } from '#client/utils/fasting'
 const localStore = {
   logById: map<Record<string, Log>>({}),
   logIds: atom<string[]>([]),
+}
+
+/**
+ * Show a new story right below the entry being written. No refetch: that
+ * would replace the open editor. Works even if the note that asked for the
+ * story has already been pushed down.
+ */
+function insertStory(story: Log) {
+  const ids = localStore.logIds.get()
+  if (ids.includes(story.id)) return
+  localStore.logById.setKey(story.id, story)
+  localStore.logIds.set([...ids.slice(0, 1), story.id, ...ids.slice(1)])
 }
 
 export const Logs: React.FC = React.memo(function LogsInner() {
@@ -2646,6 +2657,25 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'generated_story') {
+          const header = log.metadata?.header as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="STORY:" blockView>
+                {header && (
+                  <div className="mb-8 opacity-60 tabular-nums">
+                    {header.split('\n').map((line) => (
+                      <div key={line} className="flex gap-x-[1.5rem]">
+                        <span className="min-w-[80px]">{line.slice(0, 12).trim()}</span>
+                        <span>{line.slice(12)}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="whitespace-pre-wrap">{log.text}</div>
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event === 'lot_ai_story') {
           const weekNumber    = log.metadata?.weekNumber    as number | undefined
           const weekTone      = log.metadata?.weekTone      as string | undefined
@@ -3707,7 +3737,6 @@ const NoteEditor = ({
   const [prayerLoading, setPrayerLoading] = React.useState(false)
   const [storyResponse, setStoryResponse] = React.useState<string | null>(null)
   const [storyLoading, setStoryLoading] = React.useState(false)
-  const [storyHeader, setStoryHeader] = React.useState<string | null>(null)
   const [qosResult, setQosResult] = React.useState<string | null>(null)
   const [systemHelp, setSystemHelp] = React.useState<string | null>(null)
   const [breatheEnabled, setBreatheEnabled] = React.useState(false)
@@ -3742,23 +3771,13 @@ const NoteEditor = ({
       setIsSaved(true)
     },
   })
+  // A story is its own Log record. It is never written into the note, so the
+  // journal holds only what the operator wrote.
   const { mutate: submitStory } = useStoryGeneration({
     onSuccess: (data) => {
       setStoryLoading(false)
-      setStoryHeader(data.header)
-      const current = valueRef.current
-      const separator = current.trim() ? '\n\n' : ''
-      const updated = current + separator + '📖 ' + data.story
-      // Only a stored story joins the journal, and only if it fits: the
-      // server cuts text at the limit. Otherwise it is shown below the entry.
-      if (!data.logId || updated.length > MAX_LOG_TEXT_LENGTH) {
-        setStoryResponse(data.story)
-        return
-      }
-      setValue(updated)
-      valueRef.current = updated
-      onChangeRef.current(updated)
-      setIsSaved(true)
+      if (data.log) insertStory(data.log)
+      else setStoryResponse(data.story)
     },
     onError: (error) => {
       const message = (error.response?.data as { story?: string } | undefined)?.story
@@ -4147,7 +4166,6 @@ const NoteEditor = ({
       last.story = story
       setStoryLoading(true)
       setStoryResponse(null)
-      setStoryHeader(null)
       submitStory({
         logText: settledValue,
         period: story,
@@ -4423,20 +4441,10 @@ const NoteEditor = ({
             </Block>
           </div>
         )}
-        {(storyLoading || storyHeader || storyResponse) && (
+        {(storyLoading || storyResponse) && (
           <div className="mt-8">
             <Block label="STORY:" blockView>
               {storyLoading && <div className="opacity-40 tracking-widest">...</div>}
-              {storyHeader && (
-                <div className="opacity-40 tabular-nums">
-                  {storyHeader.split('\n').map((line) => (
-                    <div key={line} className="flex gap-x-[1.5rem]">
-                      <span className="min-w-[80px]">{line.slice(0, 12).trim()}</span>
-                      <span>{line.slice(12)}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
               {storyResponse && (
                 <div className="opacity-60 whitespace-pre-wrap">{storyResponse}</div>
               )}

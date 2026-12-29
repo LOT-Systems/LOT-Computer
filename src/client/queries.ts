@@ -910,7 +910,7 @@ export const useStoryGeneration = createMutation<
   },
   {
     story: string
-    header: string | null
-    logId: string | null
+    /** The stored story. Null when there was nothing to compress. */
+    log: Log | null
   }
 >('post', '/api/story')
