@@ -31,6 +31,7 @@ import { toCelsius } from '#shared/utils'
 import { getLogContext } from './logs.js'
 import { aiEngineManager, type EnginePreference } from './ai-engines.js'
 import { extractGoals, type ExtractedGoal } from './goal-understanding.js'
+import { getChapterContext } from './usership.js'
 
 let anthropicClient: Anthropic | null = null
 
@@ -767,7 +768,7 @@ Recent activity logs (for additional context):
   `.trim()
   const formattedLogs = logs.map(formatLog).filter(Boolean).join('\n\n')
 
-  const fullPrompt = head + quantumContext + plannerContext + goalContext + '\n\n' + formattedLogs
+  const fullPrompt = head + quantumContext + plannerContext + goalContext + getChapterContext(user) + '\n\n' + formattedLogs
 
   console.log(`📨 Prompt built: ${fullPrompt.length} chars total`)
   console.log(`   - Head section: ${head.length} chars`)

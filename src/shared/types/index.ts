@@ -6,6 +6,8 @@
  * Made in the USA | brand.lot-systems.com
  */
 
+import type { UsershipEvolution } from '../utils/usership';
+
 // Enums
 export enum UserTag {
   Admin = 'Admin',
@@ -273,6 +275,8 @@ export type PublicProfile = {
   memoryStory?: string;
   privacySettings: UserPrivacySettings;
   tags?: string[];
+  // Finished Usership year (demo account only; members' chapters stay private)
+  usership?: Pick<UsershipEvolution, 'completed' | 'unlocked' | 'chapters'>;
   profileVisits?: number;
   isPrivate?: boolean; // True when profile is in private mode
   theme?: {

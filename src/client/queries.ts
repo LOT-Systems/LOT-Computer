@@ -27,6 +27,7 @@ import {
 } from '#shared/types'
 import dayjs from '#client/utils/dayjs'
 import { DATE_TIME_FORMAT } from '#shared/constants'
+import type { UsershipEvolution } from '#shared/utils/usership'
 
 const api = axios.create({
   baseURL: '/',
@@ -287,6 +288,15 @@ export const useMyMemoryStory = () =>
   })()
 
 // Get user's psychological profile (archetypes, values, patterns)
+export const useUsershipEvolution = createQuery<UsershipEvolution>(
+  '/api/usership/evolution',
+  {
+    staleTime: 30 * 60 * 1000, // a month does not change by the minute
+    refetchOnWindowFocus: false,
+    retry: 1,
+  }
+)
+
 export const useProfile = () =>
   createQuery<{
     hasUsership: boolean

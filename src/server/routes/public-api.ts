@@ -14,6 +14,7 @@ import * as weather from '#server/utils/weather'
 import { extractUserTraits, determineUserCohort, calculateCorrelatedIndexes } from '#server/utils/memory'
 import { generateMemoryStory } from '#server/utils/memory/story-generator'
 import { aiEngineManager } from '#server/utils/ai-engines'
+import { DEMO_USERSHIP } from '#server/utils/usership-demo'
 import { AI_ENGINE_PREFERENCE } from '#server/utils/memory/constants'
 import config from '#server/config'
 import { toCelsius } from '#shared/utils'
@@ -791,6 +792,8 @@ export default async (fastify: FastifyInstance) => {
           showMemoryStory: true,
         },
         tags: ['RND', 'Usership', 'Legacy'],
+        // A finished Usership year: twelve months, twelve chapters
+        usership: DEMO_USERSHIP,
         profileVisits: ++machiavelliProfileVisits,
         localTime: now.toLocaleString('en-US', {
           timeZone: 'Europe/Rome',

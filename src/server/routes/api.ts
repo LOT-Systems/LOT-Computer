@@ -33,6 +33,7 @@ import {
 } from '#shared/constants'
 import { sync } from '../sync.js'
 import * as weather from '#server/utils/weather'
+import { getUsershipEvolution, hasUsershipTag } from '#server/utils/usership'
 import { getLogContext } from '#server/utils/logs'
 import { defaultQuestions, defaultReplies } from '#server/utils/questions'
 import { buildPrompt, completeAndExtractQuestion, generateMemoryStory, generateRecipeSuggestion, extractUserTraits, determineUserCohort, calculateIntelligentPacing } from '#server/utils/memory'
@@ -2605,6 +2606,14 @@ export default async (fastify: FastifyInstance) => {
       }
     }
   )
+
+  // Usership year: months unlocked, chapters, and the month in progress
+  fastify.get('/usership/evolution', async (req, reply) => {
+    if (!hasUsershipTag(req.user.tags)) {
+      return reply.status(403).send({ error: 'Usership required' })
+    }
+    return getUsershipEvolution(req.user)
+  })
 
   // Get user's own Memory story
   fastify.get('/memory/story', async (req, reply) => {

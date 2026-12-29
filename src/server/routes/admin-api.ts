@@ -19,6 +19,7 @@ import { Umzug, SequelizeStorage } from 'umzug'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { escapeHtml } from '../utils/security.js'
+import { hasUsershipTag } from '../utils/usership.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -367,6 +368,14 @@ export default async (fastify: FastifyInstance) => {
       // Normalize tags to lowercase for database storage
       if (body.tags) {
         body.tags = body.tags.map((tag: string) => tag.toLowerCase())
+      }
+      // First grant of Usership starts the twelve-month year. Never moved afterwards.
+      if (
+        hasUsershipTag(body.tags) &&
+        !hasUsershipTag(user.tags) &&
+        !user.metadata?.usershipSince
+      ) {
+        user.set({ metadata: { ...user.metadata, usershipSince: new Date().toISOString() } })
       }
       await user.set(body).save()
       return user
