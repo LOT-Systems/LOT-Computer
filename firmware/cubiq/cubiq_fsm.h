@@ -40,12 +40,19 @@
  * v0.8 draft (R35, D154): cubiq_trim, the cube corrects its own arming from its own LEAP flight times. OFF BY DEFAULT:
  *   f->trim is NULL after cubiq_fsm_init; the integrator sets it. NULL is v0.7 exactly (scripts/cubiq-r35-trim.py runs
  *   every earlier driver on both).
+ *
+ * v0.9 draft (R36, D156): cubiq_air, lift-off and landing from the motion sensor. OFF BY DEFAULT: f->air is NULL after
+ *   cubiq_fsm_init; the integrator sets it and feeds cubiq_air_step() every sample. NULL is v0.8 exactly.
+ *   Without it a LEAP or JUMP is timed from the PLANNED lift-off and is over no earlier than the planned flight, so a short
+ *   flight reads as the planned one (R36 F270). With it the times, the spin and "touched" come from the samples;
+ *   in->flight_us, airborne, contact, gyro_sat and pitch_rate_mdps are not used for LEAP and JUMP. HOP is unchanged.
  */
 #ifndef CUBIQ_FSM_H
 #define CUBIQ_FSM_H
 
 #include <stdint.h>
 
+#include "cubiq_air.h"
 #include "cubiq_contract.h"
 #include "cubiq_g12.h"
 
@@ -76,6 +83,7 @@ typedef enum {
 #define T_ARM_LEAP_V1_US 1000000  /* v.1 rocker cocked to the LEAP level, EST */
 #define T_ARM_J150_US 3100000     /* R10 §06: 2.8-3.4 s */
 #define T_ARM_J200_US 4100000     /* R10 §06: 3.7-4.5 s */
+#define T_AIR_MARGIN_US 30000     /* v0.9: late release + the detector's own delay, on top of 1.5x nominal */
 #define TIP_RECOVER_DDEG 250      /* R03: RECOVER above 25 deg */
 #define RECOVER_MAX 2
 #define CUBIQ_STRIDE_LEAP_UM 40000 /* the LEAP's own length: a stride of this length IS a LEAP */
@@ -160,6 +168,7 @@ struct cubiq_fsm {
     int last_g12;            /* last cubiq_g12_result, -1 none */
     cubiq_g12s *g12s;        /* R33: NULL = off (default). Set after init: the two-sided rule replaces g12 for JUMP */
     cubiq_trim *trim;        /* R35: NULL = off (default). Set after init */
+    cubiq_air *air;          /* R36: NULL = off (default). Set after init */
     int32_t trim_ppm;        /* correction frozen at the start of the gesture; CUBIQ_TRIM_ONE when off */
     cubiq_enter_hook hook;
     void *hook_ctx;

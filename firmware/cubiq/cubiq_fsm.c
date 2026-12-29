@@ -38,6 +38,8 @@ int cubiq_fsm_at_rest(const cubiq_fsm *f) {
     return (f->state == S_IDLE || f->state == S_SAFE_HOLD) && f->end < 0 && !f->redecide;
 }
 
+static int uses_air(const cubiq_fsm *f) { return f->air && (f->gesture == G_LEAP || f->gesture == G_JUMP); }
+
 static void go(cubiq_fsm *f, cubiq_state nxt, int64_t dur) {
     if (!(TABLE[f->state] & B(nxt))) {
         f->illegal++;
@@ -55,6 +57,8 @@ static void go(cubiq_fsm *f, cubiq_state nxt, int64_t dur) {
     f->state = nxt;
     f->entry = f->t;
     f->end = dur < 0 ? -1 : f->t + dur;
+    if (f->air && nxt == S_ARMED) cubiq_air_rest(f->air);
+    if (f->air && nxt == S_FIRE) cubiq_air_arm(f->air);
     if (f->n < CUBIQ_TRACE_MAX) {
         f->trace[f->n].s = (uint8_t)nxt;
         f->trace[f->n].t = f->t;
@@ -444,10 +448,29 @@ static void complete(cubiq_fsm *f, const cubiq_inputs *in) {
         f->flight_true = in->flight_us > 0 ? in->flight_us : f->flight_nom;
         f->liftoff = f->t + stroke;
         f->overrun = 0;
+        if (uses_air(f)) { /* R36: over when the sensor says so; this is only the deadline */
+            go(f, S_FLIGHT, stroke + f->flight_nom + f->flight_nom / 2 + T_AIR_MARGIN_US);
+            break;
+        }
         go(f, S_FLIGHT, stroke + f->flight_true);
         break;
     }
     case S_FLIGHT:
+        if (uses_air(f)) { /* R36: the deadline has passed without a landing */
+            if (f->air->phase == AIR_HIT && !f->overrun) { /* just touched something: one more look, once */
+                f->overrun = 1;
+                f->end = f->t + f->air->cfg.land_us + 1000;
+            } else if (f->air->phase == AIR_FLY && f->air->free_t >= 0) { /* weightless now: falling, touched or not */
+                f->fall_latch = 1;
+                clear_g12(f);
+                f->reason = "flight_overrun";
+                go(f, S_SAFE_HOLD, -1);
+            } else { /* never left the table, or was caught: nothing to learn from */
+                f->reason = f->air->phase == AIR_PUSH ? "no_liftoff" : "touched_in_flight";
+                go(f, S_LAND, 0);
+            }
+            break;
+        }
         if (in->airborne) {
             if (!f->overrun) { /* F97: not down yet. Wait to 1.5x nominal, then it is a fall. */
                 f->overrun = 1;
@@ -539,6 +562,16 @@ static int preempt(cubiq_fsm *f, const cubiq_inputs *in) {
     }
     if (s == S_ARMED && f->waiting && in->imu_still) { recheck(f, in); return f->state != S_ARMED; }
     if (s == S_ARMED && f->waiting && in->free_ahead_mm < runway(f, f->gesture)) { recheck(f, in); return 1; }
+    if (s == S_FLIGHT && uses_air(f)) {
+        if (f->air->phase != AIR_DONE) return 0;
+        cubiq_inputs m = *in;
+        m.pitch_rate_mdps = cubiq_air_rate_mdps(f->air);
+        m.gyro_sat = f->air->saturated;
+        m.contact = f->air->contact;
+        land_g12(f, &m, cubiq_air_flight_us(f->air));
+        go(f, S_LAND, 0);
+        return 1;
+    }
     if (s == S_FLIGHT && f->overrun && !in->airborne) { /* came down late: land, G12 refuses the time */
         land_g12(f, in, f->t - f->liftoff);
         go(f, S_LAND, 0);
