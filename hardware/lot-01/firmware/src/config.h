@@ -59,3 +59,4 @@
 #define NVS_TOKEN           "token"
 #define NVS_LAST_ID         "mid"
 #define NVS_LAST_TXT        "mtxt"
+#define NVS_FW_TRY          "fwtry"    // "<version>:<attempts>" of the last firmware update (FW-06)

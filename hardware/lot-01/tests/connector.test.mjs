@@ -49,7 +49,7 @@ t('queue: priority desc, then oldest; expired dropped; rule not repeated', () =>
   ] }
   assert.equal(m.pickNote(dev, now, dayjs()).note.id, 'b')
   assert.equal(dev.q.length, 2)
-  const d2 = { q: [], lastNoteId: m.ruleMessage(undefined, dayjs('2026-12-16T10:05:00')).id }
+  const d2 = { q: [], sent: [m.ruleMessage(undefined, dayjs('2026-12-16T10:05:00')).id] }
   assert.equal(m.pickNote(d2, now, dayjs('2026-12-16T10:20:00')).note, null)
 })
 console.log(`\n${n} tests passed`)

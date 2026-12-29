@@ -21,6 +21,7 @@ import timezone from 'dayjs/plugin/timezone.js'
 import { sequelize } from '#server/utils/db'
 import { aiEngineManager } from '#server/utils/ai-engines'
 import { getLogContext } from '#server/utils/logs'
+import { loadRelease, offeredVersion } from './device-firmware.js'
 
 dayjs.extend(utc)
 dayjs.extend(timezone)
@@ -32,6 +33,13 @@ export const NOTE_MAX = 64
 export const POLL_IDLE_S = 900
 export const POLL_BUSY_S = 60
 const AI_CACHE_MS = 60 * 60 * 1000
+/** The site stays silent from 22:00 to 06:30 local time. Notes the owner sends still arrive. */
+export const QUIET_FROM_MIN = 22 * 60
+export const QUIET_TO_MIN = 6 * 60 + 30
+/** Remembered note ids per device: more than one local day can produce (5 sensor kinds + 6 slots + 16 AI hours). */
+const SENT_MAX = 32
+/** "Falling quickly" in weather reports: more than 3.5 hPa in 3 hours. */
+export const PRESSURE_FALL_HPA = 3.6
 
 export interface QueuedNote {
   id: string
@@ -59,8 +67,10 @@ export interface LotDevice {
   fw?: string
   last?: DeviceTelemetry
   q: QueuedNote[]
-  // id of the last note handed out, so a rule note is not delivered twice
-  lastNoteId?: string
+  // ids of the site's own notes (rules, AI) already handed out, newest last, so none is delivered twice
+  sent?: string[]
+  // pressure samples [unix s, hPa] of the last 4 hours, at most one per 30 minutes
+  pr?: Array<[number, number]>
 }
 
 // ---------------------------------------------------------------------------
@@ -113,52 +123,77 @@ const CIRCADIAN: Array<[number, number, string]> = [
   [21, 30, 'Wind down. Screens off.'],
 ]
 
+export function isQuiet(local: dayjs.Dayjs): boolean {
+  const minutes = local.hour() * 60 + local.minute()
+  return minutes >= QUIET_FROM_MIN || minutes < QUIET_TO_MIN
+}
+
+/** Add a pressure sample and drop the ones older than 4 hours. */
+export function addPressure(dev: LotDevice, p: number | undefined, nowS: number) {
+  const pr = (dev.pr || []).filter(([at]) => at > nowS - 4 * 3600 && at <= nowS)
+  if (p !== undefined && (!pr.length || nowS - pr[pr.length - 1][0] >= 1800)) pr.push([nowS, p])
+  dev.pr = pr
+}
+
 /**
- * Rule note for this moment, or null. Id is stable within one local hour,
- * so the device never buzzes twice for the same note.
- * Circadian notes fire in a 30-minute window after their slot.
+ * True when the pressure fell quickly over about 3 hours. The absolute value says nothing about the weather:
+ * it is below 1000 hPa every day at more than about 150 m above sea level.
+ */
+export function pressureFalling(dev: Pick<LotDevice, 'pr' | 'last'>, nowS: number): boolean {
+  const old = (dev.pr || []).find(([at]) => nowS - at >= 2.5 * 3600 && nowS - at <= 4 * 3600)
+  return !!old && dev.last?.p !== undefined && old[1] - dev.last.p >= PRESSURE_FALL_HPA
+}
+
+/**
+ * First rule note for this moment that is not in `sent`, or null.
+ * Sensor notes: at most one per local day per kind. Circadian notes: once, in the 30 minutes after their slot.
+ * A note that was already sent never blocks the ones after it. Nothing in the quiet hours.
  */
 export function ruleMessage(
   last: DeviceTelemetry | undefined,
-  local: dayjs.Dayjs
+  local: dayjs.Dayjs,
+  sent: string[] = [],
+  falling = false
 ): { id: string; t: string; p: number } | null {
-  const hourKey = local.format('YYYYMMDDHH')
+  if (isQuiet(local)) return null
+  const day = local.format('YYYYMMDD')
   const sensor: Array<[boolean, string, string]> = [
     [last?.b !== undefined && last.b <= 10, 'bat', 'Battery low. Place on charger.'],
     [last?.iaq !== undefined && last.iaq > 150, 'iaq', 'Air is heavy. Open a window.'],
     [last?.h !== undefined && last.h < 25, 'dry', 'Dry air. Drink water.'],
     [last?.h !== undefined && last.h > 75, 'hum', 'Humid. Light layers today.'],
-    [last?.p !== undefined && last.p < 1000, 'prs', 'Pressure falling. Rain likely.'],
+    [falling, 'prs', 'Pressure falling. Rain likely.'],
   ]
-  for (const [hit, key, t] of sensor) {
-    // sensor notes: at most one per local day per kind
-    if (hit) return { id: `r-${key}-${local.format('YYYYMMDD')}`, t, p: 1 }
-  }
   const minutes = local.hour() * 60 + local.minute()
-  for (const [h, m, t] of CIRCADIAN) {
-    const slot = h * 60 + m
-    if (minutes >= slot && minutes < slot + 30) {
-      return { id: `c-${h}${m}-${hourKey}`, t, p: 1 }
-    }
-  }
-  return null
+  const due = [
+    ...sensor.filter(([hit]) => hit).map(([, key, t]) => ({ id: `r-${key}-${day}`, t, p: 1 })),
+    ...CIRCADIAN.filter(([h, m]) => minutes >= h * 60 + m && minutes < h * 60 + m + 30).map(([h, m, t]) => ({
+      id: `c-${h}${m}-${day}`,
+      t,
+      p: 1,
+    })),
+  ]
+  return due.find((n) => !sent.includes(n.id)) || null
 }
 
-/** Next note for a device: queue first (priority desc, then oldest), then rules. */
+/**
+ * Next note for a device: queue first (priority desc, then oldest), then rules.
+ * `ackId` is the id of the note the device shows now. A queued note leaves the queue only when the device
+ * reports it, so a lost reply does not lose the note.
+ */
 export function pickNote(
   dev: LotDevice,
   nowS: number,
-  local: dayjs.Dayjs
+  local: dayjs.Dayjs,
+  ackId?: string
 ): { note: { id: string; t: string; p: number } | null; fromQueue: boolean } {
-  dev.q = (dev.q || []).filter((n) => n.exp > nowS)
+  dev.q = (dev.q || []).filter((n) => n.exp > nowS && n.id !== ackId)
   if (dev.q.length) {
     const sorted = [...dev.q].sort((a, b) => b.p - a.p || a.at - b.at)
     const n = sorted[0]
     return { note: { id: n.id, t: n.t, p: n.p }, fromQueue: true }
   }
-  const rule = ruleMessage(dev.last, local)
-  if (rule && rule.id !== dev.lastNoteId) return { note: rule, fromQueue: false }
-  return { note: null, fromQueue: false }
+  return { note: ruleMessage(dev.last, local, dev.sent, pressureFalling(dev, nowS)), fromQueue: false }
 }
 
 // ---------------------------------------------------------------------------
@@ -218,13 +253,14 @@ export async function deviceRoutes(fastify: FastifyInstance) {
     } catch {
       local = dayjs().utc()
     }
-    let { note, fromQueue } = pickNote(dev, nowS, local)
+    const ackId = typeof req.query?.last === 'string' ? req.query.last.slice(0, 40) : undefined
+    let { note, fromQueue } = pickNote(dev, nowS, local, ackId)
     let extra: Record<string, any> = {}
 
-    if (!note && req.query?.ai === '1') {
+    if (!note && req.query?.ai === '1' && !isQuiet(local)) {
       const cache = user.metadata?.lotAiNote
       if (cache && Date.now() - cache.at < AI_CACHE_MS) {
-        if (cache.id !== dev.lastNoteId) note = { id: cache.id, t: cache.t, p: 0 }
+        if (!dev.sent?.includes(cache.id)) note = { id: cache.id, t: cache.t, p: 0 }
       } else {
         try {
           const engine = aiEngineManager.getEngine('auto')
@@ -246,18 +282,35 @@ export async function deviceRoutes(fastify: FastifyInstance) {
     }
 
     if (note) {
-      if (fromQueue) dev.q = dev.q.filter((n: QueuedNote) => n.id !== note!.id)
-      dev.lastNoteId = note.id
+      if (!fromQueue) dev.sent = [...(dev.sent || []), note.id].slice(-SENT_MAX)
+      // firmware before 0.1.6 does not send `last`: hand the note out once, as before
+      else if (ackId === undefined) dev.q = dev.q.filter((n: QueuedNote) => n.id !== note!.id)
     }
     dev.lastSeenAt = new Date().toISOString()
     await saveDevices(user, devices, extra)
 
+    const update = offeredVersion(loadRelease(), dev)
+    const waiting = dev.q.filter((n: QueuedNote) => n.id !== note?.id).length
     return {
       v: PROTOCOL_VERSION,
       s: nowS,
       ...(note ? { m: note } : {}),
-      n: dev.q.length ? POLL_BUSY_S : POLL_IDLE_S,
+      ...(update ? { u: update } : {}),
+      n: waiting ? POLL_BUSY_S : POLL_IDLE_S,
     }
+  })
+
+  // Firmware updates (FW-06). The signature is checked by the device, not here: see device-firmware.ts.
+  fastify.get('/fw', async (req: any, reply) => {
+    const rel = loadRelease()
+    if (!rel || !offeredVersion(rel, req.lotDevice.dev)) return reply.status(204).send()
+    return { v: rel.v, size: rel.size, sha: rel.sha, sig: rel.sig }
+  })
+
+  fastify.get('/fw/bin', async (req: any, reply) => {
+    const rel = loadRelease()
+    if (!rel || !offeredVersion(rel, req.lotDevice.dev)) return reply.throw.notFound('No update')
+    return reply.type('application/octet-stream').send(rel.bin)
   })
 
   fastify.post('/copy', async (req: any, reply) => {
@@ -283,7 +336,9 @@ export async function deviceRoutes(fastify: FastifyInstance) {
 
   fastify.post('/telemetry', async (req: any) => {
     const { user, devices, dev } = req.lotDevice
-    dev.last = { ...sanitizeTelemetry(req.body), at: Math.floor(Date.now() / 1000) }
+    const nowS = Math.floor(Date.now() / 1000)
+    dev.last = { ...sanitizeTelemetry(req.body), at: nowS }
+    addPressure(dev, dev.last.p, nowS)
     if (typeof req.body?.fw === 'string') dev.fw = req.body.fw.slice(0, 16)
     dev.lastSeenAt = new Date().toISOString()
     await saveDevices(user, devices)
@@ -303,8 +358,9 @@ export async function deviceOwnerRoutes(fastify: FastifyInstance) {
     }
   })
 
-  fastify.get('/', async (req) =>
-    devicesOf(req.user).map(({ id, name, createdAt, lastSeenAt, fw, last, q }) => ({
+  fastify.get('/', async (req) => {
+    const rel = loadRelease()
+    return devicesOf(req.user).map(({ id, name, createdAt, lastSeenAt, fw, last, q }) => ({
       id,
       name,
       createdAt,
@@ -312,8 +368,9 @@ export async function deviceOwnerRoutes(fastify: FastifyInstance) {
       fw,
       last,
       queued: (q || []).length,
+      update: offeredVersion(rel, { id, fw }) || undefined,
     }))
-  )
+  })
 
   fastify.post('/pair', async (req: any, reply) => {
     const devices = devicesOf(req.user)

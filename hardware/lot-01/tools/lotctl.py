@@ -4,7 +4,7 @@ lotctl — host software that connects a LOT-01 device (firmware) to lot-systems
 
   pair       Pair a device to your LOT account (needs your browser session cookie)
   provision  Write Wi-Fi + device token into the device over USB serial
-  sim        Act as a device without hardware: pull / copy / telemetry
+  sim        Act as a device without hardware: pull / copy / telemetry / fw
   notify     Queue a pager note for your devices ("Coffee time!")
   list       List paired devices
 
@@ -88,6 +88,8 @@ def cmd_sim(a):
         sys.exit("Need --token or LOT_TOKEN")
     if a.action == "pull":
         print(*http("GET", "/api/device/v1/pull" + ("?ai=1" if a.ai else ""), token=token))
+    elif a.action == "fw":
+        print(*http("GET", "/api/device/v1/fw", token=token))
     elif a.action == "copy":
         print(*http("POST", "/api/device/v1/copy", {"id": "sim", "t": a.text or "Coffee time!"}, token=token))
     elif a.action == "telemetry":
@@ -101,7 +103,7 @@ def main():
     x = sp.add_parser("list"); x.set_defaults(f=cmd_list)
     x = sp.add_parser("notify"); x.add_argument("text"); x.add_argument("--ttl", type=int, default=3600); x.add_argument("--priority", type=int, default=1); x.set_defaults(f=cmd_notify)
     x = sp.add_parser("provision"); x.add_argument("--port", required=True); x.add_argument("--ssid"); x.add_argument("--password", default=""); x.add_argument("--token"); x.set_defaults(f=cmd_provision)
-    x = sp.add_parser("sim"); x.add_argument("action", choices=["pull", "copy", "telemetry"]); x.add_argument("--token"); x.add_argument("--text"); x.add_argument("--ai", action="store_true"); x.set_defaults(f=cmd_sim)
+    x = sp.add_parser("sim"); x.add_argument("action", choices=["pull", "copy", "telemetry", "fw"]); x.add_argument("--token"); x.add_argument("--text"); x.add_argument("--ai", action="store_true"); x.set_defaults(f=cmd_sim)
     a = p.parse_args()
     a.f(a)
 

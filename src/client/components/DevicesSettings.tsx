@@ -28,6 +28,7 @@ type DeviceRow = {
   fw?: string
   last?: { t?: number; h?: number; p?: number; iaq?: number; b?: number; at: number }
   queued: number
+  update?: string // newer firmware on the site; the device installs it on the dock
 }
 
 /** `LOT1;T:<token>;S:<ssid>;P:<pass>;` with `\ ; :` escaped (Wi-Fi QR convention). */
@@ -184,7 +185,7 @@ export const DevicesSettings = React.memo(function DevicesSettingsInner() {
               <div key={d.id} className="flex flex-wrap gap-x-16 items-baseline">
                 <span>{d.name}</span>
                 <span className="opacity-60">
-                  fw {d.fw || '?'} · seen {ago(d.lastSeenAt)}
+                  fw {d.fw || '?'}{d.update ? ` (${d.update} installs on the dock)` : ''} · seen {ago(d.lastSeenAt)}
                   {d.queued ? ` · ${d.queued} queued` : ''}
                   {telemetryLine(d.last) ? ` · ${telemetryLine(d.last)}` : ''}
                 </span>

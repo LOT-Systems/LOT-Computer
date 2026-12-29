@@ -5,7 +5,7 @@
 // Provisioning (USB-C CDC serial, 115200):
 //   wifi <ssid> <password>
 //   token lot1_<48 hex>          (from POST /api/devices/pair, or tools/lotctl.py pair)
-//   note <text> | buzz | i2c      (bench tests, doc 10)
+//   note <text> | buzz | i2c | update   (bench tests, doc 10)
 //   status | reboot | wipe | ship   (ship: arm BQ25120A ship mode off the dock; wakes on next dock, FW-04)
 
 #include <Arduino.h>
@@ -13,6 +13,7 @@
 #include <Wire.h>
 #include <Preferences.h>
 #include <esp_sleep.h>
+#include <esp_ota_ops.h>
 #include <driver/gpio.h>
 #include <Adafruit_SharpMem.h>
 #include <bme68xLibrary.h>
@@ -22,6 +23,7 @@
 #include "bq25120a.h"
 #include "note_layout.h"
 #include "haptic.h"
+#include "ota_key.h"
 
 static Adafruit_SharpMem lcd(PIN_LCD_SCK, PIN_LCD_MOSI, PIN_LCD_CS, LCD_W, LCD_H);
 static Preferences nvs;
@@ -30,6 +32,7 @@ static LotApi api;
 
 RTC_DATA_ATTR static uint32_t bootCount = 0;
 RTC_DATA_ATTR static uint32_t nextPollS = DEFAULT_POLL_S;
+RTC_DATA_ATTR static uint8_t probationWakes = 0;   // wakes of a new image that has not reached the site yet (FW-06)
 RTC_DATA_ATTR static bool lcdDrawn = false;   // false after power-on: the panel memory is undefined until the first refresh
 static rv3028::Result rtcState = rv3028::ERR_BUS;
 static bq25120a::Status chg = {bq25120a::READY, false, false, 0};
@@ -175,6 +178,41 @@ static void wifiDown() {
   WiFi.mode(WIFI_OFF);
 }
 
+// ---------------------------------------------------------------- firmware update (FW-06, rules in ota.h)
+#ifndef CONFIG_APP_ROLLBACK_ENABLE
+#error "The bootloader must support rollback (FW-06)"
+#endif
+// Without this, the Arduino core accepts every new image as soon as it starts, before we know that it works.
+extern "C" bool verifyRollbackLater() { return true; }
+
+static bool updateOnBattery = false;   // console command "update": bench only, for boards without the charger chip
+
+static bool onProbation() {
+  esp_ota_img_states_t st;
+  return esp_ota_get_state_partition(esp_ota_get_running_partition(), &st) == ESP_OK && st == ESP_OTA_IMG_PENDING_VERIFY;
+}
+
+// Call once per wake, after the site was tried. A crash needs no code here: the bootloader rolls back on any reset.
+static void judgeNewImage(bool reachedSite) {
+  if (!onProbation()) return;
+  if (reachedSite) { esp_ota_mark_app_valid_cancel_rollback(); nvs.remove(NVS_FW_TRY); }
+  else if (++probationWakes >= ota::PROBATION_WAKES) esp_ota_mark_app_invalid_rollback_and_reboot();
+}
+
+static void maybeUpdate(const String& offered) {
+  String tried = nvs.getString(NVS_FW_TRY, "");
+  const uint8_t tries = tried.startsWith(offered + ":") ? tried.substring(offered.length() + 1).toInt() : 0;
+  const bool docked = (chgState == bq25120a::OK && chg.onDock) || updateOnBattery;
+  if (ota::decide(offered.c_str(), LOT_FW_VERSION, docked, tries, OTA_PUBKEY[0] != 0) != ota::GO) return;
+  nvs.putString(NVS_FW_TRY, offered + ":" + String(tries + 1));   // before the work, so a crash counts too
+  ota::Release r;
+  if (!api.release(r) || offered != r.v || !ota::verify(r, OTA_PUBKEY)) return;
+  drawNote("Updating.", "KEEP ON DOCK");
+  if (api.install(r)) { wifiDown(); ESP.restart(); }
+  const String last = nvs.getString(NVS_LAST_TXT, "");
+  drawNote(last.length() ? last : "Ready.", "LOT");
+}
+
 // ---------------------------------------------------------------- provisioning
 static void serialConsole(uint32_t windowMs) {
   uint32_t t0 = millis();
@@ -208,6 +246,8 @@ static void serialConsole(uint32_t windowMs) {
     } else if (line == "i2c") {
       for (uint8_t a = 8; a < 0x78; a++) { Wire.beginTransmission(a); if (Wire.endTransmission() == 0) Serial.printf("0x%02X ", a); }
       Serial.println("OK i2c");
+    } else if (line == "update") {
+      updateOnBattery = true; nvs.remove(NVS_FW_TRY); Serial.println(OTA_PUBKEY[0] ? "OK update" : "ERR update: no key in this build");
     } else if (line == "wipe") {
       nvs.clear(); Serial.println("OK wipe");
     } else if (line == "reboot") {
@@ -243,6 +283,7 @@ void setup() {
   String lastId = nvs.getString(NVS_LAST_ID, "");
   String lastTxt = nvs.getString(NVS_LAST_TXT, "");
 
+  bool reachedSite = false;
   if (wifiUp()) {
     if (buttonWake && lastTxt.length()) {
       // "Copy": send the note on screen to the Log tab.
@@ -252,7 +293,8 @@ void setup() {
     }
     api.telemetry(tel);
     LotMessage m;
-    if (api.pull(m, LOT_PULL_AI)) {
+    if (api.pull(m, LOT_PULL_AI, lastId)) {
+      reachedSite = true;
       nextPollS = m.nextPollS;
       if (m.has && m.id != lastId) {
         nvs.putString(NVS_LAST_ID, m.id);
@@ -260,11 +302,15 @@ void setup() {
         drawNote(m.text, "LOT");
         buzz(m.priority >= 2 ? 2 : 1);  // pager buzz
       }
+      judgeNewImage(true);
+      if (m.update.length()) maybeUpdate(m.update);   // restarts on success
     }
     wifiDown();
   } else if (buttonWake) {
     drawNote(lastTxt.length() ? lastTxt : "No Wi-Fi", "OFFLINE");
   }
+
+  if (!reachedSite) judgeNewImage(false);   // may go back to the previous firmware and restart
 
   // First wake after power-on with nothing new to show: draw something, or the panel would show random pixels.
   if (!lcdDrawn) drawNote(lastTxt.length() ? lastTxt : "Ready.", "LOT");

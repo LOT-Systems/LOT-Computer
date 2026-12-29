@@ -7,6 +7,7 @@ on:
   push:
     paths:
       - 'hardware/lot-01/**'
+      - 'src/server/routes/device-*.ts'
       - '.github/workflows/lot01-hardware.yml'
   workflow_dispatch:
 
@@ -44,6 +45,12 @@ jobs:
             hardware/lot-01/tests/pair_payload_test.cpp -o /tmp/pp && /tmp/pp
       - name: Connector protocol
         run: node hardware/lot-01/tests/connector.test.mjs
+      - name: Connector end to end, simulated device days and firmware offers (Session 14)
+        run: node hardware/lot-01/tests/connector.e2e.test.mjs
+      - name: Firmware update, signing tool to device check (FW-06)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libmbedtls-dev
+          python3 hardware/lot-01/tests/ota_test.py
       - name: Partition table (FW-14)
         run: python3 hardware/lot-01/tools/check_partitions.py
       - name: RV-3028 CLKOUT driver (FW-03, C++)
@@ -169,3 +176,15 @@ jobs:
             hardware/lot-01/firmware/.pio/build/lot01/firmware.bin
             hardware/lot-01/firmware/.pio/build/lot01/firmware.elf
           if-no-files-found: warn
+      # The committed ota_key.h is empty, so the compiler removes most of the update code. Build once more with a
+      # throw-away key to compile, link and measure all of it, and sign the real image. Not uploaded.
+      - name: Build with updates on, size check, sign and verify (FW-06)
+        working-directory: hardware/lot-01/firmware
+        run: |
+          python3 ../tools/fw_release.py keygen --out "$RUNNER_TEMP/k.pem" | sed -n '/^static/,$p' > src/ota_key.h
+          pio run -e lot01 2>&1 | tail -15; test ${PIPESTATUS[0]} -eq 0
+          python3 ../tools/check_partitions.py --bin .pio/build/lot01/firmware.bin
+          V=$(sed -n 's/.*LOT_FW_VERSION=[^0-9]*\([0-9.]*\).*/\1/p' platformio.ini)
+          openssl pkey -in "$RUNNER_TEMP/k.pem" -pubout -out "$RUNNER_TEMP/k.pub"
+          python3 ../tools/fw_release.py --dir "$RUNNER_TEMP/rel" sign --bin .pio/build/lot01/firmware.bin --version "$V" --key "$RUNNER_TEMP/k.pem"
+          python3 ../tools/fw_release.py --dir "$RUNNER_TEMP/rel" verify --pub "$RUNNER_TEMP/k.pub"
