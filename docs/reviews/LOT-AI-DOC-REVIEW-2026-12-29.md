@@ -8,7 +8,7 @@ Window: branches pushed from 2026-12-28 04:08 to 2026-12-29 04:08 UTC. Base: `ma
 
 1. **There is a better branch to merge first: `claude/charming-albattani-70i3ws`.** It replaces yesterday's `odjwif` and also contains `bbzgom`. It fast-forwards onto master and fixes the System tab crash and the fault that lets one member change another's note.
 2. **The recommended pair was built and run today.** `70i3ws` plus `youthful-ritchie-8myslq` builds, and passed every test tried on a local database (section 6).
-3. **New for paying members: the Memory Story can stop updating for good once a member has 100 answers.** Confirmed in the code. No branch checked today fixes it.
+3. **New for paying members: the Memory Story can stop updating for good once a member has 100 answers.** Confirmed in the code. The recommended pair does not fix it. A small fix exists in the Usership Year branch `elegant-mendel-n94a4h`.
 4. **Deploys are still blocked.** The weekly rebuild fails because DigitalOcean rejects the stored token. The next scheduled run is Sunday, January 3, 21:00 UTC.
 5. **The live papers and brand site were not read.** This environment's network settings block all three sites.
 
@@ -81,9 +81,9 @@ Still no product by this name in the repository. The one mention found today is 
 
 | Severity | Issue | Basis | Next step |
 |---|---|---|---|
-| High | Memory Story freezes at 100 answers: the saved count and the query limit are both 100, so the old story is always reused | Checked in code on master and on the recommended pair | Compare the newest answer's date instead of the count |
+| High | Memory Story freezes at 100 answers: the saved count and the query limit are both 100, so the old story is always reused | Checked in code on master and on the recommended pair | Copy the `answerCount` change in `api.ts` from `elegant-mendel-n94a4h`, which counts all answers. Read in code, not run |
 | High | `quantum-engine-widgets-RgFfC` fails the full build, with 39 server type errors | Reported by two routines | Do not deploy it. Badges v60 and engine v169 are only there |
-| Medium | Two Usership Year designs now exist: `n94a4h` (code) and `k30rlk` (documents) | Checked | Choose one before more is built |
+| Medium | Two Usership Year designs now exist: `n94a4h` (code) and `k30rlk` (documents) | Checked | Choose one before more is built. Keep the Memory Story fix from `n94a4h` either way |
 | Medium | Monthly Pulse counts months from signup, not from the start of Usership | Reported | Store the Usership start date |
 | Medium | Community emotion always fails: it asks for a database column that does not exist | Query seen on master, failure reported | Fix after the merge |
 | Medium | LOT-01 definition phase ends in 2 days and will not close on time | Reported | Order kit 1 (about $95). **Do not use the older parts list:** its main board cannot run the firmware |
