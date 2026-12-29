@@ -1,7 +1,7 @@
 # 05 · LOT API connector: device ↔ lot-systems.com
 
 Implementation: `src/server/routes/device-api.ts`. Written in Session 01 but **not committed** (`.gitignore` rule `server/` hid it); rebuilt and committed in Session 02, with the ignore rule fixed (`!src/server/`).
-Tests: `node hardware/lot-01/tests/connector.test.mjs` (7 checks, no database needed).
+Tests, no database needed: `connector.test.mjs` (7 checks) and, since Session 14, `connector.e2e.test.mjs` (15 checks: the real routes and a simulated device over whole days), both in `hardware/lot-01/tests/`.
 Protocol version **v = 1**. Clients: firmware `lot_api.cpp` and host tool `lotctl.py`.
 
 ## 1. Auth model
@@ -19,7 +19,7 @@ Protocol version **v = 1**. Clients: firmware `lot_api.cpp` and host tool `lotct
 
 | Method | Path | Body | Returns |
 |--------|------|------|---------|
-| GET | `/api/devices` | — | `[{id,name,createdAt,lastSeenAt,fw,last}]` |
+| GET | `/api/devices` | — | `[{id,name,createdAt,lastSeenAt,fw,last,queued,update?}]` |
 | POST | `/api/devices/pair` | `{name?}` | `{ok,id,token}` |
 | DELETE | `/api/devices/:id` | — | `{ok}` |
 | POST | `/api/devices/notify` | `{t, ttl?=3600, p?=1}` | `{ok,queued}`. Queues a pager note for all of the user's devices (maximum 16 queued) |
@@ -28,19 +28,22 @@ Protocol version **v = 1**. Clients: firmware `lot_api.cpp` and host tool `lotct
 
 | Method | Path | Body | Returns |
 |--------|------|------|---------|
-| GET | `/api/device/v1/pull[?ai=1]` | — | `{v:1, s:<unix>, m?:{id,t,p}, n:<s>}` |
+| GET | `/api/device/v1/pull?ai=1&last=<id on screen>` | — | `{v:1, s:<unix>, m?:{id,t,p}, u?:<newer version>, n:<s>}` |
 | POST | `/api/device/v1/copy` | `{id?, t}` | `{ok,id}`. Creates a **`device_copy`** Log event, shown in the Log tab as `COPY:` |
 | POST | `/api/device/v1/telemetry` | `{t,h,p,iaq,b,fw}` | `{ok}`. Saved on the device record; not logged |
+| GET | `/api/device/v1/fw` | — | `{v,size,sha,sig}`, or 204 if no update (§8) |
+| GET | `/api/device/v1/fw/bin` | — | The firmware image, or 404 |
 
 ### How `/pull` picks a note (first match wins)
 
-1. **Queue**: notes the owner pushed with `/notify`. Highest priority first, then oldest.
+1. **Queue**: notes the owner pushed with `/notify`. Highest priority first, then oldest. A note leaves the queue when the device
+   names it in `last`, so a reply lost on the way does not lose the note.
 2. **Sensor rules** (from the latest telemetry):
    - battery ≤ 10 % → "Battery low. Place on charger."
    - IAQ > 150 → "Air is heavy. Open a window."
    - RH < 25 % → "Dry air. Drink water."
    - RH > 75 % → "Humid. Light layers today."
-   - pressure < 1000 hPa → "Pressure falling. Rain likely."
+   - pressure down by 3.6 hPa or more in about 3 hours → "Pressure falling. Rain likely."
 3. **Circadian rules** (user's local time):
    - 06:30 "Good morning. Water first."
    - 10:00 "**Coffee time!**"
@@ -49,17 +52,31 @@ Protocol version **v = 1**. Clients: firmware `lot_api.cpp` and host tool `lotct
    - 17:30 "Walk outside?"
    - 21:30 "Wind down. Screens off."
    - A circadian note fires in the 30 minutes after its slot. Sensor notes fire at most once per local day per kind.
+     A note that was already sent does not block the ones below it.
 4. **AI note** (`?ai=1`): one sentence of at most 32 characters from `aiEngineManager`, cached for 1 hour per user.
 
-A rule note's id is stable within one local hour, so the device never buzzes twice for the same note.
-`n` tells the device when to wake next: 60 s while notes are queued, otherwise 900 s.
+**Quiet hours:** from 22:00 to 06:30 local time the site sends no rule or AI notes. Notes from the owner (step 1) still arrive.
+
+The server remembers the last 32 ids it sent to each device, so none is sent twice.
+`n` tells the device when to wake next: 60 s while more notes are waiting, otherwise 900 s.
+
+**What Session 14 fixed.** Until then only the *last* id was remembered. In a dry room the dry-air note and the AI note replaced each other
+on every poll. Simulated over one day at 15-minute polls, before and after:
+
+| Room | Buzzes a day | At night | "Coffee time!" shown |
+|------|--------------|----------|----------------------|
+| Normal | 34 → 22 | 9 → 0 | yes → yes |
+| Dry (20 % RH) | **96** → 22 | 34 → 0 | **never** → yes |
+| At altitude (840 hPa) | **96** → 22 | 34 → 0 | **never** → yes |
+
+The altitude case came from the old rain rule, "pressure below 1000 hPa". That is true every day at more than about 150 m above sea level.
 
 ## 4. Compression rules ("compress the information in each session")
 
 - Short JSON keys (`v s m n t h p b`). A typical `/pull` response is about 80 bytes.
 - One note per pull. Notes are trimmed to **64 characters** (whitespace collapsed), sized for the 128×128 screen.
 - Telemetry values are rounded to 0.1 and range-checked on the server (−40…85 °C, 0…100 %RH, 300…1100 hPa).
-- No telemetry history is stored. Only the latest packet is kept, so storage stays at O(devices).
+- Only the latest telemetry packet is kept, plus at most 9 pressure readings (4 hours) for the rain rule. Storage stays at O(devices).
 
 ## 5. Try it without hardware
 
@@ -112,3 +129,32 @@ In S and P, `\`, `;` and `:` are escaped with `\`. The Wi-Fi name and password a
 and go into the QR code only; **they are never sent to the server.** The same three test vectors
 (`hardware/lot-01/tests/vectors/pair_payload.json`) are checked against the browser builder
 (`pair_payload.test.mjs`) and the firmware parser (`pair_payload_test.cpp`).
+
+## 8. Firmware releases (FW-06, Session 14)
+
+Code: `src/server/routes/device-firmware.ts`. A release is two files in `hardware/lot-01/release/` (or in the folder named by
+`LOT_FW_DIR`): `release.json` and `firmware.bin`. The folder does not exist yet, so nothing is offered.
+
+**Once, before the first units are flashed** (decision Q17). On your own computer, not in a session and not on the server:
+
+```bash
+python3 hardware/lot-01/tools/fw_release.py keygen --out ~/lot01-release-key.pem
+```
+
+Paste the *public* key it prints into `firmware/src/ota_key.h` and commit it. Back up the private key offline. **If it is lost, units
+already delivered can never be updated over the air; if it leaks, someone else can sign firmware for them.**
+
+**For every release:**
+
+```bash
+# 1. raise LOT_FW_VERSION in platformio.ini, build, test on one unit over USB
+python3 hardware/lot-01/tools/fw_release.py sign --bin firmware.bin --version 0.1.7 --key ~/lot01-release-key.pem
+# 2. commit hardware/lot-01/release/ and deploy: 5 % of the devices are offered it
+python3 hardware/lot-01/tools/fw_release.py pct 100      # 3. when those report the new version, commit and deploy again
+```
+
+- The tool refuses an image that does not contain the version it is labelled with. Such a release would install again and again.
+- The site refuses a release whose size or hash does not match. It does **not** check the signature: only the device's own key counts, so
+  someone who breaks into the site cannot install firmware.
+- **Settings → Devices** shows "0.1.7 installs on the dock" while an update is waiting.
+- To stop a release, set `pct 0` and deploy. Units that already have it keep it; repair them with a higher version.

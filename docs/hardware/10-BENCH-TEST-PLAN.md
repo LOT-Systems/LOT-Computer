@@ -48,7 +48,11 @@ The console listens for 2 minutes while the device has no token.
 | 3.5 | PPK2 in series with the board's 3V3 pin, USB unplugged: record one full wake | Charge per wake. Budget: 0.076 mAh (110 mA for 2.5 s). Ignore the **sleep** reading: the board's own USB chip and LED draw far more than LOT-01 | |
 | 3.6 | Same recording: highest peak | Below 500 mA (risk R1) | |
 
-3.1 and 3.2 need the connector running on a server: it is only on the hardware branch today (Q8).
+| 3.7 | Update (needs the release key, Q17): sign a build with a higher version at 100 %, type `update` in the first 3 s after a restart | "Updating.", restart, `status` shows the new version, Wi-Fi and token still there | |
+| 3.8 | Same, with a build that has a wrong `LOT_HOST` | After 4 wakes the old version is back by itself (about 1 hour) | |
+| 3.9 | Same, and pull the USB cable during the download | Old version starts, screen and Copy work | |
+
+3.1, 3.2 and 3.7 to 3.9 need the connector running on a server: it is only on the hardware branch today (Q8).
 
 ## 4. Charger and motor (kit 2)
 

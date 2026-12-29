@@ -76,6 +76,8 @@ Ship **100 working LOT-01 units** that:
 | R20: camera standby current (found Session 12) | Medium | 3 to 142 µA depending on the datasheet copy; no power-down pin. Worst case 4.5 days per charge instead of 6 | Measure in P1. If high, add a supply switch in Rev B |
 | R21: motor overdriven (found Session 13) | Medium → **Low** | 2.2 V RMS on a motor with a 1.85 V maximum, on every buzz | Voltage set by the firmware, clamped at the maximum; the netlist check rejects a fixed level. Measured before a motor is soldered |
 | R22: screen connector mirrored (found Session 13) | Medium | Folding the cable can reverse the pin order: the screen would not work on any board | Test 2.4 with a real screen before routing |
+| R23: pager notes repeat (found Session 14) | High → **Low** | In a dry room or at altitude: 96 buzzes a day, 34 at night, and "Coffee time!" never shown | Fixed on the site, with a simulated device day in CI. Quiet hours 22:00 to 06:30 added |
+| R24: release key lost or leaked (Session 14) | Medium | Lost: delivered units cannot be updated. Leaked: others can sign firmware for them | Made and kept by Vadik only, one offline backup, never in the repo (05 §8, Q17) |
 | R9: Pin map errors reaching the PCB order | Medium → **Low** | A respin costs ≈ 3 weeks and ≈ $1.5k | Session 03 found 3 (camera on USB pins, no tap-wake pin, no charger /CD pin). `check_pinmap.py` now gates every change |
 | R7: lot-systems.com brand pages not reachable from the build sandbox | Low | Brand alignment is not yet verified against brand.lot-systems.com | Allow those domains in the session's network settings; revisit the docs in Session 02 |
 
@@ -86,5 +88,5 @@ Ship **100 working LOT-01 units** that:
 | C-0.1 | `/api/device/v1/pull`, `/copy`, `/telemetry`; owner `/api/devices/pair`, `/notify`, `DELETE /:id`; `device_copy` shown in the Log tab | **Done this session** |
 | C-0.2 | Settings UI: "Devices" panel with a pairing QR code (token + Wi-Fi in a QR that the device camera reads) | Next |
 | C-0.3 | Notes from existing site signals (Memory engine, circadian, Self-care) instead of fixed rules | Planned |
-| C-0.4 | OTA firmware channel: `/api/device/v1/fw` (signed images) | Planned |
+| C-0.4 | OTA firmware channel: `/api/device/v1/fw` (signed images) | **Done in code (Session 14)**; needs the release key (Q17) |
 | C-0.5 | Long-press Copy sends a camera snapshot (320×320 mono) to the Log tab | Planned |

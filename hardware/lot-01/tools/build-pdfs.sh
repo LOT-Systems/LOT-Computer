@@ -16,5 +16,11 @@ render() { # $1 = output name, rest = md files
   node "$TOOLS/md2pdf.cjs" "$TMP/$name.html" "$OUT/$name.pdf"
   echo "  ✓ pdf/$name.pdf"
 }
-for f in "$SRC"/[0-9][0-9]-*.md; do render "$(basename "${f%.md}")" "$f"; done
-render "LOT-01-COMPLETE-MANUAL" "$SRC"/[0-9][0-9]-*.md
+# Four at a time. Each job is waited for by its id, so one failed PDF fails the script.
+pids=()
+for f in "$SRC"/[0-9][0-9]-*.md; do
+  render "$(basename "${f%.md}")" "$f" & pids+=($!)
+  if [ ${#pids[@]} -ge 4 ]; then wait "${pids[0]}"; pids=("${pids[@]:1}"); fi
+done
+render "LOT-01-COMPLETE-MANUAL" "$SRC"/[0-9][0-9]-*.md & pids+=($!)
+for p in "${pids[@]}"; do wait "$p"; done

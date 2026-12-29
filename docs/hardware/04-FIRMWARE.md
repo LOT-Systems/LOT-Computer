@@ -1,6 +1,6 @@
 # 04 · Firmware: LOT-01
 
-Source: `hardware/lot-01/firmware/` (PlatformIO, Arduino-ESP32 on ESP-IDF). Version **0.1.5** (Session 13: motor voltage set by the firmware, bench commands).
+Source: `hardware/lot-01/firmware/` (PlatformIO, Arduino-ESP32 on ESP-IDF). Version **0.1.6** (Session 14: signed updates from the site; queued notes survive a lost reply).
 
 ## 1. Build and flash
 
@@ -41,7 +41,8 @@ At 0.1.0 the image was 931,645 B, i.e. 29.6 % of a 3 MB slot.
    ├─ Wi-Fi up (8 s timeout)
    │    ├─ COPY wake → POST /copy {id, t} → buzz once (ok) or three times (fail) → "COPIED > LOG"
    │    ├─ POST /telemetry {t,h,p,iaq,b,fw}
-   │    └─ GET  /pull → new id? → draw note, buzz (2× if priority 2), store id+text in NVS
+   │    ├─ GET  /pull?last=<id on screen> → new id? → draw note, buzz (2× if priority 2), store id+text in NVS
+   │    └─ newer firmware offered and on the dock? → §5d
    ├─ Wi-Fi off
    └─ deep sleep for n s (60…3600, server-suggested; default 900)
 ```
@@ -59,6 +60,8 @@ Each wake sends **one** compact telemetry packet and receives **at most one** no
 | `bq25120a.h` | Charger: charge state, dock detect, VBMON battery mV/%, ship mode (FW-04, Session 06), camera supply (S11), header-only, 23 host tests |
 | `note_layout.h` | Text size and word wrap for the 128 × 128 screen (Session 08), header-only, host-tested |
 | `haptic.h` | Motor voltage and buzz timing (Session 13), header-only, 7 host tests |
+| `ota.h` | Update rules and signature check (Session 14), header-only, 30 host checks |
+| `ota_key.h` | Public release key. **Empty today, so updates are off** (Q17) |
 | `../partitions_lot01.csv` | 8 MB flash layout, two OTA slots (FW-14) |
 
 ## 4. Provisioning console (USB serial)
@@ -72,6 +75,7 @@ Each wake sends **one** compact telemetry packet and receives **at most one** no
 | `note <text>` | Draw a note without the website (Session 13) |
 | `buzz` | One buzz; prints the motor voltage asked for |
 | `i2c` | List the chips that answer on the I²C bus |
+| `update` | Bench: install an offered update without the dock, and forget earlier failed tries (Session 14) |
 | `wipe` | Clear NVS (factory reset) |
 | `reboot` | Restart |
 
@@ -126,6 +130,26 @@ One pulse is 100 ms on at 1.70 V RMS, then 40 ms of active braking. Until 0.1.4 
 motor's maximum. The motor needs up to 50 ms to reach full strength, so 60 ms was also barely a tick. `haptic.h` cannot ask for more
 than 1.85 V, whatever value is passed in. LEDC channel 2 is used because channels 0 and 1 share a timer and channel 0 can run the screen clock.
 
+## 5d. Firmware updates (FW-06, Session 14, 0.1.6)
+
+Without this, fixing a fault in 100 delivered units means getting all 100 back. The site side and the release steps are in 05 §8.
+
+| Step | Rule |
+|------|------|
+| 1. Offer | `/pull` carries `u: "0.1.7"`. Only a higher version is accepted |
+| 2. Wait for the dock | The charger must report the dock. Nothing is downloaded on battery |
+| 3. Signature | ECDSA P-256 over version, size and hash, checked **before** the download, against the key in `ota_key.h` |
+| 4. Download | Into the app slot that is not running. Stops after 10 s without data or 3 min in total |
+| 5. Hash | SHA-256 of what was written must match. Only then does the slot become bootable |
+| 6. Probation | The new image must reach the site once within 4 wakes (about 1 hour). If not, or if it crashes, the old one comes back |
+
+- **Probation needed one extra function.** The Arduino core accepts every new image the moment it starts, unless
+  `verifyRollbackLater()` returns true. A version with broken Wi-Fi would have been kept for good, with no way to send a fix.
+- A version that fails 3 times is not tried again. The next version starts from zero.
+- Wi-Fi details and the token are kept: they live in NVS, outside the app slots.
+- **Not run on hardware yet.** Tests 3.7 to 3.9 of doc 10. Flash encryption and secure boot stay open (FW-SEC-01): until then,
+  someone who opens the body and reaches the USB pads can still flash anything.
+
 ## 6. Backlog
 
 | ID | Item | Version |
@@ -135,7 +159,8 @@ than 1.85 V, whatever value is passed in. LEDC channel 2 is used because channel
 | FW-03 | ✅ **CLKOUT 1 Hz → EXTCOMIN done (Session 05)**: `src/rv3028.h`, 7 host tests. Still open: RTC alarm as a backup wake | 0.1.1 |
 | FW-04 | ✅ **Done (Session 06)**: `src/bq25120a.h` — STAT decode, dock detect, VBMON → mV → %, reserved-code rejection, ship mode with dock refusal and read-back; `ship` console command; 19 host tests in CI. Bit positions confirmed on the dev kit with FW-12 | 0.1.2 |
 | FW-05 | PTX30W NFC WLC listener: charging indicator ("Charging 63 %") | 0.3 |
-| FW-06 | OTA: `GET /api/device/v1/fw` → signed image, A/B partitions, rollback | 0.3 |
+| FW-06 | ✅ **Done in code (Session 14)**: §5d. Off until the release key exists (Q17); to prove on the dev kit | 0.1.6 |
+| FW-20 | (S14) A Copy press without Wi-Fi is lost ("OFFLINE"). Store it and send it on the next wake with Wi-Fi | 0.2 |
 | FW-07 | Camera: QR pairing using quirc. 🟡 **Parser done (Session 03)**: `src/pair_payload.h`, 8 host tests, payload `LOT1;T:<token>;[S:<ssid>;P:<pass>;]` shared with the site (05 §7). Still open: HM01B0 capture + quirc decode | 0.3 |
 | FW-08 | Long-press COPY → 320×320 mono snapshot → Log | 0.4 |
 | FW-09 | LIS2DUX12 ML core: pick-up and tap wake, face-down to "Do not disturb" | 0.4 |

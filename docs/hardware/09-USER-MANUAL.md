@@ -34,6 +34,9 @@ Press **Copy** to save the note to your Log.
 | Three buzzes, "COPY FAILED" | No connection. Try again near Wi-Fi |
 | "OFFLINE" | Wi-Fi not found |
 | "Battery low. Place on charger." | Place it face-down on the dock |
+| "Updating. KEEP ON DOCK" | New firmware is being installed. Leave it on the dock until the note comes back |
+
+From 22:00 to 06:30 LOT-01 sends no notes of its own. Notes you send yourself from the site still arrive.
 
 The note stays on screen while LOT-01 sleeps. The screen uses almost no power to do this.
 
@@ -41,6 +44,11 @@ The note stays on screen while LOT-01 sleeps. The screen uses almost no power to
 
 Place LOT-01 face-down in the dock. The dock light breathes while charging and stays solid when full (about 100 minutes).
 A full charge lasts about 6 days at the default settings.
+
+## Updates
+
+LOT-01 updates itself from lot-systems.com while it is on the dock. If an update does not work, it goes back to the version it had.
+**Settings → Devices** shows when one is waiting.
 
 ## Care
 
