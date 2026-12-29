@@ -52,6 +52,11 @@ Session.belongsTo(User, {
   foreignKey: 'userId',
 })
 
+Log.belongsTo(User, {
+  targetKey: 'id',
+  foreignKey: 'userId',
+})
+
 export interface SessionWithUser extends Session {
   user?: User
 }

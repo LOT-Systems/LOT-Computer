@@ -17,27 +17,32 @@ export async function listenSSE<T>(
   onMessage: (data: T) => void,
   options?: { onOpen?: () => void; onError?: () => void }
 ) {
-  let sse: EventSource
+  let sse: EventSource | undefined
   let retryTime = 1000
   const maxRetryTime = 16000
+  let retryTimer: ReturnType<typeof setTimeout> | undefined
 
   function connect() {
-    sse = new EventSource(url)
+    // Only ever one stream: drop a pending retry and any previous connection
+    clearTimeout(retryTimer)
+    sse?.close()
+    const source = new EventSource(url)
+    sse = source
 
-    sse.onopen = () => {
+    source.onopen = () => {
       retryTime = 1000
       options?.onOpen?.()
     }
 
-    sse.onerror = () => {
-      sse.close()
+    source.onerror = () => {
+      source.close()
       options?.onError?.()
       // exponential backoff
-      setTimeout(connect, retryTime)
+      retryTimer = setTimeout(connect, retryTime)
       retryTime = Math.min(maxRetryTime, retryTime * 2)
     }
 
-    sse.onmessage = (ev) => {
+    source.onmessage = (ev) => {
       try {
         onMessage(JSON.parse(ev.data))
       } catch (err) {
@@ -54,6 +59,7 @@ export async function listenSSE<T>(
         connect()
       }
     } else {
+      clearTimeout(retryTimer)
       if (sse) {
         sse.close()
       }

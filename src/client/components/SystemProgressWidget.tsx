@@ -10,6 +10,7 @@ import React from 'react'
 import { Block, Button } from '#client/components/ui'
 import { useStore } from '@nanostores/react'
 import * as stores from '#client/stores'
+import { fetchJson } from '#client/utils/fetchJson'
 import { ProgressBars } from '#client/utils/progressBars'
 import { selfAssembly, phaseSymbol, phaseLabel, recomputeAssembly, type AssembledModule } from '#client/stores/selfAssembly'
 import { useEnergy, useLogs, useProfile } from '#client/queries'
@@ -1650,8 +1651,7 @@ export function SystemProgressWidget() {
   React.useEffect(() => {
     if (!deployment) return
 
-    fetch('/api/system/my-feedback')
-      .then(res => res.json())
+    fetchJson('/api/system/my-feedback')
       .then(data => {
         if (data.feedback) {
           setFeedback(data.feedback)

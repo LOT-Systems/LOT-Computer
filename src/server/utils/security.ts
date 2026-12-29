@@ -275,7 +275,7 @@ export function generateRequestFingerprint(req: FastifyRequest): string {
 export const ADDITIONAL_SECURITY_HEADERS = {
   // Permissions Policy - restrict browser features
   'Permissions-Policy':
-    'camera=(), microphone=(), geolocation=(self), payment=(), usb=()',
+    'camera=(self), microphone=(), geolocation=(self), payment=(), usb=()',
   // Cross-Origin policies
   'Cross-Origin-Opener-Policy': 'same-origin',
   'Cross-Origin-Resource-Policy': 'same-origin',

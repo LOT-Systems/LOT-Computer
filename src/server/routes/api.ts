@@ -1201,6 +1201,8 @@ export default async (fastify: FastifyInstance) => {
       'quantum_presence_crystallization',
       'total_field_coherence',
       'recovery_intelligence_arc',
+      // Daily widget usage report, filed by the client (stores/widgetUsage.ts)
+      'widget_sitrep',
     ]
 
     // Filtered read (?events=a,b&limit=n), used by the OS Journal view. Read-only:

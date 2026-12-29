@@ -29,6 +29,7 @@ import { useRadio } from '#client/utils/radio'
 import { sync } from '../sync'
 import { initRecipeWidget } from '#client/stores/recipeWidget'
 import { hydrateBadgesFromServer } from '#client/utils/badges'
+import { flushWidgetUsage } from '#client/stores/widgetUsage'
 import { initPerfObserver } from '#client/utils/perf'
 import { claimDevice, onDeviceOwnerChange } from '#client/utils/deviceOwner'
 import { setSignalOwner } from '#client/stores/intentionEngine'
@@ -297,6 +298,7 @@ const App = () => {
 
     loadMe().then((user) => {
       if (!acceptUser(user)) return
+      flushWidgetUsage()
 
       // Seed counters immediately so System widget never shows 0 on first paint
       if ((user as any).usersTotal) stores.usersTotal.set((user as any).usersTotal)
@@ -334,8 +336,9 @@ const App = () => {
       }
     }).catch((err) => {
       console.error('[App] Failed to fetch user:', err)
-      // Redirect to login if auth fails
-      window.location.href = '/login'
+      // loadMe retries everything except a rejected session. /login sends a
+      // signed-in user straight back here, so any other redirect would loop.
+      if (err?.response?.status === 401) window.location.href = '/login'
     })
 
     listenSSE(
@@ -363,7 +366,7 @@ const App = () => {
     // Refetch profile when tab becomes visible (cross-device sync fallback)
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
-        getMe().then(acceptUser).catch(() => {})
+        getMe().then((user) => { if (acceptUser(user)) flushWidgetUsage() }).catch(() => {})
       }
     }
     document.addEventListener('visibilitychange', onVisibilityChange)

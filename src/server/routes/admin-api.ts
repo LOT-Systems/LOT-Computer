@@ -6,7 +6,7 @@
  * Made in the USA | brand.lot-systems.com
  */
 
-import { Op, Sequelize, Filterable } from 'sequelize'
+import { Op, Sequelize, Filterable, QueryTypes } from 'sequelize'
 import { Literal } from 'sequelize/types/utils'
 import { FastifyInstance, FastifyRequest } from 'fastify'
 import { AdminUsersSort, LogEvent, Paginated, User } from '#shared/types'
@@ -1779,7 +1779,8 @@ export default async (fastify: FastifyInstance) => {
   /**
    * GET /admin-api/widget-usage?days=30
    * Widget usage across all users, from data already stored: Quantum Intent
-   * signals per source widget, and log entries per event. Counts only: no text
+   * signals per source widget, log entries per event, and clicks per widget
+   * control from the daily SITREP entries. Counts only: no text
    * and no user ids. Admins only, since /admin-api is open to every Usership member.
    */
   fastify.get('/widget-usage', async (req: FastifyRequest<{ Querystring: { days?: string } }>, reply) => {
@@ -1801,11 +1802,24 @@ export default async (fastify: FastifyInstance) => {
         raw: true,
       })
 
-    const [widgets, events] = await Promise.all([
+    // Clicks per widget control, from the daily SITREP entries. The counts come from
+    // browsers, so anything that is not a small whole number is skipped.
+    const clicksQuery = fastify.models.Log.sequelize!.query(
+      `SELECT c.key AS name, SUM(c.value::int)::int AS count,
+              COUNT(DISTINCT l."userId")::int AS users, MAX(l.metadata->>'date') AS "lastUsedOn"
+         FROM logs l, jsonb_each_text(
+           CASE WHEN jsonb_typeof(l.metadata->'counts') = 'object' THEN l.metadata->'counts' ELSE '{}'::jsonb END) c
+        WHERE l.event = 'widget_sitrep' AND l."createdAt" >= $1 AND c.value ~ '^[0-9]{1,5}$'
+        GROUP BY c.key ORDER BY count DESC LIMIT 200`,
+      { bind: [createdAt[Op.gte]], type: QueryTypes.SELECT }
+    )
+
+    const [clicks, widgets, events] = await Promise.all([
+      clicksQuery,
       usage(Sequelize.literal(`metadata->>'source'`), 'quantum_intent_signal'),
       usage(Sequelize.col('event'), { [Op.ne]: 'quantum_intent_signal' }),
     ])
-    return { days, widgets, events }
+    return { days, clicks, widgets, events }
   })
 
   /**

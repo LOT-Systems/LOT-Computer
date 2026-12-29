@@ -211,7 +211,7 @@ A terminal-style live feed of the 12 most recent QIE signals, displayed newest-f
 Generates random numbers (0–99) at randomized countdown intervals between 1 and 72 seconds.
 
 - **Data Source:** Client-side randomization via `Math.random()`
-- **Connection:** Display only. It ticks on its own, so it records no signals (it is not a user action)
+- **Connection:** Display only. It records no signals: random events would crowd real ones out of the engine's 1,000-signal store
 
 ---
 
@@ -430,6 +430,10 @@ The field entry archive — every typed note, event-driven log, and QIE signal r
 ---
 
 ## Architecture Overview
+
+### Widget Usage and the Daily SITREP
+
+Every click on a `Block` control is counted per widget, per user, per day (`src/client/stores/widgetUsage.ts`, kept in `localStorage`). The first time the app opens on a later day, each finished day is posted to the Log as one `widget_sitrep` entry with position, weather, users online and the counts. Clicks inside a widget that do not go through `Block` (game, calculator keys) are not counted.
 
 ### Dashboard Orchestration
 

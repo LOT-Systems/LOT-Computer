@@ -44,7 +44,6 @@ const STATUS_LABELS: Record<string, string> = {
 export function ChakraErgonomicsWidget() {
   const [view, setView] = React.useState<ChakraView>('status')
   const state = useStore(chakraErgonomics)
-  const hasInitRef = React.useRef(false)
 
   // Recompute on mount and every 2 minutes
   React.useEffect(() => {
@@ -61,8 +60,6 @@ export function ChakraErgonomicsWidget() {
   // Record signal once per mount — in an effect, not the render body, so the
   // intentionEngine atom write does not re-render other subscribers mid-render.
   React.useEffect(() => {
-    if (hasInitRef.current) return
-    hasInitRef.current = true
     const snap = chakraErgonomics.get()
     const weakest = [...snap.chakras].sort((a, b) => a.charge - b.charge)[0]
     if (weakest) {

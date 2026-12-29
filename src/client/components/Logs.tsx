@@ -377,6 +377,26 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'widget_sitrep') {
+          const { date, firstAt, lastAt, actions, usersOnline } = log.metadata ?? {}
+          const counts = Object.entries((log.metadata?.counts ?? {}) as Record<string, number>)
+            .sort((a, b) => b[1] - a[1])
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="SITREP:" blockView>
+                <div>DTG: {String(date)} {String(firstAt)}–{String(lastAt)}</div>
+                {log.context?.city && <div>POS: {log.context.city}</div>}
+                {log.context?.temperature && (
+                  <div>WX: {Math.round(toCelsius(log.context.temperature))}°C{log.context.weatherDescription ? `, ${log.context.weatherDescription}` : ''}</div>
+                )}
+                {Number(usersOnline) > 0 && <div>NET: {String(usersOnline)} online</div>}
+                <div>ACT: {String(actions)} on {counts.length} widgets</div>
+                <div className="opacity-30 mt-4">
+                  {counts.slice(0, 8).map(([name, n]) => `${name} ${n}`).join(' · ')}
+                </div>
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event === 'quantum_intent_signal') {
           const pattern = log.metadata?.pattern as string | undefined
           const source = log.metadata?.source as string | undefined

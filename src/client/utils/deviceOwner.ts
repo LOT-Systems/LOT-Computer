@@ -16,7 +16,7 @@ const PARKED_PREFIX = 'lot-parked:'
 
 // Already carry the user id in the key, so they never move.
 const isScoped = (key: string) =>
-  key === OWNER_KEY || key.startsWith(PARKED_PREFIX) || key.startsWith('lot_pulse_')
+  key === OWNER_KEY || key.startsWith(PARKED_PREFIX) || key.startsWith('lot_pulse_') || key.startsWith('widget-usage-')
 
 /**
  * Make `userId` the owner of this browser's local data. Returns true when the

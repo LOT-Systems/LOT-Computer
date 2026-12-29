@@ -3789,6 +3789,12 @@ export async function syncToServer(): Promise<boolean> {
 
     const result = await response.json()
 
+    // The server answers 200 even when its insert failed; the insert is all or
+    // nothing, so keeping the old watermark retries without duplicates.
+    if (result.savedSignals < result.totalSignals) {
+      throw new Error(`Server saved ${result.savedSignals}/${result.totalSignals} signals`)
+    }
+
     // Re-read the store after the await: spreading the pre-fetch `state` dropped
     // every signal recorded while the request was in flight. The watermark only
     // advances to the newest signal actually sent.
