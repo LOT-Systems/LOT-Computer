@@ -419,7 +419,8 @@ export async function findCohortMatches(
         user: {
           id: user.id,
           firstName: user.firstName || '',
-          lastName: user.lastName || '',
+          // Matches go to other members: initial only, like Mail
+          lastName: user.lastName?.trim().charAt(0) || '',
           city: user.city,
           country: user.country,
           archetype: user.metadata?.archetype as string | undefined

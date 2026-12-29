@@ -173,7 +173,7 @@ export const PatternInsightsWidget = () => {
             {matches.map((match, idx) => (
               <div key={idx}>
                 <div className="mb-4">
-                  <GhostButton href={`/@${match.user.id}`} rel="external">
+                  <GhostButton href={`/u/${match.user.id}`} rel="external">
                     {match.user.firstName} {match.user.lastName}
                   </GhostButton>
                   {match.user.archetype && (

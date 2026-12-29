@@ -7,11 +7,9 @@
  */
 
 import React from 'react'
-import { useStore } from '@nanostores/react'
 import { Block, Button } from '#client/components/ui'
 import { useChatCatalysts } from '#client/queries'
 import * as stores from '#client/stores'
-import { UserTag } from '#shared/types'
 import { getChatCatalystNarrative } from '#client/utils/narrative'
 import { recordSignal } from '#client/stores/intentionEngine'
 
@@ -22,22 +20,11 @@ import { recordSignal } from '#client/stores/intentionEngine'
 export function ChatCatalystWidget() {
   const [currentIndex, setCurrentIndex] = React.useState(0)
   const { data, isLoading } = useChatCatalysts()
-  const me = useStore(stores.me)
 
   const cycleCatalyst = () => {
     if (!data || data.catalysts.length === 0) return
     setCurrentIndex(prev => (prev + 1) % data.catalysts.length)
   }
-
-  // Check if current user can access /us section (admin-level access)
-  const canAccessUserProfiles = React.useMemo(() => {
-    if (!me) return false
-    if (me.isAdmin) return true
-    return me.tags.some((tag) =>
-      tag.toLowerCase() === UserTag.Usership.toLowerCase() ||
-      tag.toLowerCase() === UserTag.RND.toLowerCase()
-    )
-  }, [me])
 
   if (isLoading) return null
   if (!data || data.message) return null // Not enough data yet
@@ -54,11 +41,9 @@ export function ChatCatalystWidget() {
       hour: new Date().getHours()
     })
 
-    // Navigate to specific user profile or community chat
+    // Open the private thread with the member, or the community chat
     if (catalyst.action.cohortMember) {
-      // Navigate to user profile (using same pattern as Sync.tsx)
-      const userId = catalyst.action.cohortMember.id
-      window.location.href = canAccessUserProfiles ? `/us/u/${userId}` : `/u/${userId}`
+      stores.goTo('dm', { userId: catalyst.action.cohortMember.id })
     } else {
       // Navigate to community chat
       stores.goTo('sync')

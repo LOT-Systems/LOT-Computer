@@ -3771,14 +3771,16 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
       }
 
       // Get cohort matches
-      const allUsers = await User.findAll({
+      const locatedUsers = await User.findAll({
         where: {
           city: { [Op.not]: null },
           country: { [Op.not]: null },
           id: { [Op.not]: req.user.id }
         },
-        attributes: ['id', 'firstName', 'lastName', 'city', 'country', 'metadata', 'lastSeenAt']
+        attributes: ['id', 'firstName', 'lastName', 'city', 'country', 'tags', 'metadata', 'lastSeenAt']
       })
+      // Suspended members can't receive mail, so never suggest writing to them
+      const allUsers = locatedUsers.filter((x) => !isSuspended(x))
 
       const patternCache = new Map<string, PatternInsight[]>()
       const getUserPatterns = async (userId: string): Promise<PatternInsight[]> => {
