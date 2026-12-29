@@ -6,6 +6,7 @@ import { sequelize } from '../../src/server/utils/db'
 import { User } from '../../src/server/models/user'
 import { Log } from '../../src/server/models/log'
 import { getAstroRhythm } from '../../src/server/utils/astrology-rhythm'
+import { executeDailyOSSnapshotJob } from '../../src/server/scheduled-jobs'
 import { getAmbientReading } from '../../src/shared/utils/astrology'
 
 const assert = (c: any, m: string) => { if (!c) { console.error('FAIL', m); process.exit(1) } else console.log('ok', m) }
@@ -60,8 +61,33 @@ const DAY = 86400000
   const empty = await getAstroRhythm({ ...user, id: randomUUID() }, now)
   assert(empty.complete && empty.affinity.topRokuyo === null && empty.journey.lunationsLogged === 0, 'no entries')
 
-  await User.destroy({ where: { id: [user.id, other.id, past.id] } })
-  assert(await Log.count({ where: { userId: [user.id, other.id, past.id] } }) === 0, 'test rows removed')
+  // v12: the midnight snapshot has no browser; it uses the zone on the latest own entry
+  const [noZone, saved, silent] = [randomUUID(), randomUUID(), randomUUID()]
+  for (const id of [noZone, saved, silent])
+    await User.create({ id, email: `${id}@example.test`, lastSeenAt: new Date(), timeZone: id === saved ? 'America/New_York' : null } as any)
+  const at = (min: number) => new Date(Date.now() - min * 60000)
+  const entry = (userId: string, min: number, timeZone: string | null, event = 'note') =>
+    ({ userId, event, text: 'x', metadata: {}, context: { timeZone }, createdAt: at(min), updatedAt: at(min) })
+  await Log.bulkCreate([
+    entry(noZone, 60, 'Europe/Paris'), entry(noZone, 30, 'Asia/Tokyo'), entry(noZone, 20, null),
+    entry(noZone, 10, 'Europe/Paris', 'system_snapshot'), entry(saved, 30, 'Asia/Tokyo'),
+  ] as any)
+  const before = new Date()
+  const job = await executeDailyOSSnapshotJob()
+  const after = new Date()
+  assert(job.success, 'snapshot job runs')
+  const snap = async (userId: string) =>
+    (await Log.findOne({ where: { userId, event: 'system_snapshot' }, order: [['createdAt', 'DESC']] }))!.context
+  const tokyo = await snap(noZone)
+  assert(tokyo.timeZone === 'Asia/Tokyo', `latest own entry with a zone wins (${tokyo.timeZone})`)
+  assert([before, after].some((d) => getAmbientReading(d, 'Asia/Tokyo').hourlyZodiac === tokyo.astroHourlyZodiac), `snapshot hour is the user's (${tokyo.astroHourlyZodiac})`)
+  assert((await snap(saved)).timeZone === 'America/New_York', 'a saved profile zone wins over entries')
+  assert((await snap(silent)).timeZone === null, 'no zone anywhere: none is claimed')
+  assert((await User.findByPk(noZone))!.timeZone === null, 'the zone is not written to the profile')
+
+  const testIds = [user.id, other.id, past.id, noZone, saved, silent]
+  await User.destroy({ where: { id: testIds } })
+  assert(await Log.count({ where: { userId: testIds } }) === 0, 'test rows removed')
   console.log('ALL ASTROLOGY DB TESTS PASSED')
   process.exit(0)
 })().catch(e => { console.error('FAIL', e.message); process.exit(1) })

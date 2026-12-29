@@ -3541,7 +3541,7 @@ function shouldRunDailyOSSnapshotJob(): boolean {
   return true
 }
 
-async function executeDailyOSSnapshotJob(): Promise<JobResult> {
+export async function executeDailyOSSnapshotJob(): Promise<JobResult> {
   const jobName = 'daily-os-snapshot'
   const executedAt = new Date().toISOString()
   console.log('')
@@ -3555,7 +3555,8 @@ async function executeDailyOSSnapshotJob(): Promise<JobResult> {
     const { User } = await import('#server/models/user.js')
     const { Log } = await import('#server/models/log.js')
     const { Op } = await import('sequelize')
-    const { getLogContext } = await import('#server/utils/logs.js')
+    const { getLogContext, getLastEntryTimeZone } = await import('#server/utils/logs.js')
+    const { rememberDeviceTimeZone } = await import('#server/utils/time-zone.js')
     const oneDayAgo = dayjs().subtract(1, 'day').toDate()
     const activeUsers = await User.findAll({
       where: { lastSeenAt: { [Op.gte]: oneDayAgo } },
@@ -3571,6 +3572,8 @@ async function executeDailyOSSnapshotJob(): Promise<JobResult> {
         const snapshotMeta: Record<string, any> = {}
         if (metadata.theme) snapshotMeta.theme = { theme: metadata.theme }
         if (metadata.sound) snapshotMeta.sound = metadata.sound
+        // No browser here: without a saved zone, use the one on their latest entry
+        if (!user.timeZone) rememberDeviceTimeZone(user, await getLastEntryTimeZone(user.id))
         await Log.create({
           userId: (user as any).id,
           event: 'system_snapshot' as any,

@@ -11,8 +11,26 @@ import dayjs from '#server/utils/dayjs'
 import { LogContext, User } from '#shared/types'
 import { DATE_TIME_FORMAT, WEATHER_STALE_TIME_MINUTES } from '#shared/constants'
 import { getAmbientReading, getLunarCountdown } from '#shared/utils/astrology'
-import { getEffectiveTimeZone } from '#server/utils/time-zone'
+import { getEffectiveTimeZone, parseTimeZone } from '#server/utils/time-zone'
 import { models } from '../models/index.js'
+
+/**
+ * Astrology v12 (2026-12-29): the zone on the user's latest own entry, for jobs
+ * that run without a browser. Snapshots are skipped, so a zone this found
+ * earlier is never read back as if the user had been there.
+ */
+export async function getLastEntryTimeZone(userId: string): Promise<string | null> {
+  const log = await models.Log.findOne({
+    attributes: ['context'],
+    where: {
+      userId,
+      event: { [Op.ne]: 'system_snapshot' },
+      context: { timeZone: { [Op.ne]: null } },
+    } as any,
+    order: [['createdAt', 'DESC']],
+  })
+  return parseTimeZone(log?.context?.timeZone)
+}
 
 export async function getLogContext(user: User): Promise<LogContext> {
   // Same canonical reading the dashboard Astrology block renders (shared
