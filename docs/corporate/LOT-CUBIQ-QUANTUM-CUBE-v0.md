@@ -906,6 +906,18 @@ entry — never editing or removing a prior one.
   of waits does not exist yet.
   Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R35.md, Section 09.
 
+  USE CASE 36 — THE PROOF PRINT                             2026-12-29
+  ─────────────────────────────────────────────────────────────────
+  A school cook, 44, Usership tier, who makes linocut prints on Saturday
+  mornings. Ink on both hands, and two clocks at once: ink stiffening on
+  the slab, sheets drying on the line. A NUDGE under the forearm for one,
+  a HOP for the other. Hands cross the cube's path all morning, which is
+  why R36 matters here: the cube must tell a sleeve that brushes it in the
+  air from the table it lands on. Proves that a notification which moves
+  among people has to feel what touches it. Two user-started reminders
+  side by side do not exist yet.
+  Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R36.md, Section 10.
+
 --------------------------------------------------------------------------------
 08 // BRAND
 --------------------------------------------------------------------------------
