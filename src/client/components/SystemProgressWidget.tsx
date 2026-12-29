@@ -2900,8 +2900,14 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-12-28',
+  date: '2026-12-29',
   message: [
+    'ASSEMBLY RUN — 2026-12-29',
+    'Built: none. Dead dependency entry removed (temporalSovereigntyNode). Behaviour unchanged.',
+    'Feedback applied: none — Sync/Log feed unreadable this run. Nothing invented in your voice.',
+    'Status: DEPLOYED (cleanup only)',
+    'Next: read the Log, then build from your exact words.',
+    '--- previous run ---',
     'SELF-ASSEMBLY REPORT — 2026-12-28 · QIE v169 · P241 LOGRETURN · Arch106 · J103 23:00 UTC.',
     'Dependencies: logReturnNode added; J100–J103 share one derived-event list. 241 patterns · 106 archetypes · 103 jobs. Status: DEPLOYED.',
     'Next: calibrate P238–P241 thresholds on live log density; fix server tsc baseline.',

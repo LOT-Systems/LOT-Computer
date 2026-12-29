@@ -6294,7 +6294,6 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   // ── v115 nodes (J50 · P155–P157 · Arch53) ───────────────────────────────────────
   sustainedCoherenceBaselineNode:  ['qos', 'cohort', 'journal', 'intentions', 'memory', 'log'],
   masteryIntegrationTriadNode:     ['qos', 'selfcare', 'mood', 'journal', 'intentions', 'memory', 'cohort', 'energy', 'log'],
-  temporalSovereigntyNode:         ['qos', 'journal', 'intentions', 'memory', 'selfcare', 'log'],
 
   // ── v116 nodes (J51 · P158–P159 · Arch54) ───────────────────────────────────────
   coherenceSignalTransmissionNode: ['qos', 'cohort', 'journal', 'intentions', 'memory', 'log'],
@@ -6370,6 +6369,7 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
 
   // ── v138 nodes (J73 · P186–P188 · Arch76) ────────────────────────────────────────
   fifthCycleIgnitionNode:   ['qos', 'journal', 'memory', 'badges', 'intentions', 'log', 'energy', 'selfcare', 'cohort', 'goals'],
+  // v170: sole definition (earlier shadowed duplicate removed — behaviour unchanged)
   temporalSovereigntyNode:  ['log', 'planner', 'intentions', 'energy', 'mood', 'selfcare'],
 
   // ── v139 nodes (J74 · P189 · Arch77) ─────────────────────────────────────────────
