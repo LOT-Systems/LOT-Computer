@@ -203,6 +203,7 @@ const PATTERN_DISPLAY: Record<string, string> = {
   'log-gap':                      'LOGGAP',
   'log-silence-run':              'LOGSILENCE',
   'log-return':                   'LOGRETURN',
+  'log-streak':                   'LOGSTREAK',
   // ── derived labels (audit 2026-12-20): first letters of each word, uppercased; fills fallback gap ──
   'anxiety-pattern': 'ANXPAT',
   'lack-of-structure': 'LACOFSTR',

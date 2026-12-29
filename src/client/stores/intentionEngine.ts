@@ -5591,6 +5591,20 @@ export function analyzeIntentions(): IntentionPattern[] {
     })
   }
 
+  // Pattern 242: Log Streak — log entries on each of the last 3 consecutive 24h windows. Log-based dependency.
+  // Positive counterpart to P239–P240 (gap/silence). Feeds Arch107 and J104.
+  const logWin242 = [0, 1, 2].map(d => signals.filter(s => s.source === 'log' && now - s.timestamp >= d * 86400000 && now - s.timestamp < (d + 1) * 86400000).length)
+  if (logWin242.every(n => n >= 1)) {
+    const logTotal242 = logWin242.reduce((a, b) => a + b, 0)
+    patterns.push({
+      pattern: 'log-streak',
+      confidence: Math.min(0.62 + (logTotal242 - 3) * 0.03, 0.84),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'passive',
+      reason: `LOGSTREAK: log entries in each of the last 3 days (${logWin242.slice().reverse().join(' · ')}). Dependencies: log ← journal · mood · planner.`,
+    })
+  }
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
 
@@ -6478,6 +6492,8 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   logSilenceRunNode:               ['log', 'mood', 'planner', 'selfcare', 'energy', 'intentions', 'memory', 'qos'],
   // ── v169 nodes (J103 · P241 · Arch106) ────────────────────────────────────
   logReturnNode:                   ['log', 'mood', 'planner', 'selfcare', 'energy', 'intentions', 'memory', 'qos'],
+  // ── v170 nodes (J104 · P242 · Arch107) ────────────────────────────────────
+  logStreakNode:                   ['log', 'journal', 'mood', 'planner', 'energy', 'qos'],
 }
 
 /**
@@ -7450,6 +7466,16 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['log-return'],
     hourRange: [6, 23],
     directive: 'LOG RESUMED. SILENCE BROKEN. KEEP IT SHORT. TIME, STATE, ACTION. HOLD THE LINE.',
+  },
+
+  // ── Arch107: Log Streak Keeper (2026-12-29 v170) ────────────────────────────
+  {
+    archetype: 'Log Streak Keeper',
+    energyBands: ['moderate', 'high'],
+    dominantSources: ['log', 'journal', 'mood', 'planner'],
+    patternConditions: ['log-streak'],
+    hourRange: [6, 23],
+    directive: 'THREE DAYS LOGGED. RHYTHM HOLDS. ONE LINE TODAY. DO NOT BREAK THE CHAIN.',
   },
 ]
 
@@ -11919,6 +11945,11 @@ export function recordLucidOperatingWindow(thetaConf: number, qidcConf: number, 
 /** Record a log-widget-bridge event (P238 / Arch103 / J100). */
 export function recordLogWidgetBridge(logCount: number, widgetSourceCount: number) {
   recordSignal('log', 'log_widget_bridge', { logCount, widgetSourceCount, bridge: 'LOG↔WIDGETS', hour: new Date().getHours() })
+}
+
+/** Record a log-streak event (P242 / Arch107 / J104). */
+export function recordLogStreak(streakDays: number, logCount: number) {
+  recordSignal('log', 'log_streak', { streakDays, logCount, window: '3d+', hour: new Date().getHours() })
 }
 
 /** Record a log-return event (P241 / Arch106 / J103). */

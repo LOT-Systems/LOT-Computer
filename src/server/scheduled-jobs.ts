@@ -1999,6 +1999,10 @@ export async function checkAndRunScheduledJobs(): Promise<void> {
   if (shouldRunDailyLogGapCheck()) {
     await executeDailyLogGapCheck()
   }
+  // Check daily log-streak check (20:00 UTC) — J104
+  if (shouldRunDailyLogStreakCheck()) {
+    await executeDailyLogStreakCheck()
+  }
   // Check daily log-return check (23:00 UTC) — J103
   if (shouldRunDailyLogReturnCheck()) {
     await executeDailyLogReturnCheck()
@@ -9642,8 +9646,8 @@ async function executeDailyLogGapCheck(): Promise<JobResult> {
   }
 }
 
-// Log events written by the log-chain jobs (J100–J103). Never counted as widget activity.
-const LOG_DERIVED_EVENTS = ['log_gap', 'log_widget_bridge', 'log_silence_run', 'log_return']
+// Log events written by the log-chain jobs (J100–J104). Never counted as widget activity.
+const LOG_DERIVED_EVENTS = ['log_gap', 'log_widget_bridge', 'log_silence_run', 'log_return', 'log_streak']
 
 // ─── J102: Daily Log-Silence Run Check (22:00 UTC) ───────────────────────────
 // Escalation of J101. Yesterday AND today (UTC days): each has 3+ distinct non-note event types
@@ -9779,6 +9783,69 @@ async function executeDailyLogReturnCheck(): Promise<JobResult> {
   } catch (error: any) {
     console.error('Daily log return check failed:', error.message)
     isDailyLogReturnRunning = false
+    return { jobName, executedAt, success: false, error: error.message }
+  }
+}
+
+// ─── J104: Daily Log-Streak Check (20:00 UTC) ────────────────────────────────
+// Positive counterpart to J101–J103. Counts consecutive UTC days (ending today) with 1+ free-text notes.
+// 3+ days → writes log_streak (P242). Once per user per day.
+
+let isDailyLogStreakRunning = false
+let lastDailyLogStreakRun: Date | null = null
+
+function shouldRunDailyLogStreakCheck(): boolean {
+  const now = dayjs()
+  if (isDailyLogStreakRunning) return false
+  if (lastDailyLogStreakRun && dayjs(lastDailyLogStreakRun).isSame(now, 'day')) return false
+  return now.hour() === 20 // 20:00 UTC daily
+}
+
+async function executeDailyLogStreakCheck(): Promise<JobResult> {
+  const jobName = 'daily-log-streak-check'
+  const executedAt = new Date().toISOString()
+  if (isDailyLogStreakRunning) return { jobName, executedAt, success: false, error: 'Already running' }
+  isDailyLogStreakRunning = true
+  console.log('DAILY LOG-STREAK CHECK — 20:00 UTC')
+  try {
+    const { User } = await import('#server/models/user.js')
+    const { Log } = await import('#server/models/log.js')
+    const { Op } = await import('sequelize')
+    const windowStart = dayjs().subtract(6, 'day').startOf('day')
+    const activeUsers = await User.findAll({
+      where: { lastSeenAt: { [Op.gte]: dayjs().subtract(1, 'day').toDate() } },
+      order: [['lastSeenAt', 'DESC']],
+      limit: 2000,
+    })
+    let written = 0
+    for (const user of activeUsers) {
+      try {
+        const userId = (user as any).id
+        const rows = await (Log as any).findAll({
+          where: { userId, event: 'note', createdAt: { [Op.gte]: windowStart.toDate() } },
+          attributes: ['createdAt'],
+        })
+        const days = new Set(rows.map((l: any) => dayjs(l.createdAt).format('YYYY-MM-DD')))
+        let streak = 0
+        while (streak < 7 && days.has(dayjs().subtract(streak, 'day').format('YYYY-MM-DD'))) streak++
+        if (streak >= 3) {
+          await (Log as any).create({
+            userId,
+            event: 'log_streak',
+            text: `Log streak: ${streak} consecutive days.`,
+            metadata: { streakDays: streak, logCount: rows.length, window: '3d+', hour: 20 },
+          })
+          written++
+        }
+      } catch {}
+    }
+    console.log(`  Log-streak events written: ${written}`)
+    lastDailyLogStreakRun = new Date()
+    isDailyLogStreakRunning = false
+    return { jobName, executedAt, success: true, signalsCreated: written }
+  } catch (error: any) {
+    console.error('Daily log streak check failed:', error.message)
+    isDailyLogStreakRunning = false
     return { jobName, executedAt, success: false, error: error.message }
   }
 }

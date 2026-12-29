@@ -1359,6 +1359,8 @@ export default async (fastify: FastifyInstance) => {
       'log_silence_run',
       // v169: log return (P241) · J103
       'log_return',
+      // v170: log streak (P242) · J104
+      'log_streak',
       // v165 fix: written by the 06:00 UTC intention audit (v33) and rendered by Logs.tsx, but was missing from this list
       'intention_decay_notice',
     ]
