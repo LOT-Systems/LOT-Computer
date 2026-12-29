@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {
-  amendRoster, applyEvent, confirmPayment, voidPayment, normalizeRecord, emptyRecord, transition, validateRoster, withinEnvelope,
+  amendRoster, applyEvent, confirmPayment, voidPayment, normalizeRecord, setHolds, emptyRecord, transition, validateRoster, withinEnvelope,
   marginOf, monthlyTotalCents, addMonth, BASIC_PRICE_CENTS, type Roster,
 } from '../../src/shared/basics/engine.ts'
 import { manifestCard, nextIssueCard, CARD_COLS } from '../../src/shared/basics/card.ts'
@@ -56,9 +56,9 @@ const card = manifestCard({ issue: 1, due: '2026-11-01', roster, next: '2026-12-
 assert(card.split('\n').every((l) => l.length <= CARD_COLS), 'card exceeds grid')
 assert(card.includes('PASTE, TOOTH') && !card.includes('STICK, SUN'))
 assert(card.includes('2 PR L') && card.includes('1 EA M'), card)
-// widest sized line, held, still fits the grid; a pre-sizing roster prints SIZE?, never a guess
+// a held line prints HOLD in place of the quantity, is not counted, and still fits the grid; a pre-sizing roster prints SIZE?, never a guess
 const wide = manifestCard({ issue: 2, due: '2026-12-01', roster: { ...roster, sizing: { tee: 'XXL', brief: 'M', sock: 'L' }, holds: ['003'] }, next: '2027-01-01' })
-assert(wide.includes('1 EA XXL') && wide.split('\n').every((l) => l.length <= CARD_COLS), wide)
+assert(/SHIRT, TEE, COTTON, BLACK +HOLD\n/.test(wide) && !wide.includes('XXL') && wide.includes('LINES THIS ISSUE 7/23') && wide.includes('NOT IN THIS BOX') && wide.split('\n').every((l) => l.length <= CARD_COLS), wide)
 assert(manifestCard({ issue: 2, due: '2026-12-01', roster: { ...roster, sizing: undefined }, next: '2027-01-01' }).includes('1 EA SIZE?'))
 // LOT-FM-001 REV A §2.1 register: lines per service month
 const PER_MONTH = [10, 8, 8, 7, 9, 7, 9, 7, 8, 8, 9, 6]
@@ -91,13 +91,30 @@ assert(/ROSTER CHANGED/.test((applyEvent(am.record, 'ISSUE_DISPATCHED', { ...d3,
 assert(applyEvent(am.record, 'ISSUE_DISPATCHED', { ...d3, rosterRev: am.record.rosterRev }).ok)
 assert(nextIssueCard(am.record)!.includes('ROSTER REV 02'))
 
+// HOLDS: S-2 sets the list; unknown line or old revision refused; an ONLY line held is not spent
+{
+  const fresh = { ...r, roster: { ...r.roster!, holds: [] }, issuesDispatched: 0, onceIssued: [] }
+  const h = setHolds(fresh, ' 012, 005 005', fresh.rosterRev, now) as any
+  assert(h.ok, h.error); assert.deepEqual(h.record.roster.holds, ['005', '012']); assert.equal(h.record.rosterRev, fresh.rosterRev + 1)
+  assert.equal(h.record.issueLog.at(-1).note, '005 012')
+  for (const bad of ['5', '005 024', 'soap']) assert(/NOT A LINE/.test((setHolds(fresh, bad, fresh.rosterRev, now) as any).error))
+  assert(!setHolds(fresh, undefined, fresh.rosterRev, now).ok); assert(!setHolds(fresh, '', fresh.rosterRev, now).ok)
+  assert(/ROSTER CHANGED/.test((setHolds(h.record, '', fresh.rosterRev, now) as any).error))
+  assert(!setHolds(emptyRecord('USERSHIP'), '005', 0, now).ok)
+  assert.deepEqual((setHolds(h.record, '', h.record.rosterRev, now) as any).record.roster.holds, [])
+  const ship = { ...d3, payment: 'PAY HOLD' }
+  assert(/ROSTER CHANGED/.test((applyEvent(h.record, 'ISSUE_DISPATCHED', { ...ship, rosterRev: fresh.rosterRev }) as any).error))
+  assert.deepEqual((applyEvent(h.record, 'ISSUE_DISPATCHED', ship) as any).record.onceIssued, [])
+  assert.deepEqual((applyEvent(fresh, 'ISSUE_DISPATCHED', ship) as any).record.onceIssued, ['012'])
+}
+
 // ONLY lines are issued once per operator, across STAND DOWN and rejoin
 assert.deepEqual(r.onceIssued, ['012'])
 {
   const go = (rec: any, e: any, c: any = {}) => { const x = applyEvent(rec, e, { now, hasUsership: true, payment: pay(), ...c }) as any; assert(x.ok, x.error); return x.record }
   let q = go(go(go(r, 'STAND_DOWN'), 'UPGRADE'), 'ROSTER_COMPLETE', { roster })
   assert(nextIssueCard(q)!.includes('ISSUE 01') && !nextIssueCard(q)!.includes('HANDLE, RAZOR'))
-  assert(nextIssueCard(q)!.includes('LINES THIS ISSUE 9/23'))
+  assert(nextIssueCard(q)!.includes('LINES THIS ISSUE 8/23')) // 10, less the razor handle, less 005 on hold
   const seen: string[] = []
   for (let n = 1; n <= 12; n++) {
     seen.push(...issueLoad(n, q.onceIssued).filter((i) => i.once).map((i) => i.line))

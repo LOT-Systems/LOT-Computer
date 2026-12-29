@@ -1,13 +1,13 @@
 /**
  * LOT-FM-001 / S-2 DISPATCH QUEUE — admin only. Lists operators ON STRENGTH,
- * shows the NEXT ISSUE card, confirms or voids its payment, records tracking, advances NEXT ISSUE.
+ * shows the NEXT ISSUE card, confirms or voids its payment, sets held lines, records tracking, advances NEXT ISSUE.
  */
 
 import * as React from 'react'
 import { Bar } from './Ledger'
 import { printCards } from './printCards'
 
-type Row = { userId: string; issue: number; rosterRev: number; nextIssue: string | null; due: boolean; lapsed: boolean; unsized: boolean; paid: string | null; finalIssue: boolean; card: string | null }
+type Row = { userId: string; issue: number; rosterRev: number; nextIssue: string | null; due: boolean; lapsed: boolean; unsized: boolean; paid: string | null; finalIssue: boolean; holds: string[]; card: string | null }
 
 /** Why this box must stay on the shelf, or null. */
 const holdReason = (r: Row): string | null =>
@@ -26,6 +26,8 @@ export const AdminQueue: React.FC<Props> = ({ version = 0, onDispatched }) => {
   const [rows, setRows] = React.useState<Row[] | null>(null)
   const [track, setTrack] = React.useState<Record<string, string>>({})
   const [paid, setPaid] = React.useState<Record<string, string>>({})
+  /** Typed hold lists. Absent = show what is on the roster. */
+  const [held, setHeld] = React.useState<Record<string, string>>({})
   const [busy, setBusy] = React.useState(false)
   const [failed, setFailed] = React.useState(false)
   const [msg, setMsg] = React.useState('')
@@ -59,7 +61,8 @@ export const AdminQueue: React.FC<Props> = ({ version = 0, onDispatched }) => {
       // Re-read on rejection too: ROSTER CHANGED means the card on screen is out of date.
       await load()
       if (res.ok) {
-        setPaid((p) => ({ ...p, [userId]: '' }))
+        if (path === 'holds') setHeld(({ [userId]: _done, ...rest }) => rest)
+        else setPaid((p) => ({ ...p, [userId]: '' }))
         // Next month's box needs its own tracking.
         if (path === 'dispatch') setTrack((t) => ({ ...t, [userId]: '' }))
         onDispatched?.()
@@ -77,6 +80,7 @@ export const AdminQueue: React.FC<Props> = ({ version = 0, onDispatched }) => {
   }
 
   const dispatch = async ({ userId, rosterRev, paid: onRecord }: Row) => {
+    if (held[userId] !== undefined) return setMsg('HOLDS TYPED, NOT SET: PRESS SET HOLDS')
     const tracking = (track[userId] || '').trim()
     if (!tracking) return setMsg('TRACKING REQUIRED')
     const payment = (paid[userId] || '').trim()
@@ -149,6 +153,22 @@ export const AdminQueue: React.FC<Props> = ({ version = 0, onDispatched }) => {
               onClick={() => dispatch(r)}
             >
               DISPATCH
+            </button>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-8 pt-8">
+            <input
+              className="flex-1 min-w-0 bg-bac text-acc border-2 border-acc px-8 py-4 font-ration uppercase"
+              aria-label="HOLD LINES"
+              placeholder="HOLD LINES, E.G. 005 008"
+              value={held[r.userId] ?? r.holds.join(' ')}
+              onChange={(e) => setHeld({ ...held, [r.userId]: e.target.value })}
+            />
+            <button
+              className={`${CMD} bg-bac text-acc`}
+              disabled={busy || held[r.userId] === undefined}
+              onClick={() => post('holds', r.userId, { holds: held[r.userId], rosterRev: r.rosterRev }, 'HOLDS SET. REPACK FROM NEW CARD')}
+            >
+              SET HOLDS
             </button>
           </div>
         </div>

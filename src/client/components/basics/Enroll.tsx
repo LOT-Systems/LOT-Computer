@@ -161,6 +161,8 @@ export const Enroll: React.FC<{
                 ? SIZE_KEYS.map((k) => `${k} ${basic.roster!.sizing![k]}`).join(' / ')
                 : 'NOT ON ROSTER'}
             </span>
+            <span>HOLDS</span>
+            <span>{basic.roster?.holds.length ? `LINES ${basic.roster.holds.join(' ')} — NOT ISSUED` : 'NONE. BY LINE NO. VIA SUPPORT.'}</span>
             <span>SHIP TO</span>
             <span className="uppercase">
               {basic.roster &&

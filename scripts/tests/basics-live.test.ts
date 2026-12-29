@@ -154,6 +154,18 @@ try {
   assert(amended.card.includes('2 PR S') && amended.card.includes('78 LEAKCHECK'))
   step('AMEND ROSTER: gated, validated, stored, card recut')
 
+  // HOLDS: S-2 only, stored, shown to the operator, survives an operator amendment
+  const hold = (token: string, holds: unknown, rosterRev = 2) => call('POST', '/api/basics/admin/holds', token, { userId: op.id, holds, rosterRev })
+  assert.equal((await hold(op.token, '005')).status, 403)
+  assert.equal((await hold(s2.token, '5')).status, 409)
+  const both = await Promise.all([hold(s2.token, '005'), hold(s2.token, '008')])
+  assert.deepEqual(both.map((r) => r.status).sort(), [200, 409], 'one S-2 screen overwrote the other')
+  assert.equal((await hold(s2.token, '005 007', 3)).status, 200)
+  assert.equal((await amend(op.token, { shipping: moved, sizing: { tee: 'M', brief: 'M', sock: 'S' } })).status, 200)
+  const heldView = (await call('GET', '/api/basics', op.token)).json
+  assert.deepEqual(heldView.basic.roster.holds, ['005', '007']); assert(/SOAP, BAR +HOLD/.test(heldView.card), heldView.card)
+  step('HOLDS: S-2 only, bad line refused, simultaneous edits cannot overwrite, amendment keeps them')
+
   // Month 3 engine
   const dispatch = (userId: string, tracking = 'TRK1', payment = 'PAY ' + tracking) => call('POST', '/api/basics/admin/dispatch', s2.token, { userId, tracking, payment })
   assert.equal((await dispatch('not-a-uuid')).status, 404)

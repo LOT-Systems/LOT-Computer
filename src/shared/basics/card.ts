@@ -43,6 +43,7 @@ export const manifestCard = ({ issue, due, roster, next, rev = 1, onceIssued }: 
   const load = issueLoad(issue, onceIssued)
   const s = roster.shipping
   const held = new Set(roster.holds)
+  const packed = load.filter((i) => !held.has(i.line))
   // Sized lines print the size to pack. "SIZE?" means do not pack: size not on roster.
   const spec = (line: string, qty: string) => {
     const k = SIZED_LINES[line]
@@ -62,10 +63,11 @@ export const manifestCard = ({ issue, due, roster, next, rev = 1, onceIssued }: 
     pad('LINE  NOMENCLATURE', 'SPEC'),
     THIN,
     ...load.map((i) =>
-      pad(`${i.line}   ${i.nomenclature}${held.has(i.line) ? ' [HOLD]' : ''}`, spec(i.line, i.spec))
+      pad(`${i.line}   ${i.nomenclature}`, held.has(i.line) ? 'HOLD' : spec(i.line, i.spec))
     ),
     THIN,
-    pad(`LINES THIS ISSUE ${load.length}/${RATION_COUNT}`, `NEXT ISSUE ${next ?? 'NONE'}`),
+    pad(`LINES THIS ISSUE ${packed.length}/${RATION_COUNT}`, `NEXT ISSUE ${next ?? 'NONE'}`),
+    ...(packed.length < load.length ? ['HOLD: LINE NOT IN THIS BOX.'] : []),
     next ? 'ISSUED. NOT SOLD. YOU ARE ON STRENGTH.' : 'ISSUED. NOT SOLD. FINAL ISSUE.',
     'RETURN WHEN SPENT. ELIMINATE ONE DISTRACTION.',
     RULE,

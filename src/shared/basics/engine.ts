@@ -103,7 +103,7 @@ export type Roster = {
   sizing?: Sizing
   /** Operators on strength at this address. Ration is per operator. */
   operators: 1
-  /** Ledger line numbers the operator asks to have reviewed (allergen/substitution). Never alters price. */
+  /** Ledger lines left out of this operator's box (allergen). Set by S-2 on request. Never alters price. */
   holds: string[]
   /** First issue date, YYYY-MM-DD, always the 1st of a month. */
   cadenceStart: string
@@ -196,7 +196,7 @@ export const nextFirstOfMonth = (now: Date): string => {
 // ─── issue log ────────────────────────────────────────────────────────────────
 export type IssueLogEntry = {
   ts: string
-  event: RationEvent | 'ROSTER_UPDATED' | 'PAYMENT_CONFIRMED' | 'PAYMENT_VOIDED'
+  event: RationEvent | 'ROSTER_UPDATED' | 'HOLDS_UPDATED' | 'PAYMENT_CONFIRMED' | 'PAYMENT_VOIDED'
   from: RationState
   to: RationState
   note?: string
@@ -379,7 +379,8 @@ export const applyEvent = (
       paid: null,
       onceIssued: [
         ...record.onceIssued,
-        ...issueLoad(d.issue, record.onceIssued).filter((i) => i.once).map((i) => i.line),
+        // A held line was not in the box: it is not spent.
+        ...issueLoad(d.issue, record.onceIssued).filter((i) => i.once && !record.roster?.holds.includes(i.line)).map((i) => i.line),
       ],
     }
     if (record.finalIssue) next = offStrength(next)
@@ -474,6 +475,28 @@ export const amendRoster = (
       rosterRev: record.rosterRev + 1,
       issueLog: [...record.issueLog, entry].slice(-ISSUE_LOG_MAX),
     },
+  }
+}
+
+/**
+ * S-2 sets the full list of held lines ("005 008", or empty to clear). An unknown line is refused,
+ * never dropped: a mistyped allergen hold must not look recorded. Bumps the roster revision, so a
+ * box packed from the older card is refused at dispatch.
+ */
+export const setHolds = (record: BasicRecord, input: unknown, rosterRev: unknown, now: Date): ApplyResult => {
+  if (!record.roster || !record.nextIssue) return { ok: false, error: 'NOT ON STRENGTH: NO ROSTER TO HOLD' }
+  // Two S-2 screens: the second must not wipe a hold it never saw.
+  if (rosterRev !== record.rosterRev) return { ok: false, error: `ROSTER CHANGED: NOW REV ${record.rosterRev}` }
+  if (typeof input !== 'string') return { ok: false, error: 'HOLDS: LINE NUMBERS REQUIRED' }
+  const lines = input.split(/[\s,]+/).filter(Boolean)
+  const bad = lines.filter((l) => !RATION_LINES.has(l))
+  if (bad.length) return { ok: false, error: `NOT A LINE NO.: ${bad.join(' ').slice(0, 40)}. USE 001-023` }
+  const holds = Array.from(new Set(lines)).sort()
+  if (holds.join() === record.roster.holds.join()) return { ok: false, error: 'NO CHANGE' }
+  return {
+    ok: true,
+    record: logged({ ...record, roster: { ...record.roster, holds }, rosterRev: record.rosterRev + 1 },
+      'HOLDS_UPDATED', record.state, now, holds.join(' ') || 'NONE'),
   }
 }
 

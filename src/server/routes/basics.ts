@@ -8,6 +8,7 @@
  *   GET  /basics/admin/queue        admin: operators ON STRENGTH, due flag, card
  *   POST /basics/admin/dispatch     admin: { userId, tracking, payment, rosterRev? } -> advance NEXT ISSUE
  *   POST /basics/admin/payment      admin: { userId, issue, payment } confirm, { userId, issue, void: true } reverse
+ *   POST /basics/admin/holds       admin: { userId, holds: "005 008", rosterRev } set the held lines, "" clears
  *   GET  /basics/admin/envelope     admin: COGS envelope (COGS never leaves server otherwise)
  *
  * Record lives in user.metadata.basics; User.save() keeps other metadata writers off it. Billing is LEDGERED only: no payment
@@ -16,7 +17,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { Op, type SaveOptions, type Transaction } from 'sequelize'
 import {
-  amendRoster, applyEvent, baselineState, confirmPayment, normalizePayment, normalizeRecord, validateRoster, voidPayment,
+  amendRoster, applyEvent, baselineState, confirmPayment, normalizePayment, normalizeRecord, setHolds, validateRoster, voidPayment,
   type ApplyResult, type BasicRecord, type RationEvent, type Roster,
 } from '#shared/basics/engine'
 import { nextIssueCard } from '#shared/basics/card'
@@ -117,6 +118,7 @@ export default async (fastify: FastifyInstance) => {
         paid: r.paid,
         finalIssue: r.finalIssue,
         unsized: !r.roster?.sizing,
+        holds: r.roster?.holds ?? [],
         card: nextIssueCard(r),
       }))
       .sort((a, b) => String(a.nextIssue).localeCompare(String(b.nextIssue)))
@@ -155,6 +157,19 @@ export default async (fastify: FastifyInstance) => {
         (rec) => (reverse === true ? voidPayment(rec, issue, new Date()) : confirmPayment(rec, payment, issue, new Date())),
         reverse === true ? '' : normalizePayment(payment)
       )
+      if (!r.ok) return reply.status(r.status).send({ ok: false, error: r.error })
+      return { ok: true, basic: r.record }
+    }
+  )
+
+  fastify.post<{ Body: { userId?: string; holds?: string; rosterRev?: number } }>(
+    '/basics/admin/holds',
+    { preHandler: adminOnly },
+    async (req, reply) => {
+      const { userId, holds, rosterRev } = req.body ?? {}
+      if (typeof userId !== 'string' || !UUID.test(userId))
+        return reply.status(404).send({ ok: false, error: 'OPERATOR NOT FOUND' })
+      const r = await applyLocked(userId, (rec) => setHolds(rec, holds, rosterRev, new Date()))
       if (!r.ok) return reply.status(r.status).send({ ok: false, error: r.error })
       return { ok: true, basic: r.record }
     }

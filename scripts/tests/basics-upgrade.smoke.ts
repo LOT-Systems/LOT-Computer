@@ -26,7 +26,7 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 import type { Page } from 'playwright'
 import {
-  amendRoster, applyEvent, baselineState, confirmPayment, normalizeRecord, voidPayment, validateRoster, addMonth,
+  amendRoster, applyEvent, baselineState, confirmPayment, normalizeRecord, setHolds, voidPayment, validateRoster, addMonth,
   type BasicRecord, type RationEvent,
 } from '../../src/shared/basics/engine.ts'
 import { nextIssueCard } from '../../src/shared/basics/card.ts'
@@ -93,7 +93,7 @@ const api = (method: string, url: string, body: any): [number, unknown] => {
     if (r.state !== 'ON_STRENGTH' && r.state !== 'STEADY_STATE') return [200, []]
     const today = clock.toISOString().slice(0, 10)
     return [200, [{ userId: USER_ID, issue: r.issuesDispatched + 1, rosterRev: r.rosterRev, nextIssue: r.nextIssue,
-      due: !!r.nextIssue && r.nextIssue <= today, lapsed: !user.tags.length && !r.finalIssue, paid: r.paid, finalIssue: r.finalIssue, unsized: !r.roster?.sizing, card: nextIssueCard(r) },
+      due: !!r.nextIssue && r.nextIssue <= today, lapsed: !user.tags.length && !r.finalIssue, paid: r.paid, finalIssue: r.finalIssue, unsized: !r.roster?.sizing, holds: r.roster?.holds ?? [], card: nextIssueCard(r) },
       ...extraRows]]
   }
   if (url === '/api/basics/admin/dispatch' && method === 'POST') {
@@ -104,6 +104,12 @@ const api = (method: string, url: string, body: any): [number, unknown] => {
   }
   if (url === '/api/basics/admin/payment' && method === 'POST') {
     const r = body?.void === true ? voidPayment(load(), body?.issue, clock) : confirmPayment(load(), body?.payment, body?.issue, clock)
+    if (!r.ok) return [409, { ok: false, error: r.error }]
+    stored = r.record
+    return [200, { ok: true, basic: r.record }]
+  }
+  if (url === '/api/basics/admin/holds' && method === 'POST') {
+    const r = setHolds(load(), body?.holds, body?.rosterRev, clock)
     if (!r.ok) return [409, { ok: false, error: r.error }]
     stored = r.record
     return [200, { ok: true, basic: r.record }]
@@ -231,7 +237,7 @@ srv.listen(0, async () => {
     user.tags = ['Usership']
 
     // 6p. PRINT: due cards only, one per page, nothing else on the paper
-    const row = { userId: USER_ID, issue: 1, rosterRev: 1, nextIssue: first, due: true, lapsed: false, unsized: false, paid: null, finalIssue: false }
+    const row = { userId: USER_ID, issue: 1, rosterRev: 1, nextIssue: first, due: true, lapsed: false, unsized: false, paid: null, finalIssue: false, holds: [] }
     const mine = nextIssueCard(load())!
     extraRows = [
       { ...row, userId: '2', card: mine.replace('SMOKE OPERATOR', 'SECOND <B>OPERATOR') },
@@ -272,7 +278,20 @@ srv.listen(0, async () => {
 
     await page.reload()
     await expectText(page, '— DUE', '6a dispatch queue shows issue 01 DUE')
+    // HOLDS: a bad line is refused and stays typed; a typed list blocks DISPATCH until it is set
+    const holds = page.getByLabel('HOLD LINES')
+    await holds.fill('5')
+    await btn(page, 'SET HOLDS').click()
+    await expectText(page, 'NOT A LINE NO.', '6h bad hold line refused')
+    if ((await holds.inputValue()) !== '5') fail('6h typed hold lost on refusal')
+    await holds.fill('005')
     await page.getByPlaceholder('TRACKING').fill('1Z999SMOKE01')
+    await btn(page, 'DISPATCH').click()
+    await expectText(page, 'HOLDS TYPED, NOT SET', '6h unset hold blocks DISPATCH')
+    await btn(page, 'SET HOLDS').click()
+    await expectText(page, 'LINES 005 — NOT ISSUED', '6h hold set, operator sees it without reload')
+    if (!/PASTE, TOOTH, TUBE +HOLD/.test(nextIssueCard(load())!)) fail('6h card does not print HOLD')
+    await page.screenshot({ path: path.resolve(import.meta.dirname, '../../dist/basics-holds.png'), fullPage: true })
     await btn(page, 'DISPATCH').click()
     await expectText(page, 'PAYMENT REF REQUIRED: DO NOT SHIP UNPAID', '6a unpaid issue refused')
     if (load().issuesDispatched !== 0) fail('6 unpaid issue dispatched')
@@ -289,7 +308,7 @@ srv.listen(0, async () => {
     await btn(page, 'DISPATCH').click()
     await expectText(page, 'ROSTER CHANGED', '6a stale card refused')
     if (load().issuesDispatched !== 0) fail('6 stale card dispatched')
-    await page.getByText('ROSTER REV 03').first().waitFor({ timeout: 5000 })
+    await page.getByText('ROSTER REV 04').first().waitFor({ timeout: 5000 })
     await btn(page, 'DISPATCH').click()
     await expectText(page, 'DISPATCHED', '6b DISPATCH accepted')
     // No reload: operator view must re-read after S-2 dispatch (F2, SR-20261201).
