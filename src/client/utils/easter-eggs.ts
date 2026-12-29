@@ -871,6 +871,32 @@ export function checkCalendarEasterEggs(): BadgeType[] {
     awarded.push('odyssey_day')
   }
 
+  // ── Calendar v21 — THE ARCANE CALENDAR / v22 — THE DREAM CALENDAR ─────────────
+  if (!hasBadge('alchemy_day') && month === 9 && day === 25) {
+    awardBadge('alchemy_day')
+    awarded.push('alchemy_day')
+  }
+  if (!hasBadge('newton_stone') && month === 1 && day === 4) {
+    awardBadge('newton_stone')
+    awarded.push('newton_stone')
+  }
+  if (!hasBadge('dee_day') && month === 7 && day === 13) {
+    awardBadge('dee_day')
+    awarded.push('dee_day')
+  }
+  if (!hasBadge('jung_day') && month === 7 && day === 26) {
+    awardBadge('jung_day')
+    awarded.push('jung_day')
+  }
+  if (!hasBadge('dream_book_day') && month === 11 && day === 4) {
+    awardBadge('dream_book_day')
+    awarded.push('dream_book_day')
+  }
+  if (!hasBadge('nemo_day') && month === 10 && day === 15) {
+    awardBadge('nemo_day')
+    awarded.push('nemo_day')
+  }
+
   return awarded
 }
 
@@ -1471,7 +1497,7 @@ const WORD_TURNS: Array<{ patterns: RegExp; badge: BadgeType }> = [
   { patterns: /\bthreshold\b|\bcrossing[\s-]?the[\s-]?line\b|\bnew[\s-]?world[\s-]?(begins|started)\b/i, badge: 'threshold_crossed' },
   { patterns: /\bmentor\b|\bwise[\s-]?(guide|advisor|teacher|elder)\b|\bguardian[\s-]?spirit\b/i, badge: 'mentor_arrived' },
   { patterns: /\bordeal\b|\bsurvived[\s-]?(the[\s-])?test\b|\bgreatest[\s-]?challenge\b/i, badge: 'ordeal_survived' },
-  { patterns: /\belixir\b|\bthe[\s-]?boon\b|\btreasure[\s-]?(found|carried|home)\b/i,  badge: 'elixir_found' },
+  { patterns: /\belixir\b|\bthe[\s-]?boon\b|\btreasure[\s-]?(found|carried|home)\b/i,  badge: 'elixir_claimed' },
   { patterns: /\bshadow[\s-]?self\b|\bdark[\s-]?night[\s-]?of[\s-]?the\b|\binner[\s-]?demon\b/i, badge: 'shadow_met' },
   { patterns: /\binnermost[\s-]?cave\b|\bdarkest[\s-]?moment\b|\bbottom[\s-]?of[\s-]?(the[\s-])?pit\b/i, badge: 'innermost_cave' },
   { patterns: /\bshapeshifter\b|\btransformed\b|\bno[\s-]?longer[\s-]?the[\s-]?same\b/i, badge: 'shapeshifter' },
@@ -1483,6 +1509,40 @@ const WORD_TURNS: Array<{ patterns: RegExp; badge: BadgeType }> = [
   { patterns: /one[\s-]?ring[\s-]?(to[\s-]?rule|to[\s-]?find)|my[\s-]?precious|\bring[\s-]?of[\s-]?power/i, badge: 'tolkien_ring' },
   { patterns: /\b(odysseus|ulysses|ithaca|penelope|telemachus|cyclops)\b/i,             badge: 'odysseus_bow' },
   { patterns: /\b(gilgamesh|enkidu|great[\s-]?flood|utnapishtim|cedar[\s-]?forest)\b/i, badge: 'gilgamesh_word' },
+  // ── v23 — THE ARCANE TERMINAL ───────────────────────────────────────────────
+  { patterns: /\barcane\b/i, badge: 'arcane_signal' },
+  { patterns: /\bgrimoires?\b|\bspell[\s-]?books?\b|\bbook[\s-]?of[\s-]?shadows\b/i, badge: 'grimoire_read' },
+  { patterns: /\bincantations?\b|\bsacred[\s-]?words\b|\bspoken[\s-]?into[\s-]?being\b/i, badge: 'incantation_cast' },
+  { patterns: /\bward(s|ing|ed)?\b|\bprotective[\s-]?ward\b/i, badge: 'ward_placed' },
+  { patterns: /\btransmut(e|ed|es|ing|ation)\b|\bbase[\s-]?(metal[\s-]?)?into[\s-]?gold\b/i, badge: 'transmute_active' },
+  { patterns: /\bsigils?\b|\bsacred[\s-]?symbols?\b/i, badge: 'sigil_carved' },
+  { patterns: /\bfamiliars?\b|\bspirit[\s-]?animal\b|\bcompanion[\s-]?spirit\b/i, badge: 'familiar_bound' },
+  { patterns: /\bsanctum\b|\binner[\s-]?sanctum\b|\bsanctuary\b|\bsacred[\s-]?space\b/i, badge: 'sanctum_found' },
+  { patterns: /\balchem(y|ical)\b|\bgreat[\s-]?work\b/i, badge: 'alchemy_process' },
+  { patterns: /\bcipher\b|\bdecipher(ed|ing)?\b|\bencoded\b|\bthe[\s-]?code[\s-]?beneath\b/i, badge: 'cipher_broken' },
+  { patterns: /\brunes?\b|\brunic\b|\bancient[\s-]?marks\b|\bcarved[\s-]?in[\s-]?stone\b/i, badge: 'rune_inscribed' },
+  { patterns: /\bnexus\b|\bpower[\s-]?nexus\b|\bconvergence[\s-]?point\b/i, badge: 'nexus_activated' },
+  // ── v20 Secret Boss — THE HIDDEN CODEX word triggers ─────────────────────────
+  { patterns: /\bparacelsus\b|\bquinta[\s-]?essentia\b|\bsulfur[\s-]?mercury\b/i, badge: 'paracelsus_key' },
+  { patterns: /\bjohn[\s-]?dee\b|\benochian\b|\bangelic[\s-]?language\b|\bscrying[\s-]?mirror\b/i, badge: 'dee_cipher' },
+  { patterns: /\bemerald[\s-]?tablet\b|\bhermes[\s-]?trismegistus\b|\bas[\s-]?above,?[\s-]?so[\s-]?below\b/i, badge: 'emerald_tablet' },
+  // ── v24 — THE DREAM LABORATORY ──────────────────────────────────────────────
+  { patterns: /\blucid(ity)?\b|\blucid[\s-]?dream(s|ing)?\b/i, badge: 'lucid_flicker' },
+  { patterns: /\bhypnagogic\b|\bhypnopompic\b|\bedge[\s-]?of[\s-]?sleep\b|\bdrifting[\s-]?off\b/i, badge: 'hypnagogic_edge' },
+  { patterns: /\bdream(ed|t)\b|\bhad[\s-]?a[\s-]?dream\b|\bdream[\s-]?journal\b/i, badge: 'dream_logged' },
+  { patterns: /\bsomatic\b|\bbody[\s-]?scan\b|\bbody[\s-]?awareness\b/i, badge: 'somatic_scan' },
+  { patterns: /\btheta([\s-]?waves?|[\s-]?state)?\b/i, badge: 'theta_wave' },
+  { patterns: /\bdelta[\s-]?waves?\b|\bdeep[\s-]?sleep\b/i, badge: 'delta_deep' },
+  { patterns: /\brem([\s-]?sleep)?\b|\brapid[\s-]?eye\b/i, badge: 'rem_cycle' },
+  { patterns: /\bvisions?\b|\bvivid[\s-]?images?\b/i, badge: 'vision_seen' },
+  { patterns: /\bsubconscious(ly)?\b|\bunconscious[\s-]?mind\b|\bbelow[\s-]?the[\s-]?surface\b/i, badge: 'subconscious_open' },
+  { patterns: /\bnightmares?\b|\bnight[\s-]?terrors?\b|\bbad[\s-]?dreams?\b/i, badge: 'nightmare_faced' },
+  { patterns: /\binsomnia\b|\bcan'?t[\s-]?sleep\b|\bsleepless\b/i, badge: 'insomnia_watch' },
+  { patterns: /\bdreamscapes?\b|\bdream[\s-]?world\b|\boneiric\b/i, badge: 'dreamscape_map' },
+  // ── v21 Secret Boss — THE SLEEP VAULT word triggers ──────────────────────────
+  { patterns: /\bcarl[\s-]?jung\b|\bcollective[\s-]?unconscious\b|\barchetypes?\b/i, badge: 'jung_key' },
+  { patterns: /\bfreud\b|\binterpretation[\s-]?of[\s-]?dreams\b|\bid,?[\s-]?ego,?[\s-]?(and[\s-]?)?superego\b/i, badge: 'freud_couch' },
+  { patterns: /\bslumberland\b|\blittle[\s-]?nemo\b|\bwinsor[\s-]?mccay\b/i, badge: 'slumberland_gate' },
 ]
 
 /**
@@ -1954,6 +2014,25 @@ export function runJournalEasterEggs(journalText: string): BadgeType[] {
   // Behavioral v16: body signal (journal entry >= 300 words)
   const bodySignal = checkBodySignal(journalText)
   if (bodySignal) awarded.push(bodySignal)
+
+  // Behavioral v17–v24: reader / codex / hero / arcane / dream journal-text checks
+  { const r = checkReaderSession(journalText); if (r) awarded.push(r) }
+  { const r = checkLongRead(journalText); if (r) awarded.push(r) }
+  { const r = checkCodexSession(journalText); if (r) awarded.push(r) }
+  { const r = checkDeepRead(journalText); if (r) awarded.push(r) }
+  { const r = checkHeroSession(journalText); if (r) awarded.push(r) }
+  { const r = checkLongQuest(journalText); if (r) awarded.push(r) }
+  { const r = checkArcaneSession(journalText); if (r) awarded.push(r) }
+  { const r = checkLongSpell(journalText); if (r) awarded.push(r) }
+  { const r = checkDreamSession(journalText); if (r) awarded.push(r) }
+  { const r = checkLongDream(journalText); if (r) awarded.push(r) }
+  // Behavioral v17–v24: time / streak based checks
+  { const r = checkPageTurner(); if (r) awarded.push(r) }
+  { const r = checkNightOperator(); if (r) awarded.push(r) }
+  { const r = checkMorningPulse(); if (r) awarded.push(r) }
+  { const r = checkThresholdMoment(); if (r) awarded.push(r) }
+  { const r = checkMidnightRitual(); if (r) awarded.push(r) }
+  { const r = checkDawnRecall(); if (r) awarded.push(r) }
 
   // Word turns from journal text
   const wordTurns = detectWordTurns(journalText)
@@ -2715,3 +2794,99 @@ export function checkThresholdMoment(): BadgeType | null {
   return null
 }
 
+
+// ── Arcane Terminal v23 + Dream Laboratory v24 behavioral checks ─────────────
+
+const ARCANE_WORDS_V23 = [
+  /\barcane\b/i,
+  /\bgrimoires?\b|\bspell[\s-]?books?\b|\bbook[\s-]?of[\s-]?shadows\b/i,
+  /\bincantations?\b|\bsacred[\s-]?words\b|\bspoken[\s-]?into[\s-]?being\b/i,
+  /\bward(s|ing|ed)?\b|\bprotective[\s-]?ward\b/i,
+  /\btransmut(e|ed|es|ing|ation)\b|\bbase[\s-]?(metal[\s-]?)?into[\s-]?gold\b/i,
+  /\bsigils?\b|\bsacred[\s-]?symbols?\b/i,
+  /\bfamiliars?\b|\bspirit[\s-]?animal\b|\bcompanion[\s-]?spirit\b/i,
+  /\bsanctum\b|\binner[\s-]?sanctum\b|\bsanctuary\b|\bsacred[\s-]?space\b/i,
+  /\balchem(y|ical)\b|\bgreat[\s-]?work\b/i,
+  /\bcipher\b|\bdecipher(ed|ing)?\b|\bencoded\b|\bthe[\s-]?code[\s-]?beneath\b/i,
+  /\brunes?\b|\brunic\b|\bancient[\s-]?marks\b|\bcarved[\s-]?in[\s-]?stone\b/i,
+  /\bnexus\b|\bpower[\s-]?nexus\b|\bconvergence[\s-]?point\b/i,
+]
+
+const DREAM_WORDS_V24 = [
+  /\blucid(ity)?\b|\blucid[\s-]?dream(s|ing)?\b/i,
+  /\bhypnagogic\b|\bhypnopompic\b|\bedge[\s-]?of[\s-]?sleep\b|\bdrifting[\s-]?off\b/i,
+  /\bdream(ed|t)\b|\bhad[\s-]?a[\s-]?dream\b|\bdream[\s-]?journal\b/i,
+  /\bsomatic\b|\bbody[\s-]?scan\b|\bbody[\s-]?awareness\b/i,
+  /\btheta([\s-]?waves?|[\s-]?state)?\b/i,
+  /\bdelta[\s-]?waves?\b|\bdeep[\s-]?sleep\b/i,
+  /\brem([\s-]?sleep)?\b|\brapid[\s-]?eye\b/i,
+  /\bvisions?\b|\bvivid[\s-]?images?\b/i,
+  /\bsubconscious(ly)?\b|\bunconscious[\s-]?mind\b|\bbelow[\s-]?the[\s-]?surface\b/i,
+  /\bnightmares?\b|\bnight[\s-]?terrors?\b|\bbad[\s-]?dreams?\b/i,
+  /\binsomnia\b|\bcan'?t[\s-]?sleep\b|\bsleepless\b/i,
+  /\bdreamscapes?\b|\bdream[\s-]?world\b|\boneiric\b/i,
+]
+
+/** Award arcane_session if 3+ Arcane Terminal (v23) words appear in one journal entry. */
+export function checkArcaneSession(journalText: string): BadgeType | null {
+  if (hasBadge('arcane_session')) return null
+  if (ARCANE_WORDS_V23.filter(r => r.test(journalText)).length >= 3) {
+    awardBadge('arcane_session')
+    return 'arcane_session'
+  }
+  return null
+}
+
+/** Award long_spell if the journal entry is 666+ characters. */
+export function checkLongSpell(journalText: string): BadgeType | null {
+  if (hasBadge('long_spell')) return null
+  if (journalText.trim().length >= 666) {
+    awardBadge('long_spell')
+    return 'long_spell'
+  }
+  return null
+}
+
+/** Award midnight_ritual when checking in 00:01–00:59 local time. */
+export function checkMidnightRitual(): BadgeType | null {
+  if (typeof window === 'undefined') return null
+  if (hasBadge('midnight_ritual')) return null
+  const now = new Date()
+  if (now.getHours() === 0 && now.getMinutes() >= 1) {
+    awardBadge('midnight_ritual')
+    return 'midnight_ritual'
+  }
+  return null
+}
+
+/** Award dream_session if 3+ Dream Laboratory (v24) words appear in one journal entry. */
+export function checkDreamSession(journalText: string): BadgeType | null {
+  if (hasBadge('dream_session')) return null
+  if (DREAM_WORDS_V24.filter(r => r.test(journalText)).length >= 3) {
+    awardBadge('dream_session')
+    return 'dream_session'
+  }
+  return null
+}
+
+/** Award dawn_recall when checking in 04:00–06:59 local time (the dream-recall window). */
+export function checkDawnRecall(): BadgeType | null {
+  if (typeof window === 'undefined') return null
+  if (hasBadge('dawn_recall')) return null
+  const hour = new Date().getHours()
+  if (hour >= 4 && hour <= 6) {
+    awardBadge('dawn_recall')
+    return 'dawn_recall'
+  }
+  return null
+}
+
+/** Award long_dream if the journal entry is 777+ characters. */
+export function checkLongDream(journalText: string): BadgeType | null {
+  if (hasBadge('long_dream')) return null
+  if (journalText.trim().length >= 777) {
+    awardBadge('long_dream')
+    return 'long_dream'
+  }
+  return null
+}

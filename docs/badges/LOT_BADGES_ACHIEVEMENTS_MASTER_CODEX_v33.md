@@ -1,6 +1,11 @@
 # LOT BADGES & ACHIEVEMENTS — MASTER CODEX v33
 ## THE ARCANE TERMINAL — WORD TURN v23
 
+> **CORRECTION (2026-12-29):** this codex was published docs-only; the 31 badges were not in
+> `badges.ts` and the 843 total was never code-true. They are implemented as of Codex v34
+> (code-verified total 697). Two ids changed to avoid collisions: `grimoire_open` → `grimoire_read`,
+> `arcane_entry` → `arcane_initiate`. See `LOT_BADGES_ACHIEVEMENTS_MASTER_CODEX_v34.md`.
+
 ```
 ╔═══════════════════════════════════════════════════════════════════╗
 ║                                                                   ║
