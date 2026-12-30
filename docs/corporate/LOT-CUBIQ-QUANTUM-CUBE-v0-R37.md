@@ -199,7 +199,15 @@ measured.
 06 // VERIFICATION AND LIMITS
 --------------------------------------------------------------------------------
 
-@@VERIFY@@
+  python3 -I scripts/cubiq-r37-loop.py         (all 6 parts)        PASS
+  python3 -I scripts/cubiq-r36-air.py          (all but "old")      PASS
+  python3 -I scripts/cubiq-r35-trim.py                              PASS
+  python3 -I scripts/cubiq-r34-stride-25.py                         PASS
+  python3 -I scripts/cubiq-r33-two-sided.py                         PASS
+  python3 -I scripts/cubiq-r14-clock-pass.py   (R12, R13, R14)      PASS
+  The parts of the R37 script were run separately. Each takes 5 to 40
+  seconds on 4 cores.
+
     · The new rules agree with a second version written in Python, on about
       480,000 random readings, built with gcc, clang and memory checks.
     · THAT SECOND VERSION FOUND A FAULT. A HOP with a gyroscope 6 °/s or more
@@ -225,7 +233,9 @@ measured.
     · The walk of v.2 has not been run with the sensor. The self-correction
       and the two-sided self-check are not yet switched on from the main loop.
     · Not run: R36's comparison with older code (part "old", replaced by
-      R37's), and the scripts of R16 to R34 apart from the test programs above.
+      R37's), and the scripts of R16 to R32. Their C test programs did run, in §05.
+      R29's and R30's scripts are known to fail on a gate that forbids
+      changes outside the walk files (R35 §07).
 
 --------------------------------------------------------------------------------
 07 // ROADMAP CHECK
