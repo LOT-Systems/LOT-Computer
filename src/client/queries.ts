@@ -111,14 +111,28 @@ export const useDirectMessages = (userId: string) =>
       firstName: string | null
       lastName: string | null
     }
-  }>(`/api/direct-messages/${userId}`, {
-    refetchOnWindowFocus: false,
-  })()
+  }>(`/api/direct-messages/${userId}`)()
 
 export const useSendDirectMessage = createMutation<
   { receiverId: string; message: string },
   void
 >('post', '/api/direct-messages')
+
+export const useMail = createQuery<
+  {
+    id: string
+    senderId: string
+    senderName: string
+    message: string
+    createdAt: string
+  }[]
+>('/api/mail')
+
+export const useMailRecipients = (name: string) =>
+  createQuery<{ id: string; name: string }[]>(
+    `/api/mail/recipients?name=${encodeURIComponent(name)}`,
+    { enabled: !!name, retry: false }
+  )()
 
 export const useWeather = createQuery<WeatherRecord | null>('/api/weather', {
   refetchOnWindowFocus: false,

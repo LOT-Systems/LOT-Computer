@@ -24,6 +24,7 @@ import {
   DATE_TIME_FORMAT,
   LOG_MESSAGE_STALE_TIME_MINUTES,
   MAX_LOG_TEXT_LENGTH,
+  MAX_MAIL_LENGTH,
   MAX_SYNC_CHAT_MESSAGE_LENGTH,
   SYNC_CHAT_MESSAGES_TO_SHOW,
   USER_SETTING_NAMES,
@@ -378,6 +379,13 @@ export default async (fastify: FastifyInstance) => {
             attributes: ['id'],
           })
           write({ event, data: { ...payload, isLiked: !!myLike } })
+          break
+        }
+        case 'direct_message': {
+          // Private: only the two people in the conversation receive it
+          if (data.receiverId === req.user.id || data.senderId === req.user.id) {
+            write({ event, data })
+          }
           break
         }
         case 'settings_updated': {
@@ -3970,6 +3978,86 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
     }
   })
 
+  const isSuspendedUser = (user: { tags?: string[] | null }) =>
+    !!user.tags?.some((tag) => tag.toLowerCase() === 'suspended')
+
+  // Members see each other as "Hitomi T.", as in the cohort widget
+  const mailName = (user: { firstName?: string | null; lastName?: string | null }) =>
+    [user.firstName, user.lastName && `${user.lastName.charAt(0)}.`]
+      .filter(Boolean)
+      .join(' ') || 'Member'
+
+  // Latest mail received (shown in Sync)
+  fastify.get('/mail', async (req: FastifyRequest) => {
+    const messages = await fastify.models.DirectMessage.findAll({
+      where: { receiverId: req.user.id },
+      order: [['createdAt', 'DESC']],
+      limit: 20,
+    })
+    if (!messages.length) return []
+    const senders = await fastify.models.User.findAll({
+      where: { id: [...new Set(messages.map((x) => x.senderId))] },
+      attributes: ['id', 'firstName', 'lastName', 'tags'],
+    })
+    const senderById = new Map(senders.map((x) => [x.id, x]))
+    return messages
+      .filter((x) => {
+        const sender = senderById.get(x.senderId)
+        return sender && !isSuspendedUser(sender)
+      })
+      .slice(0, 5)
+      .map((x) => ({
+        id: x.id,
+        senderId: x.senderId,
+        senderName: mailName(senderById.get(x.senderId)!),
+        message: x.message,
+        createdAt: x.createdAt,
+      }))
+  })
+
+  // Find who "/email to Name" means. Whole first or full name only, so this
+  // cannot be used to browse the member list.
+  fastify.get('/mail/recipients', async (req: FastifyRequest<{
+    Querystring: { name?: string }
+  }>) => {
+    const name = String(req.query.name || '').trim().replace(/\s+/g, ' ').toLowerCase()
+    if (!name) return []
+    const users = await fastify.models.User.findAll({
+      where: {
+        [Op.and]: [
+          { id: { [Op.ne]: req.user.id }, joinedAt: { [Op.not]: null } },
+          {
+            [Op.or]: [
+              Sequelize.where(
+                Sequelize.fn('LOWER', Sequelize.fn('TRIM', Sequelize.col('firstName'))),
+                name
+              ),
+              Sequelize.where(
+                Sequelize.fn(
+                  'LOWER',
+                  Sequelize.fn(
+                    'CONCAT',
+                    Sequelize.fn('TRIM', Sequelize.col('firstName')),
+                    ' ',
+                    Sequelize.fn('TRIM', Sequelize.col('lastName'))
+                  )
+                ),
+                name
+              ),
+            ],
+          },
+        ],
+      },
+      attributes: ['id', 'firstName', 'lastName', 'tags'],
+      order: [['lastSeenAt', 'DESC NULLS LAST']],
+      limit: 20,
+    })
+    return users
+      .filter((x) => !isSuspendedUser(x))
+      .slice(0, 5)
+      .map((x) => ({ id: x.id, name: mailName(x) }))
+  })
+
   // Get direct message thread with another user
   fastify.get('/direct-messages/:userId', async (req: FastifyRequest<{
     Params: { userId: string }
@@ -4018,19 +4106,22 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
   })
 
   // Send direct message
-  fastify.post('/direct-messages', async (req: FastifyRequest<{
+  fastify.post('/direct-messages', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req: FastifyRequest<{
     Body: { receiverId: string; message: string }
   }>, reply) => {
     try {
+      if (isSuspendedUser(req.user)) {
+        return reply.status(403).send({ error: 'Account suspended' })
+      }
       const { receiverId, message } = req.body
 
-      if (!receiverId || !message || !message.trim()) {
+      if (!receiverId || isBlankMessage(message)) {
         return reply.status(400).send({ error: 'Receiver and message are required' })
       }
 
       // Verify receiver exists
       const receiver = await fastify.models.User.findByPk(receiverId)
-      if (!receiver) {
+      if (!receiver || isSuspendedUser(receiver)) {
         return reply.status(404).send({ error: 'Receiver not found' })
       }
 
@@ -4038,7 +4129,7 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
       const directMessage = await fastify.models.DirectMessage.create({
         senderId: req.user.id,
         receiverId,
-        message: message.trim().slice(0, 2000) // Limit message length
+        message: message.trim().slice(0, MAX_MAIL_LENGTH)
       })
 
       // Emit SSE event to receiver
@@ -4047,7 +4138,7 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
         senderId: req.user.id,
         receiverId,
         message: directMessage.message,
-        senderName: `${req.user.firstName} ${req.user.lastName}`.trim(),
+        senderName: mailName(req.user),
         createdAt: directMessage.createdAt
       })
 

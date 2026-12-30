@@ -36,6 +36,8 @@ import { getEarnedBadges, BADGES } from '#client/utils/badges'
 import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration } from '#client/queries'
 import { useBreathe } from '#client/utils/breathe'
 import { getFastingState } from '#client/utils/fasting'
+import { parseMailCommand, sentMailText } from '#client/utils/mail'
+import { MailComposer } from '#client/components/Mail'
 
 const localStore = {
   logById: map<Record<string, Log>>({}),
@@ -75,7 +77,8 @@ export const Logs: React.FC = React.memo(function LogsInner() {
       })
       // Only refetch (push down) if this is the primary/most recent log
       // Past logs don't need to trigger push-down
-      if (log.id === recentLogId) {
+      // An unsent mail draft stays in place until it is sent
+      if (log.id === recentLogId && !parseMailCommand(log.text)) {
         // Refetch logs to push down saved entry and create new empty log
         // Wait 7 seconds: 3s pause (read saved entry) + 4s gentle blink = 7s total
         // Push happens when blink completes at opacity 0.2 (matching saved logs)
@@ -3793,6 +3796,10 @@ const NoteEditor = ({
   // Timeline: finish typing > wait 7s > save > opacity fades to 20% > push
   React.useEffect(() => {
     if (log.text === debouncedValue) return
+    // Ignore a debounced value the editor has moved past. This effect also runs
+    // when an immediate save (Ctrl+Enter, sent mail) updates log.text; without
+    // this check the older text would overwrite, or even delete, what was saved.
+    if (valueRef.current !== debouncedValue) return
 
     // Save the log
     onChange(debouncedValue)
@@ -4124,6 +4131,7 @@ const NoteEditor = ({
         const lines = [
           'AVAILABLE COMMANDS',
           '',
+          '/email to     Write to a member: /email to Hitomi. Your message',
           '/prayer       Generate contextual scripture',
           '/story        Generate a personal story from recent data',
           '/scan         System status overview',
@@ -4167,6 +4175,15 @@ const NoteEditor = ({
       }
     }
   }, [value])
+
+  const mailCommand = React.useMemo(() => parseMailCommand(value), [value])
+  const onMailSent = (name: string, body: string) => {
+    const updated = sentMailText(name, body)
+    setValue(updated)
+    valueRef.current = updated
+    onChangeRef.current(updated)
+    setIsSaved(true)
+  }
 
   const contextText = React.useMemo(() => {
     if (!log?.context) return ''
@@ -4274,6 +4291,11 @@ const NoteEditor = ({
           )}
           rows={primary ? 10 : 1}
         />
+        {mailCommand && (
+          <div className="mt-8">
+            <MailComposer {...mailCommand} onSent={onMailSent} />
+          </div>
+        )}
         {(qiLoading || qiResponse) && (
           <div className="mt-8">
             <Block label="QI [INTSUM]:" blockView>

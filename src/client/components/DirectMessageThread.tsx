@@ -22,9 +22,9 @@ import {
   useSendDirectMessage,
   DirectMessageRecord,
 } from '#client/queries'
+import { MAX_MAIL_LENGTH } from '#shared/constants'
 import { sync } from '../sync'
 
-const MAX_DM_LENGTH = 2000
 
 interface DirectMessageThreadProps {
   userId: string
@@ -38,7 +38,6 @@ export const DirectMessageThread: React.FC<DirectMessageThreadProps> = ({ userId
 
   const [message, setMessage] = React.useState('')
   const [messages, setMessages] = React.useState<DirectMessageRecord[]>([])
-  const hasInitiallyLoaded = React.useRef(false)
 
   const { data: fetchedData } = useDirectMessages(userId)
   const { mutate: sendDirectMessage } = useSendDirectMessage({
@@ -47,26 +46,23 @@ export const DirectMessageThread: React.FC<DirectMessageThreadProps> = ({ userId
 
   const onChangeMessage = React.useCallback((value: string) => {
     setMessage(
-      value.length <= MAX_DM_LENGTH
+      value.length <= MAX_MAIL_LENGTH
         ? value
-        : value.slice(0, MAX_DM_LENGTH)
+        : value.slice(0, MAX_MAIL_LENGTH)
     )
   }, [])
 
-  // Load messages from API on initial mount
+  // Every fetch wins over the cached copy; keep only live messages newer than it
   React.useEffect(() => {
-    if (fetchedData?.messages && !hasInitiallyLoaded.current) {
-      setMessages(fetchedData.messages)
-      hasInitiallyLoaded.current = true
-    }
+    if (!fetchedData?.messages) return
+    const fetched = fetchedData.messages
+    const ids = new Set(fetched.map((x) => x.id))
+    const newest = fetched[0] ? Date.parse(fetched[0].createdAt) : 0
+    setMessages((prev) => [
+      ...prev.filter((x) => !ids.has(x.id) && Date.parse(x.createdAt) >= newest),
+      ...fetched,
+    ])
   }, [fetchedData])
-
-  // Reset on unmount
-  React.useEffect(() => {
-    return () => {
-      hasInitiallyLoaded.current = false
-    }
-  }, [])
 
   // Listen for new direct messages via SSE
   React.useEffect(() => {

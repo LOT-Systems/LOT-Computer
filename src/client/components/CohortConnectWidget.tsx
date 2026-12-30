@@ -113,7 +113,7 @@ export const CohortConnectWidget: React.FC = () => {
       connectionReadiness,
       hour: new Date().getHours()
     })
-    window.location.href = `/users/${userId}`
+    window.location.href = `/u/${userId}`
   }
 
   const handleSendMessage = (userId: string, similarity: number) => {
@@ -123,7 +123,7 @@ export const CohortConnectWidget: React.FC = () => {
       connectionReadiness,
       hour: new Date().getHours()
     })
-    stores.goTo('sync')
+    stores.goTo('dm', { userId })
   }
 
   const handleToggleExpand = (userId: string) => {
