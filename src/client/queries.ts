@@ -482,6 +482,12 @@ export const useNarrative = () =>
     staleTime: 10 * 60 * 1000, // Cache for 10 minutes
   })()
 
+/** One-off read for /arcade in the Log, always current. */
+export const fetchNarrative = () =>
+  api
+    .get<{ narrative: UserNarrative | null }>('/api/narrative')
+    .then((res) => res.data.narrative)
+
 export const useGoalProgression = () =>
   createQuery<{
     progression: any | null // TODO: Type this properly

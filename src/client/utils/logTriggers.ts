@@ -123,3 +123,35 @@ export function formatCommandList(): string {
   lines.push('', 'SHORTCUTS', 'Ctrl+Enter      Save log immediately')
   return lines.join('\n')
 }
+
+/**
+ * The /arcade screen. Reads the level engine the System tab already uses
+ * (rpg-narrative.ts), so the Log cannot show a second, different level.
+ */
+export function formatArcade(n: {
+  currentLevel: number
+  totalXP: number
+  currentArc: {
+    chapter: number
+    title: string
+    activeQuests: Array<{ title: string; progress: number }>
+  }
+  nextMilestone: { level: number; title: string } | null
+  achievements: Array<{ unlocked: boolean }>
+} | null): string {
+  if (!n) return 'LEVEL           0\nNEXT            WRITE YOUR FIRST ENTRY'
+  const rows: Array<[string, string]> = [
+    ['LEVEL', String(n.currentLevel)],
+    ['XP', String(n.totalXP)],
+    ['ARC', `${n.currentArc.chapter} · ${n.currentArc.title.toUpperCase()}`],
+    ['NEXT', n.nextMilestone
+      ? `${n.nextMilestone.title.toUpperCase()} AT LEVEL ${n.nextMilestone.level}`
+      : 'ALL MILESTONES REACHED'],
+    ['ACHIEVED', `${n.achievements.filter((a) => a.unlocked).length}/${n.achievements.length}`],
+    ...n.currentArc.activeQuests.map((q): [string, string] => [
+      'QUEST',
+      `${q.title.toUpperCase()} · ${q.progress}%`,
+    ]),
+  ]
+  return rows.map(([k, v]) => `${k.padEnd(16)}${v}`).join('\n')
+}

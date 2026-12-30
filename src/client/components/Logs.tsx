@@ -28,12 +28,13 @@ import {
   playSynthActivationChime,
   playSynthDeactivationChime,
 } from '#client/utils/sovietKeyboard'
-import { detectNewTriggers, formatCommandList, parseInvocations, type LogTrigger } from '#client/utils/logTriggers'
+import { isCommandOnly } from '#shared/constants/log-commands'
+import { detectNewTriggers, detectTriggers, formatArcade, formatCommandList, parseInvocations, type LogTrigger } from '#client/utils/logTriggers'
 import { runJournalEasterEggs } from '#client/utils/easter-eggs'
 import { recordLogSignal, recordJournalSignal, recordBadgeSignal, analyzeIntentions, getUserState, getUserIndex, intentionEngine } from '#client/stores/intentionEngine'
 import { getAssemblyState } from '#client/stores/selfAssembly'
 import { getEarnedBadges, BADGES } from '#client/utils/badges'
-import { useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration } from '#client/queries'
+import { fetchNarrative, useQiQuery, useAssemblyDirective, usePrayerScripture, useStoryGeneration } from '#client/queries'
 import { useBreathe } from '#client/utils/breathe'
 import { getFastingState } from '#client/utils/fasting'
 
@@ -3738,6 +3739,7 @@ const NoteEditor = ({
   const [storyResponse, setStoryResponse] = React.useState<string | null>(null)
   const [storyLoading, setStoryLoading] = React.useState(false)
   const [qosResult, setQosResult] = React.useState<string | null>(null)
+  const [arcadeResult, setArcadeResult] = React.useState<string | null>(null)
   const [systemHelp, setSystemHelp] = React.useState<string | null>(null)
   const [breatheEnabled, setBreatheEnabled] = React.useState(false)
   const breatheState = useBreathe(breatheEnabled)
@@ -3818,6 +3820,9 @@ const NoteEditor = ({
     // /story saved early. The debounced value is then up to 7s old; saving it
     // would undo that save, and when it is still '' it deletes the entry.
     if (debouncedValue !== valueRef.current) return
+    // A bare command is not an entry. Saving it would also push this editor
+    // down and take the command's output off the screen.
+    if (!log.text && isCommandOnly(debouncedValue)) return
 
     // Save the log
     onChange(debouncedValue)
@@ -3892,11 +3897,16 @@ const NoteEditor = ({
     }
   }, [])
 
+  // Reads refs only, so effects with empty deps can call it safely
+  const hasUnsavedEntry = () =>
+    valueRef.current !== logTextRef.current &&
+    (!!logTextRef.current || !isCommandOnly(valueRef.current))
+
   // Save when user switches tabs (Page Visibility API)
   // Using refs to avoid re-subscribing on every log.text/onChange change
   React.useEffect(() => {
     const handleVisibilityChange = () => {
-      if (document.hidden && valueRef.current !== logTextRef.current) {
+      if (document.hidden && hasUnsavedEntry()) {
         onChangeRef.current(valueRef.current)
       }
     }
@@ -3910,7 +3920,7 @@ const NoteEditor = ({
   React.useEffect(() => {
     return () => {
       // Save on unmount if there are unsaved changes
-      if (valueRef.current !== logTextRef.current) {
+      if (hasUnsavedEntry()) {
         onChangeRef.current(valueRef.current)
       }
     }
@@ -3936,7 +3946,7 @@ const NoteEditor = ({
 
       if (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey)) {
         ev.preventDefault()
-        if (valueRef.current !== logTextRef.current) {
+        if (hasUnsavedEntry()) {
           onChangeRef.current(valueRef.current) // Immediate save
           setLastSavedAt(new Date())
           setIsSaved(true)
@@ -3951,7 +3961,7 @@ const NoteEditor = ({
 
   // --------------------------------------------------------------------
   // Inline trigger detection: 🎹 emoji or /synth keyword toggles the
-  // Soviet keyboard sound; other triggers (listed in logTriggers.ts)
+  // Soviet keyboard sound; other triggers (listed in log-commands.ts)
   // are detected here so future modes can hook in without touching
   // the editor. We compare against the previous value via ref so
   // editing around an existing trigger doesn't re-fire it.
@@ -3960,6 +3970,19 @@ const NoteEditor = ({
   React.useEffect(() => {
     const fresh = detectNewTriggers(value, lastTriggerScanRef.current)
     lastTriggerScanRef.current = value
+
+    // A reading closes when its command leaves the text. Otherwise the long
+    // /system list pushes the next command's output off the screen.
+    const present = detectTriggers(value)
+    if (!present.includes('system-help')) setSystemHelp(null)
+    if (!present.includes('arcade')) setArcadeResult(null)
+    if (!present.includes('qos-report')) setQosResult(null)
+    if (!present.includes('ai-scan')) setScanResult(null)
+    if (!present.includes('phys-report')) setPhysResult(null)
+    if (!present.includes('silent-mode')) setSilentResult(null)
+    if (!present.includes('freeze-widgets')) setFreezeResult(null)
+    if (!present.includes('force-fast')) setFastResult(null)
+
     if (fresh.length === 0) return
 
     for (const trigger of fresh as LogTrigger[]) {
@@ -4143,6 +4166,11 @@ const NoteEditor = ({
         }
       } else if (trigger === 'system-help') {
         setSystemHelp(formatCommandList())
+      } else if (trigger === 'arcade') {
+        setArcadeResult('...')
+        fetchNarrative()
+          .then((n) => setArcadeResult((open) => open && formatArcade(n)))
+          .catch(() => setArcadeResult((open) => open && 'ARCADE UNAVAILABLE'))
       } else if (trigger === 'how-checkin') {
         stores.goTo('system')
       }
@@ -4438,6 +4466,20 @@ const NoteEditor = ({
           <div className="mt-8">
             <Block label="QOS:" blockView>
               <div className="opacity-60 whitespace-pre-wrap">{qosResult}</div>
+            </Block>
+          </div>
+        )}
+        {arcadeResult && (
+          <div className="mt-8">
+            <Block label="ARCADE:" blockView>
+              <div className="opacity-60 tabular-nums">
+                {arcadeResult.split('\n').map((line, idx) => (
+                  <div key={idx} className="flex gap-x-[1.5rem]">
+                    <span className="min-w-[80px]">{line.slice(0, 16).trim()}</span>
+                    <span>{line.slice(16)}</span>
+                  </div>
+                ))}
+              </div>
             </Block>
           </div>
         )}

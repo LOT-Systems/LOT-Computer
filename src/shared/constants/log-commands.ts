@@ -23,6 +23,7 @@ export type LogTrigger =
   | 'qos-report'
   | 'assembly-check'
   | 'phys-report'
+  | 'arcade'
   | 'silent-mode'
   | 'breathe'
   | 'freeze-widgets'
@@ -64,6 +65,7 @@ export const LOG_COMMANDS: LogCommand[] = [
   { trigger: 'assembly-check', keywords: ['assembly', 'assemble'], emojis: [], group: 'STATUS', description: 'Self-assembly module status' },
   { trigger: 'phys-report', keywords: ['phys', 'cohort-report'], emojis: [], group: 'STATUS', description: 'Physiological cohort report' },
   { trigger: 'silent-mode', keywords: ['silent', 'quiet', 'sil', 'silence-check'], emojis: [], group: 'STATUS', description: 'Signal silence check' },
+  { trigger: 'arcade', keywords: ['arcade', 'level'], emojis: [], group: 'STATUS', description: 'Your level, chapter and open quests' },
   { trigger: 'system-help', keywords: ['system', 'commands'], emojis: [], group: 'STATUS', description: 'This screen' },
   { trigger: 'toggle-synth', keywords: ['synth', 'keyboard'], emojis: ['🎹'], group: 'ENVIRONMENT', description: 'Toggle keyboard sound' },
   { trigger: 'radio-toggle', keywords: ['radio'], emojis: ['🎧'], group: 'ENVIRONMENT', description: 'Toggle radio' },
@@ -74,3 +76,27 @@ export const LOG_COMMANDS: LogCommand[] = [
 export const STORY_PERIODS = ['day', 'week', 'month', 'year'] as const
 export type StoryPeriod = (typeof STORY_PERIODS)[number]
 export const DEFAULT_STORY_PERIOD: StoryPeriod = 'week'
+
+const STORY_WITH_PERIOD_RE = new RegExp(
+  `(^|\\s)/story[ \\t]+(?:${STORY_PERIODS.join('|')})(?=\\s|$)`,
+  'gi'
+)
+
+// Known commands only: "/w friends" and "/home/me" are the operator's text
+const COMMAND_RE = new RegExp(
+  `(^|\\s)/(?:${LOG_COMMANDS.flatMap((c) => c.keywords).join('|')})(?![\\w/-])`,
+  'gi'
+)
+
+/** Removes slash commands (and the period of /story). Emojis are kept. */
+export function stripCommands(text: string): string {
+  return text.replace(STORY_WITH_PERIOD_RE, '$1').replace(COMMAND_RE, '$1')
+}
+
+/**
+ * "/system" alone is an instruction, not a journal entry. A lone emoji is an
+ * entry: 🌙 may be all the operator wants to say.
+ */
+export function isCommandOnly(text: string): boolean {
+  return !!text.trim() && !stripCommands(text).trim()
+}

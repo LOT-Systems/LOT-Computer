@@ -11,7 +11,7 @@
 ```
 DOCUMENT        LOG-SYSTEM
 STATUS          BUILT AND TESTED ON BRANCH. NOT DEPLOYED.
-REVISION        2026-12-29
+REVISION        2026-12-30
 SCOPE           LOG ENTRY · COMMANDS · /story · /system · FOLLOW-UP LOOP
 AUTHORITY       S-2 // VADIK MARMELADOV
 ```
@@ -45,6 +45,9 @@ attaches the moment (`getLogContext`):
 **Saving.** An entry is saved 7 seconds after typing stops, on Ctrl/Cmd+Enter,
 when the tab is hidden, and when the editor closes. Clearing an entry deletes it.
 
+**A bare command is not an entry.** `/system` or `/story month` on its own is
+never saved. Any other word on the page, or a lone emoji, is an entry and is.
+
 **Dating.** The empty row is created when the page loads and can wait days for
 its first word. Stories therefore use the local time captured with the context,
 and fall back to `createdAt`.
@@ -67,6 +70,7 @@ One registry, `src/shared/constants/log-commands.ts`, drives detection, the
 | `/qos` | `/os-report` | Quantum OS state |
 | `/assembly` | `/assemble` | Self-assembly status |
 | `/phys` | `/cohort-report` | Physiological report |
+| `/arcade` | `/level` | Level, arc and open quests (section 6) |
 | `/silent` | `/quiet` `/sil` `/silence-check` | Signal silence check |
 | `/system` | `/commands` | List every command |
 | `/synth` | `/keyboard` 🎹 | Keyboard sound |
@@ -75,6 +79,9 @@ One registry, `src/shared/constants/log-commands.ts`, drives detection, the
 
 Most commands fire on the keystroke that completes them. `/story` and `/qi`
 take an argument, so they wait for a 1.5 second pause.
+
+A status reading stays open while its command is in the text and closes when
+the command is removed or replaced.
 
 **To add a command:** add it to `LOG_COMMANDS`, then add its handler in
 `NoteEditor` (`src/client/components/Logs.tsx`). `/system` updates itself.
@@ -175,30 +182,47 @@ already told is not told again, even if the server restarts during the hour.
 
 ## 6. Arcade doctrine
 
-Each story is a numbered **chapter**. Writing and returning is the only way
-to advance. There is no penalty for a gap, no lost streak and no score for how
-the operator feels: a heavy week makes as full a chapter as a bright one.
+Two readings, both without penalty: no lost streak, no score for how the
+operator feels. A heavy week makes as full a chapter as a bright one.
+
+**Chapter.** Each `/story` is numbered. Asking for one adds the next chapter.
+
+**Level.** `/arcade` shows the level engine the System tab already uses
+(`rpg-narrative.ts`, `GET /api/narrative`). It keeps no score of its own.
+
+| Reading | Meaning |
+|---|---|
+| `LEVEL` `XP` | 1 XP per Log record, any type |
+| `ARC` | Stage of the evolution, 1 to 5 |
+| `NEXT` | Next milestone: Explorer 10, Practitioner 30, Master 60, Sage 90 |
+| `ACHIEVED` | Achievements unlocked |
+| `QUEST` | Open quests and progress |
+
+Known limit: the engine reads the newest 500 records, so XP stops at 500 and
+the level at 90. It also counts the empty row made for the next entry.
 
 ## 7. Verification
 
 ```
-npm run test:log      28 tests, no server, database or key needed
+npm run test:log      30 tests, no server, database or key needed
 ```
 
-Results on 2026-12-29:
+Results on 2026-12-30:
 
 | Check | Result |
 |---|---|
-| `npm run test:log` | 28 of 28 pass |
+| `npm run test:log` | 30 of 30 pass |
 | Server and client builds | Pass |
 | Server type check | 0 errors |
 | Client type check | 103 errors, the same ones as before this revision |
-| Compiled server, temporary PostgreSQL, Chromium, desktop and phone width | 14 of 14 pass |
+| Compiled server, temporary PostgreSQL, Chromium, desktop and phone width | 12 of 12 pass |
+| Same setup on unmodified `master` | Ctrl+Enter entry **deleted**; another user's entry **deleted** |
 
-The browser run covered `/system`, `/story month`, one request per command, the
-note left unchanged, reload, hidden activity logs, and a reply arriving after
-the editor had moved on. It used the offline story, because no AI key was
-available. The AI path was last run on 2026-12-25 against a stand-in engine.
+The browser run covered `/system`, `/arcade`, `/story week`, reload, the owner
+check, Ctrl+Enter, and bare commands staying out of the journal. It used the
+offline story, because no AI key was available. The AI path was last run on
+2026-12-25 against a stand-in engine. Hidden activity logs and a story arriving
+after the editor moved on were last checked in the browser on 2026-12-29.
 
 The browser run was done by hand and is not in the repository. **Story quality
 with the live Together AI model has not been checked.**
@@ -219,10 +243,11 @@ with the live Together AI model has not been checked.**
 | `/qi` read appended stories and scripture as journal text | The machine quoted itself as evidence |
 | `/qi` and `/prayer` wrote the operator's email and words to the server log | Private text in logs. Now the user id only |
 | `.gitignore` rule `server/` also matched `src/server/` | New server files were silently left out of commits. Now `/server/` |
-
 | Story text was appended to the note (fixed 2026-12-29) | Machine words mixed into the journal; long stories vanished on reload |
 | Stored stories were not in the Log list (fixed 2026-12-29) | A stored story could not be seen again |
 | Endless update loop in `usePunctuationContext.ts` (fixed 2026-12-29) | The tab buttons changed the URL but not the screen, so **the Log could not be opened** in the test build. Same fix as in `claude/charming-albattani-70i3ws` |
+| A bare command was saved as an entry after 7 seconds (fixed 2026-12-30) | `/system` entered the journal and its output left the screen |
+| Readings stayed open after their command was gone (fixed 2026-12-30) | The `/system` list pushed the next output off the screen |
 
 ## 9. Open items — S-2 decision required
 
@@ -233,12 +258,13 @@ with the live Together AI model has not been checked.**
    jobs at once, including **monthly emails to users**. Review the jobs first,
    then enable them in groups.
 2. **Public diagnostic routes show parts of API keys** (first 8 and last 4
-   characters) in `src/server/routes/public-api.ts`. Recommend removing the
+   characters) in `src/server/routes/public-api.ts`. `GET /api/public/verify-api-keys` answers
+   without a login. Recommend removing the
    previews or requiring admin access.
 3. **Merge, or this work repeats.** The scheduled task starts from `master` each
-   day and `master` has not changed since 2026-11-17. 147 branches named
+   day and `master` has not changed since 2026-11-17. 149 branches named
    `claude/youthful-ritchie-*` exist, most of them rebuilding this feature.
-   This branch continues 2026-12-25 and takes the separate story record from
+   This branch continues 2026-12-29 and takes the separate story record from
    the 12-27 and 12-28 builds. Those branches need no merge of their own.
 4. **Merge order.** `claude/charming-albattani-70i3ws` repairs the System tab
    widgets and overlaps with this branch: conflicts in `RecipeWidget.tsx`,

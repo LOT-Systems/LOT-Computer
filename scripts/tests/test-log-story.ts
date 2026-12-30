@@ -6,10 +6,11 @@
 
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { LOG_COMMANDS } from '#shared/constants/log-commands'
+import { LOG_COMMANDS, isCommandOnly } from '#shared/constants/log-commands'
 import {
   detectNewTriggers,
   detectTriggers,
+  formatArcade,
   formatCommandList,
   parseInvocations,
 } from '../../src/client/utils/logTriggers'
@@ -25,6 +26,7 @@ import {
   toMoments,
   type StoryLog,
 } from '#server/utils/log-story'
+import { generateUserNarrative } from '#server/utils/rpg-narrative'
 
 const NOW = new Date('2026-12-24T21:00:00Z')
 const TZ = 'America/New_York'
@@ -113,6 +115,21 @@ const tests: Record<string, () => void> = {
     assert.equal(operatorText(`Slept badly /story month\n\n📖 ${story}\n\nAnd then I called her.`, [story]), 'Slept badly\n\nAnd then I called her.')
     assert.equal(operatorText('Rain /prayer\n\n🕯️ Psalm 1:1 — text', ['Psalm 1:1 — text']), 'Rain')
     assert.equal(operatorText('path /home/me and /w friends and/or tea'), 'path /home/me and /w friends and/or tea')
+  },
+  'a bare command is not saved, anything the operator wrote is'() {
+    for (const t of ['/system', ' /story month ', '/arcade\n/scan']) assert.ok(isCommandOnly(t), t)
+    for (const t of ['', '🌙', 'slept well /story', '/story of my life', '/home/me', '/qi why am I tired']) {
+      assert.ok(!isCommandOnly(t), t)
+    }
+  },
+  '/arcade shows the level the existing engine computes'() {
+    const logs = Array.from({ length: 12 }, () => mood(0, 'calm')).map((l) => ({ ...l, createdAt: new Date() }))
+    const n = generateUserNarrative({ metadata: {} } as any, logs as any)
+    const screen = formatArcade(n)
+    assert.match(screen, new RegExp(`^LEVEL +${n.currentLevel}\\nXP +12\\n`))
+    assert.match(screen, /NEXT +PRACTITIONER AT LEVEL 30/)
+    assert.match(screen, /QUEST +TODAY'S SIGNAL · 100%/)
+    assert.match(formatArcade(null), /^LEVEL +0/)
   },
   'a note holding only commands is not an entry'() {
     assert.equal(toMoments([note(1, '/story week'), note(1, '')]).length, 0)

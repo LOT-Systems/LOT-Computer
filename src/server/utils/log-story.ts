@@ -20,8 +20,8 @@ import dayjs from '#server/utils/dayjs'
 import type { LogContext } from '#shared/types'
 import {
   DEFAULT_STORY_PERIOD,
-  LOG_COMMANDS,
   STORY_PERIODS,
+  stripCommands,
   type StoryPeriod,
 } from '#shared/constants/log-commands'
 
@@ -90,12 +90,6 @@ export interface Moment {
   context: LogContext
 }
 
-// Known commands only: "/w friends" and "/home/me" are the operator's text
-const COMMAND_RE = new RegExp(
-  `(^|\\s)/(?:${LOG_COMMANDS.flatMap((c) => c.keywords).join('|')})(?![\\w/-])`,
-  'gi'
-)
-
 /**
  * The operator's own words. Removes the exact machine texts that were
  * appended to the note, then slash commands. Without this every story would
@@ -107,9 +101,7 @@ export function operatorText(text: string, machineTexts: string[] = []): string 
     if (!machine) continue
     out = out.split(`📖 ${machine}`).join('').split(`🕯️ ${machine}`).join('')
   }
-  return out
-    .replace(/(^|\s)\/story(?:[ \t]+(?:day|week|month|year))?(?=\s|$)/gi, '$1')
-    .replace(COMMAND_RE, '$1')
+  return stripCommands(out)
     .replace(/📖|🕯️?/gu, '')
     .replace(/[ \t]{2,}/g, ' ')
     .replace(/[ \t]+\n/g, '\n')
