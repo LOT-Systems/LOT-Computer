@@ -53,6 +53,10 @@ Ship **100 working LOT-01 units** that:
 
 ## 5. Roadmap analysis (critical path and risks)
 
+**Status on 30 December 2026: P0 closes tomorrow and will not meet its exit.** The documents are done. The dev kit is not ordered (Q4) and
+the connector is not merged (Q8). Every later date counts from the day the kit is ordered, so ship in July or August holds only if that
+happens in the first days of January. Each week of waiting moves the shipping date by about a week.
+
 **Critical path:** custom battery cell (6–8 weeks of tooling) → DVT stack-up freeze → stainless CNC (2–3 weeks plus polish) → certification (4–8 weeks). Order the battery samples in P1, not in P3.
 
 | Risk | Severity | What happens | Mitigation |
@@ -78,6 +82,8 @@ Ship **100 working LOT-01 units** that:
 | R22: screen connector mirrored (found Session 13) | Medium | Folding the cable can reverse the pin order: the screen would not work on any board | Test 2.4 with a real screen before routing |
 | R23: pager notes repeat (found Session 14) | High → **Low** | In a dry room or at altitude: 96 buzzes a day, 34 at night, and "Coffee time!" never shown | Fixed on the site, with a simulated device day in CI. Quiet hours 22:00 to 06:30 added |
 | R24: release key lost or leaked (Session 14) | Medium | Lost: delivered units cannot be updated. Leaked: others can sign firmware for them | Made and kept by Vadik only, one offline backup, never in the repo (05 §8, Q17) |
+| R25: Copy key on the boot pin (found Session 15) | Medium → **Low** | Key held while the unit is docked for the first time, or while the battery voltage dips: the chip waits for a firmware download. The device looks dead | Key moved to GPIO 7; the pin map and netlist checks reject it on GPIO 0. Free now, a new board after routing |
+| R26: key held down (found Session 15) | Medium → **Low** | A key pressed in a bag woke the device again and again: one Log entry every few seconds until the battery is empty | Firmware 0.1.7 waits for the release. Test 3.12 |
 | R9: Pin map errors reaching the PCB order | Medium → **Low** | A respin costs ≈ 3 weeks and ≈ $1.5k | Session 03 found 3 (camera on USB pins, no tap-wake pin, no charger /CD pin). `check_pinmap.py` now gates every change |
 | R7: lot-systems.com brand pages not reachable from the build sandbox | Low | Brand alignment is not yet verified against brand.lot-systems.com | Allow those domains in the session's network settings; revisit the docs in Session 02 |
 

@@ -1,6 +1,6 @@
 # 00 · State capsule: LOT-01 (read this first, every session)
 
-**Updated:** 2026-12-29, Session 14 · **Phase:** P0 Definition · **Canonical line:** S02 `gd8maa` → S03 `o50qlv` → S04 `vh62z2` → S05 `h4wtf2` → S06 `v9y37t` → S07 `p25juh` → S08 `sxex0u` → S09 `pfdnh7` → S10 `lvyqwd` → S11 `vubkro` → S12 `ita6m0` → S13 `z07a69` → **S14 `claude/brave-lamport-x2hso5`**
+**Updated:** 2026-12-30, Session 15 · **Phase:** P0 Definition · **Canonical line:** S02 `gd8maa` → S03 `o50qlv` → S04 `vh62z2` → S05 `h4wtf2` → S06 `v9y37t` → S07 `p25juh` → S08 `sxex0u` → S09 `pfdnh7` → S10 `lvyqwd` → S11 `vubkro` → S12 `ita6m0` → S13 `z07a69` → S14 `x2hso5` → **S15 `claude/brave-lamport-ndhc40`**
 
 This page is the compressed state of the whole project. Each session starts by reading it and ends by rewriting it.
 It replaces re-reading every document.
@@ -20,7 +20,7 @@ KEY   : Snaptron GX04200 dome (candidate) on a 12.2 mm PCB tongue; shim chosen a
 BUZZ  : 8 mm LRA VG0832012, 1.70 V RMS set by the firmware (its maximum is 1.85 V) (S13)
 QUIET : 22:00 to 06:30 the site sends nothing of its own; notes from the owner still arrive (S14)
 UPDATE: signed firmware from the site, on the dock only, with automatic way back (S14; off until the release key exists, Q17)
-COPY  : press → /api/device/v1/copy → Log tab entry "COPY: …"
+COPY  : press → stored on the device, one buzz → /api/device/v1/copy, now or when Wi-Fi is back → Log tab "COPY: …" at the time of the press (S15)
 PAIR  : Settings → Devices → token once → QR (camera) or lotctl over USB
 COST  : ≈$135 device + ≈$28 dock · run ≈$42–52k with certification
 ```
@@ -45,31 +45,31 @@ every new run starts with this capsule in its checkout.
 
 | Area | State | Evidence |
 |------|-------|----------|
-| Docs 01–10 + PDFs | ✅ all current as of S14 | `docs/hardware/`, `pdf/` |
-| Server connector v1 | ✅ **S14**: repeating notes fixed (96 buzzes a day in a dry room), quiet hours, no lost notes. 7 unit + 15 end-to-end checks in CI | `device-api.ts`, `tests/connector.e2e.test.mjs` |
+| Docs 01–10 + PDFs | ✅ all current as of S15 | `docs/hardware/`, `pdf/` |
+| Server connector v1 | ✅ **S14**: repeating notes fixed (96 buzzes a day in a dry room), quiet hours, no lost notes. **S15**: repeated Copy presses logged once, at the time they were made. 7 unit + 20 end-to-end checks in CI | `device-api.ts`, `tests/connector.e2e.test.mjs` |
 | **FW-06 firmware updates** | 🟡 **S14**: site, device and signing tool done, 30 checks. Off until Q17. Not run on hardware | 04 §5d, 05 §8 |
 | Log tab `COPY:` | ✅ | `Logs.tsx`, `api.ts` |
 | Settings → Devices | ✅ S03 code. Not yet seen in a browser against a live DB | `DevicesSettings.tsx` |
 | QR pairing format | ✅ S03, JS + C++ vectors, in CI | `pair_payload.h`, `tests/` |
 | Rev A pin map | ✅ S03/S04 | `pcb/rev-a-pinmap.csv` |
-| Rev A netlist + ERC | ✅ **S13**: 63 parts, 57 nets, 0 errors, 4 open warnings. Every IC except U5 and U1 read pin by pin: 6 faults fixed in S11, 5 in S12, 2 in S13 (03 §12 to §14). **No spare GPIO left** | `tools/gen_netlist.py` |
+| Rev A netlist + ERC | ✅ **S13**: 63 parts, 57 nets, 0 errors, 4 open warnings. Every IC except U5 and U1 read pin by pin: 6 faults fixed in S11, 5 in S12, 2 in S13 (03 §12 to §14). **S15**: Copy key moved from GPIO 0 to GPIO 7 (03 §15). **No spare GPIO left** | `tools/gen_netlist.py` |
 | KiCad symbol library | ✅ S11: 18 symbols / 152 pins, opened by `kicad-cli` 8.0 in CI | `pcb/lib/lot01.kicad_sym` |
 | **Footprints** | 🟡 **S11**: 11 ✅ · 6 ⬜ · 2 🔴 Q6. **9 parts still have no pads; this blocks routing.** The screen connector is chosen (Hirose FH34SRJ, S13). U1, SW1, ANT1 and DS1 need vendor drawings the sandbox cannot open (Q14) | `pcb/lib/LOT01.pretty/`, `footprint-status.md` |
-| **Firmware 0.1.6** | ✅ **S14 compile green**, with and without updates enabled: 949 KB, 30 % of a slot. Not yet run on hardware | CI run 52528432666 |
+| **Firmware 0.1.7** | 🟡 **S15 compile pending** in CI. Copy presses survive no Wi-Fi, a lost reply and a power loss (04 §5e). Not yet run on hardware | CI run 52757500165 |
 | **FW-04 charger** | ✅ **S06**: charge state, dock detect, VBMON mV/%, ship mode + `ship` command; S11 camera supply; 23 host tests | `src/bq25120a.h` |
 | **FW-14 partition table** | ✅ **S05** 2 × 3 MB OTA + 1.88 MB LittleFS, size gate 85 % | `partitions_lot01.csv`, `check_partitions.py` |
 | **FW-03 RTC → LCD VCOM** | ✅ **S05** 7 host tests; register map to confirm on EVK (FW-15) | `src/rv3028.h` |
 | Host tool `lotctl` | ✅ | `tools/lotctl.py` |
 | **Component placement** | ✅ **S13**: all 63 parts fit, 61 % of the free area. Four sizes are assumed (camera connector, wire pads) | `pcb/placement.csv`, `mech/placement-report.md` |
 | **KiCad project** | ✅ **S10**: schematic + board with parts and nets. KiCad: 0 electrical findings, 55 nets equal the netlist, 0 rule violations | `pcb/lot-01-rev-a.kicad_pro`, `tools/check_kicad.py` |
-| Routing | ⬜ after the 9 footprints; 112 connections listed so far | — |
+| Routing | ⬜ after the 9 footprints; 111 connections listed so far | — |
 | **Enclosure CAD (STEP)** | ✅ **S08 Rev M2**: 15 parts, 0 clashes; camera relief added. Flex cables and NFC loop not modelled | `hardware/lot-01/mech/`, doc 06 |
 | **Tolerance stack** | 🟡 **S08**: all gaps pass by RSS; cell and key miss in the worst case. Most part tolerances assumed | `mech/tolerance-report.md` |
 | **Body drawing (PCBWay)** | ✅ **S08**: 3 sheets, for quote and DFM only | `mech/drawing/LOT01-body-drawing.pdf` |
 | **Bench test plan** | ✅ **S13**: one sheet, pass limits, wiring for the dev kit. Results column empty until parts arrive | doc 10 |
 | **PCB outline** | ✅ **S08**: generated from the CAD, LCD flex notch cut in S10 (provisional) | `pcb/lot-01-rev-a-outline.kicad_pcb` |
 | ECO from CAD | ✅ S08: SW1 dome in netlist, symbol, BOM; LCD rotation (1 or 3 open, FW-16) | doc 03 §7 |
-| Brand alignment | ⬜ blocked: lot-systems.com domains refused by the network settings (14th session) | — |
+| Brand alignment | ⬜ blocked: lot-systems.com domains refused by the network settings (15th session) | — |
 
 ## 4. Open decisions for Vadik
 
@@ -82,7 +82,7 @@ every new run starts with this capsule in its checkout.
 | Q5 | Allow `lot-systems.com`, `brand.lot-systems.com`, `institute.lot-systems.com` in this routine's network settings | Yes: unblocks the brand pass. (PlatformIO no longer needed: CI compiles) |
 | Q6 | Request the Renesas PTX30W datasheet / EVK (pinout + I²C address are placeholders in the netlist) | Yes, with the Q4 order |
 | Q7 | Accept Rev A power change: add TPS62840 for 3V3 (+$1.30/unit) | Yes: the BQ25120A 300 mA buck cannot carry the ≈505 mA Wi-Fi peak |
-| Q8 | Open a PR to merge this line (now `claude/brave-lamport-x2hso5`) into `master` | Yes: stops runs forking (one did on 12-19). Touches server routes + Settings UI, so review first |
+| Q8 | Open a PR to merge this line (now `claude/brave-lamport-ndhc40`) into `master` | Yes: stops runs forking (one did on 12-19). Touches server routes + Settings UI, so review first |
 | Q9 | (S06) Allow `*.blob.core.windows.net` (GitHub artifact downloads) in this routine's network settings | Optional: today CI prints generated files as base64 in the log instead |
 | **Q11** | (S07) Approve the new face: glass on top, a steel strip below with the key in the centre, camera on the right and 2 visible M1 screws ([picture](../../hardware/lot-01/mech/img/face.png)). Includes the dome switch in place of the KMR2 | Yes: the earlier layout does not fit in 40 mm. Alternative without screws: laser-welded seam, not serviceable |
 | **Q12** | (S08) Send the body files to PCBWay for a quote and a DFM review: 3 STEP files + the drawing, 10 sets then 110 | Yes: free, and it answers the open points (0.45 mm ledge, 0.40 mm wall, polish price). It does not commit to an order |
@@ -95,12 +95,12 @@ every new run starts with this capsule in its checkout.
 
 Closed: Q10 (S09): L1 is 2.2 µH, from TI's operating range of 1.5–2.9 µH.
 
-## 5. Next session (15)
+## 5. Next session (16)
 
 1. If Q14 is answered: open the BQ25120A, LS013B7DH03, HM01B0-MNA-01, TPS62840 and FH34 PDFs, confirm 03 §12 to §14, then draw U1, SW1, ANT1, DS1.
 2. If kit 1 has arrived: help fill in doc 10, then fix `LCD_ROTATION`, the screen connector's pin-1 end and the notch.
 3. If Q18 is answered: change the AI note interval (`AI_CACHE_MS` and the hourly note id in `device-api.ts`, change both).
-4. If none: FW-20 (a Copy press without Wi-Fi is lost today), then FW-07 (camera driver: frame capture and QR decoding).
+4. If none: FW-07 (camera driver: frame capture and QR decoding). Start with the decoder: it can be tested here with pictures of the real QR code. Then FW-21.
 5. Brand pass when the brand site is reachable (Q5).
 
 **Testing the site side:** `connector.e2e.test.mjs --day` prints every note a simulated device shows in a day. Use it for any change to

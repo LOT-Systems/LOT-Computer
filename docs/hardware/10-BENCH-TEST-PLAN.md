@@ -13,12 +13,12 @@ Board: ESP32-S3-DevKitC-1-**N8R8**, version **1.1**. Version 1.0 has its colour 
 |------|----|------|
 | 3V3, GND | All modules | |
 | GPIO 2 / GPIO 3 | SDA / SCL of the BME688 and RV-3028 boards | The boards bring their own pull-ups |
-| GPIO 4 / 5 / 6 / 7 | Screen adapter: SCLK / SI / SCS / DISP | |
+| GPIO 4 / 5 / 6 / **0** | Screen adapter: SCLK / SI / SCS / DISP | DISP changed in Session 15 |
 | RV-3028 CLKOUT | Screen EXTCOMIN | If the clock board does not bring CLKOUT out: wire GPIO 8 here **and disconnect the clock board**. The firmware drives GPIO 8 only when no clock chip answers. `status` then shows `rtc=2`, and the screen has no clock while asleep: skip 3.3 and 3.4 |
 | 3V3 | Screen VDD, VDDA, EXTMODE | 1 µF from VDD to GND, close to the adapter |
 | GND | Screen VSS, VSSA | |
 | GPIO 9 | 3V3 through 10 kΩ | **Do not skip.** Left open, the board wakes up again as soon as it goes to sleep |
-| GPIO 0 | The BOOT button on the board | This is the Copy key |
+| GPIO 7 | A push button to GND, and 10 kΩ to 3V3 | This is the Copy key since Session 15. **Do not press the BOOT button while the device runs:** it is on GPIO 0, which now drives the screen, so it would short an output |
 
 **Screen cable.** The adapter's pin 1 may sit at the wrong end, depending on which side of the cable has the contacts.
 Before power: use the multimeter to check that VSS on the cable reaches GND on your wiring. A mirrored cable puts 3.3 V on the wrong pins.
@@ -42,17 +42,20 @@ The console listens for 2 minutes while the device has no token.
 | # | Do | Pass | Result |
 |---|----|------|--------|
 | 3.1 | Provision Wi-Fi and token (`lotctl provision`), send "Coffee time!" from **Settings → Devices** | The note appears within one poll | |
-| 3.2 | Press BOOT while a note is showing | "COPIED > LOG" on the screen, `COPY:` entry in the Log tab | |
+| 3.2 | Press the Copy button while a note is showing | One buzz-length pulse on GPIO 1 at once, then "COPIED > LOG" on the screen, `COPY:` entry in the Log tab | |
 | 3.3 | Scope on EXTCOMIN | 1.00 Hz, high level within 0.1 V of the 3.3 V supply (FW-15) | |
 | 3.4 | Let it sleep for 10 minutes | The note stays visible and does not fade (FW-16) | |
 | 3.5 | PPK2 in series with the board's 3V3 pin, USB unplugged: record one full wake | Charge per wake. Budget: 0.076 mAh (110 mA for 2.5 s). Ignore the **sleep** reading: the board's own USB chip and LED draw far more than LOT-01 | |
 | 3.6 | Same recording: highest peak | Below 500 mA (risk R1) | |
-
 | 3.7 | Update (needs the release key, Q17): sign a build with a higher version at 100 %, type `update` in the first 3 s after a restart | "Updating.", restart, `status` shows the new version, Wi-Fi and token still there | |
 | 3.8 | Same, with a build that has a wrong `LOT_HOST` | After 4 wakes the old version is back by itself (about 1 hour) | |
 | 3.9 | Same, and pull the USB cable during the download | Old version starts, screen and Copy work | |
+| 3.10 | Switch the router off, press Copy three times (wait for sleep in between), switch it on, wait for one poll | "SAVED, SENDS LATER", then "COPIED > LOG". Three `COPY:` entries, each at the time of its press (FW-20) | |
+| 3.11 | Same, and cut the power between the presses and the router | The presses are still sent | |
+| 3.12 | Hold the button for 5 minutes, then release it. Watch the current or the serial port | One Log entry. It sleeps while the button is held and wakes once, briefly, at the release | |
+| 3.13 | Hold the button while connecting the power | It starts normally | |
 
-3.1, 3.2 and 3.7 to 3.9 need the connector running on a server: it is only on the hardware branch today (Q8).
+3.1, 3.2 and 3.7 to 3.12 need the connector running on a server: it is only on the hardware branch today (Q8).
 
 ## 4. Charger and motor (kit 2)
 

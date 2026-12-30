@@ -24,6 +24,7 @@ PCBWay PCBA (110) ─► flash + functional test (jig) ─► FPC loop + LCD + c
 | Haptic | **First board, before the motor is soldered:** `buzz` gives 1.70 V RMS across 25 Ω, never above 1.85 V (S13). Every unit: microphone threshold |
 | Wi-Fi | RSSI > −60 dBm at 1 m in the jig, `/pull` 200 on staging |
 | Copy | Jig presses the button → `device_copy` appears on the staging test account |
+| Start with the key held (Session 15) | Power up with the Copy key pressed: the unit starts normally. Then hold TP5 to GND at power-up: the ROM loader answers |
 | Charge current limit (Session 11) | **Measure on the first board before connecting a cell:** 5 V on the charger input, a battery simulator at 3.7 V: 38 to 42 mA. About 200 mA means the wrong R8 |
 | Battery temperature | Replace the NTC with 10 kΩ: charges. 2.4 kΩ (hot) and 36 kΩ (cold): stops |
 | NFC charge | Charge current > 35 mA on the reference dock; console `status` shows `chg=CHARGING/0` (Session 06) |

@@ -19,7 +19,7 @@ What each part is for: [10 · Bench test plan](10-BENCH-TEST-PLAN.md).
 | 10-pin 0.5 mm FPC adapter to 2.54 mm, **with connector** | Connects the screen to a breadboard | 🔎 [DigiKey "FPC 0.5mm 10 adapter"](https://www.digikey.com/en/products/result?keywords=FPC%200.5mm%2010%20position%20adapter) | $5 |
 | Bosch BME688 breakout | Weather and AI gas | [adafruit.com/product/5046](https://www.adafruit.com/product/5046) | $20 |
 | RV-3028 clock breakout | Drives the screen clock. Ask the seller whether CLKOUT is brought out | [pishop.us](https://www.pishop.us/product/rv3028-real-time-clock-rtc-breakout/) | $15 |
-| Breadboard, jumper wires, 10 kΩ, 1 µF | Wiring | any | $8 |
+| Breadboard, jumper wires, one push button, 10 kΩ, 1 µF | Wiring. The button is the Copy key (S15) | any | $8 |
 | Nordic PPK2 (if not owned) | Current measurement | 🔎 [DigiKey "PPK2"](https://www.digikey.com/en/products/result?keywords=nRF-PPK2) | $100 |
 
 **Kit 2: charger and motor (about $145)**
@@ -56,7 +56,7 @@ Prices come from search copies of the shop pages and may be out of date.
 | U8 | **TI TPS62840** (Rev A, Session 04) | 3V3 rail buck, 750 mA, 60 nA Iq, from VBAT. Replaces the BQ25120A 300 mA buck as the 3V3 source: Wi-Fi peak is ≈505 mA | DSBGA-6 0.97×1.47 mm | 🔎 [DigiKey](https://www.digikey.com/en/products/result?keywords=TPS62840) | $0.95 | $105 |
 | L1 / L2 | Murata DFE201610P series: 2.2 µH for both U8 and U4 (S09) | Buck inductors | 0806 (2.0 × 1.6 × 1.0 mm) | 🔎 Murata / LCSC (S06: fixed for the stock footprint) | $0.30 | $33 |
 | D1 | BAT54C dual Schottky | Lowers the camera IO supply (S12) | SOT-523 | 🔎 LCSC basic | $0.05 | $6 |
-| TP1–TP10 | 10 test pads, 1.0 mm, 2.0 mm pitch (S10) (no connector) | Factory flash/test: 3V3, GND, VBAT, EN, IO0, U0TX, U0RX, D−, D+, NFC_TEST | pads | — | $0 | $0 |
+| TP1–TP10 | 10 test pads, 1.0 mm, 2.0 mm pitch (S10) (no connector) | Factory flash/test: 3V3, GND, VBAT, EN, IO0 (boot pin, on the screen DISP line since S15), U0TX, U0RX, D−, D+, NFC_TEST | pads | — | $0 | $0 |
 | — | Passives, ESD (TPD1E10B06), crystal-less (PICO has its own), 2 × 100 µF 0805 X5R on VBAT, 22 µF 0603 on 3V3, 10 µF 0603 at U8, **267 k 1 % at U8 VSET**. S11, all 1 %: **R8 4.99 k** (charge current), **R13 14 k, R14 14.3 k** (battery temperature). **C12 10 µF 0603 10 V**. S12: R6 1 M, R15 and R16 10 k, C17 1 µF. S13: R17 100 k | Support | 0201/0402/0805 | 🔎 LCSC basic parts | $2.80 | $308 |
 | PCB | 4-layer, **0.6 mm**, 1 oz, ENIG, 38.1 × 38.1 mm with a 12.2 mm tongue (open to the edge at camera and motor), via-in-pad | Main board | — | [PCBWay PCB quote](https://www.pcbway.com/orderonline.aspx) | $6.00 | $660 |
 | PCBA | PCBWay turnkey assembly, double-sided | Assembly | — | [PCBWay PCBA](https://www.pcbway.com/pcb-assembly.html) | $14.00 | $1,540 |

@@ -1,6 +1,6 @@
 # 04 · Firmware: LOT-01
 
-Source: `hardware/lot-01/firmware/` (PlatformIO, Arduino-ESP32 on ESP-IDF). Version **0.1.6** (Session 14: signed updates from the site; queued notes survive a lost reply).
+Source: `hardware/lot-01/firmware/` (PlatformIO, Arduino-ESP32 on ESP-IDF). Version **0.1.7** (Session 15: a Copy press is never lost; a held key no longer drains the battery).
 
 ## 1. Build and flash
 
@@ -37,9 +37,10 @@ At 0.1.0 the image was 931,645 B, i.e. 29.6 % of a 3 MB slot.
    │
    ├─ cold boot? → 3 s serial console (provisioning)
    ├─ no token?  → screen "Pair me." + 120 s console
+   ├─ COPY wake  → store the press, buzz once (three times if 8 are already waiting), see §5e
    ├─ sense()    → BME688 T/RH/P (+ gas), battery %
    ├─ Wi-Fi up (8 s timeout)
-   │    ├─ COPY wake → POST /copy {id, t} → buzz once (ok) or three times (fail) → "COPIED > LOG"
+   │    ├─ stored presses → POST /copy {id, t, c, at}, oldest first → "COPIED > LOG"
    │    ├─ POST /telemetry {t,h,p,iaq,b,fw}
    │    ├─ GET  /pull?last=<id on screen> → new id? → draw note, buzz (2× if priority 2), store id+text in NVS
    │    └─ newer firmware offered and on the dock? → §5d
@@ -60,6 +61,7 @@ Each wake sends **one** compact telemetry packet and receives **at most one** no
 | `bq25120a.h` | Charger: charge state, dock detect, VBMON battery mV/%, ship mode (FW-04, Session 06), camera supply (S11), header-only, 23 host tests |
 | `note_layout.h` | Text size and word wrap for the 128 × 128 screen (Session 08), header-only, host-tested |
 | `haptic.h` | Motor voltage and buzz timing (Session 13), header-only, 7 host tests |
+| `copy_queue.h` | Copy presses that wait for Wi-Fi, key bounce (Session 15), header-only, 33 host checks |
 | `ota.h` | Update rules and signature check (Session 14), header-only, 30 host checks |
 | `ota_key.h` | Public release key. **Empty today, so updates are off** (Q17) |
 | `../partitions_lot01.csv` | 8 MB flash layout, two OTA slots (FW-14) |
@@ -150,6 +152,29 @@ Without this, fixing a fault in 100 delivered units means getting all 100 back. 
 - **Not run on hardware yet.** Tests 3.7 to 3.9 of doc 10. Flash encryption and secure boot stay open (FW-SEC-01): until then,
   someone who opens the body and reaches the USB pads can still flash anything.
 
+## 5e. The Copy key (FW-20, Session 15, 0.1.7)
+
+Until 0.1.6 a press without Wi-Fi was lost, and a press whose reply got lost was reported as failed although it was in the Log tab.
+
+- **Stored first, sent second.** Each press goes into flash with the note, its own id and the time. The buzz comes right after that, so it
+  answers the finger and no longer waits for Wi-Fi. One buzz means the press is safe.
+- **Sent on any later wake with Wi-Fi**, oldest first. Up to 8 presses can wait. A ninth is refused with three buzzes and "NOT SAVED: 8 WAITING";
+  the older ones are kept.
+- **Logged once, at the right time.** The site recognises a repeated press by its id and files it under the time it was made. The device clock is
+  set from every `/pull` and runs on in deep sleep. After a power loss, and until the next `/pull`, presses carry no time and get the time of arrival.
+- **A new token empties the queue** and forgets the last note, so a unit that changes owner cannot send old notes to the new account.
+- **A held key.** The chip wakes on the *level* of the key. A key pressed in a bag would have woken it again and again and written a Log
+  entry each time. If the key is still down at bedtime, the device now waits for its release instead. The 15-minute polls go on.
+- **A press while awake** (the 3 to 10 seconds of a Wi-Fi session) was not noticed before. It now counts, for the note that was on screen.
+
+| Footer on screen | Meaning |
+|------------------|---------|
+| `COPIED > LOG` | In the Log tab |
+| `SAVED, SENDS LATER` | Stored on the device, no Wi-Fi now |
+| `NOT SAVED: 8 WAITING` | Queue full |
+| `NOT PAIRED` | The site does not know this device any more. The presses are kept |
+| `COPY FAILED` | The site refused the entry |
+
 ## 6. Backlog
 
 | ID | Item | Version |
@@ -160,7 +185,8 @@ Without this, fixing a fault in 100 delivered units means getting all 100 back. 
 | FW-04 | ✅ **Done (Session 06)**: `src/bq25120a.h` — STAT decode, dock detect, VBMON → mV → %, reserved-code rejection, ship mode with dock refusal and read-back; `ship` console command; 19 host tests in CI. Bit positions confirmed on the dev kit with FW-12 | 0.1.2 |
 | FW-05 | PTX30W NFC WLC listener: charging indicator ("Charging 63 %") | 0.3 |
 | FW-06 | ✅ **Done in code (Session 14)**: §5d. Off until the release key exists (Q17); to prove on the dev kit | 0.1.6 |
-| FW-20 | (S14) A Copy press without Wi-Fi is lost ("OFFLINE"). Store it and send it on the next wake with Wi-Fi | 0.2 |
+| FW-20 | ✅ **Done in code (Session 15)**: §5e, 33 host checks and 5 end-to-end checks. To prove on the dev kit: tests 3.10 to 3.13 | 0.1.7 |
+| FW-21 | (S15) Keep the time in the RV-3028 clock chip. The ESP32 clock drifts in deep sleep and is lost with the power; the RV-3028 is only used for the screen today | 0.3 |
 | FW-07 | Camera: QR pairing using quirc. 🟡 **Parser done (Session 03)**: `src/pair_payload.h`, 8 host tests, payload `LOT1;T:<token>;[S:<ssid>;P:<pass>;]` shared with the site (05 §7). Still open: HM01B0 capture + quirc decode | 0.3 |
 | FW-08 | Long-press COPY → 320×320 mono snapshot → Log | 0.4 |
 | FW-09 | LIS2DUX12 ML core: pick-up and tap wake, face-down to "Do not disturb" | 0.4 |

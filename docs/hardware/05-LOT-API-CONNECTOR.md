@@ -1,7 +1,7 @@
 # 05 · LOT API connector: device ↔ lot-systems.com
 
 Implementation: `src/server/routes/device-api.ts`. Written in Session 01 but **not committed** (`.gitignore` rule `server/` hid it); rebuilt and committed in Session 02, with the ignore rule fixed (`!src/server/`).
-Tests, no database needed: `connector.test.mjs` (7 checks) and, since Session 14, `connector.e2e.test.mjs` (15 checks: the real routes and a simulated device over whole days), both in `hardware/lot-01/tests/`.
+Tests, no database needed: `connector.test.mjs` (7 checks) and, since Session 14, `connector.e2e.test.mjs` (20 checks: the real routes and a simulated device over whole days), both in `hardware/lot-01/tests/`.
 Protocol version **v = 1**. Clients: firmware `lot_api.cpp` and host tool `lotctl.py`.
 
 ## 1. Auth model
@@ -29,10 +29,19 @@ Protocol version **v = 1**. Clients: firmware `lot_api.cpp` and host tool `lotct
 | Method | Path | Body | Returns |
 |--------|------|------|---------|
 | GET | `/api/device/v1/pull?ai=1&last=<id on screen>` | — | `{v:1, s:<unix>, m?:{id,t,p}, u?:<newer version>, n:<s>}` |
-| POST | `/api/device/v1/copy` | `{id?, t}` | `{ok,id}`. Creates a **`device_copy`** Log event, shown in the Log tab as `COPY:` |
+| POST | `/api/device/v1/copy` | `{id?, t, c?, at?}` | `{ok,id}`, or `{ok,dup:true}` for a press that is already logged. Creates a **`device_copy`** Log event, shown in the Log tab as `COPY:` |
 | POST | `/api/device/v1/telemetry` | `{t,h,p,iaq,b,fw}` | `{ok}`. Saved on the device record; not logged |
 | GET | `/api/device/v1/fw` | — | `{v,size,sha,sig}`, or 204 if no update (§8) |
 | GET | `/api/device/v1/fw/bin` | — | The firmware image, or 404 |
+
+### How `/copy` avoids double and misdated entries (Session 15)
+
+- `c` is the id of the press. The site remembers the last 16 per device. The device sends a press until it gets a reply, so the same one can
+  arrive twice; it is logged once.
+- `at` is the unix time of the press. The Log entry gets that time. It is ignored if it is more than 7 days old or more than 5 minutes ahead.
+- A press that arrives more than 30 minutes late is saved without weather and place, because those describe now and not then.
+- `401`, `5xx` and no connection: the device keeps the press and tries again. `400`: it drops it.
+- Firmware before 0.1.7 sends neither field and works as before.
 
 ### How `/pull` picks a note (first match wins)
 
@@ -148,7 +157,7 @@ already delivered can never be updated over the air; if it leaks, someone else c
 
 ```bash
 # 1. raise LOT_FW_VERSION in platformio.ini, build, test on one unit over USB
-python3 hardware/lot-01/tools/fw_release.py sign --bin firmware.bin --version 0.1.7 --key ~/lot01-release-key.pem
+python3 hardware/lot-01/tools/fw_release.py sign --bin firmware.bin --version 0.1.8 --key ~/lot01-release-key.pem
 # 2. commit hardware/lot-01/release/ and deploy: 5 % of the devices are offered it
 python3 hardware/lot-01/tools/fw_release.py pct 100      # 3. when those report the new version, commit and deploy again
 ```
@@ -156,5 +165,5 @@ python3 hardware/lot-01/tools/fw_release.py pct 100      # 3. when those report 
 - The tool refuses an image that does not contain the version it is labelled with. Such a release would install again and again.
 - The site refuses a release whose size or hash does not match. It does **not** check the signature: only the device's own key counts, so
   someone who breaks into the site cannot install firmware.
-- **Settings → Devices** shows "0.1.7 installs on the dock" while an update is waiting.
+- **Settings → Devices** shows "0.1.8 installs on the dock" while an update is waiting.
 - To stop a release, set `pct 0` and deploy. Units that already have it keep it; repair them with a higher version.

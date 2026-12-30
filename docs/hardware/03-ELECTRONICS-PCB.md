@@ -34,10 +34,10 @@ The source of truth is [`hardware/lot-01/pcb/rev-a-pinmap.csv`](../../hardware/l
 
 | Signal | GPIO | Note |
 |--------|------|------|
-| COPY button | 0 | RTC GPIO, EXT0 wake, active low, 100 k pull-up (strapping pin: high at boot) |
+| COPY button | 7 | RTC GPIO, EXT0 wake, active low, 100 k pull-up. Moved off GPIO 0 in S15 (§15) |
 | HAPTIC_EN / HAPTIC_PWM | 1 / 48 | DRV2603 EN / PWM. The PWM sets the motor voltage: 1.70 V RMS (S13, §14) |
 | I²C SDA / SCL | 2 / 3 | BME688 0x76, LIS2DUX12 0x18, BQ25120A 0x6A, RV-3028 0x52, PTX30W, HM01B0 SCCB 0x24 |
-| LCD SCK / MOSI / SCS / DISP | 4 / 5 / 6 / 7 | SCS is active **high** |
+| LCD SCK / MOSI / SCS / DISP | 4 / 5 / 6 / 0 | SCS is active **high**. GPIO 0 is the boot pin: nothing may pull it low (§15) |
 | LCD EXTCOMIN (backup only) | 8 | Behind R15 10 k. An input while the RV-3028 CLKOUT runs (S12) |
 | CHG_INT | 9 | BQ25120A /INT, EXT1 wake (placed on the dock) |
 | CAM_TRIG | 10 | Keep low. The camera has no power-down pin (S12) |
@@ -323,3 +323,25 @@ so it works whichever side the screen cable has its contacts on. Two things are 
 Sources, read through search extracts: [DRV2603](https://www.ti.com/lit/gpn/DRV2603),
 [VG0832012](https://www.vybronics.com/coin-vibration-motors/lra/v-g0832012),
 [FH34SRJ](https://www.hirose.com/en/product/p/CL0580-1251-5-50), [FH34 catalogue](https://www.mouser.com/datasheet/2/185/ed_FH34_20191223-2302142.pdf).
+
+## 15. Session 15: the Copy key leaves the boot pin
+
+GPIO 0 decides how the ESP32-S3 starts. If it is low when the chip powers up, the chip waits for a firmware download and nothing else runs:
+no screen, no buzz, no Wi-Fi. Since Session 03 the Copy key was on that pin, and pressing the key pulls it low.
+
+| When | What would have happened |
+|------|-------------------------|
+| A finger on the key while a new unit goes on the dock for the first time | The unit does not start. It looks dead out of the box |
+| The key held while the battery voltage dips (risk R1) | Same. A press starts Wi-Fi, and Wi-Fi is the highest load, so both come together |
+
+The second case follows from Espressif's own code: in ESP-IDF 4.4.7 a voltage dip resets the whole S3 chip in hardware, with the same
+reset code as a power-up (`brownout_caps.h`, `brownout_hal.c`, `reset_reasons.h`). It has not been tried on hardware.
+
+**Fix: two signals change places.** The key goes to GPIO 7, which can also wake the chip. The screen's DISP line goes to GPIO 0. The chip pulls
+that pin up by itself at power-up, the screen input does not pull it down, and the firmware keeps it high while asleep.
+Test pad TP5 stays on GPIO 0, so the factory jig can still force a download.
+
+No part was added or moved, and nothing was routed yet, so the change is free. `check_pinmap.py` and `gen_netlist.py` now reject a key or a
+pull-down on GPIO 0, and `tests/netlist_rules_test.py` proves it.
+
+Pull-up on DISP while the chip starts: the screen may show random dots for a moment at the very first power-up. Look for it in test 2.2.

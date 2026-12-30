@@ -30,8 +30,11 @@ Press **Copy** to save the note to your Log.
 |-----------------|---------|
 | One buzz + a new note | A new note from LOT |
 | Two buzzes | A priority note |
-| Press **Copy** → one buzz, "COPIED > LOG" | The note is now in your Log tab |
-| Three buzzes, "COPY FAILED" | No connection. Try again near Wi-Fi |
+| Press **Copy** → one buzz | The note is saved. A moment later the screen says "COPIED > LOG": it is in your Log tab |
+| "SAVED, SENDS LATER" | No Wi-Fi now. LOT-01 sends it by itself later, with the time you pressed. Up to 8 can wait |
+| Three buzzes, "NOT SAVED: 8 WAITING" | 8 notes are already waiting for Wi-Fi. This one was not saved |
+| "NOT PAIRED" | LOT-01 was removed from your account. Pair it again |
+| "COPY FAILED" | The site could not take this note |
 | "OFFLINE" | Wi-Fi not found |
 | "Battery low. Place on charger." | Place it face-down on the dock |
 | "Updating. KEEP ON DOCK" | New firmware is being installed. Leave it on the dock until the note comes back |
