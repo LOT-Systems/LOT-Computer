@@ -1831,6 +1831,44 @@ export type BadgeType =
   | 'no_mercy'  // ☠ NO MERCY  LEGENDARY [HIDDEN]
   | 'secret_ingredient'  // ≋ ∅ ≋  MYTHIC [HIDDEN]
   | 'know_kung_fu'  // ▌▌ KUNG FU  MYTHIC [HIDDEN]
+  // ── Badge Engine v51 — THE GREENHOUSE (Word Turn v51) ────────────
+  // Word Turn v51
+  | 'greenhouse_enter'  // [^^^]  UNCOMMON
+  | 'seed_tray'  // ▫▫▫▫  COMMON
+  | 'sprout_up'  // ·|·  COMMON
+  | 'watering_can'  // [=~~  COMMON
+  | 'green_thumb'  // (♣)  UNCOMMON
+  | 'photosynth'  // ☼→▲  UNCOMMON
+  | 'compost_turn'  // ≈▼≈  RARE
+  | 'prune_back'  // ✂·|  RARE
+  | 'repot_it'  // [ ]→[  ]  RARE
+  | 'slow_bloom'  // (✿)  EPIC
+  | 'dormancy'  // (z z z)  EPIC
+  | 'first_harvest'  // \|/ ◉  EPIC
+  // Calendar EE v49
+  | 'burbank_day'  // ▲·7  LEGENDARY
+  | 'may_day_grow'  // ✿·1  LEGENDARY
+  | 'world_env_day'  // ◉~5  LEGENDARY
+  // Behavioral v45
+  | 'greenhouse_session'  // [^^^]x3  RARE
+  | 'grow_fortnight'  // ·|· 14d  RARE
+  | 'golden_hour_grow'  // ☼ 16:00  EPIC
+  // Achievement RPG v49
+  | 'greenhouse_entry'  // [G]  COMMON
+  | 'greenhouse_class'  // [G][G]  UNCOMMON
+  | 'greenhouse_complete'  // [G][G][G]  RARE
+  | 'seasons_arc'  // ○◐●◑  EPIC
+  | 'tended_arc'  // [G]··|·  EPIC
+  | 'greenhouse_opus'  // [G]·∞·(♣)  MYTHIC
+  // Mastery Tier v51
+  | 'sapling_tier'  // ·|· 30  RARE
+  | 'young_tree'  // /|\ 120  EPIC
+  | 'old_oak'  // ♣♣♣ 365  LEGENDARY
+  | 'evergreen_90'  // ♣ 90d  LEGENDARY
+  // Secret Boss v48
+  | 'audrey_two'  // ▼ FEED ME  LEGENDARY [HIDDEN]
+  | 'i_am_groot'  // I AM GROOT  MYTHIC [HIDDEN]
+  | 'mars_botanist'  // ▲ SOL ▲  MYTHIC [HIDDEN]
 
 export interface Badge {
   id: BadgeType
@@ -16572,6 +16610,321 @@ export const BADGES: Record<BadgeType, Badge> = {
     name: 'I Know Kung Fu',
     description: 'Write "i know kung fu", "jump program", "sparring program", "free your mind", "show me" in any entry',
     unlockMessage: '↳ Download complete. Show me. Then rest, because you also need sleep. ▌▌ KUNG FU',
+    rarity: 'mythic',
+    category: 'secret_boss',
+  },
+
+  // ── Badge Engine v51 — THE GREENHOUSE ────────────────────────────
+
+  greenhouse_enter: {
+    id: 'greenhouse_enter',
+    symbol: '[^^^]',
+    name: 'Glass Door',
+    description: 'Write "greenhouse", "glasshouse", "conservatory", "grow room", "potting shed" in any entry',
+    unlockMessage: '↳ You stepped inside where the weather is on your side. Warm air, wet glass. [^^^]',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+
+  seed_tray: {
+    id: 'seed_tray',
+    symbol: '▫▫▫▫',
+    name: 'Seed Tray',
+    description: 'Write "sow", "sowing", "seed tray", "plant a seed", "germinate" in any entry',
+    unlockMessage: '↳ Small things, planted in rows, on faith. Nothing is visible yet. That is normal. ▫▫▫▫',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+
+  sprout_up: {
+    id: 'sprout_up',
+    symbol: '·|·',
+    name: 'First Sprout',
+    description: 'Write "sprout", "sprouting", "seedling", "first leaves", "cotyledon" in any entry',
+    unlockMessage: '↳ Something green pushed through. You did not make it grow. You made room. ·|·',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+
+  watering_can: {
+    id: 'watering_can',
+    symbol: '[=~~',
+    name: 'Watering Can',
+    description: 'Write "water the plants", "watering can", "watered", "mist", "drip" in any entry',
+    unlockMessage: '↳ Not too much. Not too little. Water, then wait. Care is a rhythm. [=~~',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+
+  green_thumb: {
+    id: 'green_thumb',
+    symbol: '(♣)',
+    name: 'Green Thumb',
+    description: 'Write "green thumb", "houseplant", "my plants", "fern", "succulent" in any entry',
+    unlockMessage: '↳ Nobody is born with one. You kill a few plants, then you listen. (♣)',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+
+  photosynth: {
+    id: 'photosynth',
+    symbol: '☼→▲',
+    name: 'Photosynthesis',
+    description: 'Write "sunlight", "sun room", "grow light", "photosynthesis", "south window" in any entry',
+    unlockMessage: '↳ Light in, sugar out. You also run on light, and you also forget. ☼→▲',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+
+  compost_turn: {
+    id: 'compost_turn',
+    symbol: '≈▼≈',
+    name: 'Compost Turn',
+    description: 'Write "compost", "decompose", "worm bin", "fertilizer", "rot into soil" in any entry',
+    unlockMessage: '↳ Last season\'s mess becomes this season\'s soil. Nothing is wasted. ≈▼≈',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  prune_back: {
+    id: 'prune_back',
+    symbol: '✂·|',
+    name: 'Prune Back',
+    description: 'Write "prune", "pruning", "cut back", "deadhead", "trim" in any entry',
+    unlockMessage: '↳ Cutting is a kindness. The plant spends energy only on what stays. ✂·|',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  repot_it: {
+    id: 'repot_it',
+    symbol: '[ ]→[  ]',
+    name: 'Repot',
+    description: 'Write "repot", "bigger pot", "root bound", "rootbound", "outgrew" in any entry',
+    unlockMessage: '↳ You outgrew the pot. This is not a failure. This is the next size. [ ]→[  ]',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  slow_bloom: {
+    id: 'slow_bloom',
+    symbol: '(✿)',
+    name: 'Slow Bloom',
+    description: 'Write "bloom", "blossom", "in flower", "flowering", "buds" in any entry',
+    unlockMessage: '↳ It flowered when it flowered, not when you wanted. Worth the wait. (✿)',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+
+  dormancy: {
+    id: 'dormancy',
+    symbol: '(z z z)',
+    name: 'Dormancy',
+    description: 'Write "dormant", "dormancy", "winter rest", "overwinter", "fallow" in any entry',
+    unlockMessage: '↳ Nothing visible happens. Everything underneath is rebuilding. Rest is work. (z z z)',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+
+  first_harvest: {
+    id: 'first_harvest',
+    symbol: '\\|/ ◉',
+    name: 'First Harvest',
+    description: 'Write "harvest", "ripe", "first fruit", "bumper crop", "reap" in any entry',
+    unlockMessage: '↳ You ate something you waited for. Remember how that tastes. \\|/ ◉',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+
+  burbank_day: {
+    id: 'burbank_day',
+    symbol: '▲·7',
+    name: 'The Plant Wizard',
+    description: 'Check in on Mar 7 (Luther Burbank, plant breeder, born 1849)',
+    unlockMessage: '↳ Mar 7. Burbank bred thousands of plants by patient selection. Patience is a method. ▲·7',
+    rarity: 'legendary',
+    category: 'calendar_easter_egg',
+  },
+
+  may_day_grow: {
+    id: 'may_day_grow',
+    symbol: '✿·1',
+    name: 'May Day',
+    description: 'Check in on May 1 (spring\'s festival of growth, flowers and maypoles)',
+    unlockMessage: '↳ May 1. The hinge of spring. Bring something green indoors. ✿·1',
+    rarity: 'legendary',
+    category: 'calendar_easter_egg',
+  },
+
+  world_env_day: {
+    id: 'world_env_day',
+    symbol: '◉~5',
+    name: 'Small Planet',
+    description: 'Check in on Jun 5 (World Environment Day, since 1974)',
+    unlockMessage: '↳ Jun 5. A planet is a very large greenhouse. Tend yours. ◉~5',
+    rarity: 'legendary',
+    category: 'calendar_easter_egg',
+  },
+
+  greenhouse_session: {
+    id: 'greenhouse_session',
+    symbol: '[^^^]x3',
+    name: 'Greenhouse Session',
+    description: 'Write 3 or more Greenhouse words in a single journal entry',
+    unlockMessage: '↳ Sow, water, wait. A whole growing season in one entry. [^^^]x3',
+    rarity: 'rare',
+    category: 'behavioral',
+  },
+
+  grow_fortnight: {
+    id: 'grow_fortnight',
+    symbol: '·|· 14d',
+    name: 'Fortnight of Water',
+    description: '14 consecutive daily check-ins',
+    unlockMessage: '↳ Two weeks of watering. The roots took hold. ·|· 14d',
+    rarity: 'rare',
+    category: 'behavioral',
+  },
+
+  golden_hour_grow: {
+    id: 'golden_hour_grow',
+    symbol: '☼ 16:00',
+    name: 'Golden Hour',
+    description: 'Check in between 4:00 and 5:59 PM local time',
+    unlockMessage: '↳ Low gold light through glass. The plants lean toward you too. ☼ 16:00',
+    rarity: 'epic',
+    category: 'behavioral',
+  },
+
+  greenhouse_entry: {
+    id: 'greenhouse_entry',
+    symbol: '[G]',
+    name: 'Greenhouse Entry',
+    description: 'Any 1 Word Turn v51 badge earned',
+    unlockMessage: '↳ The door is open. [G]',
+    rarity: 'common',
+    category: 'achievement_rpg',
+  },
+
+  greenhouse_class: {
+    id: 'greenhouse_class',
+    symbol: '[G][G]',
+    name: 'Greenhouse Class',
+    description: 'Any 10 Word Turn v51 badges earned',
+    unlockMessage: '↳ Ten kinds of tending in the logbook. [G][G]',
+    rarity: 'uncommon',
+    category: 'achievement_rpg',
+  },
+
+  greenhouse_complete: {
+    id: 'greenhouse_complete',
+    symbol: '[G][G][G]',
+    name: 'Greenhouse Complete',
+    description: 'All 12 Word Turn v51 badges earned',
+    unlockMessage: '↳ Seed to harvest to rest: the full cycle. [G][G][G]',
+    rarity: 'rare',
+    category: 'achievement_rpg',
+  },
+
+  seasons_arc: {
+    id: 'seasons_arc',
+    symbol: '○◐●◑',
+    name: 'The Seasons Arc',
+    description: 'greenhouse_complete AND all 3 Calendar v49 badges',
+    unlockMessage: '↳ Burbank, May Day and the Small Planet: you know your calendar. ○◐●◑',
+    rarity: 'epic',
+    category: 'achievement_rpg',
+  },
+
+  tended_arc: {
+    id: 'tended_arc',
+    symbol: '[G]··|·',
+    name: 'The Tended Arc',
+    description: 'greenhouse_class AND grow_fortnight AND sapling_tier',
+    unlockMessage: '↳ Words, a fortnight of water and a month of showing up. [G]·|·',
+    rarity: 'epic',
+    category: 'achievement_rpg',
+  },
+
+  greenhouse_opus: {
+    id: 'greenhouse_opus',
+    symbol: '[G]·∞·(♣)',
+    name: 'The Greenhouse Opus',
+    description: 'greenhouse_complete AND greenhouse_session AND old_oak',
+    unlockMessage: '↳ A year of tending. The greenhouse tends you now. [G]·∞·(♣)',
+    rarity: 'mythic',
+    category: 'achievement_rpg',
+  },
+
+  sapling_tier: {
+    id: 'sapling_tier',
+    symbol: '·|· 30',
+    name: 'Sapling',
+    description: '30 distinct check-in days',
+    unlockMessage: '↳ Thirty days. Roots are the part nobody sees. ·|· 30',
+    rarity: 'rare',
+    category: 'mastery_tier',
+  },
+
+  young_tree: {
+    id: 'young_tree',
+    symbol: '/|\\ 120',
+    name: 'Young Tree',
+    description: '120 distinct check-in days',
+    unlockMessage: '↳ One hundred twenty days. You cast shade now. /|\\ 120',
+    rarity: 'epic',
+    category: 'mastery_tier',
+  },
+
+  old_oak: {
+    id: 'old_oak',
+    symbol: '♣♣♣ 365',
+    name: 'Old Oak',
+    description: '365 distinct check-in days',
+    unlockMessage: '↳ A full year of days. Rings count themselves. ♣♣♣ 365',
+    rarity: 'legendary',
+    category: 'mastery_tier',
+  },
+
+  evergreen_90: {
+    id: 'evergreen_90',
+    symbol: '♣ 90d',
+    name: 'Evergreen',
+    description: '90 consecutive daily check-ins',
+    unlockMessage: '↳ Ninety days without a single dropped leaf. ♣ 90d',
+    rarity: 'legendary',
+    category: 'mastery_tier',
+  },
+
+  audrey_two: {
+    id: 'audrey_two',
+    symbol: '▼ FEED ME',
+    hidden: true,
+    name: 'Feed Me',
+    description: 'Write "feed me", "audrey ii", "audrey two", "little shop of horrors", "suddenly seymour" in any entry',
+    unlockMessage: '↳ Feed me, Seymour. Feed yourself first: water, food, sleep. Then the plant. ▼ FEED ME',
+    rarity: 'legendary',
+    category: 'secret_boss',
+  },
+
+  i_am_groot: {
+    id: 'i_am_groot',
+    symbol: 'I AM GROOT',
+    hidden: true,
+    name: 'I Am Groot',
+    description: 'Write "i am groot", "we are groot", "groot" in any entry',
+    unlockMessage: '↳ I am Groot. (Translation: you are allowed to say very little and be fully understood.) I AM GROOT',
+    rarity: 'mythic',
+    category: 'secret_boss',
+  },
+
+  mars_botanist: {
+    id: 'mars_botanist',
+    symbol: '▲ SOL ▲',
+    hidden: true,
+    name: 'Mars Botanist',
+    description: 'Write "greatest botanist", "potatoes on mars", "grow potatoes", "science the", "botanist" in any entry',
+    unlockMessage: '↳ Problem, solve it, next problem. Mark Watney grew dinner on Mars; you can manage Tuesday. ▲ SOL ▲',
     rarity: 'mythic',
     category: 'secret_boss',
   },

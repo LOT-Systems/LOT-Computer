@@ -2354,6 +2354,8 @@ export function runCheckInEasterEggs(
   awarded.push(...runArenaCheckIn())
   // v50 Dojo: Jan 11 / Oct 28 / Dec 14, dawn check-in, 21/150/300-day belts, 7/60 kata streaks, arcs
   awarded.push(...runDojoCheckIn())
+  // v51 Greenhouse: Mar 7 / May 1 / Jun 5, golden-hour check-in, 30/120/365-day growth, 14/90 streaks, arcs
+  awarded.push(...runGreenhouseCheckIn())
 
   // Record activity after all checks (so gap detection works next time)
   recordActivity()
@@ -5148,9 +5150,12 @@ export function runEngineWordTurns(text: string): BadgeType[] {
   award(checkDojoEngine(text))
   award(checkDojoSecrets(text))
   award(checkDojoProgress())
+  award(checkGreenhouseEngine(text))
+  award(checkGreenhouseSecrets(text))
+  award(checkGreenhouseProgress())
   award(checkObservatoryProgress())
   for (const session of [checkDreamSession, checkEmotionSession, checkPhilosophySession,
-    checkPhysSession, checkCyberSession, checkTarotSession, checkLabSession, checkObservatorySession, checkSolsticeSession, checkLastSaveSession, checkArenaSession, checkDojoSession]) {
+    checkPhysSession, checkCyberSession, checkTarotSession, checkLabSession, checkObservatorySession, checkSolsticeSession, checkLastSaveSession, checkArenaSession, checkDojoSession, checkGreenhouseSession]) {
     const b = session(text)
     if (b) awarded.push(b)
   }
@@ -5800,6 +5805,114 @@ export function runDojoCheckIn(): BadgeType[] {
   if (dawn) out.push(dawn)
   const p = recordObservatoryCheckIn()
   out.push(...checkDojoProgress({ streak: p.streak, checkInDays: countCheckInDays() }))
+  return out
+}
+
+// ── Badge Engine v51 — THE GREENHOUSE ───────────────────────────────────
+
+const GH_WORD_MAP: { regex: RegExp; badge: BadgeType }[] = [
+  { regex: /(?<![\w])(green ?house|glass ?house|conservatory|grow room|potting shed)(?![\w])/i, badge: 'greenhouse_enter' },
+  { regex: /(?<![\w])(sow(s|ed|n|ing)?|seed tray|plant(ed)? a seed|germinat(e|ed|ing|ion))(?![\w])/i, badge: 'seed_tray' },
+  { regex: /(?<![\w])(sprout(s|ed|ing)?|seedlings?|first leaves|cotyledons?)(?![\w])/i, badge: 'sprout_up' },
+  { regex: /(?<![\w])(water(ed|ing)? the (plants?|garden|ferns?)|watering can|i watered|misting|mist the)(?![\w])/i, badge: 'watering_can' },
+  { regex: /(?<![\w])(green thumb|house ?plants?|my plants?|ferns?|succulents?)(?![\w])/i, badge: 'green_thumb' },
+  { regex: /(?<![\w])(sunlight|sun ?room|grow lights?|photosynthesis|south.?facing window)(?![\w])/i, badge: 'photosynth' },
+  { regex: /(?<![\w])(compost(s|ed|ing)?|decompos(e|ed|ing)|worm bin|fertili[sz]er|rot(s|ted)? into (the )?soil)(?![\w])/i, badge: 'compost_turn' },
+  { regex: /(?<![\w])(prun(e|ed|ing)|cut(ting)? back|deadhead(ing)?|trim(med|ming)? the)(?![\w])/i, badge: 'prune_back' },
+  { regex: /(?<![\w])(repot(ted|ting)?|bigger pot|root.?bound|outgrew)(?![\w])/i, badge: 'repot_it' },
+  { regex: /(?<![\w])(bloom(s|ed|ing)?|blossom(s|ed|ing)?|in flower|flowering|\bbuds?\b)(?![\w])/i, badge: 'slow_bloom' },
+  { regex: /(?<![\w])(dormant|dormancy|winter rest|overwinter(ed|ing)?|fallow)(?![\w])/i, badge: 'dormancy' },
+  { regex: /(?<![\w])(harvest(s|ed|ing)?|ripe(ned)?|first fruits?|bumper crop|reap(ed|ing)?)(?![\w])/i, badge: 'first_harvest' },
+]
+
+const GH_SECRET_WORDS: { regex: RegExp; badge: BadgeType }[] = [
+  { regex: /(?<![\w])(feed me|audrey (ii|two)|little shop of horrors|suddenly seymour)(?![\w])/i, badge: 'audrey_two' },
+  { regex: /(?<![\w])(i am groot|we are groot|\bgroot\b)(?![\w])/i, badge: 'i_am_groot' },
+  { regex: /(?<![\w])(greatest botanist|potatoes on mars|grow potatoes|science the|botanist)(?![\w])/i, badge: 'mars_botanist' },
+]
+
+const GH_WORDS_V51 = GH_WORD_MAP.map(e => e.regex)
+
+
+/** Check all Greenhouse (v51) word turns. */
+export function checkGreenhouseEngine(journalText: string): BadgeType[] {
+  return GH_WORD_MAP.filter(({ regex }) => regex.test(journalText)).map(({ badge }) => badge)
+}
+
+/** Check Greenhouse (v51) secret boss words. */
+export function checkGreenhouseSecrets(journalText: string): BadgeType[] {
+  return GH_SECRET_WORDS.filter(({ regex }) => regex.test(journalText)).map(({ badge }) => badge)
+}
+
+/** Award greenhouse_session if 3+ Greenhouse words appear in one entry. */
+export function checkGreenhouseSession(journalText: string): BadgeType | null {
+  if (hasBadge('greenhouse_session')) return null
+  const hits = GH_WORDS_V51.filter(rx => rx.test(journalText)).length
+  if (hits >= 3) {
+    awardBadge('greenhouse_session')
+    return 'greenhouse_session'
+  }
+  return null
+}
+
+/** Calendar EE v49 — Mar 7 (Burbank), May 1 (May Day), Jun 5 (World Environment Day). */
+export function checkGreenhouseCalendar(now: Date = new Date()): BadgeType[] {
+  const month = now.getMonth() + 1, day = now.getDate()
+  const table: [BadgeType, number, number][] = [
+    ['burbank_day', 3, 7], ['may_day_grow', 5, 1], ['world_env_day', 6, 5],
+  ]
+  const out: BadgeType[] = []
+  for (const [badge, m, d] of table) {
+    if (month === m && day === d && !hasBadge(badge) && awardBadge(badge)) out.push(badge)
+  }
+  return out
+}
+
+/** golden_hour_grow: a check-in between 16:00 and 17:59 local time. */
+export function checkGoldenHourGrow(now: Date = new Date()): BadgeType | null {
+  const h = now.getHours()
+  if (h >= 16 && h < 18 && !hasBadge('golden_hour_grow') && awardBadge('golden_hour_grow')) return 'golden_hour_grow'
+  return null
+}
+
+const GH_WORD_IDS: BadgeType[] = [
+
+  'greenhouse_enter', 'seed_tray', 'sprout_up', 'watering_can', 'green_thumb', 'photosynth', 'compost_turn', 'prune_back', 'repot_it', 'slow_bloom', 'dormancy', 'first_harvest'
+]
+const GH_CAL_IDS: BadgeType[] = ['burbank_day', 'may_day_grow', 'world_env_day']
+
+/**
+ * Award Greenhouse growth tiers (check-in days), watering streaks and the v49 achievement arcs.
+ * Safe to call repeatedly; each badge is awarded once.
+ */
+export function checkGreenhouseProgress(
+  progress: { streak?: number; checkInDays?: number } = {},
+): BadgeType[] {
+  const out: BadgeType[] = []
+  const give = (b: BadgeType) => { if (!hasBadge(b) && awardBadge(b)) out.push(b) }
+  const { streak = 0, checkInDays = 0 } = progress
+  if (checkInDays >= 30) give('sapling_tier')
+  if (checkInDays >= 120) give('young_tree')
+  if (checkInDays >= 365) give('old_oak')
+  if (streak >= 14) give('grow_fortnight')
+  if (streak >= 90) give('evergreen_90')
+  const owned = GH_WORD_IDS.filter(b => hasBadge(b)).length
+  if (owned >= 1) give('greenhouse_entry')
+  if (owned >= 10) give('greenhouse_class')
+  if (owned >= 12) give('greenhouse_complete')
+  if (hasBadge('greenhouse_complete') && GH_CAL_IDS.every(b => hasBadge(b))) give('seasons_arc')
+  if (hasBadge('greenhouse_class') && hasBadge('grow_fortnight') && hasBadge('sapling_tier')) give('tended_arc')
+  if (hasBadge('greenhouse_complete') && hasBadge('greenhouse_session') && hasBadge('old_oak')) give('greenhouse_opus')
+  return out
+}
+
+/** Check-in hook: calendar + golden hour + ledger-driven progress. Runs after the ledger is recorded for today. */
+export function runGreenhouseCheckIn(): BadgeType[] {
+  const out: BadgeType[] = [...checkGreenhouseCalendar()]
+  const golden = checkGoldenHourGrow()
+  if (golden) out.push(golden)
+  const p = recordObservatoryCheckIn()
+  out.push(...checkGreenhouseProgress({ streak: p.streak, checkInDays: countCheckInDays() }))
   return out
 }
 
