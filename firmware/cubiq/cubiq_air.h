@@ -16,6 +16,14 @@
  *
  * Free fall is judged on the average of avg_n samples, axis by axis. The board rings after the push, and a ringing sensor
  * passes through "nothing" many times before it is over; the average of a ring is close to zero, that of a push is not.
+ * R37 (docs/corporate/LOT-CUBIQ-QUANTUM-CUBE-v0-R37.md), both off in CUBIQ_AIR_DRAFT, on in CUBIQ_AIR_R37:
+ *   HOP   The moving mass strikes its upper stop and bounces on it in the air, which looks like a landing (F275). So a hit
+ *         counts as a landing only after free fall has been seen at least hop_blank_us after the stroke began. The
+ *         lift-off is not measured (one threshold cannot tell it from the stroke on every board), so there is no flight
+ *         time. Nothing needs one: HOPs feed neither G12 nor the correction. cubiq_air_arm_hop() selects this.
+ *   ZERO  The gyroscope's zero is the mean of the last 4 blocks of zero_n samples before firing, not of all the time armed.
+ *         If the readings in them differ by more than still_mdps the cube was not still: the flight is marked
+ *         (contact), so nothing is learned from it.
  * No malloc, no floating point. All thresholds are simulated; nothing is calibrated on hardware.
  */
 #ifndef CUBIQ_AIR_H
@@ -24,6 +32,8 @@
 #include <stdint.h>
 
 #define CUBIQ_AIR_AVG_MAX 32
+#define CUBIQ_AIR_HAS_HOP 1
+#define CUBIQ_AIR_BLOCKS 4
 
 typedef struct {
     int64_t t_us;
@@ -40,8 +50,13 @@ typedef struct {
     int32_t early_us;      /* the average calls the end of the push this much too early; taken off the flight time */
     int32_t gyro_max_mdps; /* at or above: saturated */
     int32_t kick_mdps;     /* the pitch rate of a free cube is constant; a change larger than this is a touch */
+    /* R37. hop_blank_us 0: HOP is not covered; zero_n 0: the zero is averaged over all of REST (R36). */
+    int32_t hop_blank_us;  /* the mass may still bounce on its stop this long after the stroke began */
+    int32_t hop_land_mg;   /* as land_mg, for a HOP: nothing is learned from it, so a soft table may count */
+    int32_t zero_n, still_mdps;
 } cubiq_air_cfg;
 extern const cubiq_air_cfg CUBIQ_AIR_DRAFT; /* for 1600 samples per second */
+extern const cubiq_air_cfg CUBIQ_AIR_R37;   /* the same, with HOP and the zero from the last 40 ms */
 
 typedef enum { AIR_REST = 0, AIR_PUSH, AIR_FLY, AIR_HIT, AIR_DONE } cubiq_air_phase;
 
@@ -58,6 +73,12 @@ typedef struct {
     int64_t peak2;        /* hardest single sample since the landing, mg squared */
     int64_t sum;          /* gyroscope over the flight */
     int32_t n, lo, hi;
+    uint8_t hop, clear;   /* R37: this flight is a HOP; free fall seen after hop_blank_us, so it did leave the table */
+    uint8_t blk_i, blk_n; /* R37: blocks of the zero */
+    int32_t blk_k;
+    int32_t run_lo, run_hi;
+    int64_t blk_acc, blk[CUBIQ_AIR_BLOCKS];
+    int32_t blk_lo[CUBIQ_AIR_BLOCKS], blk_hi[CUBIQ_AIR_BLOCKS];
 } cubiq_air;
 
 void cubiq_air_init(cubiq_air *a, const cubiq_air_cfg *cfg); /* cfg NULL = CUBIQ_AIR_DRAFT */
@@ -68,6 +89,8 @@ static inline void cubiq_air_rest(cubiq_air *a) { /* start averaging the zero er
     a->phase = AIR_REST;
     a->rest_sum = 0;
     a->rest_n = 0;
+    a->blk_i = a->blk_n = 0;
+    a->blk_k = 0;
 }
 static inline void cubiq_air_arm(cubiq_air *a) { /* the FSM calls it when FIRE is entered */
     a->phase = AIR_PUSH;
@@ -75,12 +98,35 @@ static inline void cubiq_air_arm(cubiq_air *a) { /* the FSM calls it when FIRE i
     a->pushed = a->saturated = a->contact = 0;
     a->free_t = -1;
     a->n = 0;
+    a->hop = a->clear = 0;
+    if (a->cfg.zero_n > 0) { /* not still before firing, or no full block: the zero is not known */
+        int32_t lo = INT32_MAX, hi = INT32_MIN;
+        for (int i = 0; i < a->blk_n; i++) {
+            if (a->blk_lo[i] < lo) lo = a->blk_lo[i];
+            if (a->blk_hi[i] > hi) hi = a->blk_hi[i];
+        }
+        if (a->blk_n == 0 || (int64_t)hi - lo > a->cfg.still_mdps) a->contact = 1;
+    }
 }
-/* 1 while in free flight; 0 at the first touch, hard or soft: for the wheel, which must brake at once */
+static inline int cubiq_air_covers_hop(const cubiq_air *a) { return a->cfg.hop_blank_us > 0; }
+static inline void cubiq_air_arm_hop(cubiq_air *a, int64_t now) { /* the FSM calls it when HOP_STROKE is entered */
+    cubiq_air_arm(a);
+    a->phase = AIR_FLY;
+    a->liftoff_us = now;
+    a->hop = 1;
+    a->contact = 0; /* a HOP uses no gyroscope */
+}
+/* 1 while in free flight; 0 at the first touch, hard or soft. NOT for the wheel: it turns 1 only once free fall is
+ * confirmed, after the wheel's window has opened (R37 F276). */
 static inline int cubiq_air_airborne(const cubiq_air *a) { return a->phase == AIR_FLY; }
-/* Both are valid once phase is AIR_DONE. The rate is the mean over the flight with the zero error removed. */
+/* For the wheel: 1 until the first touch. A cube not yet seen to lift off counts as up: on the table the wheel cannot
+ * twist it (cubiq_yaw.h Y3), and the loop books no turn for a flight that never began. */
+static inline int cubiq_air_untouched(const cubiq_air *a) { return a->phase == AIR_PUSH || a->phase == AIR_FLY; }
+/* 1 if the flight being timed has really left the table */
+static inline int cubiq_air_left(const cubiq_air *a) { return a->hop ? a->clear : a->phase >= AIR_FLY; }
+/* Both are valid once phase is AIR_DONE. A HOP has no flight time (0). The rate is the mean over the flight with the zero error removed. */
 static inline int64_t cubiq_air_flight_us(const cubiq_air *a) {
-    return a->phase == AIR_DONE ? a->landing_us - a->liftoff_us - a->cfg.early_us : 0;
+    return a->phase == AIR_DONE && !a->hop ? a->landing_us - a->liftoff_us - a->cfg.early_us : 0;
 }
 static inline int32_t cubiq_air_rate_mdps(const cubiq_air *a) {
     return a->n > 0 ? (int32_t)(a->sum / a->n - (a->rest_n > 0 ? a->rest_sum / a->rest_n : 0)) : 0;

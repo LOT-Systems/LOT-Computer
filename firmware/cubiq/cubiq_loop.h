@@ -21,6 +21,9 @@
  * clock changed, the FSM came to rest) or a known deadline passed (a not_before, an expiry, a
  * cadence window). Between those, the tick costs one FSM poll.
  *
+ * R37 (…-v0-R37.md, F276): the motion sensor. cubiq_loop_set_air() switches cubiq_air on for the state machine AND for the
+ * wheel; cubiq_loop_imu() takes the sensor's samples. OFF BY DEFAULT: without set_air the loop is R36's exactly.
+ *
  * No malloc, no recursion, no floating point. Host builds use the same file.
  */
 #ifndef CUBIQ_LOOP_H
@@ -194,6 +197,9 @@ typedef struct {
     uint32_t fixes_blended, shoves;    /* R18: fixes blended into the estimate; fixes taken as a shove */
     int64_t turn_e_max_uj;             /* the most copper energy any one turn could have drawn */
 
+    cubiq_air air;                     /* R37: in use if fsm.air points here */
+    uint32_t turns_no_flight;          /* R37: turns not booked because the cube never left the table */
+
     cj_node nodes[160];
     char pool[1024];
     char buf[CUBIQ_WIRE_MAX + 448];
@@ -224,6 +230,18 @@ void cubiq_loop_heading_target(cubiq_loop *L, int32_t mdeg);
 void cubiq_loop_heading_fix(cubiq_loop *L, int32_t mdeg);
 int32_t cubiq_loop_wheel_cmd(const cubiq_loop *L);
 int cubiq_loop_wheel_busy(const cubiq_loop *L);
+
+/* R37 — the motion sensor. set_air before the first signal; cfg NULL = CUBIQ_AIR_R37. Then hand over every sample, in order,
+ * before the tick that follows it. in->airborne, flight_us, contact, gyro_sat and pitch_rate_mdps are no longer used.
+ * Inline, so that the loop needs cubiq_air.c only where it is used (as in cubiq_air.h). */
+static inline void cubiq_loop_set_air(cubiq_loop *L, const cubiq_air_cfg *cfg) {
+    cubiq_air_init(&L->air, cfg ? cfg : &CUBIQ_AIR_R37);
+    L->fsm.air = &L->air;
+}
+static inline void cubiq_loop_imu(cubiq_loop *L, const cubiq_air_sample *s, int n) {
+    if (!L->fsm.air) return;
+    for (int i = 0; i < n; i++) cubiq_air_step(L->fsm.air, &s[i]);
+}
 /* F147: the largest turn a budget allows on a flight of nominal length flight_us, mdeg (>= 0). */
 int32_t cubiq_turn_energy_limit_mdeg(int64_t budget_uj, int32_t km_unm, int64_t flight_us);
 /* F142: copper energy of a planned turn, uJ: T^2 * tau / Km^2. */

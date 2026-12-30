@@ -38,7 +38,9 @@ int cubiq_fsm_at_rest(const cubiq_fsm *f) {
     return (f->state == S_IDLE || f->state == S_SAFE_HOLD) && f->end < 0 && !f->redecide;
 }
 
-static int uses_air(const cubiq_fsm *f) { return f->air && (f->gesture == G_LEAP || f->gesture == G_JUMP); }
+static int uses_air(const cubiq_fsm *f) {
+    return f->air && (f->gesture == G_LEAP || f->gesture == G_JUMP || (f->gesture == G_HOP && cubiq_air_covers_hop(f->air)));
+}
 
 static void go(cubiq_fsm *f, cubiq_state nxt, int64_t dur) {
     if (!(TABLE[f->state] & B(nxt))) {
@@ -59,6 +61,7 @@ static void go(cubiq_fsm *f, cubiq_state nxt, int64_t dur) {
     f->end = dur < 0 ? -1 : f->t + dur;
     if (f->air && nxt == S_ARMED) cubiq_air_rest(f->air);
     if (f->air && nxt == S_FIRE) cubiq_air_arm(f->air);
+    if (f->air && nxt == S_HOP_STROKE && cubiq_air_covers_hop(f->air)) cubiq_air_arm_hop(f->air, f->t); /* R37 */
     if (f->n < CUBIQ_TRACE_MAX) {
         f->trace[f->n].s = (uint8_t)nxt;
         f->trace[f->n].t = f->t;
@@ -401,7 +404,7 @@ static void complete(cubiq_fsm *f, const cubiq_inputs *in) {
         f->flight_true = in->flight_us > 0 ? in->flight_us : T_FLIGHT_HOP_US;
         f->liftoff = f->t;
         f->overrun = 0;
-        go(f, S_FLIGHT, f->flight_true);
+        go(f, S_FLIGHT, uses_air(f) ? T_FLIGHT_HOP_US + T_FLIGHT_HOP_US / 2 + T_AIR_MARGIN_US : f->flight_true); /* R37: a deadline */
         break;
     case S_ARM:
         f->cam = arm_target(f, f->gesture);
@@ -466,7 +469,7 @@ static void complete(cubiq_fsm *f, const cubiq_inputs *in) {
                 f->reason = "flight_overrun";
                 go(f, S_SAFE_HOLD, -1);
             } else { /* never left the table, or was caught: nothing to learn from */
-                f->reason = f->air->phase == AIR_PUSH ? "no_liftoff" : "touched_in_flight";
+                f->reason = cubiq_air_left(f->air) ? "touched_in_flight" : "no_liftoff";
                 go(f, S_LAND, 0);
             }
             break;

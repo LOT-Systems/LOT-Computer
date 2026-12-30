@@ -46,6 +46,7 @@
  *   Without it a LEAP or JUMP is timed from the PLANNED lift-off and is over no earlier than the planned flight, so a short
  *   flight reads as the planned one (R36 F270). With it the times, the spin and "touched" come from the samples;
  *   in->flight_us, airborne, contact, gyro_sat and pitch_rate_mdps are not used for LEAP and JUMP. HOP is unchanged.
+ *   R37: with a configuration that covers HOP (CUBIQ_AIR_R37) the end of a HOP comes from the samples too.
  */
 #ifndef CUBIQ_FSM_H
 #define CUBIQ_FSM_H

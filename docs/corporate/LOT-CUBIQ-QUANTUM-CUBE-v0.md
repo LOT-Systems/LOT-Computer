@@ -918,6 +918,17 @@ entry — never editing or removing a prior one.
   side by side do not exist yet.
   Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R36.md, Section 10.
 
+  USE CASE 37 — THE TYING BENCH                             2026-12-30
+  ─────────────────────────────────────────────────────────────────
+  A paramedic, 52, Usership tier, who ties fishing flies on free evenings.
+  The thread must stay tight, so neither hand can let go, and the eyes are
+  behind a magnifier. One HOP through the wood says the varnish on the
+  last fly is dry. The clamped vice rocks the table with every pull, which
+  is why R37 matters here: the cube now feels its own HOP land, and takes
+  its zero only while the table is still. Proves that a notification can
+  wait for a free hand. The signal "my hands are free" does not exist yet.
+  Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R37.md, Section 08.
+
 --------------------------------------------------------------------------------
 08 // BRAND
 --------------------------------------------------------------------------------

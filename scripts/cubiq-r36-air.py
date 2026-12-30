@@ -225,7 +225,7 @@ def part_fw(tmp, S, E):
     A, F, H = "cubiq_air.c", "cubiq_fsm.c", "cubiq_air.h"
     muts = (("lift-off at the newest sample", A, "a->free_t = old->t_us;", "a->free_t = s->t_us;"),
             ("no push needed", A, "a->pushed = m2 > sq((int64_t)c->push_mg * c->avg_n);", "a->pushed = 1;"),
-            ("every touch is a landing", A, "a->peak2 >= sq(c->land_mg)", "a->peak2 >= 0"),
+            ("every touch is a landing", A, "a->peak2 >= sq(a->hop ? c->hop_land_mg : c->land_mg)", "a->peak2 >= 0"),
             ("touch not marked", A, "            a->contact = 1;\n            a->phase = AIR_FLY;", "            a->phase = AIR_FLY;"),
             ("spin from the end of the push", A, " && old->t_us - a->free_t >= c->settle_us", ""),
             ("saturation missed", A, "a->saturated = 1;", ""),
@@ -238,7 +238,7 @@ def part_fw(tmp, S, E):
             ("no deadline for a silent sensor", F, "f->air->phase == AIR_HIT && !f->overrun", "f->air->phase == AIR_HIT"),
             ("fall not latched", F, "                f->fall_latch = 1;\n                clear_g12(f);\n                f->reason = \"flight_overrun\";\n                go(f, S_SAFE_HOLD, -1);\n            } else { /*",
              "                go(f, S_SAFE_HOLD, -1);\n            } else { /*"),
-            ("HOP timed too", F, "f->air && (f->gesture == G_LEAP || f->gesture == G_JUMP)", "f->air != NULL"))
+            ("HOP timed too", F, "(f->gesture == G_HOP && cubiq_air_covers_hop(f->air))", "f->gesture == G_HOP"))
     src = {f: open(os.path.join(FW, f)).read() for f in os.listdir(FW) if f.endswith((".c", ".h"))}
 
     def mutant(job):

@@ -482,6 +482,10 @@ static void request_turn(cubiq_loop *L, cubiq_gesture g) {
 static void book_turn(cubiq_loop *L) {
     if (L->yaw.phase != Y_OFF || L->yaw.turns == L->yaw_turns_seen) return;
     L->yaw_turns_seen = L->yaw.turns;
+    if (L->fsm.air && L->yaw.reason != YAW_R_NO_FLIGHT && L->yaw.reason != YAW_R_POLICY_ZERO && !cubiq_air_left(L->fsm.air)) {
+        L->yaw.reason = YAW_R_NO_FLIGHT; /* R37: the wheel turned, the feet held: the cube did not turn */
+        L->turns_no_flight++;
+    }
     if (L->heading_mdeg == CUBIQ_HEADING_UNKNOWN) return;
 #ifdef CUBIQ_R17_MUT_HEADING_PLAN
     int32_t d = L->yaw.plan_mdeg;
@@ -759,7 +763,8 @@ void cubiq_loop_tick(cubiq_loop *L, const cubiq_inputs *in, int64_t mono) {
         cubiq_fsm_poll(&L->fsm, in, mono);
     }
     if (L->wheel.on) {
-        L->wheel_cmd = cubiq_yaw_poll(&L->yaw, &L->fsm, in->airborne, mono);
+        int up = L->fsm.air ? cubiq_air_untouched(L->fsm.air) : in->airborne; /* R37 F276 */
+        L->wheel_cmd = cubiq_yaw_poll(&L->yaw, &L->fsm, up, mono);
         book_turn(L);
     }
     int rest = cubiq_fsm_at_rest(&L->fsm);
