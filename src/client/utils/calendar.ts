@@ -452,12 +452,22 @@ export function getOverdue(entries: CalendarEntry[], now: Date, limit = 5): Cale
     .slice(-limit)
 }
 
-/** Collect fired alert keys from calendar_alert logs. */
-export function firedFromLogs(logs: CalendarLogLike[]): Set<string> {
+/** How long another device's Log row does not yet silence the same alert here. */
+export const SHARED_ALERT_MS = 2 * 60 * 1000
+
+/**
+ * Collect fired alert keys from calendar_alert logs. With `nowMs`, a T-minus or T-0 alert logged within
+ * the last two minutes is left out: it may come from another device nobody is looking at, so each
+ * device shows it once. What this device already showed is in its own ledger; the Log keeps one row.
+ */
+export function firedFromLogs(logs: CalendarLogLike[], nowMs = Infinity): Set<string> {
   const set = new Set<string>()
   for (const log of logs) {
     if (log.event !== 'calendar_alert') continue
     const { entryId, stage, rev } = log.metadata || {}
+    const recent = nowMs - ms(log.createdAt) < SHARED_ALERT_MS
+    if (recent && stage === 't0') set.add(alertKey(entryId, 'missed', typeof rev === 'string' ? rev : '')) // not missed
+    if (recent && (stage === 't0' || stage === 't15')) continue
     if (entryId && ALERT_STAGES.includes(stage)) {
       set.add(alertKey(entryId, stage, typeof rev === 'string' ? rev : ''))
     }

@@ -37,6 +37,9 @@
  * v8: a series can be edited from a given day on (calendar_edit with editFrom).
  *
  * v9: the early alert is set per entry (T-0 / T-5 / T-15 / T-60) instead of a fixed T-15.
+ *
+ * v12: OS notifications go through the service worker, so they also work on phones, and close once
+ * the alert is handled. An alert logged first by another device is still shown here. The tab title names a waiting alert. Past four alerts the rest are counted.
  */
 
 import * as React from 'react'
@@ -51,7 +54,8 @@ import {
   OPEN_ALERTS_KEY,
   clearAlertLog,
   holdOpenAlert,
-  notificationsSupported,
+  closeNotifications,
+  raiseNotification,
   queueAlertLog,
   readLocalFired,
   readOpenAlerts,
@@ -101,25 +105,37 @@ const MAX_VISIBLE = 4
 /** Stages that stay on screen until ACK. */
 const STICKY: AlertStage[] = ['t0', 'missed', 'clock']
 
-/**
- * Reconcile what is on screen with the entries: drop alerts whose entry was closed
- * or rescheduled, and bring back unacknowledged ones lost to a reload.
- */
-function reconcile(prev: Dispatch[], entries: CalendarEntry[], run: Run | null): Dispatch[] {
-  const live = new Map<string, { entry: CalendarEntry; stage: AlertStage; run?: Run }>()
+type LiveAlerts = Map<string, { entry: CalendarEntry; stage: AlertStage; run?: Run }>
+
+/** Every alert that still means something: its entry is open and was not rescheduled. */
+function liveAlerts(entries: CalendarEntry[], run: Run | null): LiveAlerts {
+  const live: LiveAlerts = new Map()
   for (const entry of entries) {
     if (entry.status !== 'open') continue
     for (const stage of ALERT_STAGES) live.set(alertKey(entry.id, stage, entry.rev), { entry, stage })
     if (run?.entryId === entry.id) live.set(alertKey(entry.id, 'clock', run.id), { entry, stage: 'clock', run })
   }
+  return live
+}
+
+/** Drop alerts that are no longer live, and bring back unacknowledged ones lost to a reload. */
+function reconcile(prev: Dispatch[], live: LiveAlerts): Dispatch[] {
   const next = prev.filter((d) => live.has(d.key))
   for (const { key, firedAt } of readOpenAlerts()) {
-    if (next.length >= MAX_VISIBLE) break
     const hit = live.get(key)
     if (hit && !next.some((d) => d.key === key)) next.push({ key, firedAt, ...hit })
   }
   const same = next.length === prev.length && next.every((d, i) => d === prev[i])
   return same ? prev : next
+}
+
+/** At most MAX_VISIBLE, newest last. One that waits for ACK is never pushed out by one that does not. */
+function visibleOf(all: Dispatch[]): Dispatch[] {
+  if (all.length <= MAX_VISIBLE) return all
+  const sticky = all.filter((d) => STICKY.includes(d.stage))
+  const rest = all.filter((d) => !STICKY.includes(d.stage))
+  const picked = new Set([...rest, ...sticky].slice(-MAX_VISIBLE))
+  return all.filter((d) => picked.has(d))
 }
 
 type Dispatch = {
@@ -376,21 +392,27 @@ function beep(stage: AlertStage) {
 }
 
 function raiseSystemNotification(d: Dispatch) {
-  if (!notificationsSupported() || Notification.permission !== 'granted') return
-  try {
-    const n = new Notification(
-      `LOT // ${STAGE_PRIORITY[d.stage]} // ${stageLabel(d.stage, d.entry.lead)}`,
-      {
-        body: `${TYPE_CODE[d.entry.type]}: ${d.entry.text}${d.entry.time && !d.run ? ` · ${d.entry.time}` : ''}`,
-        tag: `lot-cal-${d.key}`,
-        requireInteraction: d.stage === 't0',
-      }
-    )
-    n.onclick = () => {
-      window.focus()
-      n.close()
-    }
-  } catch {}
+  const time = d.entry.time && !d.run ? ` · ${d.entry.time}` : ''
+  raiseNotification(
+    d.key,
+    `LOT // ${STAGE_PRIORITY[d.stage]} // ${stageLabel(d.stage, d.entry.lead)}`,
+    `${TYPE_CODE[d.entry.type]}: ${d.entry.text}${time}`,
+    STICKY.includes(d.stage)
+  )
+}
+
+/** Names the newest unacknowledged alert in the browser tab: "FLASH · Call Dmitri". */
+function useAlertTitle(waiting: Dispatch[]) {
+  const top = waiting[waiting.length - 1]
+  const count = waiting.length > 1 ? `(${waiting.length}) ` : ''
+  const title = top ? `${count}${STAGE_PRIORITY[top.stage]} · ${top.entry.text}` : null
+  const shown = React.useRef<{ title: string; page: string } | null>(null)
+  // Runs on every tick: a page that sets its own title while an alert is open gets it back afterwards.
+  React.useEffect(() => {
+    const page = document.title === shown.current?.title ? shown.current.page : document.title
+    shown.current = title ? { title, page } : null
+    if (document.title !== (title ?? page)) document.title = title ?? page
+  })
 }
 
 export function CalendarAlerts() {
@@ -415,13 +437,12 @@ export function CalendarAlerts() {
     () => new Set((calendarLogs || []).filter((l) => l.event === 'calendar_entry').map((l) => l.id)),
     [calendarLogs]
   )
-  const serverFired = React.useMemo(() => firedFromLogs(calendarLogs || []), [calendarLogs])
 
   const optsRef = React.useRef({ soundOn, systemAlerts })
   optsRef.current = { soundOn, systemAlerts }
   // Latest data for the (possibly async, lock-guarded) fire step.
-  const dataRef = React.useRef({ entries, serverFired, activeRun, ownIds })
-  dataRef.current = { entries, serverFired, activeRun, ownIds }
+  const dataRef = React.useRef({ entries, calendarLogs, activeRun, ownIds })
+  dataRef.current = { entries, calendarLogs, activeRun, ownIds }
 
   // Send unconfirmed alert rows. Each is retried at most once a minute until accepted.
   const attemptsRef = React.useRef(new Map<string, number>())
@@ -441,10 +462,12 @@ export function CalendarAlerts() {
   }, [saveLog])
 
   const fire = React.useCallback(() => {
-    const { entries, serverFired, activeRun } = dataRef.current
+    const { entries, calendarLogs, activeRun } = dataRef.current
     const nowDate = new Date()
+    const serverFired = firedFromLogs(calendarLogs || [], nowDate.getTime())
     setNow(nowDate.getTime())
-    setDispatches((prev) => reconcile(prev, entries, activeRun))
+    const live = liveAlerts(entries, activeRun)
+    setDispatches((prev) => reconcile(prev, live))
     // Ledger is re-read inside the lock, so another tab's fire is always visible here.
     const fired = new Set<string>([...serverFired, ...firedRef.current, ...readLocalFired()])
     const due: { entry: CalendarEntry; stage: AlertStage; run?: Run }[] = getDueAlerts(entries, nowDate, fired)
@@ -452,6 +475,12 @@ export function CalendarAlerts() {
       const entry = entries.find((e) => e.id === activeRun.entryId)
       if (entry) due.push({ entry, stage: 'clock', run: activeRun })
     }
+    // Handled in another tab or on another device: take the OS notification down as well.
+    // The open alerts are read when it runs, so one raised just below is never closed by this.
+    closeNotifications((key) => {
+      const hit = live.get(key)
+      return !!hit && (!STICKY.includes(hit.stage) || readOpenAlerts().some((r) => r.key === key))
+    })
     if (!due.length) return
 
     const fresh: Dispatch[] = []
@@ -499,7 +528,7 @@ export function CalendarAlerts() {
 
     setDispatches((prev) => {
       const ids = new Set(prev.map((p) => p.key))
-      return [...prev, ...fresh.filter((f) => !ids.has(f.key))].slice(-MAX_VISIBLE)
+      return [...prev, ...fresh.filter((f) => !ids.has(f.key))]
     })
   }, [])
 
@@ -570,8 +599,11 @@ export function CalendarAlerts() {
     return () => window.removeEventListener('storage', onStorage)
   }, [])
 
+  useAlertTitle(dispatches.filter((d) => STICKY.includes(d.stage)))
+
   const ack = (key: string) => {
     releaseOpenAlert(key)
+    closeNotifications((k) => k !== key)
     setDispatches((prev) => prev.filter((d) => d.key !== key))
   }
 
@@ -606,7 +638,11 @@ export function CalendarAlerts() {
     ).catch(() => restore(d))
   }
 
+  const ackAll = () => dispatches.forEach((d) => ack(d.key))
+
   if (!dispatches.length) return null
+  const visible = visibleOf(dispatches)
+  const hidden = dispatches.length - visible.length
 
   return (
     <div
@@ -614,7 +650,16 @@ export function CalendarAlerts() {
       role="alert"
       aria-live="assertive"
     >
-      {dispatches.map((d) => {
+      {/* Above the cards: below them it would leave a small phone's screen. */}
+      {hidden > 0 && (
+        <div className="pointer-events-auto flex justify-between gap-16 bg-[var(--base-color)] text-acc border border-acc/30 px-16 py-8 uppercase tracking-widest tabular-nums">
+          <span className="opacity-60">+{hidden} waiting</span>
+          <button className="text-acc/40 hover:text-acc transition-opacity" onClick={ackAll}>
+            ACK ALL
+          </button>
+        </div>
+      )}
+      {visible.map((d) => {
         const isFlash = d.stage === 't0'
         const isSticky = STICKY.includes(d.stage)
         return (

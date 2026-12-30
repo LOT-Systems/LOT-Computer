@@ -3,7 +3,7 @@
  *
  * Creates throwaway users, so run it against a DISPOSABLE local database only:
  *   DATABASE_URL=postgres://…@127.0.0.1/lot BASE_URL=http://127.0.0.1:4455 \
- *     [SHOTS=dir] node scripts/tests/calendar-live.cjs [api|alerts|devices|clock|repeat|series|lead|v10|v11|widgets|phone …]
+ *     [SHOTS=dir] node scripts/tests/calendar-live.cjs [api|alerts|devices|clock|repeat|series|lead|v10|v11|v12|waiting|widgets|phone …]
  * Needs the built server running (NODE_ENV not "production") and Playwright installed.
  */
 const { randomUUID } = require('crypto')
@@ -17,7 +17,7 @@ const SHOTS = process.env.SHOTS
 // server start, or wait a minute between parts.
 const OTHER_FEEDS =
   /\/api\/(stats|community-emotion|memory|narrative|weather|user-stats|quantum-intent|os\/|system\/|cohorts|patterns|pattern-evolution|user-profile|emotional-checkins|theme-change)/
-const PARTS = process.argv.length > 2 ? process.argv.slice(2) : ['api', 'alerts', 'devices', 'clock', 'repeat', 'series', 'lead', 'v10', 'v11', 'widgets', 'phone']
+const PARTS = process.argv.length > 2 ? process.argv.slice(2) : ['api', 'alerts', 'devices', 'clock', 'repeat', 'series', 'lead', 'v10', 'v11', 'v12', 'waiting', 'widgets', 'phone']
 const dbUrl = new URL(process.env.DATABASE_URL)
 if (!['127.0.0.1', 'localhost'].includes(dbUrl.hostname)) throw new Error('Refusing: DATABASE_URL is not local')
 
@@ -157,7 +157,8 @@ async function newPage(ctx) {
 
 async function ui(part) {
   console.log(`\nUI · ${part}`)
-  const browser = await chromium.launch()
+  // The default headless shell refuses notifications; the full browser does not.
+  const browser = await chromium.launch(part === 'v12' ? { channel: 'chromium' } : {})
   try {
     const now = new Date()
     now.setSeconds(0, 0)
@@ -286,6 +287,23 @@ async function ui(part) {
       await twin.waitForTimeout(1500)
       check('acknowledged alert stays closed after reload', !(await twin.locator('[role=alert]').count()))
       await Promise.all(devices.map(({ ctx }) => ctx.close()))
+
+      // Another device logged the alert first (an unattended laptop). Seconds ago: this one must
+      // still show it. Minutes ago: it is not repeated.
+      for (const [ago, shown] of [[5, true], [180, false]]) {
+        const e = await makeUser()
+        const id = await addEntry(e.id, 'Dial in', inMin(-4))
+        await post(e.token, { text: '[FLASH] T-0', event: 'calendar_alert', metadata: { entryId: id, stage: 't0', text: 'Dial in' } })
+        await db.query(`update logs set "createdAt"=$2 where "userId"=$1 and event='calendar_alert'`, [e.id, new Date(Date.now() - ago * 1000)])
+        const late = await open(browser, e, { width: 1280, height: 900 })
+        await late.page.goto(BASE)
+        await late.page.getByText('Calendar:').first().waitFor({ timeout: 20000 })
+        const seen = await until(() => late.page.locator('[role=alert]').count(), shown ? 8000 : 3000)
+        check(`logged by another device ${ago} s ago: ${shown ? 'still shown here' : 'not repeated'}`, !!seen === shown, seen)
+        await late.page.waitForTimeout(1000)
+        check('… one Log row', (await rows(e.id, 'calendar_alert')).length === 1)
+        await late.ctx.close()
+      }
     }
     if (part === 'clock') {
       const u = await makeUser()
@@ -501,7 +519,7 @@ async function ui(part) {
       // Opens at the next full minute that is at least 12 s away: longer than loading, unaligned with the poll.
       const at = new Date(Math.ceil((Date.now() + 12000) / 60000) * 60000)
       const flashId = await addEntry(u.id, 'On the dot', at)
-      await addLog(u.id, 'calendar_alert', { entryId: flashId, stage: 't15' }, new Date())
+      await addLog(u.id, 'calendar_alert', { entryId: flashId, stage: 't15' }, inMin(-5)) // long enough ago to stay quiet here
       const { ctx, page } = await open(browser, u, { width: 375, height: 812 })
       await page.goto(BASE)
 
@@ -676,6 +694,112 @@ async function ui(part) {
       if (SHOTS) await page.getByText('PRIORITY').first().locator('xpath=ancestor::div[3]').screenshot({ path: path.join(SHOTS, 'log-t60.png') })
       check('no page errors', !page.errors.length, page.errors)
       await ctx.close()
+    }
+    if (part === 'v12') {
+      // Six alerts at once: four on screen, the rest counted. A phone, with system alerts on.
+      const u = await makeUser()
+      await addEntry(u.id, 'Water plants', now, 'note', false)
+      const ids = []
+      for (let i = 0; i < 6; i++) ids.push(await addEntry(u.id, `Call ${i + 1}`, inMin(-i), 'call'))
+      const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 2, permissions: ['notifications'] })
+      await ctx.addCookies([{ name: 'auth_token', value: u.token, url: BASE }])
+      // Android Chrome: the constructor throws, only the service worker may notify.
+      await ctx.addInitScript(() => {
+        window.Notification = class {
+          static permission = 'granted'
+          static requestPermission = async () => 'granted'
+          constructor() {
+            throw new TypeError('Illegal constructor')
+          }
+        }
+        localStorage.setItem('lot_calendar_system_alerts', '1')
+      })
+      // Install the worker first, so its takeover does not reload the app mid-test.
+      const page = await ctx.newPage()
+      page.errors = []
+      page.on('pageerror', (e) => page.errors.push(e.message))
+      await page.goto(`${BASE}/error.html`)
+      await page.evaluate(async () => {
+        const ready = new Promise((r) => navigator.serviceWorker.addEventListener('controllerchange', r))
+        await navigator.serviceWorker.register('/sw.js')
+        await ready
+      })
+      const tags = () => page.evaluate(async () => (await (await navigator.serviceWorker.getRegistration()).getNotifications()).map((n) => `${n.title} | ${n.body}`))
+      await page.goto(BASE)
+      const cards = page.locator('.lot-cal-in')
+      const box = page.locator('[role=alert]')
+      await box.getByText('CAL // FLASH').first().waitFor({ timeout: 20000 })
+      check('six FLASH: four on screen, the rest counted', (await cards.count()) === 4 && /\+[23] waiting/i.test(await box.innerText()), await box.innerText())
+      check('… no ROUTINE alert takes a place', !/ROUTINE/.test(await box.innerText()))
+      const flashes = async () => (await tags()).filter((t) => t.includes('FLASH'))
+      check('phone: system notifications raised through the service worker', await until(async () => (await flashes()).length === 6), await tags())
+      check('… named like the alert', (await flashes()).some((t) => /^LOT \/\/ FLASH \/\/ T-0 \| CALL: Call 1 · \d\d:\d\d$/.test(t)), await flashes())
+      await page.waitForTimeout(400)
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'cal-v12-waiting.png') })
+      check('tab title names the alert', /^\(6\) FLASH · Call \d$/.test(await page.title()), await page.title())
+
+      await page.setViewportSize({ width: 375, height: 667 })
+      check('small phone: ACK ALL is on screen', await page.getByRole('button', { name: 'ACK ALL' }).evaluate((e) => e.getBoundingClientRect().bottom <= innerHeight))
+      await page.setViewportSize({ width: 375, height: 812 })
+
+      const first = (await cards.first().innerText()).match(/Call \d/)[0]
+      await cards.first().getByRole('button', { name: 'ACK' }).click()
+      check('ACK: the next one moves up at once', (await cards.count()) === 4 && !(await cards.allInnerTexts()).some((t) => t.includes(first)), await cards.allInnerTexts())
+      check('… and its notification closes', await until(async () => (await flashes()).length === 5 && !(await flashes()).some((t) => t.includes(first))), await flashes())
+
+      // Closed on another device: gone here too once this one looks at the feed again
+      // (on focus after 30 s, otherwise the 2-minute poll).
+      const other = (await cards.first().innerText()).match(/Call (\d)/)
+      const remote = await post(u.token, { text: '[DONE]', event: 'calendar_status', metadata: { entryId: ids[other[1] - 1], status: 'done', text: other[0] } })
+      await page.waitForTimeout(31000)
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      const synced = await until(async () => (await flashes()).length === 4 && !(await flashes()).some((t) => t.includes(other[0])))
+      check('done on another device: card and notification close', remote.status === 200 && synced && !(await cards.allInnerTexts()).some((t) => t.includes(other[0])), await flashes())
+
+      // A click on the notification brings LOT forward.
+      const sw = ctx.serviceWorkers()[0]
+      const clicked = await sw.evaluate(async () => {
+        let focused = 0
+        WindowClient.prototype.focus = async function () {
+          focused++
+          return this
+        }
+        const [notification] = await self.registration.getNotifications()
+        self.dispatchEvent(new NotificationEvent('notificationclick', { notification }))
+        await new Promise((r) => setTimeout(r, 500))
+        return focused
+      })
+      check('a click on the notification focuses the LOT window', clicked === 1, clicked)
+
+      const ackAll = page.getByRole('button', { name: 'ACK ALL' })
+      if (await ackAll.count()) await ackAll.click()
+      else while (await cards.count()) await cards.first().getByRole('button', { name: 'ACK' }).click()
+      check('all acknowledged: no card, no notification, title restored', !(await cards.count()) && (await until(async () => !(await tags()).length)) && !/FLASH/.test(await page.title()), [await tags(), await page.title()])
+      check('all six are in the Log', await until(async () => (await rows(u.id, 'calendar_alert')).filter((r) => r.metadata.stage === 't0').length === 6), (await rows(u.id, 'calendar_alert')).length)
+      check('no page errors', !page.errors.length, page.errors)
+      await ctx.close()
+    } else if (part === 'waiting') {
+      // Desktop: ACK ALL, and notifications blocked in the browser.
+      const v = await makeUser()
+      for (let i = 0; i < 6; i++) await addEntry(v.id, `Brief ${i + 1}`, inMin(-i), 'call')
+      const w = await open(browser, v, { width: 1280, height: 900 })
+      await w.page.addInitScript(() => {
+        window.Notification = class {
+          static permission = 'denied'
+        }
+      })
+      await w.page.goto(BASE)
+      const all = w.page.getByRole('button', { name: 'ACK ALL' })
+      await all.waitFor({ timeout: 20000 })
+      if (SHOTS) await w.page.locator('[role=alert]').screenshot({ path: path.join(SHOTS, 'cal-v12-ack-all.png') })
+      await all.click()
+      check('ACK ALL closes the hidden ones too', await until(async () => !(await w.page.locator('.lot-cal-in').count())))
+      await w.page.reload()
+      await w.page.getByRole('button', { name: 'Add date' }).click({ timeout: 20000 })
+      check('… also after a reload', !(await w.page.locator('.lot-cal-in').count()))
+      check('blocked in the browser: the setting says so', await w.page.getByText('System alerts: Blocked by browser').isVisible())
+      check('no page errors', !w.page.errors.length, w.page.errors)
+      await w.ctx.close()
     }
     if (part === 'widgets') {
       // Other System widgets must not crash and take the Calendar down with them.

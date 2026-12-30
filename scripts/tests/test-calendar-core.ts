@@ -541,5 +541,16 @@ ok('this week: Monday to Sunday, cut at midnight, discarded left out', () => {
   assert.equal(trackedThisWeek(runs.slice(0, 3), L(2026, 12, 27, 23, 59)), 3 * 3600_000)
   assert.equal(trackedThisWeek(runs.slice(0, 3), L(2026, 12, 28)), 0)
 })
+ok('logged seconds ago by another device: due here too; after two minutes it is not', () => {
+  const e = entry('2026-12-12', '16:00', L(2026, 12, 11))
+  const due = (at: Date, stage: string, loggedAt: Date) =>
+    getDueAlerts(buildEntries([e], at), at, firedFromLogs([alertRow(e.id, stage, loggedAt)], +at)).map((d) => d.stage)
+  assert.deepEqual(due(new Date(+L(2026, 12, 12, 16) + 5000), 't0', L(2026, 12, 12, 16)), ['t0'])
+  assert.deepEqual(due(L(2026, 12, 12, 16, 2), 't0', L(2026, 12, 12, 16)), [])
+  assert.deepEqual(due(L(2026, 12, 12, 15, 46), 't15', L(2026, 12, 12, 15, 45)), ['t15'])
+  // An early alert never hides the FLASH, and a late FLASH is never reported as missed.
+  assert.deepEqual(due(L(2026, 12, 12, 16), 't15', L(2026, 12, 12, 15, 59)), ['t0'])
+  assert.deepEqual(due(L(2026, 12, 12, 17), 't0', L(2026, 12, 12, 16, 59)), [])
+})
 
 console.log(`\n${n}/${n} PASS`)

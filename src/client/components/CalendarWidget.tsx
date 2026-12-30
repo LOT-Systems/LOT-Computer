@@ -16,6 +16,7 @@ import dayjs from '#client/utils/dayjs'
 import { recordCalendarSignal } from '#client/stores/intentionEngine'
 import {
   $calendarSystemAlerts,
+  notificationsBlocked,
   notificationsSupported,
   toggleCalendarSystemAlerts,
 } from '#client/stores/calendar'
@@ -767,7 +768,7 @@ export function CalendarWidget() {
                   className="text-acc/40 hover:text-acc transition-opacity"
                   onClick={() => toggleCalendarSystemAlerts()}
                 >
-                  System alerts: {systemAlerts ? 'On' : 'Off'}
+                  System alerts: {notificationsBlocked() ? 'Blocked by browser' : systemAlerts ? 'On' : 'Off'}
                 </button>
               </div>
             )}

@@ -38,6 +38,59 @@ export function notificationsSupported(): boolean {
   return typeof window !== 'undefined' && 'Notification' in window
 }
 
+/** The browser refuses notifications for LOT; only its own settings can change that. */
+export const notificationsBlocked = () =>
+  notificationsSupported() && Notification.permission === 'denied'
+
+const NOTIFICATION_TAG = 'lot-cal-'
+/** Notifications raised without a service worker. Those of a worker are listed by the browser. */
+const pageNotifications = new Map<string, Notification>()
+
+const workerRegistration = async () => {
+  try {
+    return (await navigator.serviceWorker?.getRegistration()) ?? null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Raise an OS notification for an alert. Goes through the service worker where there is one:
+ * phones refuse `new Notification()`, and a click then works after the tab is gone (see public/sw.js).
+ */
+export async function raiseNotification(key: string, title: string, body: string, sticky: boolean): Promise<void> {
+  if (!notificationsSupported() || Notification.permission !== 'granted') return
+  const options = { body, tag: NOTIFICATION_TAG + key, icon: '/icon/icon-192.png', requireInteraction: sticky }
+  const registration = await workerRegistration()
+  if (registration?.active) {
+    try {
+      await registration.showNotification(title, options)
+      return
+    } catch {}
+  }
+  try {
+    const n = new Notification(title, options)
+    pageNotifications.set(key, n)
+    n.onclose = () => pageNotifications.delete(key)
+    n.onclick = () => {
+      window.focus()
+      n.close()
+    }
+  } catch {}
+}
+
+/** Close the OS notifications of alerts that were handled. `keep` decides per alert key. */
+export async function closeNotifications(keep: (key: string) => boolean): Promise<void> {
+  pageNotifications.forEach((n, key) => {
+    if (!keep(key)) n.close()
+  })
+  try {
+    for (const n of (await (await workerRegistration())?.getNotifications()) ?? []) {
+      if (n.tag.startsWith(NOTIFICATION_TAG) && !keep(n.tag.slice(NOTIFICATION_TAG.length))) n.close()
+    }
+  } catch {}
+}
+
 /** Toggle OS alerts. Must be called from a click handler so the permission prompt is allowed. */
 export async function toggleCalendarSystemAlerts(): Promise<void> {
   if ($calendarSystemAlerts.get()) {
