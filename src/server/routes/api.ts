@@ -1213,6 +1213,9 @@ export default async (fastify: FastifyInstance) => {
       'quantum_presence_crystallization',
       'total_field_coherence',
       'recovery_intelligence_arc',
+      // v114: resilient coherence · log signal convergence (P152/P153)
+      'resilient_coherence',
+      'log_signal_convergence',
     ]
     const logs = await fastify.models.Log.findAll({
       where: {

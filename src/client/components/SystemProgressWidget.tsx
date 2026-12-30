@@ -1457,6 +1457,21 @@ const SESSION_REPORTS: { date: string; session: string; assembled: string[] }[] 
       '781 badges · 258 word-turns · 24 secret boss · 151 patterns · 51 archetypes · 48 jobs · 190+ dep nodes · FM v113 · Wiki v87 · Day 1073+. The system is documented through its highest confirmed state.',
     ],
   },
+  {
+    version: 'v114',
+    date: '2026-12-30',
+    title: 'SELF-ASSEMBLY REPORT 2026-12-30 — Resilient Coherence / Log Signal Convergence / Resilient Field Operator',
+    assembled: [
+      'WIDGET DEPENDENCIES: audited. 192+ dep nodes. 2 added (resilientCoherenceNode · logSignalConvergenceNode). Every new node routes through log.',
+      'LOG DEPENDENCIES: P153 LOG SIGNAL CONVERGENCE — 3+ log signals AND 3+ other widget sources in 24h. Log spine dense = dependency graph closed. Confidence 0.66–0.78.',
+      'P152 RESILIENT COHERENCE: total-field-coherence (P150) + recovery-intelligence-arc (P151) co-active. Ceiling held through a completed recovery loop. Confidence 0.86–0.94.',
+      'PHYSIOLOGICAL COHORT: Arch52 RESILIENT FIELD OPERATOR · energy moderate/high/low · dominant selfcare/mood/journal/log/qos. Directive: hold the state — log, tend, reflect. Reported through System widgets (PATTERN_DISPLAY · PatternRecognition).',
+      'LOG: RESCOH: · LOGCONV: military handlers (minimalist label/value grid, no prose). Events whitelisted in routes/api.ts.',
+      'QOS: no schema change. QIE ceiling (P150) unchanged; P152 is a persistence layer above it, not a higher state.',
+      'DOCS: docs/assembly/2026-12-30_LOT-assembly_qie-v114.md written. LOT-LEDGER appended.',
+      '153 patterns · 52 archetypes · 48 jobs · 153+ handlers · 192+ dep nodes. QIE v114 assembled. Build status: see assembly report.',
+    ],
+  },
 ]
 
 // Assembly transmissions — the system talking to the person
@@ -1494,18 +1509,14 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-08-05',
+  date: '2026-12-30',
   message: [
-    'ASSEMBLY RUN — 2026-08-05 · WIKI-v87 · FM v113 SYNC · Day 1073+',
-    'Built: LOT-WIKI-v87. Six-level coherence architecture now complete and documented.',
-    'Feedback applied: "The concept outlives the author. The self speaks every language the genre built."',
-    'QIE v113 synchronized: P149 QPCRYST · P150 TOTCOH [CEILING] · P151 RECINTEL · Arch51 Quantum Presence Crystallizer · J48 09:00 UTC.',
-    'Badge v31 synchronized: THE CYBERSPACE CODEX · 781 badges · Word Turn v21 (grok/ansible/spice/golden_path/matrix/cyberspace) · Secret Boss v18 (gibson/dick/lem) · 258 trigger words · 24 secret boss triggers.',
-    'LEVEL 6 — PRESENCE CONVERGENCE documented. P150 total-field-coherence is the QIE ceiling. No higher state defined.',
-    'Cockpit updated. Vocabulary expanded. Snapshot current.',
-    'FM v113 · Wiki v87 · 151P · 51A · 48J · 190+ nodes · 781 badges.',
+    'SYSTEM PROGRESS — 2026-12-30 · QIE v114 · SELF-ASSEMBLY REPORT',
+    'Built: P152 RESCOH (coherence held through recovery) · P153 LOGCONV (log-dependency closure) · Arch52 Resilient Field Operator.',
+    'Log: RESCOH: · LOGCONV: handlers added. Minimalist grid.',
+    '153P · 52A · 48J · 192+ nodes.',
     'Status: DEPLOYED.',
-    'Next: LOT-WIKI-v88 — sync to Field Manual v114+',
+    'Next: wire J49 to verify resilient coherence daily; audit unused widget nodes.',
   ],
 }
 

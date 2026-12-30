@@ -3629,6 +3629,55 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'resilient_coherence') {
+          const totalConf = log.metadata?.totalConf as number | undefined
+          const recoveryConf = log.metadata?.recoveryConf as number | undefined
+          const state = log.metadata?.state as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="RESCOH:" blockView>
+                <div className="uppercase tracking-widest mb-4">RESILIENT COHERENCE</div>
+                {totalConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">FIELD CONF</span>
+                    <span className="tabular-nums">{totalConf}%</span>
+                  </div>
+                )}
+                {recoveryConf !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">RECOVERY CONF</span>
+                    <span className="tabular-nums">{recoveryConf}%</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">PEAKED · DEPLETED · REPAIRED · HELD</div>
+                {state && <div className="opacity-30 tabular-nums">STATE: {state}</div>}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'log_signal_convergence') {
+          const logSignals = log.metadata?.logSignals as number | undefined
+          const widgetSources = log.metadata?.widgetSources as number | undefined
+          const graph = log.metadata?.graph as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="LOGCONV:" blockView>
+                <div className="uppercase tracking-widest mb-4">LOG SIGNAL CONVERGENCE</div>
+                {logSignals !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">LOG SIGNALS 24H</span>
+                    <span className="tabular-nums">{logSignals}</span>
+                  </div>
+                )}
+                {widgetSources !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">WIDGET SRC</span>
+                    <span className="tabular-nums">{widgetSources}</span>
+                  </div>
+                )}
+                {graph && <div className="opacity-30 tabular-nums">DEP GRAPH: {graph}</div>}
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event !== 'note') {
           if (!log.text) return null
           return (

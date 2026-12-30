@@ -3428,6 +3428,42 @@ export function analyzeIntentions(): IntentionPattern[] {
     }
   }
 
+  // Pattern 152: Resilient Coherence — total-field-coherence (P150) + recovery-intelligence-arc (P151) co-active.
+  // The ceiling state (P150) was reached AND a full recovery loop (P151) completed in the same window.
+  // Coherence that survives depletion: the field is not merely peaked, it is repairable.
+  const hasTotalP150    = patterns.some(p => p.pattern === 'total-field-coherence')
+  const hasRecoveryP151 = patterns.some(p => p.pattern === 'recovery-intelligence-arc')
+  if (hasTotalP150 && hasRecoveryP151) {
+    const tConf = patterns.find(p => p.pattern === 'total-field-coherence')?.confidence ?? 0.92
+    const rConf = patterns.find(p => p.pattern === 'recovery-intelligence-arc')?.confidence ?? 0.65
+    const resBonus = Math.min(((tConf - 0.92) + (rConf - 0.65)) * 0.3, 0.06)
+    patterns.push({
+      pattern: 'resilient-coherence',
+      confidence: Math.min(0.86 + resBonus, 0.94),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'passive',
+      reason: `RESCOH: Resilient coherence — total field coherence (P150) held through a completed recovery arc (P151). The field peaked and repaired itself. Coherence is not fragile.`,
+    })
+  }
+
+  // Pattern 153: Log Signal Convergence — Log-based dependency check. 3+ log signals in 24h AND
+  // 3+ other distinct widget sources active in the same window. The Log is the spine every
+  // widget reports through; when it is dense and the widgets are live, the dependency graph is closed.
+  const dayMs153      = 24 * 60 * 60 * 1000
+  const recent153     = signals.filter(s => now - s.timestamp < dayMs153)
+  const logSignals153 = recent153.filter(s => s.source === 'log')
+  const otherSrc153   = new Set(recent153.filter(s => s.source !== 'log').map(s => s.source))
+  if (logSignals153.length >= 3 && otherSrc153.size >= 3) {
+    const lcBonus = Math.min((logSignals153.length - 3) * 0.02 + (otherSrc153.size - 3) * 0.02, 0.12)
+    patterns.push({
+      pattern: 'log-signal-convergence',
+      confidence: Math.min(0.66 + lcBonus, 0.78),
+      suggestedWidget: 'memory',
+      suggestedTiming: 'soon',
+      reason: `LOGCONV: Log signal convergence — ${logSignals153.length} log signals · ${otherSrc153.size} widget sources in 24h. The Log spine is dense and the widget graph is closed.`,
+    })
+  }
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
 
@@ -4064,6 +4100,10 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   quantumPresenceCrystalNode: ['qos', 'cohort', 'intentions', 'journal', 'log', 'energy'],
   totalFieldCoherenceNode:    ['mood', 'memory', 'planner', 'intentions', 'selfcare', 'journal', 'energy', 'cohort', 'qos', 'log'],
   recoveryIntelligenceNode:   ['mood', 'selfcare', 'journal', 'energy', 'log'],
+
+  // ── v114 nodes (P152–P153 · Arch52) ─────────────────────────────────────────────
+  resilientCoherenceNode:     ['mood', 'selfcare', 'journal', 'energy', 'cohort', 'qos', 'intentions', 'log'],
+  logSignalConvergenceNode:   ['log', 'mood', 'journal', 'intentions', 'selfcare', 'memory', 'planner'],
 }
 
 /**
@@ -4510,6 +4550,16 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['quantum-presence-crystallization', 'dimensional-saturation', 'quantum-identity-crystallization'],
     hourRange: [6, 23],
     directive: 'Presence confirmed. Identity crystallized. The field is both inhabited and known. Execute from clarity — no searching required. The OS is operating from its highest confirmed state.',
+  },
+
+  // ── Arch52: Resilient Field Operator (2026-12-30 v114) ───────────────────────────
+  {
+    archetype: 'Resilient Field Operator',
+    energyBands: ['moderate', 'high', 'low'],
+    dominantSources: ['selfcare', 'mood', 'journal', 'log', 'qos'],
+    patternConditions: ['resilient-coherence', 'recovery-intelligence-arc', 'log-signal-convergence'],
+    hourRange: [5, 23],
+    directive: 'Coherence held through depletion. Log spine dense, recovery loop closed. Maintain the cadence: log, tend, reflect. Do not chase a higher state — hold this one.',
   },
 ]
 
@@ -6498,6 +6548,33 @@ export function recordRecoveryIntelligenceArc(negMoodCount: number, careCount: n
     recoveryVelocityMs,
     arc: 'FELT→TENDED→RECOVERED→REFLECTED',
     loopStatus: 'COMPLETE',
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Record a resilient-coherence event — total-field-coherence (P150) held through a completed
+ * recovery-intelligence-arc (P151). Feeds P152 detection.
+ */
+export function recordResilientCoherence(totalConf: number, recoveryConf: number) {
+  recordSignal('qos', 'resilient_coherence', {
+    totalConf: Math.round(totalConf * 100),
+    recoveryConf: Math.round(recoveryConf * 100),
+    state: 'COHERENCE_HELD',
+    avgConf: Math.round((totalConf + recoveryConf) / 2 * 100),
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Record a log-signal-convergence event — dense Log spine (3+ log signals) with 3+ other
+ * widget sources live in 24h. Log-based dependency check. Feeds P153 detection.
+ */
+export function recordLogSignalConvergence(logSignals: number, widgetSources: number) {
+  recordSignal('log', 'log_signal_convergence', {
+    logSignals,
+    widgetSources,
+    graph: 'CLOSED',
     hour: new Date().getHours(),
   })
 }
