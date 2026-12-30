@@ -97,7 +97,7 @@ const api = (method: string, url: string, body: any): [number, unknown] => {
       ...extraRows]]
   }
   if (url === '/api/basics/admin/dispatch' && method === 'POST') {
-    const r = applyEvent(load(), 'ISSUE_DISPATCHED', { now: clock, hasUsership: true, tracking: body?.tracking, payment: body?.payment, rosterRev: body?.rosterRev })
+    const r = applyEvent(load(), 'ISSUE_DISPATCHED', { now: clock, hasUsership: true, issue: body?.issue, tracking: body?.tracking, payment: body?.payment, rosterRev: body?.rosterRev })
     if (!r.ok) return [409, { ok: false, error: r.error }]
     stored = r.record
     return [200, { ok: true, basic: r.record }]

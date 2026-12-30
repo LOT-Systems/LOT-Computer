@@ -79,13 +79,13 @@ export const AdminQueue: React.FC<Props> = ({ version = 0, onDispatched }) => {
     return post('payment', userId, { issue, payment }, 'PAYMENT CONFIRMED')
   }
 
-  const dispatch = async ({ userId, rosterRev, paid: onRecord }: Row) => {
+  const dispatch = async ({ userId, issue, rosterRev, paid: onRecord }: Row) => {
     if (held[userId] !== undefined) return setMsg('HOLDS TYPED, NOT SET: PRESS SET HOLDS')
     const tracking = (track[userId] || '').trim()
     if (!tracking) return setMsg('TRACKING REQUIRED')
     const payment = (paid[userId] || '').trim()
     if (!payment && !onRecord) return setMsg('PAYMENT REF REQUIRED: DO NOT SHIP UNPAID')
-    return post('dispatch', userId, { tracking, payment: onRecord ?? payment, rosterRev }, 'DISPATCHED')
+    return post('dispatch', userId, { issue, tracking, payment: onRecord ?? payment, rosterRev }, 'DISPATCHED')
   }
 
   const print = async (list: Row[]) => {

@@ -167,14 +167,19 @@ try {
   step('HOLDS: S-2 only, bad line refused, simultaneous edits cannot overwrite, amendment keeps them')
 
   // Month 3 engine
-  const dispatch = (userId: string, tracking = 'TRK1', payment = 'PAY ' + tracking) => call('POST', '/api/basics/admin/dispatch', s2.token, { userId, tracking, payment })
+  const dispatch = (userId: string, tracking = 'TRK1', payment = 'PAY ' + tracking, issue = 1) => call('POST', '/api/basics/admin/dispatch', s2.token, { userId, issue, tracking, payment })
   assert.equal((await dispatch('not-a-uuid')).status, 404)
   assert.equal((await dispatch(op.id)).status, 409) // not due
   await db.query(`UPDATE users SET metadata = jsonb_set(metadata, '{basics,nextIssue}', to_jsonb(to_char(date_trunc('month', now() at time zone 'utc'), 'YYYY-MM-DD'))) WHERE id = :id`, { replacements: { id: op.id } })
   const q = await call('GET', '/api/basics/admin/queue', s2.token)
   assert.equal(q.json.length, 1); assert.equal(q.json[0].due, true)
-  const stale = await call('POST', '/api/basics/admin/dispatch', s2.token, { userId: op.id, tracking: 'OLD', payment: 'OLD', rosterRev: 1 })
+  const stale = await call('POST', '/api/basics/admin/dispatch', s2.token, { userId: op.id, issue: 1, tracking: 'OLD', payment: 'OLD', rosterRev: 1 })
   assert.equal(stale.status, 409); assert(/ROSTER CHANGED/.test(stale.json.error))
+  // An overdue box leaves the next issue due at once: a stale or absent issue number must be refused.
+  for (const issue of [undefined, 2]) {
+    const r = await call('POST', '/api/basics/admin/dispatch', s2.token, { userId: op.id, issue, tracking: 'X', payment: 'X' })
+    assert.equal(r.status, 409); assert(/ISSUE CHANGED/.test(r.json.error), r.text)
+  }
   // Many clicks at once must ship one box.
   const unpaid = await dispatch(op.id, 'U', '')
   assert.equal(unpaid.status, 409); assert(/PAYMENT REF REQUIRED/.test(unpaid.json.error), unpaid.text)
@@ -210,9 +215,11 @@ try {
   const setTags = (t: string) => db!.query('UPDATE users SET tags = ARRAY[:t]::varchar[] WHERE id = :id', { replacements: { t, id: op.id } })
   await setDue(); await setTags('none')
   assert.equal((await call('GET', '/api/basics/admin/queue', s2.token)).json[0].lapsed, true)
-  const lapsed = await dispatch(op.id, 'LAPSED')
+  const lapsed = await dispatch(op.id, 'LAPSED', 'PAY LAPSED', 2)
   assert.equal(lapsed.status, 409); assert(/LAPSED/.test(lapsed.json.error))
   await setTags('Usership')
+  const again1 = await dispatch(op.id, 'AGAIN', 'PAY AGAIN', 1) // issue 1 shipped, issue 2 already due
+  assert.equal(again1.status, 409); assert(/ISSUE CHANGED/.test(again1.json.error), again1.text)
   step('lapsed Usership: queue flags it, dispatch refused')
 
   // Other features save a whole copy of user.metadata read earlier. Force the bad order:
@@ -240,12 +247,12 @@ try {
     } catch (e) { await hold.rollback().catch(() => {}); throw e }
   }
   const stored = async () => ((await db!.query('SELECT metadata FROM users WHERE id = :id', { replacements: { id: op.id } })) as any)[0][0].metadata
-  await staleSaveAfter(saveTheme('race-1'), () => dispatch(op.id, 'RACE'))
+  await staleSaveAfter(saveTheme('race-1'), () => dispatch(op.id, 'RACE', 'PAY RACE', 2))
   const m1 = await stored()
   assert.equal(m1.basics.issuesDispatched, 2, 'dispatch erased by a stale metadata save')
   assert.equal(m1.theme.theme, 'race-1')
   await setDue()
-  await staleSaveAfter(() => call('GET', '/api/public/profile/' + op.id), () => dispatch(op.id, 'RACE2'))
+  await staleSaveAfter(() => call('GET', '/api/public/profile/' + op.id), () => dispatch(op.id, 'RACE2', 'PAY RACE2', 3))
   const m2 = await stored()
   assert.equal(m2.basics.issuesDispatched, 3, 'dispatch erased by a public profile view')
   assert.equal(m2.profileVisits, (m1.profileVisits ?? 0) + 1)
@@ -277,11 +284,19 @@ try {
   await setDue(); await setTags('none') // the member dropped the AI plan as well
   const lastRow = (await call('GET', '/api/basics/admin/queue', s2.token)).json[0]
   assert.equal(lastRow.finalIssue, true); assert.equal(lastRow.lapsed, false); assert.equal(lastRow.paid, 'FINAL')
-  const last = await call('POST', '/api/basics/admin/dispatch', s2.token, { userId: op.id, tracking: 'LAST' })
+  const last = await call('POST', '/api/basics/admin/dispatch', s2.token, { userId: op.id, issue: 1, tracking: 'LAST' })
   assert.equal(last.status, 200, last.text); assert.equal(last.json.basic.state, 'USERSHIP')
   assert(!JSON.stringify(await stored()).includes('Leakcheck'))
   assert.equal((await call('GET', '/api/basics/admin/queue', s2.token)).json.length, 0)
   step('paid then STAND DOWN: gated, one payment per issue, final box ships, then OFF STRENGTH, address deleted')
+  // Off strength with the AI plan gone: the tab must not claim Usership; it returns with the tag.
+  assert.equal((await call('GET', '/api/basics', op.token)).json.basic.state, 'NONE')
+  await setTags('Usership')
+  assert.equal((await call('POST', '/api/basics/upgrade', op.token, {})).json.basic.state, 'PENDING')
+  await setTags('none')
+  const noPlan = await call('POST', '/api/basics/roster', op.token, { shipping, sizing: { tee: 'L', brief: 'M', sock: 'XL' }, cadenceStart: start })
+  assert.equal(noPlan.status, 409); assert(/REQUIRED AS BASE LAYER/.test(noPlan.json.error), noPlan.text)
+  step('Usership lapsed: off-strength tier reads NONE, roster intake refused')
   console.log('basics-live: ALL PASS')
 } catch (e) {
   console.error('basics-live: FAIL', e)

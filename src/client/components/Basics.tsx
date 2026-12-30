@@ -52,9 +52,9 @@ export const Basics: React.FC = () => {
     >
       <LedgerHead />
       <StatusLine
-        status={failed && !basic ? 'RECORD NOT READ' : final ? 'STANDING DOWN — FINAL ISSUE SHIPS' : lapsed ? 'ISSUE HELD — USERSHIP / AI LAPSED' : STATUS[state]}
+        status={failed && !basic ? 'RECORD NOT READ' : final ? 'STANDING DOWN — FINAL ISSUE SHIPS' : lapsed ? 'ISSUE HELD — USERSHIP / AI LAPSED' : state === 'PENDING' && !hasUsership ? 'PENDING — USERSHIP / AI LAPSED' : STATUS[state]}
         nextIssue={basic?.nextIssue}
-        tier={failed && !basic ? '--' : lapsed ? 'BASIC (HELD)' : onStrength ? 'USERSHIP / AI + BASIC' : state === 'NONE' ? 'NONE' : 'USERSHIP / AI'}
+        tier={failed && !basic ? '--' : lapsed ? 'BASIC (HELD)' : onStrength ? 'USERSHIP / AI + BASIC' : state === 'NONE' || !hasUsership ? 'NONE' : 'USERSHIP / AI'}
       />
       {failed && (
         <div className="uppercase">

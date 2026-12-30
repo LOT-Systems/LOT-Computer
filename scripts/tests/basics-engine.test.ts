@@ -51,6 +51,24 @@ assert.equal(addMonth('2026-12-01'), '2027-01-01')
   for (const [e, c] of [['STAND_DOWN', {}], ['UPGRADE', {}], ['ROSTER_COMPLETE', { roster }]] as any) q = (applyEvent(q, e, { ...at, now, ...c }) as any).record
   assert.equal(q.state, 'ON_STRENGTH'); assert(/ALREADY USED/.test((applyEvent(q, 'ISSUE_DISPATCHED', { ...at, payment: used }) as any).error))
 }
+// two S-2 screens, two months overdue: the second must not book the same box as the next issue
+{
+  const late = { now: new Date('2027-02-02T00:00:00Z'), hasUsership: true, tracking: 'T' }
+  const a = applyEvent(r, 'ISSUE_DISPATCHED', { ...late, payment: 'S1', issue: 3 }) as any; assert(a.ok, a.error)
+  assert.equal(a.record.nextIssue, '2027-02-01') // already due again
+  assert(/ISSUE CHANGED: NEXT IS ISSUE 4/.test((applyEvent(a.record, 'ISSUE_DISPATCHED', { ...late, payment: 'S2', issue: 3 }) as any).error))
+  assert(applyEvent(a.record, 'ISSUE_DISPATCHED', { ...late, payment: 'S2', issue: 4 }).ok)
+}
+// Usership lapsed while PENDING: no way ON STRENGTH, STAND DOWN still open
+{
+  const p = (applyEvent(emptyRecord('USERSHIP'), 'UPGRADE', { now, hasUsership: true }) as any).record
+  assert(/USERSHIP \/ AI REQUIRED/.test((applyEvent(p, 'ROSTER_COMPLETE', { now, hasUsership: false, roster }) as any).error))
+  assert(applyEvent(p, 'STAND_DOWN', { now, hasUsership: false }).ok)
+}
+// off strength, the tier follows the Usership tag, not what was stored; a ration state is kept
+assert.equal(normalizeRecord(emptyRecord('USERSHIP'), 'NONE').state, 'NONE')
+assert.equal(normalizeRecord(emptyRecord('NONE'), 'USERSHIP').state, 'USERSHIP')
+assert.equal(normalizeRecord(r, 'NONE').state, 'STEADY_STATE')
 // card + load engine
 const card = manifestCard({ issue: 1, due: '2026-11-01', roster, next: '2026-12-01' })
 assert(card.split('\n').every((l) => l.length <= CARD_COLS), 'card exceeds grid')

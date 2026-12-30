@@ -6,7 +6,7 @@
  *   POST /basics/upgrade|roster|stand-down
  *   POST /basics/roster/amend      change shipping or sizing while ON STRENGTH
  *   GET  /basics/admin/queue        admin: operators ON STRENGTH, due flag, card
- *   POST /basics/admin/dispatch     admin: { userId, tracking, payment, rosterRev? } -> advance NEXT ISSUE
+ *   POST /basics/admin/dispatch     admin: { userId, issue, tracking, payment, rosterRev? } -> advance NEXT ISSUE
  *   POST /basics/admin/payment      admin: { userId, issue, payment } confirm, { userId, issue, void: true } reverse
  *   POST /basics/admin/holds       admin: { userId, holds: "005 008", rosterRev } set the held lines, "" clears
  *   GET  /basics/admin/envelope     admin: COGS envelope (COGS never leaves server otherwise)
@@ -124,11 +124,11 @@ export default async (fastify: FastifyInstance) => {
       .sort((a, b) => String(a.nextIssue).localeCompare(String(b.nextIssue)))
   })
 
-  fastify.post<{ Body: { userId?: string; tracking?: string; payment?: string; rosterRev?: number } }>(
+  fastify.post<{ Body: { userId?: string; issue?: number; tracking?: string; payment?: string; rosterRev?: number } }>(
     '/basics/admin/dispatch',
     { preHandler: adminOnly },
     async (req, reply) => {
-      const { userId, tracking, payment, rosterRev } = req.body ?? {}
+      const { userId, issue, tracking, payment, rosterRev } = req.body ?? {}
       if (typeof userId !== 'string' || !UUID.test(userId))
         return reply.status(404).send({ ok: false, error: 'OPERATOR NOT FOUND' })
       // Never breach the ceiling: no box leaves while any scheduled issue breaks
@@ -137,7 +137,7 @@ export default async (fastify: FastifyInstance) => {
       if (!env.ok) return reply.status(409).send({ ok: false, error: `ENVELOPE BREACH: ${env.breach}` })
       const r = await applyLocked(
         userId,
-        (rec, user) => applyEvent(rec, 'ISSUE_DISPATCHED', { now: new Date(), hasUsership: hasUsership(user), tracking, payment, rosterRev }),
+        (rec, user) => applyEvent(rec, 'ISSUE_DISPATCHED', { now: new Date(), hasUsership: hasUsership(user), issue, tracking, payment, rosterRev }),
         normalizePayment(payment)
       )
       if (!r.ok) return reply.status(r.status).send({ ok: false, error: r.error })

@@ -247,6 +247,8 @@ export type BasicRecord = {
 export const normalizeRecord = (r: Partial<BasicRecord> | null | undefined, fallback: RationState): BasicRecord => ({
   ...emptyRecord(fallback),
   ...(r ?? {}),
+  // Off strength the tier is the Usership tag, not what was stored: the AI plan can lapse or return.
+  state: !r?.state || r.state === 'USERSHIP' || r.state === 'NONE' ? fallback : r.state,
   issuesDispatched: r?.issuesDispatched ?? 0,
   dispatches: r?.dispatches ?? [],
   // Records stored before this field: derive from the issues already dispatched.
@@ -304,15 +306,15 @@ const offStrength = (r: BasicRecord): BasicRecord => ({
 
 /**
  * Apply an event to a record. Pure: returns a new record or an error.
- * `hasUsership` is re-checked on UPGRADE and on every dispatch: BASIC is additive, so a
+ * `hasUsership` is re-checked on UPGRADE, roster intake and every dispatch: BASIC is additive, so a
  * lapsed AI plan can neither enter BASIC nor be shipped an issue. Exception: the final paid issue.
  */
 export const applyEvent = (
   record: BasicRecord,
   event: RationEvent,
-  ctx: { now: Date; hasUsership: boolean; roster?: Roster; note?: string; tracking?: string; payment?: string; rosterRev?: number }
+  ctx: { now: Date; hasUsership: boolean; roster?: Roster; note?: string; tracking?: string; payment?: string; rosterRev?: number; issue?: unknown }
 ): ApplyResult => {
-  if (event === 'UPGRADE' && !ctx.hasUsership)
+  if ((event === 'UPGRADE' || event === 'ROSTER_COMPLETE') && !ctx.hasUsership)
     return { ok: false, error: 'USERSHIP / AI REQUIRED AS BASE LAYER' }
   if (event === 'ROSTER_COMPLETE' && !ctx.roster)
     return { ok: false, error: 'ROSTER REQUIRED' }
@@ -320,6 +322,9 @@ export const applyEvent = (
   const payment = given || record.paid || ''
   if (event === 'ISSUE_DISPATCHED') {
     if (!ctx.hasUsership && !record.finalIssue) return { ok: false, error: 'USERSHIP / AI LAPSED: DO NOT SHIP' }
+    // Overdue boxes: the next issue can already be due, so a second S-2 screen would book this box twice.
+    if (record.nextIssue && 'issue' in ctx && ctx.issue !== record.issuesDispatched + 1)
+      return { ok: false, error: `ISSUE CHANGED: NEXT IS ISSUE ${record.issuesDispatched + 1}` }
     if (!record.nextIssue || ctx.now.toISOString().slice(0, 10) < record.nextIssue)
       return { ok: false, error: `NOT DUE: NEXT ISSUE ${record.nextIssue ?? 'NONE'}` }
     if (!ctx.tracking?.trim()) return { ok: false, error: 'TRACKING REQUIRED' }
