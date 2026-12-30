@@ -6,6 +6,7 @@
  * Made in the USA | brand.lot-systems.com
  */
 
+import { MACHIAVELLI_YEAR } from '#server/utils/demo-usership-year'
 import { FastifyInstance } from 'fastify'
 import { Op } from 'sequelize'
 import { sequelize } from '#server/utils/db'
@@ -807,6 +808,7 @@ export default async (fastify: FastifyInstance) => {
           sunrise: Math.floor(new Date(now.getFullYear(), now.getMonth(), now.getDate(), 6, 30).getTime() / 1000),
           sunset: Math.floor(new Date(now.getFullYear(), now.getMonth(), now.getDate(), 18, 45).getTime() / 1000),
         },
+        usershipYear: MACHIAVELLI_YEAR,
         soundDescription: 'Renaissance courtyard — distant church bells, fountain water, quill on parchment',
         memoryStory: 'The art of governance is the art of understanding human nature. Every morning in the Palazzo Vecchio, I observe the citizens below — their patterns of movement, their exchanges, their quiet rebellions. The weather shapes their temperament: rain brings introspection, sun brings ambition. A prince must read both the skies and the souls beneath them.',
         theme: {
@@ -950,8 +952,7 @@ export default async (fastify: FastifyInstance) => {
         id: user.id,
         firstName: user.firstName,
         lastName: user.lastName,
-        hasMetadata: !!user.metadata,
-        metadata: user.metadata
+        hasMetadata: !!user.metadata
       })
 
       // Get privacy settings from metadata (with defaults)

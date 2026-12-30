@@ -6,6 +6,8 @@
  * Made in the USA | brand.lot-systems.com
  */
 
+import type { UsershipYear } from '../constants/usership-year.js'
+
 // Enums
 export enum UserTag {
   Admin = 'Admin',
@@ -73,6 +75,7 @@ export type UserProfile = {
   timeChime?: boolean;
   memoryEngine?: 'ai' | 'standard';
   isAdmin?: boolean;
+  metadata?: Record<string, any>;
 };
 
 export type User = {
@@ -331,6 +334,8 @@ export type PublicProfile = {
   correlatedIndexes?: CorrelatedIndexes;
   // Self-assembly phase (server-computed from engagement data)
   assemblyPhase?: 'dormant' | 'awakening' | 'forming' | 'assembled' | 'integrated';
+  // The twelve-month Usership year (demo account only: real stories stay private)
+  usershipYear?: UsershipYear;
   // Demo account flag
   isDemo?: boolean;
   // Legacy level unlock widgets

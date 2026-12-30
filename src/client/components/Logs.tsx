@@ -296,6 +296,14 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'usership_month_opened') {
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label={`MONTH [${log.metadata?.month ?? '—'}]:`} blockView>
+                {log.text}
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event === 'plan_set') {
           const intent = log.metadata?.intent as string | undefined
           const today = log.metadata?.today as string | undefined

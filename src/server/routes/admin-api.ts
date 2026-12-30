@@ -367,6 +367,19 @@ export default async (fastify: FastifyInstance) => {
       // Normalize tags to lowercase for database storage
       if (body.tags) {
         body.tags = body.tags.map((tag: string) => tag.toLowerCase())
+
+        // First day of Usership: the clock for the twelve-month year. Recorded
+        // once, only when the tag is newly granted to someone who never had it.
+        const isUsership = (tags: string[]) => tags.some((t) => t.toLowerCase() === 'usership')
+        if (
+          isUsership(body.tags) &&
+          !isUsership(user.tags || []) &&
+          !user.metadata?.usershipStartedAt
+        ) {
+          user.set({
+            metadata: { ...user.metadata, usershipStartedAt: new Date().toISOString() },
+          })
+        }
       }
       await user.set(body).save()
       return user

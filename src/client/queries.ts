@@ -27,6 +27,7 @@ import {
 } from '#shared/types'
 import dayjs from '#client/utils/dayjs'
 import { DATE_TIME_FORMAT } from '#shared/constants'
+import type { UsershipYear } from '#shared/constants/usership-year'
 
 const api = axios.create({
   baseURL: '/',
@@ -134,6 +135,12 @@ export const useVisitorStats = createQuery<{
 export const useLogs = createQuery<Log[]>('/api/logs', {
   refetchOnWindowFocus: false, // Prevent refetching on tab switch (was creating duplicate empty logs)
   staleTime: 5 * 60 * 1000, // Cache for 5 minutes — /api/logs has no LIMIT so keep fetches infrequent
+})
+
+export const useUsershipYear = createQuery<UsershipYear>('/api/usership/year', {
+  refetchOnWindowFocus: false,
+  staleTime: 5 * 60 * 1000,
+  retry: 1,
 })
 
 export const useCreateLog = createMutation<{ text: string; event?: string; metadata?: Record<string, any> }, Log>(

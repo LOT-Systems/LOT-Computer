@@ -27,11 +27,12 @@ import { useBreathe } from '#client/utils/breathe'
 import { useProfile, useLogs, useCommunityEmotion } from '#client/queries'
 import { useEvolutionSync } from '#client/hooks/useEvolutionSync'
 import { UserTag } from '#shared/types'
+import { getLayoutMonth } from '#shared/constants/usership-year'
 import { TimeWidget } from './TimeWidget'
 import { QuantumRandomWidget } from './QuantumRandomWidget'
 import { MemoryWidget } from './MemoryWidget'
 import { RecipeWidget } from './RecipeWidget'
-import { MonthlyPulseWidget } from './MonthlyPulseWidget'
+import { UsershipMonthWidget } from './UsershipMonthWidget'
 import { EmotionalCheckIn } from './EmotionalCheckIn'
 import { SelfCareMoments } from './SelfCareMoments'
 import { IntentionsWidget } from './IntentionsWidget'
@@ -410,6 +411,16 @@ export const System = React.memo(function SystemInner() {
     )
   }, [me])
 
+  // The Usership Year: which months of the layout are open. 12 (everything) for
+  // all existing subscribers; new members start barebone and gain a stack a month.
+  const layoutMonth = React.useMemo(() => {
+    // Admins can preview any month: /?month=3
+    const preview = Number(new URLSearchParams(window.location.search).get('month'))
+    if (me?.isAdmin && preview >= 1) return preview
+    return getLayoutMonth(me)
+  }, [me])
+  const isOpen = (month: number) => layoutMonth >= month
+
   // Simple, clean layout for non-paid accounts — no AI, just essentials
   if (!isPaidAccount) {
     return (
@@ -549,27 +560,32 @@ export const System = React.memo(function SystemInner() {
         </div>
       </div>
 
+      {/* Usership Month — where the person is in the twelve-month year */}
+      <WidgetErrorBoundary name="UsershipMonth">
+        <UsershipMonthWidget />
+      </WidgetErrorBoundary>
+
       {/* Recipe / Fasting guidance — promoted to the top section so it
           reads as the first thing the user sees at mealtime. On
           Christian fasting days the widget gradually degrades from a
           light plant-based snack to water-only rest (see
           #client/utils/fasting.ts). */}
-      <WidgetErrorBoundary name="MonthlyPulse">
-        <MonthlyPulseWidget />
-      </WidgetErrorBoundary>
-
-      <WidgetErrorBoundary name="Recipe">
-        <RecipeWidget />
-      </WidgetErrorBoundary>
+      {isOpen(2) && (
+        <WidgetErrorBoundary name="Recipe">
+          <RecipeWidget />
+        </WidgetErrorBoundary>
+      )}
 
       {/* Community Convergence Pulse — atmosphere layer */}
-      <WidgetErrorBoundary name="Pulse">
-        <div className={cn('convergence-pulse', `convergence-${convergence.phase}`)}>
-          <div style={{ opacity: 0.35 + ambientIntensity * 0.4 }}>
-            {convergence.narrative}
+      {isOpen(7) && (
+        <WidgetErrorBoundary name="Pulse">
+          <div className={cn('convergence-pulse', `convergence-${convergence.phase}`)}>
+            <div style={{ opacity: 0.35 + ambientIntensity * 0.4 }}>
+              {convergence.narrative}
+            </div>
           </div>
-        </div>
-      </WidgetErrorBoundary>
+        </WidgetErrorBoundary>
+      )}
 
       {!!userTags.length && (
         <div>
@@ -614,7 +630,7 @@ export const System = React.memo(function SystemInner() {
 
       <div>
         <TimeWidget />
-        <QuantumRandomWidget />
+        {isOpen(10) && <QuantumRandomWidget />}
         {!!weather && (
           <>
             <Block label="Sky:">{weather?.description || 'Unknown'}</Block>
@@ -736,12 +752,13 @@ export const System = React.memo(function SystemInner() {
       <WidgetErrorBoundary name="Context">
         <div className={cn('flex flex-col', density.sectionGap)}>
           {/* Contextual Prompts - Show pattern-based suggestions based on current context */}
-          <ContextualPromptsWidget />
+          {isOpen(3) && <ContextualPromptsWidget />}
 
           {/* Chat Catalyst - Prompts to connect with cohort members when online */}
-          <ChatCatalystWidget />
+          {isOpen(7) && <ChatCatalystWidget />}
 
-          {/* Interventions - Compassionate care based on semantic struggle detection */}
+          {/* Interventions - Compassionate care based on semantic struggle detection.
+              Never gated: support does not wait for a month to open. */}
           <InterventionsWidget />
         </div>
       </WidgetErrorBoundary>
@@ -750,25 +767,25 @@ export const System = React.memo(function SystemInner() {
       <WidgetErrorBoundary name="Bioethics">
         <div className={cn('flex flex-col', density.stackGap)}>
           {/* Biofield Capacitor - Track ATP energy depletion/replenishment */}
-          <EnergyCapacitor />
+          {isOpen(5) && <EnergyCapacitor />}
 
           {/* Chakra Ergonomics - Seven-chakra energy map + session ergonomics */}
-          <ChakraErgonomicsWidget />
+          {isOpen(5) && <ChakraErgonomicsWidget />}
 
           {/* Narrative - Story progression and achievements */}
-          <NarrativeWidget />
+          {isOpen(4) && <NarrativeWidget />}
 
           {/* Goal Journey - Detected goals, journey stages, and narrative arc */}
-          <GoalJourneyWidget />
+          {isOpen(4) && <GoalJourneyWidget />}
 
           {/* Citizen Index - CQGS growth indicators */}
-          <EvolutionWidget />
+          {isOpen(6) && <EvolutionWidget />}
 
           {/* Interface Evolution - Progression & feature unlocks */}
-          <InterfaceEvolutionWidget />
+          {isOpen(6) && <InterfaceEvolutionWidget />}
 
           {/* Evolution Milestone Toast - Subtle notifications for progression milestones */}
-          <EvolutionMilestoneToast />
+          {isOpen(6) && <EvolutionMilestoneToast />}
         </div>
       </WidgetErrorBoundary>
 
@@ -879,7 +896,7 @@ export const System = React.memo(function SystemInner() {
 
       {/* Intentions - Show if user has intention OR when intention engine detects seeking-direction pattern */}
       <WidgetErrorBoundary name="Intentions">
-        {(() => {
+        {isOpen(2) && (() => {
           const hasIntention = !!localStorage.getItem('current-intention')
 
           // Check cooldown (2-3 days since last shown)
@@ -946,13 +963,13 @@ export const System = React.memo(function SystemInner() {
       <WidgetErrorBoundary name="Community">
         <div className={cn('flex flex-col', density.stackGap)}>
           {/* Pattern Insights - Show user's discovered patterns and cohort matches */}
-          <PatternInsightsWidget />
+          {isOpen(3) && <PatternInsightsWidget />}
 
           {/* Mood Analytics - Mood-time and mood-selfcare correlations from check-ins */}
-          <MoodAnalytics />
+          {isOpen(3) && <MoodAnalytics />}
 
           {/* Cohort Connect - Browse and connect with cohort members */}
-          <CohortConnectWidget />
+          {isOpen(7) && <CohortConnectWidget />}
         </div>
       </WidgetErrorBoundary>
 
@@ -960,7 +977,7 @@ export const System = React.memo(function SystemInner() {
       <WidgetErrorBoundary name="Planning">
         <div className={cn('flex flex-col', density.stackGap)}>
           {/* Planner - Show occasionally for daily/weekly planning */}
-          <PlannerWidget />
+          {isOpen(2) && <PlannerWidget />}
 
           <MemoryWidget />
 
@@ -977,12 +994,12 @@ export const System = React.memo(function SystemInner() {
 
       {/* Cosmic Update — Together AI image generation token */}
       <WidgetErrorBoundary name="Cosmic Update">
-        <CosmicUpdateWidget />
+        {isOpen(11) && <CosmicUpdateWidget />}
       </WidgetErrorBoundary>
 
       {/* Quantum Sign — For subscribers, especially those who need a catalyst */}
       <WidgetErrorBoundary name="Quantum Sign">
-        <QuantumSignWidget />
+        {isOpen(11) && <QuantumSignWidget />}
       </WidgetErrorBoundary>
 
       {/* Flash Drive Manifest — Offline mode / investor view */}
@@ -1002,19 +1019,21 @@ export const System = React.memo(function SystemInner() {
 
       {/* Quantum Engine Connect Widgets — lazy-mounted: subscriptions only start when widget enters viewport */}
       <WidgetErrorBoundary name="Quantum Engine Connect">
-        <LazyMount>
-          <QuantumEngineWidgets />
-        </LazyMount>
+        {isOpen(10) && (
+          <LazyMount>
+            <QuantumEngineWidgets />
+          </LazyMount>
+        )}
       </WidgetErrorBoundary>
 
       {/* CQGS Biofield Engine Widgets */}
       <WidgetErrorBoundary name="Biofield Engine">
         <div className={cn('flex flex-col', density.sectionGap)}>
-          <QuantumStateWidget />
-          <PatternRecognitionWidget />
-          <AIFeedbackWidget />
-          <SignalStreamWidget />
-          <IntegrityWidget />
+          {isOpen(9) && <QuantumStateWidget />}
+          {isOpen(9) && <PatternRecognitionWidget />}
+          {isOpen(10) && <AIFeedbackWidget />}
+          {isOpen(9) && <SignalStreamWidget />}
+          {isOpen(9) && <IntegrityWidget />}
         </div>
       </WidgetErrorBoundary>
 
@@ -1022,43 +1041,45 @@ export const System = React.memo(function SystemInner() {
       <WidgetErrorBoundary name="Dashboard">
         <div className={cn('flex flex-col', density.stackGap)}>
           {/* CQGS Dashboard - Bioethics health, performance, version */}
-          <UserMetricsWidget />
+          {isOpen(6) && <UserMetricsWidget />}
 
           {/* Correlated Indexes - Four-dimensional weekly tracking */}
-          <CorrelatedIndexesWidget />
+          {isOpen(8) && <CorrelatedIndexesWidget />}
 
           {/* System Progress - Deployment info with feedback */}
-          <SystemProgressWidget />
+          {isOpen(12) && <SystemProgressWidget />}
 
           {/* System Pulse - Real-time system metrics */}
-          <SystemPulseWidget />
+          {isOpen(12) && <SystemPulseWidget />}
         </div>
       </WidgetErrorBoundary>
 
       {/* Architect — executive self-assembly telemetry, paid users only */}
       <WidgetErrorBoundary name="Architect">
-        <ArchitectWidget />
+        {isOpen(12) && <ArchitectWidget />}
       </WidgetErrorBoundary>
 
       {/* Stats stack */}
-      <WidgetErrorBoundary name="Stats">
-        <div className={cn('flex flex-col', density.sectionGap)}>
-          <IntentionPatterns />
-          <CollectiveConsciousness />
-          <WellnessPulse />
-          <MemoryEngineStats />
-          <GrowthMilestones />
-          <BadgeUnlockFeed />
-        </div>
-      </WidgetErrorBoundary>
+      {isOpen(11) && (
+        <WidgetErrorBoundary name="Stats">
+          <div className={cn('flex flex-col', density.sectionGap)}>
+            <IntentionPatterns />
+            <CollectiveConsciousness />
+            <WellnessPulse />
+            <MemoryEngineStats />
+            <GrowthMilestones />
+            <BadgeUnlockFeed />
+          </div>
+        </WidgetErrorBoundary>
+      )}
 
       {/* Calendar — Personal date planner */}
       <WidgetErrorBoundary name="Calendar">
-        <CalendarWidget />
+        {isOpen(8) && <CalendarWidget />}
       </WidgetErrorBoundary>
 
       <WidgetErrorBoundary name="Benchmark">
-        <BenchmarkWidget />
+        {isOpen(12) && <BenchmarkWidget />}
       </WidgetErrorBoundary>
 
       {/* The original. Imitation is the sincerest form of flattery, but the quantum field knows. */}

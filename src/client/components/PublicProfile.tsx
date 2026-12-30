@@ -14,6 +14,54 @@ import dayjs from '#client/utils/dayjs'
 import { getUserTagByIdCaseInsensitive } from '#shared/constants'
 import { joinWithDots, getLevelSymbol, getBadgeProgressionDisplay } from '#client/utils/badges'
 import { ProfileQRCode } from './ProfileQRCode'
+import {
+  USERSHIP_MONTHS,
+  USERSHIP_YEAR_MONTHS,
+  UsershipYear,
+  countWords,
+  renderYearTrack,
+} from '#shared/constants/usership-year'
+
+/** The compressed year: twelve months, one paragraph each. Click a month to read it. */
+const UsershipYearBlock: React.FC<{ year: UsershipYear }> = ({ year }) => {
+  const [selected, setSelected] = React.useState(year.chapters.length)
+  const chapter = year.chapters[selected - 1]
+  const entries = year.chapters.reduce((sum, c) => sum + c.entries, 0)
+  const words = year.chapters.reduce((sum, c) => sum + countWords(c.story || ''), 0)
+  return (
+    <div>
+      <Block label="Months unlocked:">
+        {year.currentMonth}/{USERSHIP_YEAR_MONTHS}
+      </Block>
+      <Block label="Practice:">{renderYearTrack(year.chapters.map((c) => c.depth))}</Block>
+      <Block label="Compression:">
+        {formatNumberWithCommas(entries)} entries to {formatNumberWithCommas(words)} words
+      </Block>
+      <Block label="Year:" blockView>
+        {year.chapters.map((c) => {
+          const month = USERSHIP_MONTHS[c.month - 1]
+          return (
+            <div key={c.month}>
+              <GhostButton
+                onClick={() => setSelected(c.month)}
+                aria-pressed={c.month === selected}
+                className={cn(c.month !== selected && 'opacity-60')}
+              >
+                {c.month}. {month.name} {month.badge}
+              </GhostButton>
+            </div>
+          )
+        })}
+      </Block>
+      {chapter?.story && (
+        <Block label={`Month ${chapter.month}:`} blockView>
+          <div>{USERSHIP_MONTHS[chapter.month - 1].affirmation}</div>
+          <div className="mt-8">{chapter.story}</div>
+        </Block>
+      )}
+    </div>
+  )
+}
 
 export const PublicProfile = () => {
   const [profile, setProfile] = React.useState<PublicProfileType | null>(null)
@@ -361,6 +409,9 @@ export const PublicProfile = () => {
             </Block>
           </div>
         )}
+
+        {/* The Usership Year */}
+        {profile.usershipYear && <UsershipYearBlock year={profile.usershipYear} />}
 
         {/* Psychological Profile - simplified single-column layout */}
         {profile.psychologicalProfile && profile.psychologicalProfile.hasUsership && (

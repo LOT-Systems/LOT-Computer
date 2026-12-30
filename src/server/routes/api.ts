@@ -44,6 +44,18 @@ import { generateChatCatalysts, generateConversationStarters, shouldShowChatCata
 import { generateCompassionateInterventions, shouldShowIntervention } from '#server/utils/compassionate-interventions'
 import dayjs from '#server/utils/dayjs'
 import { registerOSRoutes } from './os-api.js'
+import { aiEngineManager } from '#server/utils/ai-engines'
+import {
+  MONTH_OPENED_EVENT,
+  PRACTICE_EVENTS,
+  StoredStories,
+  buildUsershipYear,
+  cleanStory,
+} from '#server/utils/usership-year'
+
+// One AI compression per person at a time (several open tabs, one paragraph)
+const usershipStoryInFlight = new Map<string, Promise<string | null>>()
+const USERSHIP_STORY_TIMEOUT_MS = 20_000
 
 // ============================================================================
 // Helper Functions
@@ -1100,6 +1112,8 @@ export default async (fastify: FastifyInstance) => {
       'recipe_viewed', 'benchmark_read',
       // QOS signature + operator pattern events
       'qos_signature_lock', 'operator_signature',
+      // Usership Year: a new month opened
+      MONTH_OPENED_EVENT,
       // Integration arc + adaptive resonance + community coherence (v60)
       'integration_arc_peak', 'adaptive_resonance', 'community_coherence_pulse',
       // Operator convergence (v61) — all 3 signature gates open simultaneously
@@ -2708,6 +2722,77 @@ export default async (fastify: FastifyInstance) => {
         error: error.message
       }
     }
+  })
+
+  // The Usership Year: unlocked months, practice counts, one paragraph per month
+  fastify.get('/usership/year', async (req, reply) => {
+    const user = req.user
+    if (!user.tags.some((tag) => tag.toLowerCase() === 'usership')) {
+      return reply.status(403).send({ error: 'Usership required' })
+    }
+
+    const metadata = user.metadata || {}
+    const start = new Date(metadata.usershipStartedAt || user.joinedAt || user.createdAt)
+    const logs = await fastify.models.Log.findAll({
+      attributes: ['event', 'text', 'metadata', 'createdAt'],
+      where: {
+        userId: user.id,
+        event: { [Op.in]: [...PRACTICE_EVENTS, MONTH_OPENED_EVENT] },
+        // One day of slack: months turn at the person's midnight, not UTC
+        createdAt: {
+          [Op.gte]: dayjs(start).subtract(1, 'day').toDate(),
+          [Op.lte]: dayjs(start).add(12, 'month').add(1, 'day').toDate(),
+        },
+      },
+      raw: true,
+    })
+
+    const stored = metadata.usershipStories as StoredStories | undefined
+    const { year, pending } = buildUsershipYear({
+      start, now: new Date(), timeZone: user.timeZone, logs, stored,
+    })
+    if (!pending) return year
+
+    let job = usershipStoryInFlight.get(user.id)
+    if (!job) {
+      job = (async () => {
+        try {
+          let timer: NodeJS.Timeout | undefined
+          const timeout = new Promise<never>((_, reject) => {
+            timer = setTimeout(() => reject(new Error('timed out')), USERSHIP_STORY_TIMEOUT_MS)
+          })
+          const raw = await Promise.race([
+            aiEngineManager.getEngine('together').generateCompletion(pending.prompt, 400),
+            timeout,
+          ]).finally(() => clearTimeout(timer))
+          const story = cleanStory(raw)
+          if (!story) return null
+
+          const startKey = start.toISOString()
+          const next: StoredStories = {
+            start: startKey,
+            months: {
+              ...(stored?.start === startKey ? stored.months : {}),
+              [pending.month]: story,
+            },
+          }
+          // jsonb_set touches one key, so parallel metadata writes survive
+          await fastify.sequelize.query(
+            `UPDATE users SET metadata = jsonb_set(COALESCE(metadata, '{}'::jsonb), '{usershipStories}', CAST($1 AS jsonb)) WHERE id = $2`,
+            { bind: [JSON.stringify(next), user.id] }
+          )
+          return story
+        } catch (error: any) {
+          // The factual paragraph stands in; the next visit tries again
+          console.warn('[usership-year] story compression unavailable:', error.message)
+          return null
+        }
+      })().finally(() => usershipStoryInFlight.delete(user.id))
+      usershipStoryInFlight.set(user.id, job)
+    }
+    const story = await job
+    if (story) year.chapters[pending.month - 1].story = story
+    return year
   })
 
   // Get user's cohort profile based on their answers
