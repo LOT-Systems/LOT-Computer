@@ -14,14 +14,14 @@
 #define HTTP_TIMEOUT_MS     6000
 
 // --- Pins (ESP32-S3-PICO-1; GPIO26-37 reserved for in-package flash/PSRAM) --
-#define PIN_BUTTON          0          // "Copy" — RTC GPIO, wake source (active low)
+#define PIN_BUTTON          7          // "Copy" — RTC GPIO, wake source (active low). Not GPIO 0: held at power-up, that starts the ROM loader (S15)
 #define PIN_HAPTIC          1          // LRA driver enable (DRV2603 EN) / ERM MOSFET gate
 #define PIN_HAPTIC_PWM      48         // DRV2603 PWM: sets the motor voltage, see haptic.h (S13)
 #define LEDC_HAPTIC_CH      2          // not 1: channels 0 and 1 share a timer, and channel 0 may run the 1 Hz screen clock
 #define PIN_LCD_SCK         4
 #define PIN_LCD_MOSI        5
 #define PIN_LCD_CS          6          // Sharp memory LCD SCS is ACTIVE HIGH
-#define PIN_LCD_DISP        7          // LOW = all-white screen; held HIGH in deep sleep (main.cpp SLEEP_PINS)
+#define PIN_LCD_DISP        0          // boot strapping pin, must be high at power-up: nothing may pull it low. LOW = all-white screen; held HIGH in deep sleep (main.cpp SLEEP_PINS)
 #define PIN_LCD_EXTCOMIN    8          // behind R15: INPUT while the RTC gives 1 Hz (FW-03). LEDC 1 Hz only if the RTC is missing
 #define LEDC_VCOM_CH        0
 #define PIN_I2C_SDA         2          // BME688 + BQ25120A + PTX30W/BQ51003 status
@@ -59,4 +59,5 @@
 #define NVS_TOKEN           "token"
 #define NVS_LAST_ID         "mid"
 #define NVS_LAST_TXT        "mtxt"
+#define NVS_COPYQ           "copyq"    // Copy presses not sent yet, see copy_queue.h (FW-20)
 #define NVS_FW_TRY          "fwtry"    // "<version>:<attempts>" of the last firmware update (FW-06)

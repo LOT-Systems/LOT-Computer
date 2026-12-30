@@ -99,10 +99,10 @@ WIRES = [  # (net, [ref.pin, ...])
 ]
 # peer pins for each MCU-side net from the pin map (net name → peer pins)
 PEERS = {
-    "COPY_N": ["SW1.1", "D2.IO", "TP5.1"], "HAPTIC_EN": ["U7.EN"], "HAPTIC_PWM": ["U7.PWM"],
+    "COPY_N": ["SW1.1", "D2.IO"], "HAPTIC_EN": ["U7.EN"], "HAPTIC_PWM": ["U7.PWM"],
     "I2C_SDA": ["U2.SDI", "U3.SDA", "U4.SDA", "U5.SDA", "U6.SDA", "CAM1.SDA"],
     "I2C_SCL": ["U2.SCK", "U3.SCL", "U4.SCL", "U5.SCL", "U6.SCL", "CAM1.SCL"],
-    "LCD_SCK": ["DS1.SCLK"], "LCD_SI": ["DS1.SI"], "LCD_SCS": ["DS1.SCS"], "LCD_DISP": ["DS1.DISP"],
+    "LCD_SCK": ["DS1.SCLK"], "LCD_SI": ["DS1.SI"], "LCD_SCS": ["DS1.SCS"], "LCD_DISP": ["DS1.DISP", "TP5.1"],
     "LCD_EXTCOMIN": ["U6.CLKOUT", "DS1.EXTCOMIN"], "CHG_INT_N": ["U4.INT_N"], "CAM_TRIG": ["CAM1.TRIG"],
     "ACC_INT1": ["U3.INT1"], **{f"CAM_D{i}": [f"CAM1.D{i}"] for i in range(8)},
     "CAM_PCLK": ["CAM1.PCLK"], "CAM_VSYNC": ["CAM1.VSYNC"], "CAM_HSYNC": ["CAM1.HSYNC"], "CAM_MCLK": ["CAM1.MCLK"],
@@ -203,6 +203,11 @@ def straps(nets):
     if not any({a, b} == {net.get("U7.EN"), "GND"} for _, a, b in PASSIVES.values()): err.append("U7 EN needs a pull-down: it floats while the ESP32 is in reset")
     if net.get("U8.EN") != net.get("U4.SYS"): err.append("U8.EN is not on the BQ25120A SYS rail: ship mode would leave 3V3 on")
     if net.get("U4.MR_N"): err.append(f"U4 /MR is on {net['U4.MR_N']}: ship mode needs it high, leave it open")
+    # Boot strapping pin (Session 15): low at power-up starts the ROM loader, and the device looks dead
+    boot = net.get("U1.IO0")
+    if net.get("SW1.1") == boot: err.append("the Copy key is on U1 IO0: held at power-up it starts the ROM loader")
+    if any({a, b} == {boot, "GND"} for _, a, b in PASSIVES.values()): err.append("U1 IO0 has a part to GND: it must be high at power-up")
+    if net.get("TP5.1") != boot: err.append("TP5 must reach U1 IO0: the factory jig needs it to force the ROM loader")
     # Charger (Session 11): these values decide how the lithium cell is treated
     def res(net_name, other):
         return next((ohms(v) for v, a, b in PASSIVES.values() if {a, b} == {net_name, other}), None)

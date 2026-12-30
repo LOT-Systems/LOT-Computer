@@ -20,7 +20,7 @@ await esbuild.build({
     b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({ loader: 'js', contents: `
       export const sequelize = { query: async (_sql, o) => globalThis.T.query(o) }
       export const aiEngineManager = { getEngine: () => ({ generateCompletion: async () => { globalThis.T.ai++; return 'Look at the sky.' } }) }
-      export const getLogContext = async () => ({})` }))
+      export const getLogContext = async () => ({ temperature: 280 })` }))
   } }],
 })
 const fwDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lot01-fw-'))
@@ -67,7 +67,7 @@ async function world({ timeZone = 'UTC' } = {}) {
 }
 
 // ---- a LOT-01: same order of calls and same "new id?" rule as main.cpp
-function device(w, fw = '0.1.6') {
+function device(w, fw = '0.1.7') {
   const d = { lastId: '', buzzes: [], n: 900, u: undefined }
   d.wake = async (tel, { loseReply = false } = {}) => {
     await w.dev('POST', '/telemetry', { ...tel, fw })
@@ -158,12 +158,59 @@ await t('Copy writes a device_copy log entry; a wrong or revoked token gets 401'
   assert.equal((await w.dev('GET', '/pull')).statusCode, 401)
 })
 
+// ---- Copy presses that waited (FW-20). `send` is sendCopies() of main.cpp: oldest first, an entry leaves on 200 or 400.
+const press = (i) => 'c-' + String(i).padStart(16, '0')
+async function send(w, q, { loseReply = () => false } = {}) {
+  while (q.length) {
+    const r = await w.dev('POST', '/copy', q[0])
+    if (loseReply() || ![200, 400].includes(r.statusCode)) return
+    q.shift()
+  }
+}
+await t('three presses without Wi-Fi: all in the Log tab once, in order, at the time of the press', async () => {
+  at('2027-01-12T18:00:00Z')
+  const w = await world(), now = clock / 1000, q = [4, 3, 2].map((h, i) => ({ id: 'q-1', t: 'Note ' + i, c: press(i), at: now - h * 3600 }))
+  await send(w, q)
+  assert.equal(q.length, 0)
+  assert.deepEqual(w.db.logs.map((l) => [l.text, l.createdAt.toISOString().slice(11, 16)]), [['Note 0', '14:00'], ['Note 1', '15:00'], ['Note 2', '16:00']])
+  assert.deepEqual(w.db.logs[0].context, {})             // the weather of now is not the weather of then
+})
+await t('the reply is lost on every second try: still one log entry per press', async () => {
+  at('2027-01-12T18:00:00Z')
+  const w = await world(), q = Array.from({ length: 8 }, (_, i) => ({ id: 'q-1', t: 'Same note', c: press(i), at: clock / 1000 }))
+  let k = 0
+  for (let i = 0; i < 20 && q.length; i++) { clock += 900e3; await send(w, q, { loseReply: () => k++ % 2 === 0 }) }
+  assert.equal(q.length, 0); assert.equal(w.db.logs.length, 8)
+  assert.equal(new Set(w.db.logs.map((l) => l.text)).size, 1)
+})
+await t('a refused entry does not block the next one', async () => {
+  const w = await world(), q = [{ id: 'x', t: ' ', c: press(1) }, { id: 'x', t: 'Good', c: press(2) }]
+  await send(w, q); assert.equal(q.length, 0); assert.deepEqual(w.db.logs.map((l) => l.text), ['Good'])
+})
+await t('a fresh press keeps its context; an impossible time is replaced by the time of arrival', async () => {
+  at('2027-01-12T18:00:00Z')
+  const w = await world(), now = clock / 1000
+  await w.dev('POST', '/copy', { t: 'fresh', c: press(1), at: now - 5 })
+  assert.equal(w.db.logs[0].context.temperature, 280); assert.equal(+w.db.logs[0].createdAt, (now - 5) * 1000)
+  await w.dev('POST', '/copy', { t: 'slightly fast clock', c: press(2), at: now + 60 })
+  assert.equal(+w.db.logs[1].createdAt, now * 1000)
+  for (const [i, bad] of [now + 3600, now - 8 * 86400, 0, 1.5, 'x', null, {}].entries()) {
+    assert.equal((await w.dev('POST', '/copy', { t: 'n', c: press(10 + i), at: bad })).statusCode, 200)
+    assert.equal(w.db.logs.at(-1).createdAt, undefined, String(bad))
+  }
+})
+await t('firmware before 0.1.7 sends no press id: every Copy is logged, as before', async () => {
+  const w = await world()
+  for (let i = 0; i < 2; i++) await w.dev('POST', '/copy', { id: 'x', t: 'Coffee time!' })
+  assert.equal(w.db.logs.length, 2); assert.equal(w.db.metadata.lotDevices[0].cp, undefined)
+})
+
 // ---- firmware updates (FW-06)
 const bin = Buffer.concat([Buffer.from([0xe9]), crypto.randomBytes(200_000)])
 const release = (o = {}) => {
   fs.writeFileSync(path.join(fwDir, 'firmware.bin'), bin)
   fs.writeFileSync(path.join(fwDir, 'release.json'), JSON.stringify({
-    v: '0.1.7', size: bin.length, sha: crypto.createHash('sha256').update(bin).digest('hex'), sig: 'ab'.repeat(35), pct: 100, ...o }) + ' '.repeat(release.n = (release.n || 0) + 1))
+    v: '0.1.8', size: bin.length, sha: crypto.createHash('sha256').update(bin).digest('hex'), sig: 'ab'.repeat(35), pct: 100, ...o }) + ' '.repeat(release.n = (release.n || 0) + 1))
 }
 await t('no release: nothing offered', async () => {
   const w = await world(), d = device(w); await d.wake(NORMAL)
@@ -172,16 +219,16 @@ await t('no release: nothing offered', async () => {
 await t('release: offered to older firmware, download is byte-exact with a Content-Length, shown to the owner', async () => {
   release()
   const w = await world(), d = device(w); await d.wake(NORMAL)
-  assert.equal(d.u, '0.1.7')
+  assert.equal(d.u, '0.1.8')
   const f = (await w.dev('GET', '/fw')).json(), b = await w.dev('GET', '/fw/bin')
   assert.deepEqual(Object.keys(f), ['v', 'size', 'sha', 'sig'])
   assert.equal(Number(b.headers['content-length']), f.size); assert.ok(b.rawPayload.equals(bin))
-  assert.equal((await w.owner('GET', '/'))[0].update, '0.1.7')
+  assert.equal((await w.owner('GET', '/'))[0].update, '0.1.8')
 })
 await t('not offered to the same or newer firmware, or before the device reported its version', async () => {
   const w = await world()
   assert.equal((await w.dev('GET', '/pull')).json().u, undefined)
-  for (const fw of ['0.1.7', '0.2.0', 'sim']) { const d = device(w, fw); await d.wake(NORMAL); assert.equal(d.u, undefined, fw) }
+  for (const fw of ['0.1.8', '0.2.0', 'sim']) { const d = device(w, fw); await d.wake(NORMAL); assert.equal(d.u, undefined, fw) }
 })
 await t('damaged releases are ignored', async () => {
   for (const o of [{ sha: '0'.repeat(64) }, { size: 1 }, { sig: 'zz' }, { sig: undefined }, { v: 'latest' }, { pct: undefined }, { pct: 0 }]) {

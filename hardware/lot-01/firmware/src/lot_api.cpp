@@ -58,13 +58,15 @@ bool LotApi::pull(LotMessage& out, bool askAi, const String& lastId) {
   return true;
 }
 
-bool LotApi::copy(const String& id, const String& text) {
+int LotApi::copy(const copyq::Entry& e) {
   JsonDocument doc;
-  doc["id"] = id;
-  doc["t"] = text;
+  doc["id"] = e.note;
+  doc["t"] = e.text;
+  doc["c"] = e.press;
+  if (e.at) doc["at"] = e.at;
   String body, resp;
   serializeJson(doc, body);
-  return request("POST", "/copy", body, resp) == 200;
+  return request("POST", "/copy", body, resp);
 }
 
 bool LotApi::telemetry(const LotTelemetry& t) {

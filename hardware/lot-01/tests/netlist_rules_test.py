@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The netlist check must reject the charger and antenna faults found in Session 11, and the screen clock, RTC and camera faults from Session 12,
-and the motor faults from Session 13."""
+the motor faults from Session 13 and the boot pin faults from Session 15."""
 import pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "tools"))
 import gen_netlist as N
@@ -35,6 +35,9 @@ CASES = [
     ("RTC backup pin without its resistor", dict(move={"U6.VBACKUP": "GND"}), "VBACKUP needs 10k"),
     ("camera IO supply on 3V3", dict(move={"CAM1.IOVDD": "3V3"}), "rated 3.0 V"),
     ("motor driver PWM tied high (S13)", dict(move={"U7.PWM": "3V3"}), "overdrives the motor"),
+    ("Copy key on the boot strapping pin (S15)", dict(move={"SW1.1": "LCD_DISP"}), "ROM loader"),
+    ("pull-down on the boot strapping pin", dict(passives={"R17": ("100k", "LCD_DISP", "GND")}), "high at power-up"),
+    ("boot test pad on another net", dict(move={"TP5.1": "COPY_N"}), "TP5"),
     ("motor enable without a pull-down", dict(drop=["R17"]), "needs a pull-down"),
 ]
 fail = [n for n, kw, want in CASES if not any(want in e for e in errors(**kw))]

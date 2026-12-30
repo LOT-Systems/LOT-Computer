@@ -2,6 +2,7 @@
 #pragma once
 #include <Arduino.h>
 #include "ota.h"
+#include "copy_queue.h"
 
 struct LotMessage {
   bool has = false;
@@ -22,7 +23,7 @@ class LotApi {
   void begin(const String& token) { token_ = token; }
   // lastId: the note on screen. It tells the site that a queued note has arrived.
   bool pull(LotMessage& out, bool askAi, const String& lastId);
-  bool copy(const String& id, const String& text);
+  int copy(const copyq::Entry& e);   // HTTP status, or below 0 without a connection
   bool telemetry(const LotTelemetry& t);
   bool release(ota::Release& out);
   // Writes the image to the free app slot. True = hash matches the signed release and the slot is set to boot next.

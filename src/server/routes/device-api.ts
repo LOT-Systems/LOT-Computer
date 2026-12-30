@@ -38,6 +38,10 @@ export const QUIET_FROM_MIN = 22 * 60
 export const QUIET_TO_MIN = 6 * 60 + 30
 /** Remembered note ids per device: more than one local day can produce (5 sensor kinds + 6 slots + 16 AI hours). */
 const SENT_MAX = 32
+/** Remembered Copy presses per device. The firmware keeps at most 8 unsent, so a repeated one is always in here. */
+const PRESSES_MAX = 16
+/** A Copy made without Wi-Fi arrives late. Older than this, the device clock is wrong rather than the press old. */
+export const COPY_MAX_AGE_S = 7 * 86400
 /** "Falling quickly" in weather reports: more than 3.5 hPa in 3 hours. */
 export const PRESSURE_FALL_HPA = 3.6
 
@@ -69,6 +73,8 @@ export interface LotDevice {
   q: QueuedNote[]
   // ids of the site's own notes (rules, AI) already handed out, newest last, so none is delivered twice
   sent?: string[]
+  // ids of the Copy presses already logged, newest last
+  cp?: string[]
   // pressure samples [unix s, hPa] of the last 4 hours, at most one per 30 minutes
   pr?: Array<[number, number]>
 }
@@ -142,6 +148,12 @@ export function addPressure(dev: LotDevice, p: number | undefined, nowS: number)
 export function pressureFalling(dev: Pick<LotDevice, 'pr' | 'last'>, nowS: number): boolean {
   const old = (dev.pr || []).find(([at]) => nowS - at >= 2.5 * 3600 && nowS - at <= 4 * 3600)
   return !!old && dev.last?.p !== undefined && old[1] - dev.last.p >= PRESSURE_FALL_HPA
+}
+
+/** When the note was copied, if the device knows it. Undefined: use the time of arrival. */
+export function pressTime(at: unknown, nowS: number): number | undefined {
+  if (typeof at !== 'number' || !Number.isInteger(at) || at < nowS - COPY_MAX_AGE_S || at > nowS + 300) return undefined
+  return Math.min(at, nowS)
 }
 
 /**
@@ -317,7 +329,14 @@ export async function deviceRoutes(fastify: FastifyInstance) {
     const { user, devices, dev } = req.lotDevice
     const t = compressNote(req.body?.t)
     if (!t) return reply.throw.badParams('t required')
-    const context = await getLogContext(user).catch(() => ({}))
+    // Firmware 0.1.7 stores every press and sends it until it gets a reply. If only the reply was lost, the press is here.
+    const press = typeof req.body?.c === 'string' ? req.body.c.slice(0, 24) : undefined
+    if (press && dev.cp?.includes(press)) return { ok: true, dup: true }
+    const nowS = Math.floor(Date.now() / 1000)
+    const at = pressTime(req.body?.at, nowS)
+    // The context (weather, date, hour) describes now. For a press that waited, no context is better than a wrong one.
+    const late = at !== undefined && nowS - at > 30 * 60
+    const context = late ? {} : await getLogContext(user).catch(() => ({}))
     const log = await fastify.models.Log.create({
       userId: user.id,
       event: 'device_copy',
@@ -328,7 +347,9 @@ export async function deviceRoutes(fastify: FastifyInstance) {
         noteId: typeof req.body?.id === 'string' ? req.body.id.slice(0, 40) : undefined,
       },
       context: context as any,
+      ...(at === undefined ? {} : { createdAt: new Date(at * 1000) }),
     })
+    if (press) dev.cp = [...(dev.cp || []), press].slice(-PRESSES_MAX)
     dev.lastSeenAt = new Date().toISOString()
     await saveDevices(user, devices)
     return { ok: true, id: log.id }

@@ -13,6 +13,7 @@
 #include <Wire.h>
 #include <Preferences.h>
 #include <esp_sleep.h>
+#include <sys/time.h>
 #include <esp_ota_ops.h>
 #include <driver/gpio.h>
 #include <Adafruit_SharpMem.h>
@@ -23,6 +24,7 @@
 #include "bq25120a.h"
 #include "note_layout.h"
 #include "haptic.h"
+#include "copy_queue.h"
 #include "ota_key.h"
 
 static Adafruit_SharpMem lcd(PIN_LCD_SCK, PIN_LCD_MOSI, PIN_LCD_CS, LCD_W, LCD_H);
@@ -34,6 +36,8 @@ RTC_DATA_ATTR static uint32_t bootCount = 0;
 RTC_DATA_ATTR static uint32_t nextPollS = DEFAULT_POLL_S;
 RTC_DATA_ATTR static uint8_t probationWakes = 0;   // wakes of a new image that has not reached the site yet (FW-06)
 RTC_DATA_ATTR static bool lcdDrawn = false;   // false after power-on: the panel memory is undefined until the first refresh
+RTC_DATA_ATTR static bool keyHeld = false;    // Copy was still down when we went to sleep: the next key wake is its release
+RTC_DATA_ATTR static bool sendsLater = false; // the footer on screen says that a Copy is waiting for Wi-Fi
 static rv3028::Result rtcState = rv3028::ERR_BUS;
 static bq25120a::Status chg = {bq25120a::READY, false, false, 0};
 static bq25120a::Result chgState = bq25120a::ERR_BUS;
@@ -226,7 +230,11 @@ static void serialConsole(uint32_t windowMs) {
       nvs.putString(NVS_PASS, sp > 0 ? line.substring(sp + 1) : "");
       Serial.println("OK wifi");
     } else if (line.startsWith("token ")) {
-      nvs.putString(NVS_TOKEN, line.substring(6));
+      const String t = line.substring(6);
+      if (t != nvs.getString(NVS_TOKEN, "")) {   // maybe another account: it must not receive the old owner's notes
+        nvs.remove(NVS_COPYQ); nvs.remove(NVS_LAST_ID); nvs.remove(NVS_LAST_TXT);
+      }
+      nvs.putString(NVS_TOKEN, t);
       Serial.println("OK token");
     } else if (line == "status") {
       { WireBus<bq25120a::ADDR> cb; chgState = bq25120a::readStatus(cb, chg); }
@@ -257,67 +265,72 @@ static void serialConsole(uint32_t windowMs) {
   }
 }
 
-// ---------------------------------------------------------------- main
-void setup() {
-  bootCount++;
-  Serial.begin(115200);
-  nvs.begin(NVS_NS, false);
-  pinMode(PIN_BUTTON, INPUT_PULLUP);
-  releaseSleepPins();
-  digitalWrite(PIN_CHG_CD, HIGH);    // BQ25120A active-battery mode: I²C on (charger pulls it low on the dock)
-  Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
-  lcdVcomSetup();                    // FW-03: before the first lcd.refresh()
+// ---------------------------------------------------------------- Copy key (FW-20, rules in copy_queue.h)
+static copyq::Queue copies;
+static copyq::Key key;
+static volatile bool keyPressed = false;       // a press while awake: nothing else would notice it
+static String lastId, lastTxt;                 // the note on screen
+static const char* copyFooter = nullptr;       // set when a Copy of the note on screen has news to show
+static bool notSaved = false;                  // the last press found the queue full; sending the others does not change that
 
-  esp_sleep_wakeup_cause_t cause = esp_sleep_get_wakeup_cause();
-  bool buttonWake = cause == ESP_SLEEP_WAKEUP_EXT0;
-  if (cause == ESP_SLEEP_WAKEUP_UNDEFINED) serialConsole(3000); // cold boot: 3 s provisioning window
+static void onKeyEdge() { if (key.edge(digitalRead(PIN_BUTTON) == LOW, millis())) keyPressed = true; }
 
-  String token = nvs.getString(NVS_TOKEN, "");
-  if (token.isEmpty()) {
-    drawNote("Pair me.", "lot-systems.com");
-    serialConsole(120000);
+static void saveCopies() {
+  if (copies.size()) nvs.putBytes(NVS_COPYQ, copies.data(), copies.bytes());
+  else nvs.remove(NVS_COPYQ);
+}
+
+// Stores the press, then buzzes: one buzz means "safe on the device", three mean "not saved".
+static void keepCopy() {
+  if (!lastTxt.length()) return;
+  char press[20];
+  snprintf(press, sizeof press, "c-%08x%08x", (unsigned)esp_random(), (unsigned)esp_random());
+  const bool ok = copies.push(press, lastId.c_str(), lastTxt.c_str(), (uint32_t)time(nullptr));
+  if (ok) saveCopies();
+  notSaved = !ok;
+  copyFooter = ok ? "SAVED, SENDS LATER" : "NOT SAVED: 8 WAITING";
+  buzz(ok ? 1 : 3);
+}
+
+static void takePress() {
+  if (!keyPressed) return;
+  keyPressed = false;
+  keepCopy();
+}
+
+// Oldest first. Stops at the first one that has to wait.
+static void sendCopies() {
+  while (copies.size()) {
+    const int http = api.copy(copies.front());
+    const copyq::Outcome o = copyq::outcome(http);
+    if (o == copyq::RETRY) { if (http == 401 && copyFooter && !notSaved) copyFooter = "NOT PAIRED"; return; }
+    copies.pop();
+    saveCopies();
+    if (copies.size() == 0 && !notSaved && (copyFooter || sendsLater)) copyFooter = o == copyq::SENT ? "COPIED > LOG" : "COPY FAILED";
   }
-  api.begin(nvs.getString(NVS_TOKEN, ""));
+}
 
-  LotTelemetry tel = sense();
-  String lastId = nvs.getString(NVS_LAST_ID, "");
-  String lastTxt = nvs.getString(NVS_LAST_TXT, "");
+static void showCopyState() {
+  if (!copyFooter) return;
+  sendsLater = copies.size() > 0 && !notSaved;
+  drawNote(lastTxt, copyFooter);
+  copyFooter = nullptr;
+  notSaved = false;
+}
 
-  bool reachedSite = false;
-  if (wifiUp()) {
-    if (buttonWake && lastTxt.length()) {
-      // "Copy": send the note on screen to the Log tab.
-      bool ok = api.copy(lastId, lastTxt);
-      buzz(ok ? 1 : 3);
-      drawNote(lastTxt, ok ? "COPIED > LOG" : "COPY FAILED");
-    }
-    api.telemetry(tel);
-    LotMessage m;
-    if (api.pull(m, LOT_PULL_AI, lastId)) {
-      reachedSite = true;
-      nextPollS = m.nextPollS;
-      if (m.has && m.id != lastId) {
-        nvs.putString(NVS_LAST_ID, m.id);
-        nvs.putString(NVS_LAST_TXT, m.text);
-        drawNote(m.text, "LOT");
-        buzz(m.priority >= 2 ? 2 : 1);  // pager buzz
-      }
-      judgeNewImage(true);
-      if (m.update.length()) maybeUpdate(m.update);   // restarts on success
-    }
-    wifiDown();
-  } else if (buttonWake) {
-    drawNote(lastTxt.length() ? lastTxt : "No Wi-Fi", "OFFLINE");
+static void goToSleep() {
+  // Read the key first: a press after this line either sets keyPressed or is still down and wakes us at once.
+  for (;;) {
+    keyHeld = digitalRead(PIN_BUTTON) == LOW;
+    if (!keyPressed) break;
+    takePress();
+    showCopyState();
   }
-
-  if (!reachedSite) judgeNewImage(false);   // may go back to the previous firmware and restart
-
-  // First wake after power-on with nothing new to show: draw something, or the panel would show random pixels.
-  if (!lcdDrawn) drawNote(lastTxt.length() ? lastTxt : "Ready.", "LOT");
-
-  // Deep sleep: timer + Copy button (EXT0, active low). Typical sleep ≈ 10–20 µA system.
+  // Deep sleep: timer + Copy button. Typical sleep ≈ 10–20 µA system.
   esp_sleep_enable_timer_wakeup((uint64_t)constrain(nextPollS, 60u, 3600u) * 1000000ULL);
-  esp_sleep_enable_ext0_wakeup((gpio_num_t)PIN_BUTTON, 0);
+  // The wake is on the level, not the edge. A key that stays down would wake the device again and again and fill the
+  // Log tab, so then we wait for the release instead.
+  esp_sleep_enable_ext0_wakeup((gpio_num_t)PIN_BUTTON, keyHeld ? 1 : 0);
   // Dock: BQ25120A /INT pulses low on a status change. Tap wake (LIS2DUX12 INT1) joins the mask only
   // once FW-09 sets INT1 active-low: its power-on default is push-pull active-high, idle LOW, which
   // would wake the device at once in a loop.
@@ -330,6 +343,86 @@ void setup() {
   holdSleepPins();
   Serial.flush();
   esp_deep_sleep_start();
+}
+
+// ---------------------------------------------------------------- main
+void setup() {
+  bootCount++;
+  Serial.begin(115200);
+  nvs.begin(NVS_NS, false);
+  pinMode(PIN_BUTTON, INPUT_PULLUP);
+  releaseSleepPins();
+
+  esp_sleep_wakeup_cause_t cause = esp_sleep_get_wakeup_cause();
+  bool buttonWake = cause == ESP_SLEEP_WAKEUP_EXT0;
+  if (buttonWake && keyHeld && digitalRead(PIN_BUTTON) == HIGH) goToSleep();   // only the release of a long press
+  attachInterrupt(PIN_BUTTON, onKeyEdge, CHANGE);
+
+  digitalWrite(PIN_CHG_CD, HIGH);    // BQ25120A active-battery mode: I²C on (charger pulls it low on the dock)
+  Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
+  lcdVcomSetup();                    // FW-03: before the first lcd.refresh()
+
+  if (cause == ESP_SLEEP_WAKEUP_UNDEFINED) serialConsole(3000); // cold boot: 3 s provisioning window
+
+  String token = nvs.getString(NVS_TOKEN, "");
+  if (token.isEmpty()) {
+    drawNote("Pair me.", "lot-systems.com");
+    serialConsole(120000);
+  }
+  api.begin(nvs.getString(NVS_TOKEN, ""));
+
+  lastId = nvs.getString(NVS_LAST_ID, "");
+  lastTxt = nvs.getString(NVS_LAST_TXT, "");
+  copies.loaded(nvs.getBytes(NVS_COPYQ, copies.data(), copyq::Queue::capacity()));
+  if (buttonWake) keepCopy();          // first of all, so the buzz answers the finger
+
+  LotTelemetry tel = sense();
+  bool reachedSite = false;
+  String update;
+  if (wifiUp()) {
+    takePress();
+    sendCopies();
+    api.telemetry(tel);
+    LotMessage m;
+    if (api.pull(m, LOT_PULL_AI, lastId)) {
+      reachedSite = true;
+      nextPollS = m.nextPollS;
+      update = m.update;
+      if (m.serverTime >= copyq::CLOCK_SET) {   // the clock runs on in deep sleep; it dates presses made offline
+        const timeval tv = {(time_t)m.serverTime, 0};
+        settimeofday(&tv, nullptr);
+      }
+      if (m.has && m.id != lastId) {
+        takePress();                   // pressed before the new note came: copy the note the finger meant
+        lastId = m.id;
+        lastTxt = m.text;
+        nvs.putString(NVS_LAST_ID, lastId);
+        nvs.putString(NVS_LAST_TXT, lastTxt);
+        drawNote(lastTxt, "LOT");
+        copyFooter = nullptr;
+        notSaved = false;
+        sendsLater = false;
+        buzz(m.priority >= 2 ? 2 : 1);  // pager buzz
+      }
+      judgeNewImage(true);
+    }
+    takePress();
+    sendCopies();
+    showCopyState();
+    if (update.length()) maybeUpdate(update);   // restarts on success
+    wifiDown();
+  } else if (buttonWake && !lastTxt.length()) {
+    drawNote("No Wi-Fi", "OFFLINE");
+  }
+  takePress();
+  showCopyState();
+
+  if (!reachedSite) judgeNewImage(false);   // may go back to the previous firmware and restart
+
+  // First wake after power-on with nothing new to show: draw something, or the panel would show random pixels.
+  if (!lcdDrawn) drawNote(lastTxt.length() ? lastTxt : "Ready.", "LOT");
+
+  goToSleep();
 }
 
 void loop() {}

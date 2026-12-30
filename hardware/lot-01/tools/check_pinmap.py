@@ -15,6 +15,7 @@ for r in rows:
     if g not in VALID: err.append(f"GPIO{g} does not exist on ESP32-S3")
     if g in FLASH_PSRAM: err.append(f"GPIO{g} ({r['signal']}) is used by in-package flash/PSRAM")
     if g in (45, 46): err.append(f"GPIO{g} is a strapping pin (VDD_SPI / boot): keep unconnected")
+    if g == 0 and r["dir"] != "out": err.append(f"GPIO0 is the boot strapping pin: {r['signal']} can hold it low at power-up and start the ROM loader (Session 15)")
     if g in seen: err.append(f"GPIO{g} assigned twice: {seen[g]} and {r['signal']}")
     seen[g] = r["signal"]
     if r["wake"] and g not in RTC: err.append(f"{r['signal']} wakes from deep sleep but GPIO{g} is not an RTC GPIO")

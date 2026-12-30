@@ -65,6 +65,10 @@ jobs:
         run: |
           g++ -std=c++11 -Wall -Wextra -Werror -I hardware/lot-01/firmware/src \
             hardware/lot-01/tests/haptic_test.cpp -o /tmp/hp && /tmp/hp
+      - name: Stored Copy presses and key bounce (FW-20, C++)
+        run: |
+          g++ -std=c++11 -Wall -Wextra -Werror -fsanitize=address,undefined -I hardware/lot-01/firmware/src \
+            hardware/lot-01/tests/copy_queue_test.cpp -o /tmp/cq && /tmp/cq
       - name: Note layout on the 128x128 screen (C++)
         run: |
           g++ -std=c++11 -Wall -Wextra -Werror -fsanitize=address,undefined -I hardware/lot-01/firmware/src \
