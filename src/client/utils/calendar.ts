@@ -386,6 +386,26 @@ export function stageWindow(e: CalendarEntry, stage: AlertStage): [number, numbe
   return [e.at, e.at + T0_GRACE_MS]
 }
 
+const ROUTINE_AUTOHIDE_MS = 30_000
+const PRIORITY_AUTOHIDE_MS = 120_000
+
+/**
+ * A ROUTINE / PRIORITY alert may leave the screen: it was in view long enough, or its moment
+ * is over (T-0 reached, day ended). `seenSince` is null while the tab is hidden.
+ */
+export function alertExpired(
+  e: CalendarEntry,
+  stage: AlertStage,
+  firedAt: number,
+  seenSince: number | null,
+  nowMs: number
+): boolean {
+  const w = stageWindow(e, stage)
+  if (w && nowMs >= w[1]) return true
+  if (seenSince === null) return false
+  return nowMs - Math.max(firedAt, seenSince) >= (stage === 'day' ? ROUTINE_AUTOHIDE_MS : PRIORITY_AUTOHIDE_MS)
+}
+
 /** Dedup key. rev '' keeps the v2 format so alerts fired before edits existed still count. */
 export const alertKey = (entryId: string, stage: AlertStage, rev = '') =>
   rev ? `${entryId}@${rev}:${stage}` : `${entryId}:${stage}`

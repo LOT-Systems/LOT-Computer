@@ -1613,37 +1613,62 @@ export default async (fastify: FastifyInstance) => {
   )
 
   // Calendar — dedicated read so entries never fall out of the 500-row /logs window.
-  // Returns entries, edits, status changes and recent fired alerts (oldest first).
-  // Tracked time is likewise limited to 60 days here.
-  // Alerts only matter for dedup inside the 7-day MISSED window, so older ones are left
-  // out here (they stay in the Log) and cannot crowd entries out of the row limit.
+  // Returns entries, edits, status changes, recent fired alerts and tracked time (oldest first).
+  // Read in two parts, so the daily rows can never crowd out the ones an entry is built from:
+  // 1. entries, edits, ended series, and statuses of days from 60 days ago onward;
+  // 2. older statuses (past days only), alerts of 14 days (dedup needs 7), tracked time of 60 days.
+  // The Log itself keeps everything.
   fastify.get('/calendar', async (req: FastifyRequest) => {
-    const logs = await fastify.models.Log.findAll({
-      where: {
-        userId: req.user.id,
-        [Op.or]: [
-          { event: { [Op.in]: ['calendar_entry', 'calendar_status', 'calendar_edit'] } },
-          {
-            event: 'calendar_alert',
-            createdAt: { [Op.gte]: dayjs().subtract(14, 'days').toDate() },
-          },
-          {
-            event: 'calendar_track',
-            createdAt: { [Op.gte]: dayjs().subtract(60, 'days').toDate() },
-          },
-        ],
-      },
-      attributes: ['id', 'event', 'text', 'metadata', 'createdAt'],
-      order: [['createdAt', 'DESC']],
-      limit: 3000,
-    })
-    return logs.reverse().map((l) => ({
-      id: l.id,
-      event: l.event,
-      text: l.text,
-      metadata: l.metadata,
-      createdAt: l.createdAt,
-    }))
+    const daysAgo = (n: number) => dayjs().subtract(n, 'days')
+    const attributes = ['id', 'event', 'text', 'metadata', 'createdAt']
+    const statusDay = daysAgo(60).format('YYYY-MM-DD')
+    const [definitions, daily] = await Promise.all([
+      fastify.models.Log.findAll({
+        where: {
+          userId: req.user.id,
+          [Op.or]: [
+            { event: { [Op.in]: ['calendar_entry', 'calendar_edit'] } },
+            {
+              event: 'calendar_status',
+              [Op.or]: [
+                { 'metadata.endFrom': { [Op.ne]: null } },
+                { 'metadata.date': { [Op.gte]: statusDay } },
+                { 'metadata.date': null },
+              ],
+            },
+          ],
+        } as any,
+        attributes,
+        order: [['createdAt', 'DESC']],
+        limit: 20000,
+      }),
+      fastify.models.Log.findAll({
+        where: {
+          userId: req.user.id,
+          [Op.or]: [
+            {
+              event: 'calendar_status',
+              'metadata.endFrom': null,
+              'metadata.date': { [Op.lt]: statusDay },
+            },
+            { event: 'calendar_alert', createdAt: { [Op.gte]: daysAgo(14).toDate() } },
+            { event: 'calendar_track', createdAt: { [Op.gte]: daysAgo(60).toDate() } },
+          ],
+        } as any,
+        attributes,
+        order: [['createdAt', 'DESC']],
+        limit: 3000,
+      }),
+    ])
+    return [...definitions, ...daily]
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+      .map((l) => ({
+        id: l.id,
+        event: l.event,
+        text: l.text,
+        metadata: l.metadata,
+        createdAt: l.createdAt,
+      }))
   })
 
   fastify.put(

@@ -3,7 +3,7 @@
  *
  * Creates throwaway users, so run it against a DISPOSABLE local database only:
  *   DATABASE_URL=postgres://…@127.0.0.1/lot BASE_URL=http://127.0.0.1:4455 \
- *     [SHOTS=dir] node scripts/tests/calendar-live.cjs [api|alerts|devices|clock|repeat|series|lead|v10|v11|v12|waiting|widgets|phone …]
+ *     [SHOTS=dir] node scripts/tests/calendar-live.cjs [api|alerts|devices|clock|repeat|series|lead|v10|v11|v12|waiting|hidden|longterm|widgets|phone …]
  * Needs the built server running (NODE_ENV not "production") and Playwright installed.
  */
 const { randomUUID } = require('crypto')
@@ -17,7 +17,7 @@ const SHOTS = process.env.SHOTS
 // server start, or wait a minute between parts.
 const OTHER_FEEDS =
   /\/api\/(stats|community-emotion|memory|narrative|weather|user-stats|quantum-intent|os\/|system\/|cohorts|patterns|pattern-evolution|user-profile|emotional-checkins|theme-change)/
-const PARTS = process.argv.length > 2 ? process.argv.slice(2) : ['api', 'alerts', 'devices', 'clock', 'repeat', 'series', 'lead', 'v10', 'v11', 'v12', 'waiting', 'widgets', 'phone']
+const PARTS = process.argv.length > 2 ? process.argv.slice(2) : ['api', 'alerts', 'devices', 'clock', 'repeat', 'series', 'lead', 'v10', 'v11', 'v12', 'waiting', 'hidden', 'longterm', 'widgets', 'phone']
 const dbUrl = new URL(process.env.DATABASE_URL)
 if (!['127.0.0.1', 'localhost'].includes(dbUrl.hostname)) throw new Error('Refusing: DATABASE_URL is not local')
 
@@ -122,6 +122,37 @@ async function api() {
   )
   check("feed holds only this user's rows", feed.filter((l) => l.event === 'calendar_alert').length === 3)
   check('feed needs a session', (await fetch(`${BASE}/api/calendar`)).status === 401)
+}
+
+async function longterm() {
+  console.log('\nLONG TERM')
+  // Definitions first, then more daily rows than the old 3,000-row feed could hold.
+  const u = await makeUser()
+  const ago = (d) => new Date(Date.now() - d * 86400000)
+  const day = (d) => dateKey(ago(d))
+  const series = await addLog(u.id, 'calendar_entry', { date: day(900), time: '09:00', text: 'Old series', entryType: 'task', repeat: 'daily' }, ago(900))
+  const ended = await addLog(u.id, 'calendar_entry', { date: day(900), time: '09:00', text: 'Ended series', entryType: 'task', repeat: 'daily' }, ago(900))
+  await addLog(u.id, 'calendar_edit', { entryId: series, reason: 'edit', editFrom: day(800), set: { time: '10:00' }, date: day(800), time: '10:00' }, ago(800))
+  await addLog(u.id, 'calendar_status', { entryId: ended, status: 'cancelled', endFrom: day(800), date: day(800) }, ago(800))
+  const far = await addLog(u.id, 'calendar_entry', { date: day(-30), text: 'Far', entryType: 'task' }, ago(900))
+  await addLog(u.id, 'calendar_status', { entryId: far, status: 'cancelled', date: day(-30) }, ago(890))
+  await db.query(
+    `insert into logs (id,"userId",event,text,metadata,"createdAt","updatedAt")
+     select gen_random_uuid(), $1, 'calendar_status', 'x', jsonb_build_object('entryId', $2 || '#' || d, 'status', 'done', 'date', d), t, t
+     from (select to_char(now() - (i % 700 + 61) * interval '1 day', 'YYYY-MM-DD') d, now() - (i % 700 + 61) * interval '1 day' t from generate_series(1, 3500) i) x`,
+    [u.id, String(series)]
+  )
+  await addLog(u.id, 'calendar_status', { entryId: `${series}#${day(1)}`, status: 'done', date: day(1) })
+  const started = Date.now()
+  const feed = await fetch(`${BASE}/api/calendar`, { headers: { cookie: `auth_token=${u.token}` } }).then((r) => r.json())
+  console.log(`  note  ${feed.length} rows in ${Date.now() - started} ms`)
+  const has = (event, id, extra = () => true) => feed.some((l) => l.event === event && (l.id === id || l.metadata.entryId === id) && extra(l.metadata))
+  check('after 3,500 daily rows: the series is still there', has('calendar_entry', series))
+  check('… with its series edit', has('calendar_edit', series, (m) => m.set?.time === '10:00'))
+  check('… an ended series stays ended', has('calendar_status', ended, (m) => !!m.endFrom))
+  check('… a cancelled future entry stays cancelled', has('calendar_status', far, (m) => m.status === 'cancelled'))
+  check('… yesterday is still done', has('calendar_status', `${series}#${day(1)}`))
+  check('feed stays oldest first, no row twice', feed.every((l, i) => !i || feed[i - 1].createdAt <= l.createdAt) && new Set(feed.map((l) => l.id)).size === feed.length)
 }
 
 async function open(browser, user, viewport, timezoneId = Intl.DateTimeFormat().resolvedOptions().timeZone) {
@@ -801,6 +832,78 @@ async function ui(part) {
       check('no page errors', !w.page.errors.length, w.page.errors)
       await w.ctx.close()
     }
+    if (part === 'hidden') {
+      // Playwright keeps every tab visible, so a hidden tab is simulated: the page reports itself
+      // hidden, and page timers run at most once every 20 s (Chrome: once a minute after 5 min).
+      const hide = (slow) => {
+        window.__hidden = true
+        Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get: () => window.__hidden })
+        Object.defineProperty(Document.prototype, 'visibilityState', { configurable: true, get: () => (window.__hidden ? 'hidden' : 'visible') })
+        window.__show = () => {
+          window.__hidden = false
+          document.dispatchEvent(new Event('visibilitychange'))
+        }
+        const interval = window.setInterval
+        const timeout = window.setTimeout
+        if (slow) {
+          window.setInterval = (fn, ms, ...a) => interval(fn, Math.max(ms || 0, 20000), ...a)
+          window.setTimeout = (fn, ms, ...a) => timeout(fn, ms > 1000 ? Math.max(ms, 20000) + 5000 : ms, ...a)
+        } else window.setInterval = (fn, ms, ...a) => interval(fn, ms === 120000 ? 4000 : ms, ...a) // the feed poll, sooner
+      }
+      const size = { width: 1280, height: 900 }
+      const timing = async () => {
+        const u = await makeUser()
+        const at = new Date(Date.now() + 14000)
+        const id = await addLog(u.id, 'calendar_entry', { date: dateKey(at), time: timeKey(at), at: at.toISOString(), text: 'On the dot', entryType: 'call', lead: 0 })
+        const { ctx, page } = await open(browser, u, size)
+        await page.addInitScript(hide, true)
+        await page.goto(BASE)
+        const row = await until(async () => (await rows(u.id, 'calendar_alert')).find((r) => r.metadata.entryId === id), 40000)
+        const late = row ? new Date(row.createdAt) - at : null
+        check('hidden tab, slowed timers: FLASH within 1.5 s of T-0', late !== null && late >= 0 && late < 1500, late)
+        check('no page errors', !page.errors.length, page.errors)
+        await ctx.close()
+      }
+      const sync = async () => {
+        const u = await makeUser()
+        const { ctx, page } = await open(browser, u, size)
+        await page.addInitScript(hide, false)
+        const loaded = page.waitForResponse((r) => r.url().endsWith('/api/calendar'))
+        await page.goto(BASE)
+        await loaded
+        await page.waitForTimeout(1000)
+        const id = await addEntry(u.id, 'Added on the phone', now)
+        const flash = page.locator('.lot-cal-in', { hasText: 'Added on the phone' })
+        const shown = await until(async () => !!(await flash.count()), 22000)
+        check('hidden tab: an entry added on another device alerts here', shown)
+        await addLog(u.id, 'calendar_status', { entryId: id, status: 'done', date: dateKey(now) }, new Date())
+        check('… and closes when done there', shown && (await until(async () => !(await flash.count()), 22000)))
+        await ctx.close()
+      }
+      const unseen = async () => {
+        // The 08:00 alert of an all-day entry, in a time zone where it is due now.
+        const h = new Date().getUTCHours()
+        const offset = (12 - h + 24) % 24 > 12 ? ((12 - h + 24) % 24) - 24 : (12 - h + 24) % 24
+        const zone = `Etc/GMT${offset > 0 ? '-' : '+'}${Math.abs(offset)}`
+        const local = new Date(Date.now() + offset * 3600000).toISOString().slice(0, 10)
+        const u = await makeUser()
+        await addLog(u.id, 'calendar_entry', { date: local, text: 'All-day note', entryType: 'note' })
+        const { ctx, page } = await open(browser, u, size, offset ? zone : 'UTC')
+        await page.addInitScript(hide, false)
+        await page.goto(BASE)
+        const card = page.locator('.lot-cal-in', { hasText: 'All-day note' })
+        await card.waitFor({ timeout: 20000 })
+        await page.waitForTimeout(33000)
+        const kept = await card.count()
+        check('hidden tab: a ROUTINE alert waits until it is seen', kept === 1)
+        await page.evaluate(() => window.__show())
+        await page.waitForTimeout(5000)
+        check('… and stays readable once the tab is opened', (await card.count()) === 1)
+        check('… then leaves by itself', kept === 1 && (await until(async () => !(await card.count()), 30000)))
+        await ctx.close()
+      }
+      await Promise.all([timing(), sync(), unseen()])
+    }
     if (part === 'widgets') {
       // Other System widgets must not crash and take the Calendar down with them.
       const u = await makeUser()
@@ -874,7 +977,7 @@ async function ui(part) {
 ;(async () => {
   await db.connect()
   try {
-    for (const part of PARTS) await (part === 'api' ? api() : ui(part))
+    for (const part of PARTS) await (part === 'api' ? api() : part === 'longterm' ? longterm() : ui(part))
   } finally {
     await db.end()
   }

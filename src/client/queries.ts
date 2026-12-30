@@ -153,6 +153,8 @@ export type CalendarLog = {
 export const useCalendar = createQuery<CalendarLog[]>('/api/calendar', {
   refetchOnWindowFocus: true,
   refetchInterval: 2 * 60 * 1000,
+  // Also in a hidden tab: it must learn of entries added, moved or closed on another device.
+  refetchIntervalInBackground: true,
   staleTime: 30 * 1000,
 })
 

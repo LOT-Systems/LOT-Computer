@@ -40,6 +40,9 @@
  *
  * v12: OS notifications go through the service worker, so they also work on phones, and close once
  * the alert is handled. An alert logged first by another device is still shown here. The tab title names a waiting alert. Past four alerts the rest are counted.
+ *
+ * v13: hidden tabs. Alerts are timed by a worker, so they fire on the second there too, and an
+ * alert that hides by itself only starts counting once the tab is looked at.
  */
 
 import * as React from 'react'
@@ -61,6 +64,7 @@ import {
   readOpenAlerts,
   readOutbox,
   releaseOpenAlert,
+  wakeAt,
   withFireLock,
   writeLocalFired,
 } from '#client/stores/calendar'
@@ -74,6 +78,7 @@ import {
   stageLabel,
   STAGE_PRIORITY,
   TYPE_CODE,
+  alertExpired,
   alertKey,
   alertLogText,
   Run,
@@ -98,8 +103,6 @@ import {
 } from '#client/utils/calendar'
 
 const TICK_MS = 15_000
-const ROUTINE_AUTOHIDE_MS = 30_000
-const PRIORITY_AUTOHIDE_MS = 120_000
 const OUTBOX_RETRY_MS = 60_000
 const MAX_VISIBLE = 4
 /** Stages that stay on screen until ACK. */
@@ -426,6 +429,8 @@ export function CalendarAlerts() {
 
   const [dispatches, setDispatches] = React.useState<Dispatch[]>([])
   const [now, setNow] = React.useState(() => Date.now())
+  /** When this tab last came into view; null while it is hidden. */
+  const seenSinceRef = React.useRef<number | null>(document.hidden ? null : Date.now())
   const firedRef = React.useRef<Set<string>>(new Set(readLocalFired()))
 
   // `today` keeps repeating entries expanding in a tab that stays open for weeks,
@@ -544,6 +549,7 @@ export function CalendarAlerts() {
     check()
     const id = setInterval(check, TICK_MS)
     const onVis = () => {
+      seenSinceRef.current = document.hidden ? null : Date.now()
       if (!document.hidden) check()
     }
     const onOnline = () => {
@@ -560,23 +566,18 @@ export function CalendarAlerts() {
   }, [check])
 
   // Fire on time: wake up when the next alert opens. The poll above stays as the safety net.
-  // Re-armed on every poll, so a timer is only needed for alerts opening before the next one.
-  React.useEffect(() => {
-    const next = nextAlertAt(entries, now)
-    const wait = next === null ? Infinity : next - Date.now()
-    if (wait > 2 * TICK_MS) return
-    const id = setTimeout(check, Math.max(0, wait))
-    return () => clearTimeout(id)
-  }, [entries, now, check])
+  const next = nextAlertAt(entries, now)
+  React.useEffect(() => (next === null ? undefined : wakeAt(next, check)), [next, check])
 
   // Auto-retire ROUTINE/PRIORITY dispatches; FLASH waits for ACK.
   React.useEffect(() => {
     setDispatches((prev) => {
-      const next = prev.filter((d) => {
-        if (STICKY.includes(d.stage) || d.unsaved) return true
-        const ttl = d.stage === 'day' ? ROUTINE_AUTOHIDE_MS : PRIORITY_AUTOHIDE_MS
-        return now - d.firedAt < ttl
-      })
+      const next = prev.filter(
+        (d) =>
+          STICKY.includes(d.stage) ||
+          d.unsaved ||
+          !alertExpired(d.entry, d.stage, d.firedAt, seenSinceRef.current, now)
+      )
       return next.length === prev.length ? prev : next
     })
   }, [now])

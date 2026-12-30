@@ -154,6 +154,53 @@ export function withFireLock(fn: () => void): void {
   }
 }
 
+// ── Alert timer ─────────────────────────────────────────────────────────────
+
+let timerWorker: Worker | null | undefined
+let timerId = 0
+const wakes = new Map<number, () => void>()
+
+function getTimerWorker(): Worker | null {
+  if (timerWorker !== undefined) return timerWorker
+  timerWorker = null
+  try {
+    const worker = new Worker('/calendar-timer.js')
+    worker.onmessage = (e) => wakes.get(e.data?.id)?.()
+    worker.onerror = () => (timerWorker = null) // the page timer below still runs
+    timerWorker = worker
+  } catch {}
+  return timerWorker
+}
+
+/**
+ * Call `fn` once at `at` (ms epoch), on time also in a hidden tab, where browsers slow page
+ * timers to about one a minute. A page timer runs alongside in case the worker cannot start.
+ * Returns the cancel function.
+ */
+export function wakeAt(at: number, fn: () => void): () => void {
+  const id = ++timerId
+  let timeout: ReturnType<typeof setTimeout>
+  const cancel = () => {
+    if (!wakes.delete(id)) return
+    clearTimeout(timeout)
+    timerWorker?.postMessage({ id })
+  }
+  const run = () => {
+    cancel()
+    fn()
+  }
+  // Never early, and at most an hour at a time: setTimeout overflows past 24.8 days.
+  const arm = () => {
+    const wait = at - Date.now()
+    if (wait <= 0 && timeout !== undefined) return run()
+    timeout = setTimeout(arm, Math.min(Math.max(0, wait), 3600_000))
+  }
+  wakes.set(id, run)
+  arm()
+  getTimerWorker()?.postMessage({ id, at })
+  return cancel
+}
+
 // ── Alert outbox ────────────────────────────────────────────────────────────
 
 export type AlertLogPayload = { text: string; event: string; metadata: Record<string, any> }

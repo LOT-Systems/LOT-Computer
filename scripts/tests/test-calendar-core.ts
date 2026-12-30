@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict'
 import {
   CalendarLogLike,
+  alertExpired,
   alertKey,
   alertLogText,
   buildEntries,
@@ -551,6 +552,17 @@ ok('logged seconds ago by another device: due here too; after two minutes it is 
   // An early alert never hides the FLASH, and a late FLASH is never reported as missed.
   assert.deepEqual(due(L(2026, 12, 12, 16), 't15', L(2026, 12, 12, 15, 59)), ['t0'])
   assert.deepEqual(due(L(2026, 12, 12, 17), 't0', L(2026, 12, 12, 16, 59)), [])
+})
+
+ok('alerts that hide by themselves: counted from when they are seen, gone once their moment is over', () => {
+  const e = buildEntries([entry('2026-12-12', '16:00', L(2026, 12, 11))], L(2026, 12, 12))[0]
+  const fired = +L(2026, 12, 12, 15, 45)
+  const at = (min: number, sec = 0) => +L(2026, 12, 12, 15, min) + sec * 1000
+  assert.equal(alertExpired(e, 't15', fired, fired - 1000, at(46, 59)), false)
+  assert.equal(alertExpired(e, 't15', fired, fired - 1000, at(47)), true)
+  assert.equal(alertExpired(e, 't15', fired, null, at(59)), false) // hidden tab
+  assert.equal(alertExpired(e, 't15', fired, at(55), at(56)), false) // opened a minute ago
+  assert.equal(alertExpired(e, 't15', fired, null, +L(2026, 12, 12, 16)), true) // the FLASH takes over
 })
 
 console.log(`\n${n}/${n} PASS`)
