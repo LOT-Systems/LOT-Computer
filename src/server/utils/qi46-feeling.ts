@@ -45,7 +45,7 @@ const HEAVY = new RegExp(
     'stressed|stressful|overwhelmed|ashamed|shame|guilty|worthless|failure|tired|exhausted|drained|burn(?:ed|t) out|' +
     'struggling|awful|terrible|horrible|worst|worse|bad|stuck|heaviness|heavy heart|feel(?:ing)? heavy|disappointed|disappointing|' +
     'sick of|laid off|got fired|messed (?:\\w+ )?up|a fight with|fighting with|argued|nightmares?|chest (?:is|feels) tight|' +
-    'barely got out of bed|like a ghost|i miss (?:him|her|them)|rejected|ignored|unloved|bitter|embarrassed|regret|terrified|defeated|unbearable|humiliated|let everyone down|feel nothing|dreading|rough|worn (?:thin|out)|left behind|in the hospital|want(?:ed)? to scream|can\'t sleep)\\b', 'g')
+    'barely got out of bed|like a ghost|i miss (?:him|her|them)|rejected|ignored|unloved|bitter|embarrassed|regret|terrified|defeated|unbearable|humiliated|let everyone down|feel nothing|dreading|rough|worn (?:thin|out)|left behind|in the hospital|(?:hit|hits|yelled at|yells at|shouted at|shouts at|screamed at|threatened) me|want(?:ed)? to scream|can\'t sleep)\\b', 'g')
 const LOSS = [
   new RegExp(`\\b${KIN} (?:has |had |just |suddenly )*(?:died|passed away|passed(?= *$| (?:last|this|in|on|yesterday|today)\\b)|is dead|is gone|was killed)\\b(?! laughing)`),
   /\b(?:he|she|they) (?:has |just |suddenly )*(?:died|passed away)\b(?! laughing)/,
@@ -73,6 +73,34 @@ const CHARGED = /\b(energi[sz]ed|rested|refreshed|slept well|full of energy|rech
 const NEGATED = /\b(?:not|never|no|no longer|nothing|neither|nor|hardly|barely|without|isn't|wasn't|don't|didn't|doesn't|can't|couldn't|won't|haven't|aren't|used to be|used to feel)(?: (?:feel|feels|feeling|felt|be|been|doing|going|seem|sleep|having|have|had|so|very|really|all|that|a|any|at|even|the|too|as|is|was))* *$/
 const PAST = /\bused to (?:be|feel) *$/
 
+// F45 (2026-12-30) · Whose feeling is it? "My mother is anxious" says nothing about the writer,
+// and "I wish I were happy" is not joy.
+const PEOPLE =
+  `(?:${KIN}s?|kids|children|boys?|girls?|parents|family|boss|manager|coworker|colleague|neighbou?r|roommate|` +
+  'client|customer|teacher|student|doctor|nurse|team|crowd|man|woman|people)s?'
+const OTHER = `(?:he|she|they|you|(?:my|our|his|her|their|your|the|an?|some) (?:\\w+ )??${PEOPLE})`
+const STATE = '(?:is|are|was|were|has|have|had|feels?|felt|looks?|looked|seems?|seemed|sounds?|sounded|got|gets|cried|cries|says?|said)'
+const ABOUT_OTHER = new RegExp(
+  `^ *(?:and |so |because |while |then |today )*(?:${OTHER}(?: (?:really|just|still|always|also|often))* ${STATE}|(?:is|are|was|were|does|do|did) ${OTHER})\\b`)
+const FIRST_PERSON = /\b(?:i|i'm|i've|i'd|i'll|me|we|we're|us|myself|ourselves)\b/
+// Words that judge a thing or a person rather than name a feeling: "My son is amazing" is the writer's joy.
+const PRAISE = /^(?:wonderful|amazing|beautiful|lovely|great|good|perfect|gorgeous|fun|safe|awful|terrible|horrible|worst|bad|in the hospital)$/
+const WORK_OF_ART = /\b(?:movie|film|song|book|novel|article|podcast|episode|documentary|poem)s?\b/
+const NEXT_PERSON = new RegExp(`\\b(?:and|so|while|because|although|though)\\b(?= (?:i|i'm|i've|we|it|my|our|the|everything|nothing|${OTHER})\\b)`)
+
+// Between the wish and the feeling only small words may stand, so "I need a good lamp" is not a wish to feel.
+const SMALL = "(?: (?:i|i'm|to|be|were|was|am|could|can|just|really|so|a|bit|little|more|at|like|only|feel|feeling|felt))*"
+const TO_FEEL = '(?: (?:be|being|were|was|am|i\'m|feel|feeling|felt))'
+const WISHED = new RegExp(
+  `(?:\\b(?:wish|hope|hoping|want|wanted|need|miss|missed|longing|long|if only|pretend|pretending|trying|try|act like|acting like|give anything|i should|i'm supposed)${SMALL}${TO_FEEL}` +
+    `|\\bif only${SMALL}|\\b(?:want|need|miss)(?: (?:some|a little|a bit of|more))?(?= *$)` +
+    `|\\b(?:when will|will|how do|how can|can|why can't) i (?:ever )?(?:feel|be)` +
+    `|\\b(?:(?:thinks?|assumes?) (?:that )?i(?:'m| look| seem| feel)|says? (?:that )?i (?:look|seem)))(?: (?:so|really|just|at|a|little|bit|more|all))*(?: \\w+ and)? *$`)
+const NOUN_WISH = /^(?:joy|peace|laughter|bliss|fun)$/
+const ONCE = /^ (?:once|back then) *$/
+const OVER = /^(?: \w+){0,3} (?:any ?more|any longer)\b/
+const FINALITY = /\b(?:die|dying|death|dead|the end|end it|be over|goodbye|soon)\b/
+
 export interface FeelingRead {
   score: number // -1 heavy · 0 says nothing · 1 light
   loss: boolean
@@ -95,32 +123,70 @@ function clean(raw: string): string {
     .replace(/\bnot (ok|okay|alright|all right)\b/g, 'bad')
     .replace(/\bnot (bad|the worst)\b/g, ' ')
     .replace(/\bnot an? (?:single )?(worry|care)\b/g, 'calm')
+    // F45: a compliment to a thing, and a weight that has lifted.
+    .replace(/\bover the worst\b/g, 'relieved')
+    .replace(/\b(?:happy|happier|fine|better) without me\b/g, "i'm left behind")
+    .replace(/\b(?:good|great|bad) (?:question|idea|point|weather|timing)\b/g, ' ')
+    .replace(/\bless (?:sad|anxious|worried|scared|afraid|stressed|overwhelmed|lonely|angry|tired|guilty|ashamed|depressed)\b/g, 'relieved')
+    .replace(/\b(?:stopped|quit) (?:worrying|crying|panicking)\b/g, 'relieved')
+    .replace(/\b(?:pain|anxiety|fear|panic|sadness|dread|worry|stress|heaviness) (?:is|has|was) (?:\w+ )?(?:gone|lifted|over|eased|faded)\b/g, 'relieved')
     .replace(/\b(laugh(?:ed|ing)?) (?:until|till|so hard) (?:i|we) cried\b|\bdied laughing\b/g, 'laughed')
 }
 
-/** Split hits into plain and negated ones, clause by clause. */
-function count(clause: string, words: RegExp): { plain: number; negated: number; past: number } {
-  const out = { plain: 0, negated: 0, past: 0 }
+interface Hits { plain: number; negated: number; past: number; wished: number; over: number }
+
+/** Split hits by how they are said: plain, negated, past, only wished for, or over. */
+function count(clause: string, words: RegExp, final: boolean, keep?: RegExp): Hits {
+  const out: Hits = { plain: 0, negated: 0, past: 0, wished: 0, over: 0 }
   for (const m of clause.matchAll(words)) {
-    const before = clause.slice(0, m.index)
-    if (PAST.test(before)) out.past++
-    else if (NEGATED.test(before)) out.negated++
-    else out.plain++
+    if (keep && !keep.test(m[0])) continue
+    // "I need to feel loved": the word itself carries the feel.
+    const before = clause.slice(0, m.index) + (/^(?:feel|felt)/.test(m[0]) ? 'feel ' : '')
+    const after = clause.slice((m.index ?? 0) + m[0].length)
+    const wish = WISHED.exec(before)
+    if (PAST.test(before) || (/\bi was(?: so)? *$/.test(before) && ONCE.test(after))) out.past++
+    else if (NEGATED.test(before)) {
+      const lifted = /\bno longer\b/.test(before) || (OVER.test(after) && !/\bcan't\b/.test(before))
+      // "Not afraid anymore" is relief, unless the person also speaks of an end.
+      if (lifted && !final) out.over++
+      else out.negated++
+    } else if (wish && (NOUN_WISH.test(m[0]) || !/^(?:want|need|miss) *$/.test(wish[0].trim()))) {
+      // "I want to be good at chess" is a plan, not a feeling.
+      if (!/^ at\b/.test(after) && (!PRAISE.test(m[0]) || /\bfeel/.test(wish[0]))) out.wished++
+    } else out.plain++
   }
   return out
 }
 
-/** Read one field. A negated light word is heavy; a negated heavy word says nothing. */
+/**
+ * Read one field. A negated light word is heavy; a negated heavy word says nothing.
+ * F45: a light word that is only wished for is heavy, and another person's feeling is not the writer's.
+ */
 export function readFeeling(raw: string): FeelingRead {
   let sum = 0, charge = 0
   let loss = false, lonely = false, together = false
-  for (const clause of clean(raw).split(/[.,;:!?\n]+|\bbut\b/)) {
-    const light = count(clause, LIGHT), heavy = count(clause, HEAVY)
-    sum += light.plain - light.negated - light.past - heavy.plain
-    const up = count(clause, CHARGED), down = count(clause, DRAINED)
-    charge += up.plain - up.negated - down.plain
+  const text = clean(raw)
+  const final = FINALITY.test(text)
+  for (const clause of text.split(/[.,;:!?\n]+|\bbut\b/)) {
+    let praise = 0, felt = 0 // the writer's own feeling outranks praise for someone else
+    for (const part of clause.split(NEXT_PERSON)) {
+      const own = FIRST_PERSON.test(part)
+      if (!own && WORK_OF_ART.test(part)) continue
+      const other = !own && ABOUT_OTHER.test(part)
+      const light = count(part, LIGHT, final, other ? PRAISE : undefined)
+      const heavy = count(part, HEAVY, final, other ? PRAISE : undefined)
+      const score = light.plain - light.negated - light.past - light.wished - light.over - heavy.plain - heavy.wished + heavy.over
+      if (other) {
+        praise += score
+        continue
+      }
+      felt += score
+      const up = count(part, CHARGED, final), down = count(part, DRAINED, final)
+      charge += up.plain - up.negated - up.wished - up.over - down.plain
+      if (LONELY.some((p) => p.test(part))) lonely = true
+    }
+    sum += felt || praise
     if (LOSS.some((p) => p.test(clause))) loss = true
-    if (LONELY.some((p) => p.test(clause))) lonely = true
     if (TOGETHER.some((p) => p.test(clause))) together = true
   }
   return {

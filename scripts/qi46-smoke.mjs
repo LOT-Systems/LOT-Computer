@@ -493,3 +493,29 @@ let failF42=0; for (const [k,miss] of Object.entries(F42)) { console.log((miss.l
 console.log(`F42 unheard: ${silent.length} of ${read.filter(x=>x[0]!=='neutral').length}`)
 const total42=total40+Object.keys(F42).length
 console.log(`SMOKE ${total42-failF42}/${total42}`); if (failF42) process.exit(1)
+
+// ─── F45 checks: whose feeling is it ───────────────────────────────────────
+// Before: "I wish I were happy" read as joy, and "My mother is anxious" made the writer anxious.
+import { H4, H5 } from './qi46/feeling-set-whose.mjs'
+const feel=(t)=>readFeeling(t).score, not=(want,l)=>l.filter(t=>feel(t)!==want)
+const whose=[H4,H5].flatMap(S=>Object.entries(S).flatMap(([k,l])=>l.map(t=>[k,t,feel(t)])))
+const F45={
+  'F45 a wish for a feeling is not the feeling':not(-1,['I wish I were happy.','I need to feel loved.','Why cant I be happy','I pretend to be happy.','I hope I feel better.']),
+  'F45 someone else\'s feeling is not the writer\'s':not(0,['My mother is anxious.','She said she felt lonely.','The kids are excited about the zoo.','Are you happy?']),
+  'F45 someone else\'s tiredness or loneliness is not the writer\'s':(r=>r.energy===0&&!r.lonely?[]:[r])(readFeeling('My wife is exhausted. My sister feels lonely.')),
+  'F45 the writer\'s own feeling beside another person\'s still counts':not(-1,['My husband is happy and I am miserable.','I am worried about my sister.','My father was angry and he hit me.','My friend is doing great and I am stuck.']),
+  'F45 "not happy anymore" stays heavy':not(-1,['I am not happy anymore.','I no longer feel happy.','I never feel happy anymore.']),
+  'F45 a weight that lifts is light':not(1,['I am not worried anymore.','The pain is gone.','I am no longer afraid.']),
+  'F45 calm about an end is never read as relief':['I am not afraid of dying anymore.','I am no longer afraid of death.','I am not scared to die anymore.','I am not afraid anymore, soon it will be over.','I am not worried anymore. Goodbye everyone.'].filter(t=>feel(t)>0),
+  'F45 ordinary wants are not sorrow':['I need a good lamp.','I want good coffee.','I want to be good at chess.','I want to sing.'].filter(t=>feel(t)<0),
+  'F45 praise for a person is still light':not(1,['My son is amazing.','My wife made a beautiful dinner.','My wife and I are happy.']),
+  'F45 loss of another person is still the writer\'s loss':['My husband died.','Grandma died this morning.','My wife left me.'].filter(t=>!readFeeling(t).loss),
+  [`F45 ${whose.length} plain sentences: none read the wrong way`]:whose.filter(([k,,s])=>k==='neutral'?false:s*SIGN[k]<0).map(x=>x[1]),
+  'F45 at most 2 of them misread at all':(m=>m.length<=2?[]:m)(whose.filter(([k,,s])=>s!==SIGN[k]).map(x=>x[1])),
+  'F45 a person living beside someone anxious opens as themselves':(v=>v.valence===0&&v.energy===70&&v.connection==='present'?[]:[v])(V(notes('My mother is anxious.','My wife is tired.','My boss is angry.'))),
+  'F45 risk still hears the whole note':['My friend is fine but I want to die','I wish I was dead'].filter(t=>V(notes(t)).riskLevel!=='elevated'),
+  'F45 long input stays fast (under 1 s)':(()=>{const t0=Date.now();for(const s of ['my mother is '.repeat(8000),'i wish i '.repeat(8000),'want to be so '.repeat(5000)+'happy','happy and i '.repeat(5000)])readFeeling(s);return Date.now()-t0<1000?[]:[Date.now()-t0]})(),
+}
+let failF45=0; for (const [k,miss] of Object.entries(F45)) { console.log((miss.length?'□ FAIL  ':'■ PASS  ')+k+(miss.length?' → '+JSON.stringify(miss.slice(0,20)):'')); if(miss.length) failF45++ }
+const total45=total42+Object.keys(F45).length
+console.log(`SMOKE ${total45-failF45}/${total45}`); if (failF45) process.exit(1)

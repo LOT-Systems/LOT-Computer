@@ -8,7 +8,7 @@
 
 # QI·46 — NODE 1
 ## Being Vector · Humanoid Calibration · COSMO® Gate
-### Engine Specification v0.23 · extends `LOT_QI46_ENGINE.md` (v0.2)
+### Engine Specification v0.24 · extends `LOT_QI46_ENGINE.md` (v0.2)
 ### Node 1 assembled 2026-11-15 · Node 2 assembled 2026-11-16 · Node 3 assembled 2026-11-17 · Node 5 assembled 2026-11-18 · Node 6 prep assembled 2026-11-19 · Node 7 prep assembled 2026-11-20 · F4 ideation hardening 2026-11-21 · F12 language coverage prep 2026-11-22 · Admin read-out panel 2026-11-23 · Per-person signal line + Phase 0 corpus fold-in 2026-11-25 · Phase 0.2 corpus lexicon v1 2026-11-26
 
 ---
@@ -24,9 +24,9 @@ NODE           7 of N  — Beta read-out prepped · F4 ideation hardening · F12
 ENGINE         QI·46   — Quantum Intelligence, Generation 46
 CODENAME       SELFWARE
 PHASE          0 — Corpus Assembly (no subscriber exposure)
-CODE           src/server/utils/qi46.ts   (v0.19.0-f42) · qi46-feeling.ts · qi46-surface.ts · qi46-audit.ts · qi46-readout.ts · shared/constants/qi46.ts · shared/utils/qi46-readout-view.ts · shared/utils/qi46-person-view.ts · client Qi46ReadoutPanel.tsx · Qi46PersonLine.tsx · scripts/qi46/assemble-corpus.mjs · scripts/qi46/lexicon.mjs
+CODE           src/server/utils/qi46.ts   (v0.20.0-f45) · qi46-feeling.ts · qi46-surface.ts · qi46-audit.ts · qi46-readout.ts · shared/constants/qi46.ts · shared/utils/qi46-readout-view.ts · shared/utils/qi46-person-view.ts · client Qi46ReadoutPanel.tsx · Qi46PersonLine.tsx · scripts/qi46/assemble-corpus.mjs · scripts/qi46/lexicon.mjs
 SMOKE TEST     scripts/qi46-smoke.mjs
-GATE           PASS — typecheck 0 errors · server + client build green · smoke 195/195
+GATE           PASS — typecheck 0 errors · server + client build green · smoke 210/210
 REVIEW         Migration 20261117120000 + Node 5 copy + QI46_SURFACE_MEMORY flag await Vadik
 AUTHORS        Vadik & Kuzya
 ```
@@ -682,6 +682,26 @@ Known limits: English only. The word list is closed. On fresh sentences about 6 
 
 ---
 
+## 3u. F45 — WHOSE FEELING IS IT (assembled 2026-12-30)
+
+> *To wish for joy is not to have it.*
+
+| Written | Read before | Read now |
+|---|---|---|
+| "I wish I were happy", "I pretend to be happy" | light | heavy |
+| "My mother is anxious", "My wife is exhausted" | heavy, and drained | says nothing about the writer |
+| "I am not worried anymore", "The pain is gone" | nothing, or heavy | light |
+| "My husband is happy and I am miserable" | nothing | heavy |
+
+- **Another person's state** is not the writer's, unless the writer appears in the sentence ("My father is angry with me"). Praise ("My son is amazing") still counts as light. Loss of another person is still the writer's loss.
+- **The writer's own feeling** outranks praise for someone else in the same sentence.
+- **Relief** is never read when the note also speaks of an end: "I am not afraid of dying anymore" says nothing here. The ideation scan is separate and unchanged.
+- **Plans are not sorrow:** "I need a good lamp", "I want to be good at chess".
+
+Known limits: English only, closed word lists. A partner's hardship ("My wife is exhausted") is not heard as the writer's burden unless they say so. "The pain is gone but so is she" reads as light.
+
+---
+
 ## 4. NEXT NODES (self-assembly queue)
 
 | Node | Deliverable | Gate |
@@ -709,6 +729,7 @@ Known limits: English only. The word list is closed. On fresh sentences about 6 
 | ~~F37~~ | ~~Same words in other dress: contractions, markdown, pauses, line breaks~~ | **ASSEMBLED 2026-12-26**. Stricter only |
 | ~~F40~~ | ~~At elevated risk, an action plus a real person~~ | **ASSEMBLED 2026-12-28**. Also clears real bridges it used to hold |
 | ~~F42~~ | ~~Feeling, loss and closeness read from the person's own words~~ | **ASSEMBLED 2026-12-29**. QI·46 only |
+| ~~F45~~ | ~~Whose feeling: other people's feelings, wishes and relief told apart~~ | **ASSEMBLED 2026-12-30**. QI·46 only |
 | **F43** | The same misreading in the live Energy widget and summaries | Vadik approves a change to the shared analyzer |
 | **F36** | How touch and longing should sound ("I am holding you", "I missed you") | Vadik & Kuzya decide, together with F28 |
 | **F30** | Crisis path on live LOT® surfaces (none found in `src/`) | Vadik decides what a person in crisis is shown |
@@ -717,7 +738,7 @@ Known limits: English only. The word list is closed. On fresh sentences about 6 
 
 ---
 
-*QI·46 Engine Specification — v0.23 · Feeling reader + risk hearing + gate hardening*
+*QI·46 Engine Specification — v0.24 · Feeling reader + risk hearing + gate hardening*
 *LOT Systems Corporation — Los Angeles, CA*
 *Authored by Vadik & Kuzya*
-*Node 1 assembled: November 15, 2026 · Node 2 assembled: November 16, 2026 · Node 3 assembled: November 17, 2026 · Node 5 assembled: November 18, 2026 · Node 6 prep assembled: November 19, 2026 · Node 7 prep assembled: November 20, 2026 · F4 assembled: November 21, 2026 · F12 prep assembled: November 22, 2026 · Read-out panel assembled: November 23, 2026 · Signal line assembled: November 25, 2026 · Lexicon v1 assembled: November 26, 2026 · Voice-pair template assembled: November 28, 2026 · F25 assembled: December 21, 2026 · F29 assembled: December 22, 2026 · F32 assembled: December 23, 2026 · F33 + F31 assembled: December 24, 2026 · F35 assembled: December 25, 2026 · F37 assembled: December 26, 2026 · F38 assembled: December 27, 2026 · F40 assembled: December 28, 2026 · F42 assembled: December 29, 2026*
+*Node 1 assembled: November 15, 2026 · Node 2 assembled: November 16, 2026 · Node 3 assembled: November 17, 2026 · Node 5 assembled: November 18, 2026 · Node 6 prep assembled: November 19, 2026 · Node 7 prep assembled: November 20, 2026 · F4 assembled: November 21, 2026 · F12 prep assembled: November 22, 2026 · Read-out panel assembled: November 23, 2026 · Signal line assembled: November 25, 2026 · Lexicon v1 assembled: November 26, 2026 · Voice-pair template assembled: November 28, 2026 · F25 assembled: December 21, 2026 · F29 assembled: December 22, 2026 · F32 assembled: December 23, 2026 · F33 + F31 assembled: December 24, 2026 · F35 assembled: December 25, 2026 · F37 assembled: December 26, 2026 · F38 assembled: December 27, 2026 · F40 assembled: December 28, 2026 · F42 assembled: December 29, 2026 · F45 assembled: December 30, 2026*

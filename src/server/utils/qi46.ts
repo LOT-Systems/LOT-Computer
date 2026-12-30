@@ -27,7 +27,7 @@ import type { Log } from '#shared/types'
 import { extractUserTraits, detectTraumaIndicators } from './memory/trait-extraction.js'
 import { readPerson } from './qi46-feeling.js'
 
-export const QI46_VERSION = '0.19.0-f42'
+export const QI46_VERSION = '0.20.0-f45'
 
 // ─── Output registers ──────────────────────────────────────────────────────
 
