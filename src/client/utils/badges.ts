@@ -303,7 +303,6 @@ export type BadgeType =
   | 'high_score_badge'  // ▓→∗   New personal longest-streak record
   | 'extra_life'        // ◉→○   Return after 7+ days, prior streak 30+
   // ── Achievement RPG v6 — Arcade Class ────────────────────────────────────────
-  | 'quarter_drop'      // ○→◉  First easter egg unlocked (any type)
   | 'insert_coin_badge' // ↺·○  Return after 30+ consecutive days away
   | 'arcade_champion'   // ≈·≋  Earn badge from every Word Turn engine v1–v9
   | 'game_over_retry'   // ◐→◆  3 different return-after-absence badges
@@ -495,7 +494,6 @@ export type BadgeType =
   | 'sublimation_signal'       // ∘↑∞  "sublimate/sublimation" detected in text
   | 'prima_materia_word'       // ◉··  "prima" detected in text
   | 'magnum_opus'              // ∞·∞  "opus" detected in text
-  | 'elixir_found'             // ∘∿∘  "elixir" detected in text
   | 'chrysalis_state'          // ○→◉  "chrysalis" detected in text
   | 'refinement_active'        // ≋·≈  "refine/refinement" detected in text
   | 'annealed'                 // ─■─  "anneal/annealed" detected in text
@@ -796,7 +794,9 @@ export interface Badge {
   waterUnlockMessage?: string
   architectureUnlockMessage?: string
   rarity: 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythic' | 'cosmic'
-  category: 'milestone' | 'easter_egg' | 'word_turn' | 'pattern' | 'achievement_rpg' | 'secret_boss'
+  category:
+    | 'milestone' | 'easter_egg' | 'word_turn' | 'pattern' | 'achievement_rpg' | 'secret_boss'
+    | 'behavioral' | 'calendar' | 'calendar_easter_egg' | 'achievement' | 'mastery'
   hidden?: boolean
 }
 
@@ -3211,16 +3211,6 @@ export const BADGES: Record<BadgeType, Badge> = {
   },
 
   // ── Achievement RPG v6 — Arcade Class ─────────────────────────────────────
-  quarter_drop: {
-    id: 'quarter_drop',
-    symbol: '○→◉',
-    name: 'Quarter Drop',
-    description: 'Unlock your first easter egg badge of any type',
-    unlockMessage: '↳ First coin. First easter egg. The arcade is open for business. ○→◉',
-    rarity: 'uncommon',
-    category: 'achievement_rpg',
-    hidden: false,
-  },
   insert_coin_badge: {
     id: 'insert_coin_badge',
     symbol: '↺·○',
@@ -4819,16 +4809,6 @@ export const BADGES: Record<BadgeType, Badge> = {
     description: 'Write "opus" in a journal or memory entry',
     unlockMessage: '↳ The great work. The alchemist\'s goal was never gold — it was completion. The archive marks yours. ∞·∞',
     rarity: 'rare',
-    category: 'word_turn',
-    hidden: true,
-  },
-  elixir_found: {
-    id: 'elixir_found',
-    symbol: '∘∿∘',
-    name: 'Elixir Found',
-    description: 'Write "elixir" in a journal or memory entry',
-    unlockMessage: '↳ The solution has been prepared. The elixir is not a potion — it is a state. ∘∿∘',
-    rarity: 'uncommon',
     category: 'word_turn',
     hidden: true,
   },
@@ -7581,14 +7561,6 @@ export async function checkAndAwardBadges(): Promise<BadgeType[]> {
     }
 
     // twelve_engines_arc: at least 1 badge from each of Word Turn engines v1–v12
-    const engineRepresentatives: BadgeType[] = [
-      'ritual_keeper',         // v1
-      'reboot_sequence',       // v2
-      'ocean_wave',            // v3
-      'dead_reckoning_word',   // v11 (navigator)
-      'launch_confirmed',      // v14 (starship)
-      'transmutation_event',   // v12 (alchemist)
-    ]
     // Full check across all 12 engines using category detection
     const wordTurnBadges = getEarnedBadges().filter(id => BADGES[id]?.category === 'word_turn')
     // Badge IDs that represent each engine presence (representative first badge per engine)

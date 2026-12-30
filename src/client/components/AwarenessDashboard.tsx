@@ -98,13 +98,13 @@ export function AwarenessDashboard() {
 
       {awarenessView === 'values' && profile.values && profile.values.length > 0 && (
         <div>
-          <TagsContainer>
-            {profile.values.map((value) => (
+          <TagsContainer
+            items={profile.values.map((value) => (
               <Tag key={value} color="#acc">
                 {value.charAt(0).toUpperCase() + value.slice(1)}
               </Tag>
             ))}
-          </TagsContainer>
+          />
           <div className="mt-8">
             Core values appearing in your choices
           </div>

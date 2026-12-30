@@ -296,6 +296,9 @@ export type PublicProfile = {
     behavioralCohort?: string;
     behavioralTraits?: string[];
     patternStrength?: Array<{ trait: string; count: number }>;
+    patternStrengthIndex?: number;
+    version?: string; // Months since joining, e.g. '007'
+    streak?: number;
     answerCount?: number;
     noteCount?: number;
     // Enhanced psychological depth metrics
@@ -403,7 +406,8 @@ export type Color = string;
 
 export type DefaultQuestion = {
   id: string;
-  text: string;
+  question: string;
+  options: string[];
 };
 
 export type MemoryQuestion = {
@@ -414,7 +418,7 @@ export type MemoryQuestion = {
 };
 
 // Admin and Pagination Types
-export type AdminUsersSort = 'createdAt' | 'email' | 'lastSeenAt' | 'newest' | 'last_seen';
+export type AdminUsersSort = 'createdAt' | 'email' | 'lastSeenAt' | 'newest' | 'oldest' | 'last_seen';
 
 export type Paginated<T> = {
   items: T[];
@@ -449,8 +453,13 @@ export type ChatMessageLikeEventPayload = {
 };
 
 // Sync Events
+// Keys are the event names the server emits
 export type SyncEvents = {
-  chatMessage: PublicChatMessage;
-  chatMessageLike: ChatMessageLikeEventPayload;
-  settings_updated: Record<string, never>;
+  chat_message: PublicChatMessage;
+  chat_message_like: ChatMessageLikeEventPayload;
+  direct_message: Record<string, any>;
+  live_message: { message: string };
+  users_total: { value: number };
+  users_online: { value: number };
+  settings_updated: { userId: string };
 };

@@ -47,7 +47,7 @@ export const AdminUser = () => {
   const me = useStore(stores.me)
 
   const { data: user, refetch: refetchUser } = useUser(
-    router?.route === 'adminUser' ? router.params.userId : ''
+    router?.route === 'adminUser' ? (router.params as { userId: string }).userId : ''
   )
   const { data: memoryPrompt } = useUserMemoryPrompt(user?.id!)
   const { data: memoryStoryData, isLoading: isStoryLoading } = useUserMemoryStory(user?.id!)
@@ -77,7 +77,7 @@ export const AdminUser = () => {
   const toggleTagsEditor = React.useCallback(() => {
     if (!user) return
     if (!tagsEditorIsOn) {
-      setTagsChanged(user?.tags || [])
+      setTagsChanged((user?.tags || []) as UserTag[])
       setTagsEditorIsOn(true)
       return
     }
@@ -90,7 +90,7 @@ export const AdminUser = () => {
         )
         updateUser({ id: user.id, tags: sortedTagsChanged })
       } else {
-        setTagsChanged(userTags)
+        setTagsChanged(userTags as UserTag[])
       }
     }
     setTagsEditorIsOn(false)
@@ -107,7 +107,7 @@ export const AdminUser = () => {
           toggleTagsEditor()
         }
         if (ev.key === 'Escape') {
-          setTagsChanged(user?.tags || [])
+          setTagsChanged((user?.tags || []) as UserTag[])
           setTagsEditorIsOn(false)
         }
       }
@@ -120,7 +120,7 @@ export const AdminUser = () => {
 
   React.useEffect(() => {
     if (user) {
-      setTagsChanged(user.tags)
+      setTagsChanged(user.tags as UserTag[])
     }
   }, [user])
 

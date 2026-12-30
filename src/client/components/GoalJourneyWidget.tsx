@@ -91,16 +91,16 @@ export function GoalJourneyWidget() {
 
       {view === 'goals' && (
         <div>
-          {goals.filter(g => g.state === 'active' || g.state === 'progressing').length === 0 ? (
+          {goals.filter((g: any) => g.state === 'active' || g.state === 'progressing').length === 0 ? (
             <div>
               No active goals detected yet. Your journey reveals them.
             </div>
           ) : (
             <div className="flex flex-col gap-8">
               {goals
-                .filter(g => g.state === 'active' || g.state === 'progressing')
+                .filter((g: any) => g.state === 'active' || g.state === 'progressing')
                 .slice(0, 5)
-                .map((goal) => (
+                .map((goal: any) => (
                   <div key={goal.id}>
                     <div className="mb-4">
                       {goal.title}

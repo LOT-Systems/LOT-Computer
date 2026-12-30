@@ -47,7 +47,7 @@ type EmotionalState =
  * Pattern: Check-In > History > Patterns > Graph
  */
 // Returns a short weather context word (e.g. "Rainy", "Sunny", "Overcast") or null
-function getWeatherContext(description: string | undefined): string | null {
+function getWeatherContext(description: string | null | undefined): string | null {
   if (!description) return null
   const d = description.toLowerCase()
   if (d.includes('rain') || d.includes('drizzle') || d.includes('shower')) return 'Rainy'

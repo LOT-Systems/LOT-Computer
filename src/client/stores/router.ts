@@ -8,19 +8,7 @@
 
 import { createRouter, openPage } from '@nanostores/router'
 
-type Routes = {
-  system: void
-  settings: void
-  api: void
-  sync: void
-  status: void
-  adminUsers: void
-  adminUser: 'userId'
-  logs: void
-  dm: 'userId'
-}
-
-export const router = createRouter<Routes>({
+export const router = createRouter({
   system: '/',
   settings: '/settings',
   api: '/api',
@@ -32,12 +20,10 @@ export const router = createRouter<Routes>({
   dm: '/dm/:userId',
 })
 
-export const goTo = <P extends keyof Routes>(
-  page: P,
-  params: Record<string, string> = {}
-  // @ts-ignore FIXME:
-) => {
-  openPage(router, page, params)
+type Route = 'system' | 'settings' | 'api' | 'sync' | 'status' | 'adminUsers' | 'adminUser' | 'logs' | 'dm'
+
+export const goTo = (page: Route, params: Record<string, string> = {}) => {
+  openPage(router, page as 'dm', params as { userId: string })
 }
 
 // Cheap, subscription-free check of the current route. Read inside interval
@@ -45,5 +31,5 @@ export const goTo = <P extends keyof Routes>(
 // viewed. NOTE: this is stronger than document.hidden — switching between
 // in-app tabs keeps the browser tab visible (document.hidden === false), so
 // document.hidden alone does not pause work when the user leaves this tab.
-export const isRouteActive = (route: keyof Routes): boolean =>
+export const isRouteActive = (route: Route): boolean =>
   router.get()?.route === route

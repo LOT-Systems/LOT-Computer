@@ -380,6 +380,13 @@ export default async (fastify: FastifyInstance) => {
           write({ event, data: { ...payload, isLiked: !!myLike } })
           break
         }
+        case 'direct_message': {
+          // Private: only the two people in the thread
+          if (data.receiverId === req.user.id || data.senderId === req.user.id) {
+            write({ event, data })
+          }
+          break
+        }
         case 'settings_updated': {
           if (data.userId === req.user.id) {
             write({ event, data: {} })
@@ -1349,7 +1356,7 @@ export default async (fastify: FastifyInstance) => {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Cleanup Empty Logs</title>
-  <style>
+  <style nonce="${reply.cspNonce.style}">
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       max-width: 600px;
@@ -1408,11 +1415,12 @@ export default async (fastify: FastifyInstance) => {
   <div class="container">
     <h1>🧹 Cleanup Empty Logs</h1>
     <p>This will delete all empty log entries from the past 3 days.</p>
-    <button id="cleanupBtn" onclick="runCleanup()">Delete Empty Logs</button>
+    <button id="cleanupBtn">Delete Empty Logs</button>
     <div id="result"></div>
   </div>
 
-  <script>
+  <script nonce="${reply.cspNonce.script}">
+    document.getElementById('cleanupBtn').addEventListener('click', runCleanup);
     async function runCleanup() {
       const btn = document.getElementById('cleanupBtn');
       const result = document.getElementById('result');
@@ -1427,17 +1435,17 @@ export default async (fastify: FastifyInstance) => {
         result.style.display = 'block';
         if (data.deleted === 0) {
           result.className = 'info';
-          result.innerHTML = '' + data.message;
+          result.textContent = data.message;
         } else {
           result.className = 'success';
-          result.innerHTML = '' + data.message + '<br><br>Refresh your Logs page to see the results.';
+          result.textContent = data.message + '. Refresh your Logs page to see the results.';
         }
 
         btn.textContent = 'Cleanup Complete';
       } catch (error) {
         result.style.display = 'block';
         result.className = 'error';
-        result.innerHTML = 'Error: ' + error.message;
+        result.textContent = 'Error: ' + error.message;
         btn.disabled = false;
         btn.textContent = 'Try Again';
       }
@@ -1449,106 +1457,10 @@ export default async (fastify: FastifyInstance) => {
     reply.type('text/html').send(html);
   })
 
-  // Simple GET endpoint to delete empty logs - just visit the URL
-  fastify.get('/logs/cleanup-now', async (req: FastifyRequest, reply) => {
-    try {
-      // Find all empty logs from past 7 days (extended from 3 to catch more)
-      const sevenDaysAgo = dayjs().subtract(7, 'days').toDate()
-
-      const emptyLogs = await fastify.models.Log.findAll({
-        where: {
-          userId: req.user.id,
-          event: 'note',
-          createdAt: {
-            [Op.gte]: sevenDaysAgo,
-          },
-        },
-      })
-
-      // Empty text only. Matching words would delete real notes that contain them.
-      const logsToDelete = emptyLogs.filter(log => !log.text?.trim())
-
-      const idsToDelete = logsToDelete.map(log => log.id)
-
-      if (idsToDelete.length === 0) {
-        return reply.type('text/html').send(`
-          <!DOCTYPE html>
-          <html>
-          <head>
-            <meta charset="UTF-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>Cleanup Complete</title>
-            <style>
-              body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; text-align: center; }
-              .success { color: #28a745; font-size: 48px; }
-              h1 { color: #333; }
-              p { color: #666; font-size: 18px; }
-              a { color: #007bff; text-decoration: none; }
-            </style>
-          </head>
-          <body>
-            <div class="success">OK</div>
-            <h1>Database is Clean!</h1>
-            <p>No empty logs found from the past 7 days.</p>
-            <p><a href="/logs">← Back to Logs</a></p>
-          </body>
-          </html>
-        `)
-      }
-
-      // Delete them
-      await fastify.models.Log.destroy({
-        where: { id: idsToDelete },
-      })
-
-      return reply.type('text/html').send(`
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <meta charset="UTF-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <title>Cleanup Complete</title>
-          <style>
-            body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; text-align: center; }
-            .success { color: #28a745; font-size: 48px; }
-            h1 { color: #333; }
-            p { color: #666; font-size: 18px; }
-            .count { font-size: 36px; font-weight: bold; color: #007bff; }
-            a { color: #007bff; text-decoration: none; }
-          </style>
-        </head>
-        <body>
-          <div class="success">OK</div>
-          <h1>Cleanup Complete!</h1>
-          <div class="count">${idsToDelete.length}</div>
-          <p>empty logs deleted from the past 7 days</p>
-          <p><a href="/logs">← Back to Logs</a></p>
-        </body>
-        </html>
-      `)
-    } catch (error: any) {
-      return reply.type('text/html').send(`
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <meta charset="UTF-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <title>Cleanup Error</title>
-          <style>
-            body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; text-align: center; }
-            .error { color: #dc3545; font-size: 48px; }
-            h1 { color: #333; }
-            p { color: #666; font-size: 18px; }
-          </style>
-        </head>
-        <body>
-          <div class="error">Error</div>
-          <h1>Cleanup Failed</h1>
-          <p>${error.message}</p>
-        </body>
-        </html>
-      `)
-    }
+  // Used to delete on a plain visit, so any link to it could trigger a deletion.
+  // Now it only leads to the page with the button.
+  fastify.get('/logs/cleanup-now', async (_req: FastifyRequest, reply) => {
+    return reply.redirect('/api/logs/cleanup-page')
   })
 
   fastify.post(

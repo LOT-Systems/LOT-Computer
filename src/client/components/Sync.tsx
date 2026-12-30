@@ -110,7 +110,7 @@ export const Sync = React.memo(function SyncInner() {
         setSseMessages((prev) =>
           prev.map((x) => {
             if (x.id !== data.messageId) return x
-            if (data.userId === me?.id) return { ...x, likes: data.likes, isLiked: data.isLiked }
+            if (data.userId === me?.id) return { ...x, likes: data.likes, isLiked: !!data.isLiked }
             return { ...x, likes: data.likes }
           })
         )

@@ -53,7 +53,7 @@ const fastify = Fastify({
   trustProxy: Math.max(0, Number.parseInt(process.env.TRUST_PROXY_HOPS || '0', 10) || 0),
 })
 
-const KNOWN_CLIENT_ROUTES = ['/', '/settings', '/sync', '/log']
+const KNOWN_CLIENT_ROUTES = ['/', '/settings', '/sync', '/log', '/api', '/dm/:userId']
 
 // ==============================================================================
 // SECURITY PLUGINS
@@ -125,6 +125,19 @@ fastify.register(fastifyHelmet, {
     },
   },
 })
+// Serve the .br / .gz copies written by the build (scripts/build/compress.js), with
+// the plain file as fallback. Production only: watch builds do not refresh the copies.
+// Shared chunks carry a content hash in their name, so browsers may keep them for
+// good. Entry files (app.js, index.css) keep their name and are rechecked each load.
+const compressedAssets = {
+  preCompressed: config.env === 'production',
+  cacheControl: false, // the plugin's own header would replace the one set here
+  setHeaders: (res: { setHeader: (name: string, value: string) => unknown }, filePath: string) => {
+    const isHashed = /^chunk-[A-Z0-9]{8}\.js/.test(path.basename(filePath))
+    res.setHeader('Vary', 'Accept-Encoding')
+    res.setHeader('Cache-Control', isHashed ? 'public, max-age=31536000, immutable' : 'public, max-age=0')
+  },
+}
 fastify.register(fastifyStatic, {
   root: path.join(CWD, 'public'),
   decorateReply: true,
@@ -133,11 +146,13 @@ fastify.register(fastifyStatic, {
   root: path.join(CWD, 'dist/client/js'),
   prefix: '/js/',
   decorateReply: false,
+  ...compressedAssets,
 })
 fastify.register(fastifyStatic, {
   root: path.join(CWD, 'dist/client/css'),
   prefix: '/css/',
   decorateReply: false,
+  ...compressedAssets,
 })
 fastify.register(fastifyView, {
   engine: { ejs },

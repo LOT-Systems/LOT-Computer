@@ -146,8 +146,7 @@ export function updatePunctuationFromLogs(
   // We deliberately require both so celebratory bangs don't trip the flag.
   const callForHelp =
     latest.intent === 'call-for-help' ||
-    (aggregate.intensity >= 0.55 && aggregate.intent === 'call-for-help') ||
-    (latest.multiBang >= 1 && latest.intent === 'call-for-help')
+    (aggregate.intensity >= 0.55 && aggregate.intent === 'call-for-help')
 
   const next: PunctuationContextState = {
     aggregate,

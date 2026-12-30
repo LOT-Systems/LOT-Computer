@@ -378,7 +378,7 @@ export function SelfCareMoments() {
  * Pillars: Cleanness, Routine, Nutrition, Laughter
  */
 function generateContextualSuggestion(
-  weatherDesc?: string,
+  weatherDesc?: string | null,
   archetype?: string,
   dominantMood?: string,
   streak: number = 0,

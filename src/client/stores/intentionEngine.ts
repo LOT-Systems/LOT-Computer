@@ -815,7 +815,7 @@ export function analyzeIntentions(): IntentionPattern[] {
   // Pattern 29: Signal coherence window — all 4 primary modules active, positive state
   const sixHoursAgo = now - 6 * 60 * 60 * 1000
   const sixHourSignals = signals.filter(s => s.timestamp > sixHoursAgo)
-  const sixHourSources = new Set(sixHourSignals.map(s => s.source))
+  const sixHourSources = new Set<string>(sixHourSignals.map(s => s.source))
   const primaryModulesActive = ['journal', 'memory', 'planner', 'selfcare'].every(src => sixHourSources.has(src))
   const positiveStateNow = recentSignals.filter(s =>
     s.source === 'mood' &&
@@ -1038,7 +1038,7 @@ export function analyzeIntentions(): IntentionPattern[] {
   const p40HasRecoveryArc = patterns.some(p => p.pattern === 'biofield-recovery-arc')
   const p40HasCogExpansion = patterns.some(p => p.pattern === 'cognitive-expansion')
   const sixHoursAgoP40 = now - 6 * 60 * 60 * 1000
-  const p40WindowSources = new Set(
+  const p40WindowSources = new Set<string>(
     recentSignals.filter(s => s.timestamp > sixHoursAgoP40).map(s => s.source)
   )
   const PRIMARY_MODULES_P40 = ['journal', 'memory', 'planner', 'selfcare']
@@ -1075,7 +1075,7 @@ export function analyzeIntentions(): IntentionPattern[] {
   // Distinct from biofield-coherence-cascade (which requires recovery arc + cognitive expansion);
   // this fires on pure building mode — when the person is in execution without noise.
   const threeHoursAgoP42 = now - 3 * 60 * 60 * 1000
-  const p42WindowSources = new Set(
+  const p42WindowSources = new Set<string>(
     recentSignals.filter(s => s.timestamp > threeHoursAgoP42).map(s => s.source)
   )
   const DEEP_WORK_MODULES_P42 = ['memory', 'planner', 'journal', 'goals']
@@ -2248,7 +2248,7 @@ export function analyzeIntentions(): IntentionPattern[] {
       pattern: 'intent-to-action-gap',
       confidence: Math.min(0.60 + p95Intentions.length * 0.06, 0.78),
       suggestedWidget: 'planner',
-      suggestedTiming: 'active',
+      suggestedTiming: 'soon',
       reason: `INTENT GAP: ${p95Intentions.length} intention(s) set — no plan or goal in 24h. Gap: ${gapMinutes}m. Bridge intention to structure now.`,
     })
   }
@@ -2265,7 +2265,7 @@ export function analyzeIntentions(): IntentionPattern[] {
       pattern: 'recovery-initiation',
       confidence: 0.72,
       suggestedWidget: 'selfcare',
-      suggestedTiming: 'active',
+      suggestedTiming: 'soon',
       reason: `RECOVERY ARC: First selfcare signal detected after depleted/low energy today. Arc begins — ${p96TodaySelfcare.length} signal(s). Support the re-entry.`,
     })
   }
@@ -2326,7 +2326,7 @@ export function analyzeIntentions(): IntentionPattern[] {
   // Milestone pattern. The rarest and highest-coherence state in the QIE.
   const p100Cut        = now - 12 * 60 * 60 * 1000
   const p100Signals    = signals.filter(s => s.timestamp > p100Cut)
-  const p100Sources    = new Set(p100Signals.map(s => s.source))
+  const p100Sources    = new Set<string>(p100Signals.map(s => s.source))
   const p100Primary    = ['journal', 'memory', 'planner', 'selfcare', 'intentions', 'mood']
   const p100AllActive  = p100Primary.every(src => p100Sources.has(src))
   const p100HighEnergy = signals.some(s =>
@@ -2351,7 +2351,7 @@ export function analyzeIntentions(): IntentionPattern[] {
   // Wider persistence window than P100 (12h). Tracks sustained operator presence across two days.
   const p101Cut      = now - 48 * 60 * 60 * 1000
   const p101Signals  = signals.filter(s => s.timestamp > p101Cut)
-  const p101Sources  = new Set(p101Signals.map(s => s.source))
+  const p101Sources  = new Set<string>(p101Signals.map(s => s.source))
   const p101Primary  = ['journal', 'memory', 'planner', 'selfcare', 'intentions', 'mood']
   const p101AllActive = p101Primary.every(src => p101Sources.has(src))
   if (p101AllActive) {
@@ -3698,7 +3698,7 @@ export function getOptimalWidget(): { widget: string; reason: string } | null {
   const patterns = analyzeIntentions()
 
   // Sort by confidence and timing priority
-  const timingWeight = {
+  const timingWeight: Record<IntentionPattern['suggestedTiming'], number> = {
     'immediate': 3,
     'soon': 2,
     'next-session': 1,
@@ -4121,7 +4121,7 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
  * tracked separately in the physiological report log-dependency audit.
  */
 export const LOG_DEPENDENCY_SOURCES: IntentionSignal['source'][] = [
-  'log', 'energy', 'cohort', 'recipe', 'goals', 'qos', 'intentions', 'memory', 'planner', 'selfcare', 'journal', 'medical', 'resilience', 'badges', 'calculator', 'ecosystem',
+  'log', 'energy', 'cohort', 'recipe', 'goals', 'qos', 'intentions', 'memory', 'planner', 'selfcare', 'journal', 'medical', 'resilience', 'badges', 'calculator',
 ]
 
 /** Returns which signal sources a given widget depends on. */
@@ -5048,7 +5048,7 @@ export function checkSignalCoherencePeak(): boolean {
   const dayAgo = now - 24 * 60 * 60 * 1000
 
   const windowSignals = state.signals.filter(s => s.timestamp > sixHoursAgo)
-  const windowSources = new Set(windowSignals.map(s => s.source))
+  const windowSources = new Set<string>(windowSignals.map(s => s.source))
 
   const allPrimaryActive = ['journal', 'memory', 'planner', 'selfcare'].every(src => windowSources.has(src))
 
@@ -5829,7 +5829,7 @@ export function checkCentennialConvergence(): boolean {
   const twelveHoursAgo = now - 12 * 60 * 60 * 1000
 
   const windowSignals = state.signals.filter(s => s.timestamp > twelveHoursAgo)
-  const windowSources = new Set(windowSignals.map(s => s.source))
+  const windowSources = new Set<string>(windowSignals.map(s => s.source))
   const primarySources = ['journal', 'memory', 'planner', 'selfcare', 'intentions', 'mood']
   const allActive = primarySources.every(src => windowSources.has(src))
 

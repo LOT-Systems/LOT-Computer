@@ -96,7 +96,7 @@ export const Logs: React.FC = React.memo(function LogsInner() {
     if (!loadedLogs.length) return
 
     // Update both stores atomically to prevent race condition
-    const newLogById = loadedLogs.reduce(fp.by('id'), {})
+    const newLogById = loadedLogs.reduce(fp.by<Log, 'id'>('id'), {})
     const newLogIds = loadedLogs.map(fp.prop('id'))
 
     // Update in a single batch to avoid intermediate renders
@@ -3802,7 +3802,7 @@ const NoteEditor = ({
   }, [value, log.text, primary])
 
   React.useEffect(() => {
-    logTextRef.current = log.text
+    logTextRef.current = log.text || ''
   }, [log.text])
 
   React.useEffect(() => {
@@ -3869,7 +3869,7 @@ const NoteEditor = ({
     if (value && !log.text) return
     // Additional safety: Don't overwrite if current value is different from server value
     // This prevents race condition where user typed more while autosave was in progress
-    if (valueRef.current !== log.text && valueRef.current.length > log.text.length) return
+    if (valueRef.current !== log.text && valueRef.current.length > (log.text || '').length) return
     setValue(log.text || '')
   }, [log.text, isFocused, isSaved])  // eslint-disable-line react-hooks/exhaustive-deps
 

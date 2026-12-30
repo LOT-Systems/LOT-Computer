@@ -9,7 +9,8 @@
 export * as fp from './fp.js'
 export * from './astrology.js'
 
-export class EventEmitter {
+// Pass an event map (name → payload) to have names and payloads checked
+export class EventEmitter<Events extends Record<string, any> = Record<string, any>> {
   private listeners: { [key: string]: Function[] } = {}
 
   on(event: string, callback: Function) {
@@ -29,7 +30,10 @@ export class EventEmitter {
     }
   }
 
-  listen(event: string, callback: Function) {
+  listen<E extends keyof Events & string>(
+    event: E,
+    callback: (data: Events[E], event: string) => void
+  ) {
     this.on(event, callback)
     return {
       dispose: () => {

@@ -258,11 +258,10 @@ const TabPanels = React.memo(function TabPanels() {
 const DynamicRoutes = React.memo(function DynamicRoutes() {
   const router = useStore(stores.router)
   const currentRoute = router?.route ?? 'system'
+  const dmUserId = router?.route === 'dm' ? (router.params as { userId: string }).userId : null
   return (
     <>
-      {currentRoute === 'dm' && router?.params?.userId && (
-        <DirectMessageThread userId={router.params.userId} />
-      )}
+      {dmUserId && <DirectMessageThread key={dmUserId} userId={dmUserId} />}
       {currentRoute === 'status' && <StatusPage noWrapper />}
     </>
   )

@@ -116,7 +116,7 @@ export const AdminUsers = () => {
                 <TagsContainer
                   className="flex-nowrap"
                   items={x.tags.map((x) => {
-                    const tag = USER_TAGS_BY_ID[x] || {
+                    const tag = USER_TAGS_BY_ID[x as UserTag] || {
                       name: x,
                       color: 'blue',
                     }
