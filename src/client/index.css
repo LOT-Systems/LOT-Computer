@@ -419,3 +419,9 @@ td:last-child {
   content: 'built different since day one';
   display: none;
 }
+
+/* Logs entry opened from the Astrology block: lit for a few seconds (v13) */
+[data-revealed] > .opacity-30,
+[data-revealed] textarea.opacity-30 {
+  opacity: 1;
+}

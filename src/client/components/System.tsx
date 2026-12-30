@@ -23,7 +23,7 @@ import dayjs from '#client/utils/dayjs'
 import { getUserTagByIdCaseInsensitive } from '#shared/constants'
 import { toCelsius, toFahrenheit } from '#shared/utils'
 import { useAmbientSky } from '#client/hooks/useAmbientSky'
-import { getDaysUntilRokuyo, formatLunarCountdown, buildAstroRhythm, rhythmMatches } from '#shared/utils/astrology'
+import { getDaysUntilRokuyo, formatLunarCountdown, buildAstroRhythm, findEchoEntry, rhythmMatches } from '#shared/utils/astrology'
 import { useBreathe } from '#client/utils/breathe'
 import { useProfile, useLogs, useAstroRhythm, useCommunityEmotion } from '#client/queries'
 import { useEvolutionSync } from '#client/hooks/useEvolutionSync'
@@ -242,15 +242,33 @@ export const System = React.memo(function SystemInner() {
   const psychologyAmbientLine = lunarMood.phaseTopState
     ? `Under ${astrology.moonPhase}: mostly ${lunarMood.phaseTopState}`
     : `${astrology.rokuyo}: ${astrology.rokuyoHint}`
+  // v13 (2026-12-30): the entry from the last moon opens in Logs when it is
+  // among the loaded rows; older ones stay plain text.
+  const echoEntryId = React.useMemo(
+    () => findEchoEntry(logs as any[], astrology.moonPhase, lunarEcho.lastPhaseDayKey)?.id ?? null,
+    [logs, astrology.moonPhase, lunarEcho.lastPhaseDayKey]
+  )
   const astroEchoLine = React.useMemo(() => {
-    const parts: string[] = []
+    const parts: React.ReactNode[] = []
     if (lunarEcho.todayCount > 0) {
       parts.push(`${lunarEcho.todayCount} ${lunarEcho.todayCount === 1 ? 'entry' : 'entries'} today` +
         (lunarEcho.todayFavoredCount > 0 ? ` (${lunarEcho.todayFavoredCount} favored)` : ''))
     }
     if (lunarEcho.lastPhaseDayKey) {
-      parts.push(`last ${astrology.moonPhase} logged ${dayjs(lunarEcho.lastPhaseDayKey).format(
-        lunarEcho.lastPhaseDayKey.slice(0, 4) === astrology.dayKey.slice(0, 4) ? 'MMM D' : 'MMM D, YYYY')}`)
+      const label = `last ${astrology.moonPhase} logged ${dayjs(lunarEcho.lastPhaseDayKey).format(
+        lunarEcho.lastPhaseDayKey.slice(0, 4) === astrology.dayKey.slice(0, 4) ? 'MMM D' : 'MMM D, YYYY')}`
+      parts.push(echoEntryId ? (
+        <button
+          type="button"
+          className="underline cursor-pointer text-left"
+          onClick={() => {
+            stores.goTo('logs')
+            stores.logToReveal.set(echoEntryId)
+          }}
+        >
+          {label}
+        </button>
+      ) : label)
     } else if (lunarEcho.phaseCount > 0) {
       parts.push(`${lunarEcho.phaseCount} past ${lunarEcho.phaseCount === 1 ? 'entry' : 'entries'} under ${astrology.moonPhase}`)
     }
@@ -266,8 +284,11 @@ export const System = React.memo(function SystemInner() {
       const tilt = d !== null && Math.abs(d) >= 15 ? (d > 0 ? ', lighter than usual' : ', heavier than usual') : ''
       parts.push(`under this moon you're mostly ${lunarMood.phaseTopState}${tilt}`)
     }
-    return parts.length ? `Logs: ${parts.join(' • ')}` : ''
-  }, [lunarEcho, lunarMood, hourAffinity, astrology.moonPhase, astrology.hourlyZodiac, astrology.dayKey])
+    if (!parts.length) return null
+    return (
+      <>Logs: {parts.map((part, i) => <React.Fragment key={i}>{i > 0 && ' • '}{part}</React.Fragment>)}</>
+    )
+  }, [lunarEcho, echoEntryId, lunarMood, hourAffinity, astrology.moonPhase, astrology.hourlyZodiac, astrology.dayKey])
 
   // Synchronize the ambient astrology reading into the QIE signal bus once
   // per calendar day (keyed on the reading's own timeZone-aware dayKey), so

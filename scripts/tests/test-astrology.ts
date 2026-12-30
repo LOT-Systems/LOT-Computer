@@ -40,6 +40,35 @@ const echo = getLunarEcho(echoLogs as any,{moonPhase:'Full Moon',dayKey:'2026-12
 console.log(echo)
 assert(echo.phaseCount===3 && echo.lastPhaseDayKey==='2026-11-05','echo phase history')
 assert(echo.todayCount===1 && echo.todayFavoredCount===1,'echo today')
+// ── v13 (2026-12-30): "last" phase is the previous moon, not yesterday ──
+import { findEchoEntry, getMoonPhase as mp13 } from '../../src/shared/utils/astrology'
+{
+  const n = (id: string, day: string, phase = 'Waning Gibbous', extra = {}) =>
+    ({ id, event: 'note', text: 'n', createdAt: `${day}T12:00:00Z`, context: { astroMoonPhase: phase, astroDayKey: day }, ...extra })
+  const now = { moonPhase: 'Waning Gibbous', dayKey: '2026-12-29' }
+  const thisRun = [n('a', '2026-12-28'), n('b', '2026-12-26')]
+  const e0 = getLunarEcho(thisRun, now)
+  assert(e0.lastPhaseDayKey === null && e0.phaseCount === 0, 'entries in the current run are not an echo')
+  const all = [...thisRun, n('c', '2026-11-28'), n('d', '2026-11-28', 'Waning Gibbous', { createdAt: '2026-11-28T20:00:00Z' }), n('e', '2026-10-29'), n('f', '2026-11-28', 'Full Moon')]
+  const e1 = getLunarEcho(all, now)
+  assert(e1.lastPhaseDayKey === '2026-11-28' && e1.phaseCount === 3, 'echo skips to the previous moon')
+  assert(findEchoEntry(all, now.moonPhase, e1.lastPhaseDayKey)?.id === 'd', 'opens the newest entry of that day and phase')
+  assert(findEchoEntry(thisRun, now.moonPhase, '2026-11-28') === null && findEchoEntry(all, now.moonPhase, null) === null, 'no link when the entry is not loaded')
+  const old = { id: 'o', event: 'note', text: 'n', createdAt: '2025-01-01T00:00:00Z', context: { date: '2026-06-02 12:00:00', timeZone: 'UTC' } }
+  assert(findEchoEntry([old], mp13(new Date('2026-06-02T12:00:00Z')).phase, '2026-06-02')?.id === 'o', 'unstamped entries open too')
+  assert(findEchoEntry([{ ...n('s', '2026-11-28'), event: 'system_snapshot' }], now.moonPhase, '2026-11-28') === null, 'system rows are never opened')
+  // Real sky, every day for 6 years: same phase name <14 days apart is one run, else another moon
+  const runs: Record<string, { start: number; last: number }> = {}
+  let ok = true
+  for (let d = 0; d < 2190; d++) {
+    const ph = mp13(new Date(Date.UTC(2024, 0, 1 + d, 12))).phase
+    const r = runs[ph]
+    if (r && d - r.last > 1) { if (d - r.last < 14) ok = false; runs[ph] = { start: d, last: d } }
+    else if (r) { r.last = d; if (d - r.start >= 14) ok = false }
+    else runs[ph] = { start: d, last: d }
+  }
+  assert(ok, '14-day rule separates every run of a phase, 2024 to 2029')
+}
 console.log('ALL ASTROLOGY TESTS PASSED')
 // ── v7 (2026-12-23): one rhythm object, built the same way on client and server ──
 import { buildAstroRhythm, rhythmMatches } from '../../src/shared/utils/astrology'
@@ -136,7 +165,7 @@ console.log('ALL ASTROLOGY v5 TESTS PASSED')
   const v1 = { astroRokuyo: 'Sensho', astroMoonPhase: 'Waxing Gibbous', astroHourlyZodiac: 'Snake', date: '2026-12-21 10:00:00' }
   assert(stampDayKey(v1) === '2026-12-21' && stampDayKey({ date: null }) === null && stampDayKey({ date: 'junk' }) === null, 'v1 stamp dated')
   assert(formatLogSky(v1) === 'Taian · Snake hr · Waxing Gibbous' && formatLogSky({}) === '', 'log sky label')
-  assert(getLunarEcho([{ event: 'note', text: 'n', context: v1 }], { moonPhase: 'Waxing Gibbous', dayKey: '2026-12-22' }).lastPhaseDayKey === '2026-12-21', 'v1 stamp dated in lunar echo')
+  assert(getLunarEcho([{ event: 'note', text: 'n', context: v1 }], { moonPhase: 'Waxing Gibbous', dayKey: '2027-01-20' }).lastPhaseDayKey === '2026-12-21', 'v1 stamp dated in lunar echo')
   console.log('ALL ASTROLOGY v6 TESTS PASSED')
 }
 

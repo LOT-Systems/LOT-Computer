@@ -411,9 +411,9 @@ export function getRokuyoForecast(dayKey: string, count = 6): Array<{ dayKey: st
 }
 
 export type LunarEcho = {
-  /** entries (all time, as loaded) logged under the current moon phase, excluding today */
+  /** entries logged under this moon phase in earlier moons (v13: not the current one) */
   phaseCount: number
-  /** most recent earlier dayKey that carried this moon phase (null if none) */
+  /** most recent dayKey in an earlier moon that carried this phase (null if none) */
   lastPhaseDayKey: string | null
   /** entries already logged today (by astroDayKey) */
   todayCount: number
@@ -426,6 +426,8 @@ export type LunarEcho = {
  * each entry to answer "when did I last write under this moon?" and "what
  * have I logged today under this reading?". Pure. Only the user's own
  * entries count (v6). v1 logs are dated by context.date.
+ * v13 (2026-12-30): a phase lasts up to a week, so "last Waning Gibbous" used
+ * to be yesterday's entry. Days in the current run of the phase are skipped.
  */
 export function getLunarEcho(
   logs: AstroLogEntry[],
@@ -446,6 +448,7 @@ export function getLunarEcho(
       continue
     }
     if (c.astroMoonPhase && c.astroMoonPhase === reading.moonPhase) {
+      if (entryDay && isSamePhaseRun(entryDay, reading.dayKey)) continue
       phaseCount++
       // dayKeys are YYYY-MM-DD, so string comparison is chronological
       if (entryDay && entryDay < reading.dayKey && (!lastPhaseDayKey || entryDay > lastPhaseDayKey)) {
@@ -454,6 +457,37 @@ export function getLunarEcho(
     }
   }
   return { phaseCount, lastPhaseDayKey, todayCount, todayFavoredCount }
+}
+
+/**
+ * Two days that carry the same phase name belong to the same run of it when
+ * they are under half a lunar month apart: a run lasts about a week at most
+ * and the next one starts about three weeks after it ends.
+ */
+function isSamePhaseRun(a: string, b: string): boolean {
+  const p = parseDayKey(a), q = parseDayKey(b)
+  if (!p || !q) return false
+  return Math.abs(civilDayNumber(p.y, p.m, p.d) - civilDayNumber(q.y, q.m, q.d)) < 14
+}
+
+/**
+ * v13 (2026-12-30): the newest loaded entry behind the echo's date, so the
+ * dashboard can open it in Logs. Null when that entry is not among `logs`.
+ */
+export function findEchoEntry<T extends AstroLogEntry & { id: string }>(
+  logs: T[],
+  moonPhase: string,
+  dayKey: string | null
+): T | null {
+  if (!dayKey) return null
+  let found: T | null = null
+  for (const l of logs) {
+    if (!isPersonalEntry(l)) continue
+    const c = restoreSky(l.context)
+    if (c?.astroMoonPhase !== moonPhase || stampDayKey(c) !== dayKey) continue
+    if (!found || new Date(l.createdAt || 0) > new Date(found.createdAt || 0)) found = l
+  }
+  return found
 }
 
 // ─────────────────────────────────────────────────────────────────────────

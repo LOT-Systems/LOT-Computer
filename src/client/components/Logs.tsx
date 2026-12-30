@@ -143,8 +143,24 @@ export const Logs: React.FC = React.memo(function LogsInner() {
     [onChangeLog, recentLogId]
   )
 
+  // Astrology v13: an entry opened from the dashboard's moon line. Declared
+  // before the autofocus below, which would scroll back to the top.
+  const logToReveal = useStore(stores.logToReveal)
+  const hasRevealedRef = React.useRef(false)
+  React.useEffect(() => {
+    if (!logToReveal || !logById[logToReveal]) return
+    const el = containerRef.current?.querySelector<HTMLElement>(`[data-log-id="${CSS.escape(logToReveal)}"]`)
+    stores.logToReveal.set(null)
+    if (!el) return
+    hasRevealedRef.current = true
+    el.scrollIntoView({ block: 'center' })
+    el.setAttribute('data-revealed', '')
+    setTimeout(() => el.removeAttribute('data-revealed'), 4000)
+  }, [logToReveal, logById, logIds])
+
   React.useEffect(() => {
     setTimeout(() => {
+      if (hasRevealedRef.current) return
       const textarea = inputContainerRef?.current?.querySelector('textarea')
       if (!textarea) return
       textarea.focus()
@@ -179,6 +195,7 @@ export const Logs: React.FC = React.memo(function LogsInner() {
   React.useEffect(() => {
     const unsub = stores.router.listen((routerState) => {
       if (routerState?.route !== 'logs') {
+        stores.logToReveal.set(null)
         const nav = document.querySelector('#nav')
         if (nav) nav.classList.remove('opacity-0', 'pointer-events-none')
       }
@@ -4189,7 +4206,7 @@ const NoteEditor = ({
   }, [value])
 
   return (
-    <div className="relative group">
+    <div className="relative group" data-log-id={log?.id}>
       {primary ? (
         <div
           className={cn(
@@ -4490,7 +4507,7 @@ const LogContainer: React.FC<{
   dateFormat: string
 }> = ({ log, dateFormat, children }) => {
   return (
-    <div className="relative group">
+    <div className="relative group" data-log-id={log.id}>
       <EntryStamp
         log={log}
         dateFormat={dateFormat}

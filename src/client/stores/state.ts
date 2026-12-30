@@ -83,5 +83,11 @@ export const lastAnsweredMemoryQuestionId = persistentAtom<string | null>(
   }
 )
 
+/**
+ * Astrology v13: id of a Logs entry to scroll to and light up when Logs opens.
+ * Set right after goTo('logs'); Logs clears it.
+ */
+export const logToReveal = atom<string | null>(null)
+
 // computed
 export const isLoggedIn = computed(me, (m) => !!m)
