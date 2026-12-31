@@ -24,6 +24,7 @@ import {
   parseStoryPeriod,
   selectMoments,
   toMoments,
+  withCurrentEntry,
   type StoryLog,
 } from '#server/utils/log-story'
 import { generateUserNarrative } from '#server/utils/rpg-narrative'
@@ -37,6 +38,10 @@ const note = (days: number, text: string, context = {}): StoryLog =>
   ({ event: 'note', text, createdAt: ago(days), metadata: {}, context })
 const mood = (days: number, state: string, context = {}): StoryLog =>
   ({ event: 'emotional_checkin', text: '', createdAt: ago(days), metadata: { emotionalState: state }, context })
+const at = (iso: string): StoryLog => ({ ...mood(0, 'calm'), createdAt: new Date(iso) })
+const narrativeOf = (logs: StoryLog[]) => generateUserNarrative({ timeZone: TZ } as any, logs as any)
+const unlocked = (logs: StoryLog[], id: string) =>
+  narrativeOf(logs).achievements.find((a) => a.id === id)!.unlockedAt
 const signalsOf = (logs: StoryLog[], period: 'day' | 'week' | 'month' | 'year' = 'week') =>
   detectSignals(toMoments(logs), period, NOW, TZ)
 
@@ -131,6 +136,33 @@ const tests: Record<string, () => void> = {
     assert.match(screen, /QUEST +TODAY'S SIGNAL · 100%/)
     assert.match(formatArcade(null), /^LEVEL +0/)
   },
+  'XP counts the whole record, without the empty row for the next entry'() {
+    const logs = [...Array.from({ length: 600 }, (_, i) => note(i / 10, 'tea')), note(0, ''), note(0, ' \n')]
+    assert.equal(narrativeOf(logs).totalXP, 600)
+    // The server counts in SQL and loads only the events achievements need
+    assert.equal(generateUserNarrative({} as any, [], 1000).currentLevel, 100)
+  },
+  'seven days in a row is seven days, in the operator\'s time zone'() {
+    const days = (n: number) => Array.from({ length: n }, (_, i) => mood(i, 'calm'))
+    assert.equal(unlocked(days(6), 'week_warrior'), null)
+    assert.equal(unlocked(days(7), 'week_warrior'), NOW.toISOString())
+    // 04:30 and 05:30 UTC on one date are two days in New York
+    const split = [...Array.from({ length: 6 }, (_, i) => at(`2026-12-${11 + i}T17:00:00Z`)), at('2026-12-17T05:30:00Z')]
+    assert.equal(unlocked(split, 'week_warrior'), '2026-12-17T05:30:00.000Z')
+    assert.equal(unlocked([...split.slice(0, 6), at('2026-12-17T04:30:00Z')], 'week_warrior'), null)
+  },
+  'a missed day breaks the run, and an earned streak is kept'() {
+    const gap = [0, 1, 2, 4, 5, 6, 7].map((d) => mood(d, 'calm'))
+    assert.equal(unlocked(gap, 'week_warrior'), null)
+    const old = Array.from({ length: 7 }, (_, i) => mood(100 + i, 'calm'))
+    assert.equal(unlocked([mood(0, 'heavy'), ...old], 'week_warrior'), ago(100).toISOString())
+  },
+  'an achievement is dated when it was earned'() {
+    const answers = Array.from({ length: 60 }, (_, i) => ({ event: 'answer', text: 'x', createdAt: ago(i) }))
+    assert.equal(unlocked(answers, 'deep_diver'), ago(10).toISOString())
+    const care = Array.from({ length: 10 }, (_, i) => ({ event: 'self_care_complete', text: '', createdAt: ago(i) }))
+    assert.equal(unlocked(care, 'gentle_with_self'), NOW.toISOString())
+  },
   'a note holding only commands is not an entry'() {
     assert.equal(toMoments([note(1, '/story week'), note(1, '')]).length, 0)
   },
@@ -220,6 +252,15 @@ const tests: Record<string, () => void> = {
     for (const part of ['Walked by the river', '7°C, light rain', 'EARLIER CHAPTERS', 'Slept badly']) {
       assert.ok(prompt.includes(part), part)
     }
+  },
+  'the entry being written counts, once'() {
+    const count = (logs: StoryLog[], text: string) =>
+      detectSignals(withCurrentEntry(toMoments(logs), text, NOW), 'day', NOW, TZ).entries
+    assert.equal(count([], 'first words'), 1)
+    assert.equal(count([], ''), 0)
+    assert.equal(count([note(0.1, 'slept well')], 'slept well'), 1)
+    assert.equal(count([note(0.1, 'slept well')], 'slept well, then walked'), 1)
+    assert.equal(count([note(0.1, 'slept well')], 'tea'), 2)
   },
   'header is readings only'() {
     const header = formatHeader(signalsOf([mood(1, 'calm'), mood(3, 'heavy')]), 4)

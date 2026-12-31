@@ -42,6 +42,7 @@ import {
   formatHeader,
   operatorText,
   parseStoryPeriod,
+  withCurrentEntry,
 } from '#server/utils/log-story'
 import { loadStoryRecord } from '#server/utils/log-story-data'
 import { defaultQuestions, defaultReplies } from '#server/utils/questions'
@@ -49,7 +50,7 @@ import { buildPrompt, completeAndExtractQuestion, generateMemoryStory, generateR
 import { analyzeUserPatterns, findCohortMatches, type PatternInsight } from '#server/utils/patterns'
 import { generateContextualPrompts, generatePatternAwareQuestion, analyzePatternEvolution } from '#server/utils/contextual-prompts'
 import { analyzeEnergyState, generateEnergySuggestions } from '#server/utils/energy'
-import { generateUserNarrative } from '#server/utils/rpg-narrative'
+import { NARRATIVE_EVENTS, generateUserNarrative } from '#server/utils/rpg-narrative'
 import { generateChatCatalysts, generateConversationStarters, shouldShowChatCatalyst } from '#server/utils/cohort-chat-catalyst'
 import { generateCompassionateInterventions, shouldShowIntervention } from '#server/utils/compassionate-interventions'
 import dayjs from '#server/utils/dayjs'
@@ -3573,20 +3574,29 @@ Create a short, vivid description (1-2 sentences) for a ${elementType} that woul
     try {
       const { Log } = await import('#server/models/log')
 
-      const logs = await Log.findAll({
-        where: { userId: req.user.id },
-        order: [['createdAt', 'DESC']],
-        limit: 500
-      })
+      // The whole record: a cut-off would cap XP and take back achievements
+      const [total, logs] = await Promise.all([
+        Log.count({
+          where: {
+            userId: req.user.id,
+            // The empty row kept ready for the next entry is not an activity
+            [Op.or]: [{ event: { [Op.ne]: 'note' } }, { text: { [Op.regexp]: '\\S' } }],
+          },
+        }),
+        Log.findAll({
+          attributes: ['event', 'text', 'createdAt'],
+          where: { userId: req.user.id, event: { [Op.in]: NARRATIVE_EVENTS } },
+        }),
+      ])
 
-      if (logs.length === 0) {
+      if (total === 0) {
         return {
           narrative: null,
           message: 'Your story begins with your first action.'
         }
       }
 
-      const narrative = generateUserNarrative(req.user, logs)
+      const narrative = generateUserNarrative(req.user, logs, total)
 
       console.log(`📖 Generated narrative for user ${req.user.id}: Level ${narrative.currentLevel}, Chapter ${narrative.currentArc.chapter}`)
 
@@ -5541,11 +5551,12 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
       const now = new Date()
       const timeZone = req.user.timeZone
 
-      const { moments, chapters } = await loadStoryRecord(req.user.id, period, now)
-      const signals = detectSignals(moments, period, now, timeZone)
+      const { moments: saved, chapters } = await loadStoryRecord(req.user.id, period, now)
       const currentEntry = operatorText(String(logText || ''))
+      const moments = withCurrentEntry(saved, currentEntry, now)
+      const signals = detectSignals(moments, period, now, timeZone)
 
-      if (signals.entries === 0 && !currentEntry) {
+      if (signals.entries === 0) {
         return {
           story: `Nothing in the Log for this ${period} yet. Write a line, then ask again.`,
           log: null,

@@ -171,6 +171,20 @@ export function toMoments(logs: StoryLog[]): Moment[] {
     .sort((a, b) => a.at.getTime() - b.at.getTime())
 }
 
+/**
+ * Count the entry being written. /story usually fires before autosave, so
+ * the record holds no copy of it, or an earlier draft that it extends.
+ */
+export function withCurrentEntry(moments: Moment[], text: string, now: Date): Moment[] {
+  if (!text) return moments
+  const latest = moments.filter((m) => m.event === 'note').pop()
+  const draft = latest && text.startsWith(latest.text) ? latest : null
+  return [
+    ...moments.filter((m) => m !== draft),
+    { at: now, event: 'note', text, words: countWords(text), mood: null, context: draft?.context || {} },
+  ]
+}
+
 // ─── Moments → signals ──────────────────────────────────────────────────────
 
 export interface MoodPoint {

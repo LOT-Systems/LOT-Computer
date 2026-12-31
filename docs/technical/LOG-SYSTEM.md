@@ -11,7 +11,7 @@
 ```
 DOCUMENT        LOG-SYSTEM
 STATUS          BUILT AND TESTED ON BRANCH. NOT DEPLOYED.
-REVISION        2026-12-30
+REVISION        2026-12-31
 SCOPE           LOG ENTRY · COMMANDS · /story · /system · FOLLOW-UP LOOP
 AUTHORITY       S-2 // VADIK MARMELADOV
 ```
@@ -127,6 +127,9 @@ It does **not** read medical records, community messages or machine events.
 Text the machine appended to an entry (stories, scripture) is removed first,
 so a story is never written from an earlier story as if the operator wrote it.
 
+The entry being written counts as one entry, once, whether or not it has been
+saved yet (`withCurrentEntry`).
+
 ### 4.3 Signals
 
 | Signal | Fires when |
@@ -192,37 +195,56 @@ operator feels. A heavy week makes as full a chapter as a bright one.
 
 | Reading | Meaning |
 |---|---|
-| `LEVEL` `XP` | 1 XP per Log record, any type |
+| `LEVEL` `XP` | 1 XP per Log record, any type, over the whole record |
 | `ARC` | Stage of the evolution, 1 to 5 |
 | `NEXT` | Next milestone: Explorer 10, Practitioner 30, Master 60, Sage 90 |
 | `ACHIEVED` | Achievements unlocked |
 | `QUEST` | Open quests and progress |
 
-Known limit: the engine reads the newest 500 records, so XP stops at 500 and
-the level at 90. It also counts the empty row made for the next entry.
+**Rules of the engine**
+
+- The whole record counts. There is no cut-off.
+- The empty row kept ready for the next entry earns nothing.
+- What is earned is kept. A streak achievement needs one run of that length at
+  any time; a later gap does not take it back.
+- A day is a calendar day in the operator's time zone.
+- An achievement carries the date it was earned.
+
+**On deployment:** operators with more than 500 records will see a higher level,
+and some will see achievements they had already earned. A level can drop
+slightly where empty rows had been counted.
+
+`weekly-summary.ts` and `monthly-summary.ts` use the same engine but load their
+own records. They are dormant (section 9, item 1).
 
 ## 7. Verification
 
 ```
-npm run test:log      30 tests, no server, database or key needed
+npm run test:log      35 tests, no server, database or key needed
 ```
 
-Results on 2026-12-30:
+Results on 2026-12-31:
 
 | Check | Result |
 |---|---|
-| `npm run test:log` | 30 of 30 pass |
+| `npm run test:log` | 35 of 35 pass |
 | Server and client builds | Pass |
 | Server type check | 0 errors |
 | Client type check | 103 errors, the same ones as before this revision |
-| Compiled server, temporary PostgreSQL, Chromium, desktop and phone width | 12 of 12 pass |
-| Same setup on unmodified `master` | Ctrl+Enter entry **deleted**; another user's entry **deleted** |
+| Compiled server, temporary PostgreSQL, Chromium, desktop and phone width | `/system`, `/arcade`, `/story` pass |
 
-The browser run covered `/system`, `/arcade`, `/story week`, reload, the owner
-check, Ctrl+Enter, and bare commands staying out of the journal. It used the
-offline story, because no AI key was available. The AI path was last run on
-2026-12-25 against a stand-in engine. Hidden activity logs and a story arriving
-after the editor moved on were last checked in the browser on 2026-12-29.
+Level engine on one test operator (827 activities, 4 empty rows, a seven-day
+run 60 days ago), before and after this revision:
+
+| Reading | Before | After |
+|---|---|---|
+| `XP` | 500 | 827 |
+| `LEVEL` | 90 | 96 |
+| `ACHIEVED` | 1 of 14 | 6 of 14 |
+
+The browser run used the offline story, because no AI key was available. The AI
+path was last run on 2026-12-25 against a stand-in engine. Reload, the owner
+check and Ctrl+Enter were last checked in the browser on 2026-12-30.
 
 The browser run was done by hand and is not in the repository. **Story quality
 with the live Together AI model has not been checked.**
@@ -248,6 +270,11 @@ with the live Together AI model has not been checked.**
 | Endless update loop in `usePunctuationContext.ts` (fixed 2026-12-29) | The tab buttons changed the URL but not the screen, so **the Log could not be opened** in the test build. Same fix as in `claude/charming-albattani-70i3ws` |
 | A bare command was saved as an entry after 7 seconds (fixed 2026-12-30) | `/system` entered the journal and its output left the screen |
 | Readings stayed open after their command was gone (fixed 2026-12-30) | The `/system` list pushed the next output off the screen |
+| Streak counter compared each gap with the growing streak (fixed 2026-12-31) | "7 days in a row" unlocked after **22** days, 100 days never |
+| Level engine read only the newest 500 records (fixed 2026-12-31) | XP stopped at 500, and **earned achievements disappeared** as new records arrived |
+| "Gentle With Self" read one of the two self-care event names (fixed 2026-12-31) | Practices stored as `self_care_complete` did not count |
+| Check-in quest promised +10 XP (fixed 2026-12-31) | It gives 1. The text now says so |
+| `/story` ignored the entry being written (fixed 2026-12-31) | A first entry was answered with "holds 0 entries" |
 
 ## 9. Open items — S-2 decision required
 
@@ -264,7 +291,7 @@ with the live Together AI model has not been checked.**
 3. **Merge, or this work repeats.** The scheduled task starts from `master` each
    day and `master` has not changed since 2026-11-17. 149 branches named
    `claude/youthful-ritchie-*` exist, most of them rebuilding this feature.
-   This branch continues 2026-12-29 and takes the separate story record from
+   This branch continues 2026-12-30 and takes the separate story record from
    the 12-27 and 12-28 builds. Those branches need no merge of their own.
 4. **Merge order.** `claude/charming-albattani-70i3ws` repairs the System tab
    widgets and overlaps with this branch: conflicts in `RecipeWidget.tsx`,

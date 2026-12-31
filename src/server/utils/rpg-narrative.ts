@@ -68,12 +68,37 @@ function calculateLevel(totalActivities: number): number {
   return Math.min(100, Math.floor(90 + (totalActivities - 500) / 50))
 }
 
-/**
- * Define all achievements
- */
-function defineAchievements(logs: Log[]): Achievement[] {
-  const now = dayjs()
+/** Everything the achievements and quests are computed from. */
+export const NARRATIVE_EVENTS = [
+  'emotional_checkin',
+  'answer',
+  'chat_message',
+  'note',
+  'self_care_complete',
+  'self_care_completed',
+]
 
+/** What the engine reads of a record. */
+export type NarrativeLog = Pick<Log, 'event' | 'text' | 'createdAt'>
+
+/** The empty row the Log keeps ready for the next entry. Not an activity. */
+const isBlankNote = (l: NarrativeLog) => l.event === 'note' && !(l.text || '').trim()
+
+/** Calendar day where the operator lives. */
+function localDay(at: Date, timeZone?: string | null): string {
+  if (timeZone) {
+    try {
+      return dayjs(at).tz(timeZone).format('YYYY-MM-DD')
+    } catch {} // unknown zone name
+  }
+  return dayjs(at).format('YYYY-MM-DD')
+}
+
+/**
+ * Define all achievements. `logs` must be oldest first, so that the Nth
+ * record is the one that earned an achievement for N of them.
+ */
+function defineAchievements(logs: NarrativeLog[], timeZone?: string | null): Achievement[] {
   // Count different activity types
   const checkIns = logs.filter(l => l.event === 'emotional_checkin')
   const answers = logs.filter(l => l.event === 'answer')
@@ -81,8 +106,12 @@ function defineAchievements(logs: Log[]): Achievement[] {
   const plans = logs.filter(l => l.event === 'plan_set')
   const notes = logs.filter(l => l.event === 'note')
 
-  // Detect streaks
-  const consecutiveDays = calculateConsecutiveDays(checkIns)
+  const selfCare = logs.filter(l => l.event === 'self_care_complete' || l.event === 'self_care_completed')
+
+  const earnedAt = (records: NarrativeLog[], count: number) =>
+    records.length >= count ? records[count - 1].createdAt.toISOString() : null
+  const streaks = findStreaks(checkIns, timeZone)
+  const streakAt = (days: number) => streaks[days - 1]?.toISOString() ?? null
 
   // Detect romantic mentions
   const romanticNotes = notes.filter(n => {
@@ -97,7 +126,7 @@ function defineAchievements(logs: Log[]): Achievement[] {
       title: 'First Breath',
       description: 'Your first emotional check-in',
       unlocked: checkIns.length >= 1,
-      unlockedAt: checkIns.length >= 1 ? checkIns[checkIns.length - 1].createdAt.toISOString() : null,
+      unlockedAt: earnedAt(checkIns, 1),
       category: 'exploration',
       rarity: 'common',
       icon: 'Spring'
@@ -107,7 +136,7 @@ function defineAchievements(logs: Log[]): Achievement[] {
       title: 'Mirror Gazer',
       description: 'Answered your first memory question',
       unlocked: answers.length >= 1,
-      unlockedAt: answers.length >= 1 ? answers[answers.length - 1].createdAt.toISOString() : null,
+      unlockedAt: earnedAt(answers, 1),
       category: 'exploration',
       rarity: 'common',
       icon: 'Reflection Pool'
@@ -117,7 +146,7 @@ function defineAchievements(logs: Log[]): Achievement[] {
       title: 'Community Voice',
       description: 'Shared your first message with the community',
       unlocked: chatMessages.length >= 1,
-      unlockedAt: chatMessages.length >= 1 ? chatMessages[chatMessages.length - 1].createdAt.toISOString() : null,
+      unlockedAt: earnedAt(chatMessages, 1),
       category: 'connection',
       rarity: 'uncommon',
       icon: 'Current'
@@ -128,8 +157,8 @@ function defineAchievements(logs: Log[]): Achievement[] {
       id: 'week_warrior',
       title: 'Week Warrior',
       description: 'Checked in 7 days in a row',
-      unlocked: consecutiveDays >= 7,
-      unlockedAt: consecutiveDays >= 7 ? checkIns[0].createdAt.toISOString() : null,
+      unlocked: streakAt(7) !== null,
+      unlockedAt: streakAt(7),
       category: 'consistency',
       rarity: 'uncommon',
       icon: 'Rapids'
@@ -138,8 +167,8 @@ function defineAchievements(logs: Log[]): Achievement[] {
       id: 'moon_cycle',
       title: 'Moon Cycle',
       description: '30 consecutive days of practice',
-      unlocked: consecutiveDays >= 30,
-      unlockedAt: consecutiveDays >= 30 ? checkIns[0].createdAt.toISOString() : null,
+      unlocked: streakAt(30) !== null,
+      unlockedAt: streakAt(30),
       category: 'consistency',
       rarity: 'rare',
       icon: 'Tidal Cycle'
@@ -148,8 +177,8 @@ function defineAchievements(logs: Log[]): Achievement[] {
       id: 'unwavering',
       title: 'Unwavering',
       description: '100 days of continuous practice',
-      unlocked: consecutiveDays >= 100,
-      unlockedAt: consecutiveDays >= 100 ? checkIns[0].createdAt.toISOString() : null,
+      unlocked: streakAt(100) !== null,
+      unlockedAt: streakAt(100),
       category: 'consistency',
       rarity: 'epic',
       icon: 'Constellation'
@@ -161,7 +190,7 @@ function defineAchievements(logs: Log[]): Achievement[] {
       title: 'Deep Diver',
       description: 'Answered 50 memory questions',
       unlocked: answers.length >= 50,
-      unlockedAt: answers.length >= 50 ? answers[49].createdAt.toISOString() : null,
+      unlockedAt: earnedAt(answers, 50),
       category: 'depth',
       rarity: 'rare',
       icon: 'Deep Water'
@@ -171,7 +200,7 @@ function defineAchievements(logs: Log[]): Achievement[] {
       title: 'Self Scholar',
       description: 'Answered 100 memory questions',
       unlocked: answers.length >= 100,
-      unlockedAt: answers.length >= 100 ? answers[99].createdAt.toISOString() : null,
+      unlockedAt: earnedAt(answers, 100),
       category: 'depth',
       rarity: 'epic',
       icon: 'Archive'
@@ -181,7 +210,7 @@ function defineAchievements(logs: Log[]): Achievement[] {
       title: 'Soul Cartographer',
       description: 'Answered 250 memory questions',
       unlocked: answers.length >= 250,
-      unlockedAt: answers.length >= 250 ? answers[249].createdAt.toISOString() : null,
+      unlockedAt: earnedAt(answers, 250),
       category: 'depth',
       rarity: 'legendary',
       icon: 'Cartography'
@@ -193,7 +222,7 @@ function defineAchievements(logs: Log[]): Achievement[] {
       title: 'Bridge Builder',
       description: 'Sent 20 community messages',
       unlocked: chatMessages.length >= 20,
-      unlockedAt: chatMessages.length >= 20 ? chatMessages[19].createdAt.toISOString() : null,
+      unlockedAt: earnedAt(chatMessages, 20),
       category: 'connection',
       rarity: 'uncommon',
       icon: 'Archway'
@@ -205,7 +234,7 @@ function defineAchievements(logs: Log[]): Achievement[] {
       title: 'Heart Tender',
       description: 'Acknowledged romantic connection in your practice',
       unlocked: romanticNotes.length >= 1,
-      unlockedAt: romanticNotes.length >= 1 ? romanticNotes[0].createdAt.toISOString() : null,
+      unlockedAt: earnedAt(romanticNotes, 1),
       category: 'romance',
       rarity: 'uncommon',
       icon: 'Heart Chamber'
@@ -215,7 +244,7 @@ function defineAchievements(logs: Log[]): Achievement[] {
       title: 'Intimacy Keeper',
       description: 'Regularly tending to romantic connection',
       unlocked: romanticNotes.length >= 10,
-      unlockedAt: romanticNotes.length >= 10 ? romanticNotes[9].createdAt.toISOString() : null,
+      unlockedAt: earnedAt(romanticNotes, 10),
       category: 'romance',
       rarity: 'rare',
       icon: 'Sanctuary'
@@ -226,9 +255,8 @@ function defineAchievements(logs: Log[]): Achievement[] {
       id: 'gentle_with_self',
       title: 'Gentle With Self',
       description: 'Practiced self-care 10 times',
-      unlocked: logs.filter(l => l.event === 'self_care_completed').length >= 10,
-      unlockedAt: logs.filter(l => l.event === 'self_care_completed').length >= 10 ?
-        logs.filter(l => l.event === 'self_care_completed')[9].createdAt.toISOString() : null,
+      unlocked: selfCare.length >= 10,
+      unlockedAt: earnedAt(selfCare, 10),
       category: 'care',
       rarity: 'uncommon',
       icon: 'Warm Bath'
@@ -240,7 +268,7 @@ function defineAchievements(logs: Log[]): Achievement[] {
       title: 'Truth Speaker',
       description: 'Logged 50 honest entries',
       unlocked: notes.length >= 50,
-      unlockedAt: notes.length >= 50 ? notes[49].createdAt.toISOString() : null,
+      unlockedAt: earnedAt(notes, 50),
       category: 'courage',
       rarity: 'rare',
       icon: 'Resonance Hall'
@@ -251,38 +279,28 @@ function defineAchievements(logs: Log[]): Achievement[] {
 }
 
 /**
- * Calculate consecutive days from check-ins
+ * When each streak length was first reached: [0] is one day, [6] is seven
+ * calendar days in a row. Any run in the record counts, not only the current
+ * one, so an achievement once earned is never taken back.
  */
-function calculateConsecutiveDays(checkIns: Log[]): number {
-  if (checkIns.length === 0) return 0
-
-  // Sort by date (newest first)
-  const sorted = [...checkIns].sort((a, b) =>
-    dayjs(b.createdAt).valueOf() - dayjs(a.createdAt).valueOf()
-  )
-
-  let streak = 0
-  let currentDate = dayjs()
-
-  for (const checkIn of sorted) {
-    const checkInDate = dayjs(checkIn.createdAt)
-    const daysDiff = currentDate.diff(checkInDate, 'day')
-
-    if (daysDiff === streak || (streak === 0 && daysDiff === 0)) {
-      streak++
-      currentDate = checkInDate
-    } else if (daysDiff > streak + 1) {
-      break // Streak broken
-    }
+function findStreaks(checkIns: NarrativeLog[], timeZone?: string | null): Date[] {
+  const reached: Date[] = []
+  let run = 0
+  let previous = ''
+  for (const { createdAt } of checkIns) {
+    const day = localDay(createdAt, timeZone)
+    if (day === previous) continue
+    run = previous && dayjs.utc(day).diff(dayjs.utc(previous), 'day') === 1 ? run + 1 : 1
+    if (run > reached.length) reached.push(createdAt)
+    previous = day
   }
-
-  return streak
+  return reached
 }
 
 /**
  * Generate story arc based on user progress
  */
-function generateStoryArc(level: number, achievements: Achievement[], logs: Log[]): StoryArc {
+function generateStoryArc(level: number, logs: NarrativeLog[], timeZone?: string | null): StoryArc {
   const checkIns = logs.filter(l => l.event === 'emotional_checkin')
   const answers = logs.filter(l => l.event === 'answer')
 
@@ -319,16 +337,15 @@ function generateStoryArc(level: number, achievements: Achievement[], logs: Log[
   const activeQuests: Quest[] = []
 
   // Daily quest: check-in
-  const todayCheckins = checkIns.filter(c =>
-    dayjs().diff(dayjs(c.createdAt), 'day') === 0
-  )
+  const today = localDay(new Date(), timeZone)
+  const todayCheckins = checkIns.filter(c => localDay(c.createdAt, timeZone) === today)
   activeQuests.push({
     id: 'daily_checkin',
     title: 'Today\'s Signal',
     description: 'Check in — your presence shapes what the system builds next',
     progress: todayCheckins.length > 0 ? 100 : 0,
     complete: todayCheckins.length > 0,
-    reward: '+10 XP',
+    reward: '+1 XP',
     category: 'daily'
   })
 
@@ -387,13 +404,19 @@ function generateStoryArc(level: number, achievements: Achievement[], logs: Log[
 }
 
 /**
- * Generate complete user narrative
+ * Generate complete user narrative.
+ *
+ * `total` is the number of activities on record, for callers that load only
+ * NARRATIVE_EVENTS. Without it, `logs` is taken as the whole record.
  */
-export function generateUserNarrative(user: User, logs: Log[]): UserNarrative {
-  const totalActivities = logs.length
+export function generateUserNarrative(user: User, logs: NarrativeLog[], total?: number): UserNarrative {
+  const record = logs
+    .filter(l => !isBlankNote(l))
+    .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+  const totalActivities = total ?? record.length
   const currentLevel = calculateLevel(totalActivities)
-  const achievements = defineAchievements(logs)
-  const currentArc = generateStoryArc(currentLevel, achievements, logs)
+  const achievements = defineAchievements(record, user.timeZone)
+  const currentArc = generateStoryArc(currentLevel, record, user.timeZone)
 
   // Find next milestone
   const nextMilestone = currentArc.milestones.find(m => !m.reached) || null
