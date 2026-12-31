@@ -415,6 +415,8 @@ export type LunarEcho = {
   phaseCount: number
   /** most recent dayKey in an earlier moon that carried this phase (null if none) */
   lastPhaseDayKey: string | null
+  /** v14: the newest entry of that day under that phase, to open in Logs */
+  lastPhaseLogId: string | null
   /** entries already logged today (by astroDayKey) */
   todayCount: number
   /** of today's entries, how many fell in a favored rokuyo window */
@@ -435,6 +437,7 @@ export function getLunarEcho(
 ): LunarEcho {
   let phaseCount = 0
   let lastPhaseDayKey: string | null = null
+  let last: AstroLogEntry | null = null
   let todayCount = 0
   let todayFavoredCount = 0
   for (const l of logs) {
@@ -451,12 +454,15 @@ export function getLunarEcho(
       if (entryDay && isSamePhaseRun(entryDay, reading.dayKey)) continue
       phaseCount++
       // dayKeys are YYYY-MM-DD, so string comparison is chronological
-      if (entryDay && entryDay < reading.dayKey && (!lastPhaseDayKey || entryDay > lastPhaseDayKey)) {
+      if (!entryDay || entryDay > reading.dayKey) continue
+      if (!lastPhaseDayKey || entryDay > lastPhaseDayKey ||
+        (entryDay === lastPhaseDayKey && new Date(l.createdAt || 0) > new Date(last?.createdAt || 0))) {
         lastPhaseDayKey = entryDay
+        last = l
       }
     }
   }
-  return { phaseCount, lastPhaseDayKey, todayCount, todayFavoredCount }
+  return { phaseCount, lastPhaseDayKey, lastPhaseLogId: last?.id ?? null, todayCount, todayFavoredCount }
 }
 
 /**
@@ -468,26 +474,6 @@ function isSamePhaseRun(a: string, b: string): boolean {
   const p = parseDayKey(a), q = parseDayKey(b)
   if (!p || !q) return false
   return Math.abs(civilDayNumber(p.y, p.m, p.d) - civilDayNumber(q.y, q.m, q.d)) < 14
-}
-
-/**
- * v13 (2026-12-30): the newest loaded entry behind the echo's date, so the
- * dashboard can open it in Logs. Null when that entry is not among `logs`.
- */
-export function findEchoEntry<T extends AstroLogEntry & { id: string }>(
-  logs: T[],
-  moonPhase: string,
-  dayKey: string | null
-): T | null {
-  if (!dayKey) return null
-  let found: T | null = null
-  for (const l of logs) {
-    if (!isPersonalEntry(l)) continue
-    const c = restoreSky(l.context)
-    if (c?.astroMoonPhase !== moonPhase || stampDayKey(c) !== dayKey) continue
-    if (!found || new Date(l.createdAt || 0) > new Date(found.createdAt || 0)) found = l
-  }
-  return found
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -808,6 +794,7 @@ export function getLunationJourney(
 
 /** The parts of a Log the astrology readers look at. */
 export type AstroLogEntry = {
+  id?: string | null
   event?: string | null
   text?: string | null
   createdAt?: string | Date | null

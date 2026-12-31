@@ -2,6 +2,7 @@
 // Creates tables and rows, so it only runs on a database named *_test.
 // Run: DB_HOST=… DB_PORT=… DB_NAME=lot_test DB_USER=… DB_PASSWORD=… DB_SSL=false npm run test:astrology:db
 import { randomUUID } from 'crypto'
+import { Op } from 'sequelize'
 import { sequelize } from '../../src/server/utils/db'
 import { User } from '../../src/server/models/user'
 import { Log } from '../../src/server/models/log'
@@ -44,6 +45,12 @@ const DAY = 86400000
   assert(r.hour.topHour === 'Snake' || r.hour.topHour === 'Horse', `hour comes from old notes (${r.hour.topHour})`)
   assert(r.journey.lunationsLogged >= 13, `moons reach back past the 500-row window (${r.journey.lunationsLogged})`)
   assert(r.dayKey === '2026-12-23', 'reading uses the profile timeZone')
+  // v14: the entry to open comes from the full history, not the loaded 500 rows
+  const { echo } = await getAstroRhythm(user, new Date('2027-01-04T18:00:00Z'))
+  const target = echo.lastPhaseLogId ? await Log.findByPk(echo.lastPhaseLogId) : null
+  const newer = target ? await Log.count({ where: { userId: user.id, createdAt: { [Op.gt]: target.createdAt } } }) : 0
+  assert(target?.userId === user.id && target.event === 'note' && target.context.astroDayKey === echo.lastPhaseDayKey && newer > 500,
+    `echo names the entry itself, ${newer} rows back`)
 
   const cut = await getAstroRhythm(user, now, 10)
   assert(!cut.complete && cut.affinity.sampled === 8, 'capped read is marked incomplete (10 newest rows, 2 blank)')

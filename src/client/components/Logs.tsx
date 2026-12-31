@@ -66,6 +66,8 @@ export const Logs: React.FC = React.memo(function LogsInner() {
 
   const { mutate: updateLog } = useUpdateLog({
     onSuccess: (log: any) => {
+      // Keep the opened older entry current, or a refetch would bring back its old text
+      if (log.id === stores.openedLog.get()?.id) stores.openedLog.set(log.deleted ? null : log)
       // Skip if server deleted the log (user backspaced all content)
       if (log.deleted) {
         // Remove from store — read fresh store to avoid stale closure
@@ -111,6 +113,17 @@ export const Logs: React.FC = React.memo(function LogsInner() {
     localStore.logById.set(newLogById)
     localStore.logIds.set(newLogIds)
   }, [loadedLogs])
+
+  // Astrology v14: an older entry opened from the dashboard goes after the
+  // loaded rows. Runs after the effect above, which replaces the whole list.
+  const openedLog = useStore(stores.openedLog)
+  React.useEffect(() => {
+    if (!openedLog || !loadedLogs.length) return
+    const ids = localStore.logIds.get()
+    if (ids.includes(openedLog.id)) return
+    localStore.logById.set({ ...localStore.logById.get(), [openedLog.id]: openedLog })
+    localStore.logIds.set([...ids, openedLog.id])
+  }, [openedLog, loadedLogs])
 
   // Cleanup pending push timeout on unmount
   React.useEffect(() => {

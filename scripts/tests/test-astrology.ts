@@ -41,7 +41,7 @@ console.log(echo)
 assert(echo.phaseCount===3 && echo.lastPhaseDayKey==='2026-11-05','echo phase history')
 assert(echo.todayCount===1 && echo.todayFavoredCount===1,'echo today')
 // ── v13 (2026-12-30): "last" phase is the previous moon, not yesterday ──
-import { findEchoEntry, getMoonPhase as mp13 } from '../../src/shared/utils/astrology'
+import { getMoonPhase as mp13 } from '../../src/shared/utils/astrology'
 {
   const n = (id: string, day: string, phase = 'Waning Gibbous', extra = {}) =>
     ({ id, event: 'note', text: 'n', createdAt: `${day}T12:00:00Z`, context: { astroMoonPhase: phase, astroDayKey: day }, ...extra })
@@ -52,11 +52,11 @@ import { findEchoEntry, getMoonPhase as mp13 } from '../../src/shared/utils/astr
   const all = [...thisRun, n('c', '2026-11-28'), n('d', '2026-11-28', 'Waning Gibbous', { createdAt: '2026-11-28T20:00:00Z' }), n('e', '2026-10-29'), n('f', '2026-11-28', 'Full Moon')]
   const e1 = getLunarEcho(all, now)
   assert(e1.lastPhaseDayKey === '2026-11-28' && e1.phaseCount === 3, 'echo skips to the previous moon')
-  assert(findEchoEntry(all, now.moonPhase, e1.lastPhaseDayKey)?.id === 'd', 'opens the newest entry of that day and phase')
-  assert(findEchoEntry(thisRun, now.moonPhase, '2026-11-28') === null && findEchoEntry(all, now.moonPhase, null) === null, 'no link when the entry is not loaded')
+  assert(e1.lastPhaseLogId === 'd' && getLunarEcho([...all].reverse(), now).lastPhaseLogId === 'd', 'opens the newest entry of that day and phase, in any order')
+  assert(e0.lastPhaseLogId === null, 'nothing to open when there is no earlier moon')
   const old = { id: 'o', event: 'note', text: 'n', createdAt: '2025-01-01T00:00:00Z', context: { date: '2026-06-02 12:00:00', timeZone: 'UTC' } }
-  assert(findEchoEntry([old], mp13(new Date('2026-06-02T12:00:00Z')).phase, '2026-06-02')?.id === 'o', 'unstamped entries open too')
-  assert(findEchoEntry([{ ...n('s', '2026-11-28'), event: 'system_snapshot' }], now.moonPhase, '2026-11-28') === null, 'system rows are never opened')
+  assert(buildAstroRhythm([old], { rokuyo: 'Taian', moonPhase: mp13(new Date('2026-06-02T12:00:00Z')).phase, dayKey: '2026-12-29' }, true).echo.lastPhaseLogId === 'o', 'unstamped entries open too')
+  assert(getLunarEcho([{ ...n('s', '2026-11-28'), event: 'system_snapshot' }], now).lastPhaseLogId === null, 'system rows are never opened')
   // Real sky, every day for 6 years: same phase name <14 days apart is one run, else another moon
   const runs: Record<string, { start: number; last: number }> = {}
   let ok = true

@@ -35,6 +35,7 @@ import { sync } from '../sync.js'
 import * as weather from '#server/utils/weather'
 import { getLogContext } from '#server/utils/logs'
 import { getAstroRhythm } from '#server/utils/astrology-rhythm'
+import { PERSONAL_EVENTS } from '#shared/utils/astrology'
 import { defaultQuestions, defaultReplies } from '#server/utils/questions'
 import { buildPrompt, completeAndExtractQuestion, generateMemoryStory, generateRecipeSuggestion, extractUserTraits, determineUserCohort, calculateIntelligentPacing } from '#server/utils/memory'
 import { analyzeUserPatterns, findCohortMatches, type PatternInsight } from '#server/utils/patterns'
@@ -1255,6 +1256,25 @@ export default async (fastify: FastifyInstance) => {
   })
 
   // Astrology widget v7: personal rhythm over the full history, not the latest 500 rows
+  // Astrology v14: one entry of the user's own, for opening a moon older than
+  // the latest 500 rows. Same privacy setting as /logs.
+  fastify.get(
+    '/logs/:id',
+    async (req: FastifyRequest<{ Params: { id: string } }>, reply) => {
+      const { id } = req.params
+      const log = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)
+        ? await fastify.models.Log.findOne({
+            where: {
+              id,
+              userId: req.user.id,
+              event: req.user.hideActivityLogs ? 'note' : { [Op.in]: [...PERSONAL_EVENTS] },
+            },
+          })
+        : null
+      return log || reply.throw.notFound()
+    }
+  )
+
   fastify.get('/astrology/rhythm', async (req: FastifyRequest) => getAstroRhythm(req.user))
 
   // Diagnostic endpoint to manually cleanup empty logs

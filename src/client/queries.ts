@@ -144,6 +144,9 @@ export const useLogs = createQuery<Log[]>('/api/logs', {
   staleTime: 5 * 60 * 1000, // Cache for 5 minutes — /api/logs returns up to 500 rows so keep fetches infrequent
 })
 
+/** One of the user's own entries, for those older than the rows useLogs() holds. */
+export const getLog = async (id: string) => (await api.get<Log>(`/api/logs/${id}`)).data
+
 /**
  * Astrology rhythm over the user's full history. `version` changes when Logs
  * or the day's reading change, which refetches; the last answer stays meanwhile.

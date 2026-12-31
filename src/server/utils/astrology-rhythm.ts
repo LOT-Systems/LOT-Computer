@@ -33,6 +33,7 @@ export async function getAstroRhythm(
 ): Promise<AstroRhythm> {
   const rows = (await Log.findAll({
     attributes: [
+      'id',
       'event',
       'createdAt',
       'context',

@@ -8,7 +8,7 @@
 
 import { atom, computed } from 'nanostores'
 import { persistentAtom } from '@nanostores/persistent'
-import { UserProfile, WeatherRecord } from '#shared/types'
+import { Log, UserProfile, WeatherRecord } from '#shared/types'
 
 // static
 export const me = atom<UserProfile | null>(null)
@@ -88,6 +88,9 @@ export const lastAnsweredMemoryQuestionId = persistentAtom<string | null>(
  * Set right after goTo('logs'); Logs clears it.
  */
 export const logToReveal = atom<string | null>(null)
+
+/** Astrology v14: an entry older than the loaded rows, which Logs lists after them. */
+export const openedLog = atom<Log | null>(null)
 
 // computed
 export const isLoggedIn = computed(me, (m) => !!m)
