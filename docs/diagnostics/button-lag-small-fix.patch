@@ -1,0 +1,209 @@
+diff --git a/src/client/components/QuantumStateWidget.tsx b/src/client/components/QuantumStateWidget.tsx
+index 98a771cd..3381a53d 100644
+--- a/src/client/components/QuantumStateWidget.tsx
++++ b/src/client/components/QuantumStateWidget.tsx
+@@ -41,9 +41,6 @@ export function QuantumStateWidget() {
+     })
+   }
+ 
+-  // Don't render if no signals have been recorded
+-  if (engine.signals.length === 0) return null
+-
+   const label =
+     view === 'state' ? 'Biofield State:' :
+     view === 'dimensions' ? 'Signal Allocation:' :
+@@ -114,6 +111,10 @@ export function QuantumStateWidget() {
+       .slice(0, 8)
+   }, [engine.signals])
+ 
++  // Don't render if no signals have been recorded. Placed after every hook
++  // so the hook count stays stable when the first signal arrives.
++  if (engine.signals.length === 0) return null
++
+   const formatTimeAgo = (timestamp: number): string => {
+     const minutes = Math.floor((Date.now() - timestamp) / 60000)
+     if (minutes < 1) return 'now'
+diff --git a/src/client/components/SignalStreamWidget.tsx b/src/client/components/SignalStreamWidget.tsx
+index 61a38fc9..7819406a 100644
+--- a/src/client/components/SignalStreamWidget.tsx
++++ b/src/client/components/SignalStreamWidget.tsx
+@@ -35,9 +35,6 @@ export function SignalStreamWidget() {
+     prevCountRef.current = engine.signals.length
+   }, [engine.signals.length])
+ 
+-  // Don't show if fewer than 3 signals
+-  if (engine.signals.length < 3) return null
+-
+   // Get last 12 signals, newest first. Memoized on engine.signals so the
+   // full copy+sort of up to 1000 signals only runs when signals actually
+   // change — not on every re-render this mounted widget receives from other
+@@ -92,6 +89,10 @@ export function SignalStreamWidget() {
+     return (daySignals.length / hours).toFixed(1)
+   }, [engine.signals])
+ 
++  // Don't show if fewer than 3 signals. Placed after every hook so the hook
++  // count stays stable when the signal count crosses the threshold.
++  if (engine.signals.length < 3) return null
++
+   return (
+     <Block label="Signal Bus:" blockView>
+       <div>
+diff --git a/src/client/components/SystemProgressWidget.tsx b/src/client/components/SystemProgressWidget.tsx
+index c5762c7b..4ae9e436 100644
+--- a/src/client/components/SystemProgressWidget.tsx
++++ b/src/client/components/SystemProgressWidget.tsx
+@@ -1645,7 +1645,8 @@ export function SystemProgressWidget() {
+   React.useEffect(() => {
+     fetch('/api/system/deployment-status')
+       .then(res => res.json())
+-      .then(data => setDeployment(data))
++      // An error body has no features; storing it crashed the Dashboard group
++      .then(data => { if (Array.isArray(data?.features)) setDeployment(data) })
+       .catch(err => console.error('Failed to load deployment status:', err))
+   }, [])
+ 
+@@ -1668,7 +1669,10 @@ export function SystemProgressWidget() {
+     if (!deployment) return
+ 
+     fetch('/api/system/feedback-analytics')
+-      .then(res => res.json())
++      .then(res => {
++        if (!res.ok) throw new Error(`HTTP ${res.status}`)
++        return res.json()
++      })
+       .then(data => setAnalytics(data))
+       .catch(err => console.error('Failed to load analytics:', err))
+   }, [deployment])
+diff --git a/src/client/components/UserMetricsWidget.tsx b/src/client/components/UserMetricsWidget.tsx
+index 534f0049..0b07e196 100644
+--- a/src/client/components/UserMetricsWidget.tsx
++++ b/src/client/components/UserMetricsWidget.tsx
+@@ -12,7 +12,7 @@ import { useOSStatus, useOSVersion, useOSPerformance } from '#client/queries'
+ import { ProgressBars } from '#client/utils/progressBars'
+ import { useLogContext } from '#client/hooks/useLogContext'
+ import { useStore } from '@nanostores/react'
+-import { intentionEngine, getUserIndex, classifyPhysiologicalCohort, recordOSSignal } from '#client/stores/intentionEngine'
++import { intentionEngine, getUserIndex, getUserState, classifyPhysiologicalCohort, recordOSSignal } from '#client/stores/intentionEngine'
+ 
+ type MetricsView = 'status' | 'performance' | 'version' | 'physiology' | 'qos'
+ 
+@@ -95,7 +95,7 @@ export function UserMetricsWidget() {
+   // they only recompute when signals actually change — not on every re-render
+   // this mounted widget receives from unrelated intentionEngine writes.
+   const userIndex = React.useMemo(() => getUserIndex(), [engineState.signals])
+-  const qieCohort = React.useMemo(() => classifyPhysiologicalCohort(), [engineState.signals])
++  const qieCohort = React.useMemo(() => classifyPhysiologicalCohort(engineState.signals, getUserState(), engineState.recognizedPatterns ?? []), [engineState.signals])
+ 
+   // Don't render while loading all data
+   if (statusLoading && perfLoading && versionLoading) return null
+@@ -256,7 +256,7 @@ export function UserMetricsWidget() {
+           {/* Archetype: server-derived if available, otherwise client QIE classification */}
+           <div className="flex justify-between items-baseline">
+             <span className="opacity-30">Archetype</span>
+-            <span>{cohortData?.archetype ?? qieCohort.label}</span>
++            <span>{cohortData?.archetype ?? qieCohort.archetype}</span>
+           </div>
+           {cohortData?.behavioralCohort && (
+             <div className="flex justify-between items-baseline">
+@@ -266,7 +266,7 @@ export function UserMetricsWidget() {
+           )}
+           <div className="flex justify-between items-baseline">
+             <span className="opacity-30">Dominant</span>
+-            <span className="capitalize">{qieCohort.dominant}</span>
++            <span className="capitalize">{qieCohort.dominantModule}</span>
+           </div>
+           <div className="opacity-30 text-xs mt-4">{qieCohort.directive}</div>
+ 
+diff --git a/src/client/hooks/useLogContext.ts b/src/client/hooks/useLogContext.ts
+index 494a041f..06e50fb8 100644
+--- a/src/client/hooks/useLogContext.ts
++++ b/src/client/hooks/useLogContext.ts
+@@ -21,9 +21,24 @@ import type { Log } from '#shared/types'
+  * and session-aware biofeedback from the log history.
+  */
+ export function useLogContext() {
+-  const { data: logs = [] } = useLogs()
++  const { data: logs = EMPTY } = useLogs()
++  return React.useMemo(() => shared(logs), [logs])
++}
++
++// One result per log list, shared by every widget and refreshed at most once a
++// minute. Without this each widget re-parsed all logs whenever System opened.
++const EMPTY: Log[] = []
++let cache: { logs: Log[]; minute: number; value: ReturnType<typeof compute> } | null = null
++
++function shared(logs: Log[]) {
++  const minute = Math.floor(Date.now() / 60000)
++  if (!cache || cache.logs !== logs || cache.minute !== minute) {
++    cache = { logs, minute, value: compute(logs) }
++  }
++  return cache.value
++}
+ 
+-  return React.useMemo(() => {
++function compute(logs: Log[]) {
+     const now = dayjs()
+     const currentHour = now.hour()
+ 
+@@ -356,7 +371,6 @@ export function useLogContext() {
+       engagementLevel,
+       getContextualDirective,
+     }
+-  }, [logs])
+ }
+ 
+ function formatTimeAgo(time: dayjs.Dayjs): string {
+diff --git a/src/client/hooks/usePunctuationContext.ts b/src/client/hooks/usePunctuationContext.ts
+index 31e01b45..f4546cf9 100644
+--- a/src/client/hooks/usePunctuationContext.ts
++++ b/src/client/hooks/usePunctuationContext.ts
+@@ -28,12 +28,16 @@ import {
+  * callForHelp flag, etc.).
+  */
+ export function usePunctuationContext(): PunctuationContextState {
+-  const { data: logs = [] } = useLogs()
++  // No `= []` default here: a fresh array literal on every render (while logs
++  // are loading, errored or rate-limited) re-fired the effect below, which
++  // always writes the store → re-render → new [] → "Maximum update depth
++  // exceeded". That loop crashed CohortConnectWidget (Community group) and
++  // MicroImageWidget. Only recompute when react-query hands us real data.
++  const { data: logs } = useLogs()
+   const snapshot = useStore(punctuationContext)
+ 
+-  // Recompute whenever logs change. The store short-circuits on no-op
+-  // updates so this does not spam re-renders.
+   React.useEffect(() => {
++    if (!logs) return
+     updatePunctuationFromLogs(logs)
+   }, [logs])
+ 
+diff --git a/src/client/stores/intentionEngine.ts b/src/client/stores/intentionEngine.ts
+index ed633289..f80a44d5 100644
+--- a/src/client/stores/intentionEngine.ts
++++ b/src/client/stores/intentionEngine.ts
+@@ -3329,7 +3329,7 @@ export function analyzeIntentions(): IntentionPattern[] {
+   // active OS dimension contributing signal at the same time. The field is not building — it is saturated.
+   const hasPresenceP142 = patterns.some(p => p.pattern === 'adaptive-signal-web')
+   const hasPresenceP137 = patterns.some(p => p.pattern === 'quantum-coherence-peak')
+-  const daySignals147 = signals.filter(s => now - s.timestamp < dayMs)
++  const daySignals147 = signals.filter(s => now - s.timestamp < 24 * 60 * 60 * 1000)
+   const uniqueSources147 = new Set(daySignals147.map(s => s.source)).size
+   if (hasPresenceP142 && hasPresenceP137 && uniqueSources147 >= 7) {
+     const presenceBonus = Math.min((uniqueSources147 - 7) * 0.02, 0.14)
+diff --git a/src/client/stores/punctuationContext.ts b/src/client/stores/punctuationContext.ts
+index 3b763673..93ea698a 100644
+--- a/src/client/stores/punctuationContext.ts
++++ b/src/client/stores/punctuationContext.ts
+@@ -122,6 +122,12 @@ export function updatePunctuationFromLogs(
+     .slice(0, 20) // analyze the last 20 texted entries — enough signal, bounded cost
+ 
+   if (withText.length === 0) {
++    // No-op when already at the default snapshot — avoids a fresh object
++    // (and a re-render of every subscriber) on each call.
++    const current = punctuationContext.get()
++    if (current.latest === DEFAULT_STATE.latest && current.aggregate === DEFAULT_STATE.aggregate) {
++      return current
++    }
+     const next: PunctuationContextState = {
+       ...DEFAULT_STATE,
+       lastUpdated: Date.now(),
