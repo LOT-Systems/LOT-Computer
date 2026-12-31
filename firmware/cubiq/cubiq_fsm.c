@@ -346,7 +346,8 @@ static void recheck(cubiq_fsm *f, const cubiq_inputs *in) {
     }
     if (f->t - f->armed_entry >= T_ARMED_MAX_US) { /* I5: never hold the spring longer */
         f->waiting = 0;
-        f->abort_to_idle = 1;
+        if (f->timeout_nudge) { f->downgrade = G_NUDGE; f->downgraded = 1; } /* R38 */
+        else f->abort_to_idle = 1;
         f->reason = "armed_timeout";
         go(f, S_UNLOCK, T_UNLOCK_US);
         return;

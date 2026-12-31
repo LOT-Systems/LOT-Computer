@@ -47,6 +47,8 @@
  *   flight reads as the planned one (R36 F270). With it the times, the spin and "touched" come from the samples;
  *   in->flight_us, airborne, contact, gyro_sat and pitch_rate_mdps are not used for LEAP and JUMP. HOP is unchanged.
  *   R37: with a configuration that covers HOP (CUBIQ_AIR_R37) the end of a HOP comes from the samples too.
+ * R38 (D161): timeout_nudge. A cube that found no still moment in 10 s relaxed its spring and went IDLE without moving: the
+ *   signal was lost, against R03 (a guard that fails downgrades). With 1 it relaxes the spring, then gives a NUDGE. 0 = as before.
  */
 #ifndef CUBIQ_FSM_H
 #define CUBIQ_FSM_H
@@ -170,6 +172,7 @@ struct cubiq_fsm {
     cubiq_g12s *g12s;        /* R33: NULL = off (default). Set after init: the two-sided rule replaces g12 for JUMP */
     cubiq_trim *trim;        /* R35: NULL = off (default). Set after init */
     cubiq_air *air;          /* R36: NULL = off (default). Set after init */
+    uint8_t timeout_nudge;   /* R38: 0 = off (default). Set after init */
     int32_t trim_ppm;        /* correction frozen at the start of the gesture; CUBIQ_TRIM_ONE when off */
     cubiq_enter_hook hook;
     void *hook_ctx;

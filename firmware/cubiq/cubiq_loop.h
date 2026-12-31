@@ -198,6 +198,8 @@ typedef struct {
     int64_t turn_e_max_uj;             /* the most copper energy any one turn could have drawn */
 
     cubiq_air air;                     /* R37: in use if fsm.air points here */
+    cubiq_still still;                 /* R38: in use if still_on */
+    uint8_t still_on;
     uint32_t turns_no_flight;          /* R37: turns not booked because the cube never left the table */
 
     cj_node nodes[160];
@@ -239,8 +241,23 @@ static inline void cubiq_loop_set_air(cubiq_loop *L, const cubiq_air_cfg *cfg) {
     L->fsm.air = &L->air;
 }
 static inline void cubiq_loop_imu(cubiq_loop *L, const cubiq_air_sample *s, int n) {
+    if (L->still_on) {
+        cubiq_state f = L->fsm.state; /* the motor turns and the latch clicks in these; 20 ms for samples that come late */
+        int own = f == S_ARM || f == S_LOCK || f == S_UNLOCK || f == S_DECOCK;
+        for (int i = 0; i < n; i++) {
+            if (own) L->still.own_until = s[i].t_us + 20000;
+            cubiq_still_step(&L->still, &s[i]);
+        }
+    }
     if (!L->fsm.air) return;
     for (int i = 0; i < n; i++) cubiq_air_step(L->fsm.air, &s[i]);
+}
+/* R38 — guard G2 from the samples: in->imu_still is no longer used, and a LEAP or JUMP that finds no still moment becomes a
+ * NUDGE. Before the first signal; cfg NULL = CUBIQ_STILL_R38. Works with or without set_air. Off by default. */
+static inline void cubiq_loop_set_still(cubiq_loop *L, const cubiq_still_cfg *cfg) {
+    cubiq_still_init(&L->still, cfg);
+    L->still_on = 1;
+    L->fsm.timeout_nudge = 1;
 }
 /* F147: the largest turn a budget allows on a flight of nominal length flight_us, mdeg (>= 0). */
 int32_t cubiq_turn_energy_limit_mdeg(int64_t budget_uj, int32_t km_unm, int64_t flight_us);

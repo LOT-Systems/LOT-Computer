@@ -751,6 +751,12 @@ int cubiq_loop_self_test(cubiq_loop *L) {
 void cubiq_loop_tick(cubiq_loop *L, const cubiq_inputs *in, int64_t mono) {
     if (mono < L->mono) mono = L->mono; /* monotonic by contract */
     L->mono = mono;
+    cubiq_inputs felt;
+    if (L->still_on) { /* R38: G2 from the samples */
+        felt = *in;
+        felt.imu_still = (uint8_t)cubiq_still_now(&L->still, mono);
+        in = &felt;
+    }
     cubiq_fsm_poll(&L->fsm, in, mono);
     if (L->fsm.redecide && L->has_active) {
         /* the pad credit went away mid-gesture: decide the SAME signal again against the state as it is now.

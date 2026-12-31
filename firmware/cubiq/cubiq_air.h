@@ -132,4 +132,34 @@ static inline int32_t cubiq_air_rate_mdps(const cubiq_air *a) {
     return a->n > 0 ? (int32_t)(a->sum / a->n - (a->rest_n > 0 ? a->rest_sum / a->rest_n : 0)) : 0;
 }
 
+/* ---- R38 (docs/corporate/LOT-CUBIQ-QUANTUM-CUBE-v0-R38.md): is the cube still? Guard G2 (R03), until now a flag that
+ * the test programs set by hand. The last `blocks` averages of block_n samples must agree:
+ *   gyroscope      within gyro_mdps: finds a swing that turns round inside the window
+ *   accelerometer  within tilt_mg, sideways: finds the slow swing the gyroscope takes for a zero error, because a cube that
+ *                  keeps turning keeps tilting
+ * and no sample may be shock_mg away from the average before it. While the cube's own motor runs (own_until) that limit is
+ * click_mg, and what exceeds it is the latch: this average begins again after click_us, but not twice within 5 x click_us.
+ * The averages are weighted 1, 2, 3 ... 3, 2, 1: a plain average cuts a vibration off in mid-swing and keeps some of it.
+ * Constant errors of the sensor do not matter, only changes. Not still, by rule: a sensor that is silent or late, that
+ * repeats one value (dead), or that does not read about 1 g (falling). */
+#define CUBIQ_STILL_MAX 16
+typedef struct {
+    int32_t block_n, blocks;                /* blocks <= CUBIQ_STILL_MAX */
+    int32_t gyro_mdps, tilt_mg, shock_mg, click_mg, click_us;
+    int32_t gap_us, stale_us;               /* longest gap between samples; longest age of the newest */
+} cubiq_still_cfg;
+extern const cubiq_still_cfg CUBIQ_STILL_R38; /* for 1600 samples per second: 14 x 40 ms */
+typedef struct {
+    cubiq_still_cfg cfg;
+    int64_t click_t;                        /* the last click; INT64_MIN = none */
+    int64_t last_us, own_until;             /* newest sample; own_until: the cube's own motor may shake it up to here */
+    cubiq_air_sample prev;
+    int64_t acc[4], sum[CUBIQ_STILL_MAX][4]; /* ax, ay, az, gyroscope */
+    int32_t k, weight;                      /* weight: sum of the weights */
+    uint8_t alive, i, n, ok, started;
+} cubiq_still;
+void cubiq_still_init(cubiq_still *q, const cubiq_still_cfg *cfg); /* cfg NULL = CUBIQ_STILL_R38 */
+void cubiq_still_step(cubiq_still *q, const cubiq_air_sample *s);  /* every sample, in order */
+static inline int cubiq_still_now(const cubiq_still *q, int64_t now) { return q->ok && now - q->last_us <= q->cfg.stale_us; }
+
 #endif

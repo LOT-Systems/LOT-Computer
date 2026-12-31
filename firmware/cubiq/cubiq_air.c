@@ -120,3 +120,77 @@ void cubiq_air_step(cubiq_air *a, const cubiq_air_sample *s) {
         }
     }
 }
+
+/* ---- R38: is the cube still? Spec in cubiq_air.h. */
+const cubiq_still_cfg CUBIQ_STILL_R38 = {64, 14, 300, 4, 100, 300, 15000, 5000, 20000};
+
+static int32_t still_weight(const cubiq_still_cfg *c, int32_t k) { return 2 * k < c->block_n ? k + 1 : c->block_n - k; }
+
+void cubiq_still_init(cubiq_still *q, const cubiq_still_cfg *cfg) {
+    cubiq_still z = {0};
+    *q = z;
+    q->cfg = cfg ? *cfg : CUBIQ_STILL_R38;
+    if (q->cfg.block_n < 1) q->cfg.block_n = 1;
+    if (q->cfg.blocks < 1) q->cfg.blocks = 1;
+    if (q->cfg.blocks > CUBIQ_STILL_MAX) q->cfg.blocks = CUBIQ_STILL_MAX;
+    q->own_until = q->click_t = INT64_MIN;
+    for (int32_t k = 0; k < q->cfg.block_n; k++) q->weight += still_weight(&q->cfg, k);
+}
+
+static void still_restart(cubiq_still *q) {
+    q->n = q->i = q->ok = q->alive = 0;
+    q->k = 0;
+    for (int c = 0; c < 4; c++) q->acc[c] = 0;
+}
+
+static int still_apart(int64_t a, int64_t b, int64_t limit) { return a - b > limit || b - a > limit; }
+
+void cubiq_still_step(cubiq_still *q, const cubiq_air_sample *s) {
+    const cubiq_still_cfg *c = &q->cfg;
+    const int32_t v[4] = {s->ax_mg, s->ay_mg, s->az_mg, s->pitch_mdps};
+    const int64_t bn = q->weight;
+    if (q->started && (s->t_us <= q->last_us || s->t_us - q->last_us > c->gap_us)) still_restart(q);
+    if (q->started && (v[0] != q->prev.ax_mg || v[1] != q->prev.ay_mg || v[2] != q->prev.az_mg || v[3] != q->prev.pitch_mdps)) q->alive = 1;
+    q->prev = *s;
+    q->last_us = s->t_us;
+    q->started = 1;
+    if (q->n > 0) {
+        const int64_t *p = q->sum[(q->i + CUBIQ_STILL_MAX - 1) % CUBIQ_STILL_MAX];
+        const int own = s->t_us <= q->own_until;
+        int hit = 0, blank = q->click_t != INT64_MIN && s->t_us - q->click_t < c->click_us;
+        for (int a = 0; a < 3; a++) hit |= still_apart(v[a] * bn, p[a], (own ? c->click_mg : c->shock_mg) * bn);
+        if (hit && !blank) {
+            if (own && (q->click_t == INT64_MIN || s->t_us - q->click_t >= 5 * (int64_t)c->click_us)) {
+                q->click_t = s->t_us;
+                blank = 1;
+                q->k = 0; /* its first, small samples are already in this average: begin it again */
+                for (int a = 0; a < 4; a++) q->acc[a] = 0;
+            } else still_restart(q);
+        }
+        if (blank) return;
+    }
+    for (int a = 0; a < 4; a++) q->acc[a] += (int64_t)still_weight(c, q->k) * v[a];
+    if (++q->k < c->block_n) return;
+    for (int a = 0; a < 4; a++) {
+        q->sum[q->i][a] = q->acc[a];
+        q->acc[a] = 0;
+    }
+    q->k = 0;
+    q->i = (uint8_t)((q->i + 1) % CUBIQ_STILL_MAX);
+    if (q->n < c->blocks) q->n++;
+    const int64_t *w = q->sum[(q->i + CUBIQ_STILL_MAX - 1) % CUBIQ_STILL_MAX];
+    const int64_t m2 = sq(w[0]) + sq(w[1]) + sq(w[2]);
+    int ok = q->n == c->blocks && q->alive && m2 > sq(900 * bn) && m2 < sq(1100 * bn);
+    q->alive = 0; /* every block must show some noise */
+    for (int a = 0; a < 4; a++) {
+        if (a == 2) continue; /* upward: a tilt hardly changes it */
+        int64_t lo = INT64_MAX, hi = INT64_MIN;
+        for (int j = 1; j <= q->n; j++) {
+            int64_t x = q->sum[(q->i + CUBIQ_STILL_MAX - j) % CUBIQ_STILL_MAX][a];
+            if (x < lo) lo = x;
+            if (x > hi) hi = x;
+        }
+        if (hi - lo > (a == 3 ? c->gyro_mdps : c->tilt_mg) * bn) ok = 0;
+    }
+    q->ok = (uint8_t)ok;
+}
