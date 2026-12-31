@@ -196,7 +196,7 @@ export const nextFirstOfMonth = (now: Date): string => {
 // ─── issue log ────────────────────────────────────────────────────────────────
 export type IssueLogEntry = {
   ts: string
-  event: RationEvent | 'ROSTER_UPDATED' | 'HOLDS_UPDATED' | 'PAYMENT_CONFIRMED' | 'PAYMENT_VOIDED'
+  event: RationEvent | 'ROSTER_UPDATED' | 'HOLDS_UPDATED' | 'PAYMENT_CONFIRMED' | 'PAYMENT_VOIDED' | 'TRACKING_CORRECTED'
   from: RationState
   to: RationState
   note?: string
@@ -218,6 +218,10 @@ export type Dispatch = {
 /** Payment references compare without regard to case or spacing. */
 export const normalizePayment = (v: unknown): string =>
   typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').toUpperCase().slice(0, 64) : ''
+
+/** One line of plain text, 40 characters. Anything that is not text is no tracking number. */
+export const normalizeTracking = (v: unknown): string =>
+  typeof v === 'string' ? v.replace(/[\s\p{C}]+/gu, ' ').trim().slice(0, 40) : ''
 
 export const DISPATCH_MAX = 36
 
@@ -320,6 +324,7 @@ export const applyEvent = (
     return { ok: false, error: 'ROSTER REQUIRED' }
   const given = normalizePayment(ctx.payment)
   const payment = given || record.paid || ''
+  const tracking = normalizeTracking(ctx.tracking)
   if (event === 'ISSUE_DISPATCHED') {
     if (!ctx.hasUsership && !record.finalIssue) return { ok: false, error: 'USERSHIP / AI LAPSED: DO NOT SHIP' }
     // Overdue boxes: the next issue can already be due, so a second S-2 screen would book this box twice.
@@ -327,7 +332,7 @@ export const applyEvent = (
       return { ok: false, error: `ISSUE CHANGED: NEXT IS ISSUE ${record.issuesDispatched + 1}` }
     if (!record.nextIssue || ctx.now.toISOString().slice(0, 10) < record.nextIssue)
       return { ok: false, error: `NOT DUE: NEXT ISSUE ${record.nextIssue ?? 'NONE'}` }
-    if (!ctx.tracking?.trim()) return { ok: false, error: 'TRACKING REQUIRED' }
+    if (!tracking) return { ok: false, error: 'TRACKING REQUIRED' }
     if (!payment) return { ok: false, error: 'PAYMENT REF REQUIRED: DO NOT SHIP UNPAID' }
     if (record.paid && payment !== record.paid) return { ok: false, error: `ISSUE ALREADY PAID: ${record.paid}` }
     if (!record.paid && record.paymentsUsed.includes(payment)) return { ok: false, error: 'PAYMENT REF ALREADY USED' }
@@ -372,7 +377,7 @@ export const applyEvent = (
       issue: record.issuesDispatched + 1,
       due: record.nextIssue!,
       ts,
-      tracking: ctx.tracking!.trim().slice(0, 40),
+      tracking,
       payment,
     }
     next = {
@@ -397,7 +402,7 @@ export const applyEvent = (
     from: record.state,
     to,
     ...(event === 'ISSUE_DISPATCHED'
-      ? { note: `ISSUE ${next.issuesDispatched} ${ctx.tracking!.trim().slice(0, 40)}` }
+      ? { note: `ISSUE ${next.issuesDispatched} ${tracking}` }
       : next.finalIssue
       ? { note: `ISSUE ${record.issuesDispatched + 1} PAID, SHIPS FIRST` }
       : ctx.note
@@ -444,6 +449,37 @@ export const voidPayment = (record: BasicRecord, issue: unknown, now: Date): App
     record: logged(record.finalIssue ? offStrength(open) : open, 'PAYMENT_VOIDED', record.state, now, `ISSUE ${record.issuesDispatched + 1}`),
   }
 }
+
+/**
+ * S-2 corrects the tracking number of a box already sent. Works OFF STRENGTH too: the final box is
+ * the one whose operator has left the queue. `was` is the number on S-2's screen, so a second screen,
+ * or a rejoin that restarts issue numbers, cannot overwrite a number it never saw.
+ */
+export const correctTracking = (record: BasicRecord, issue: unknown, was: unknown, tracking: unknown, now: Date): ApplyResult => {
+  const sent = record.dispatches.find((d) => d.issue === issue)
+  if (!sent) return { ok: false, error: 'NO SUCH DISPATCH' }
+  if (was !== sent.tracking) return { ok: false, error: `TRACKING CHANGED: NOW ${sent.tracking}` }
+  const fixed = normalizeTracking(tracking)
+  if (!fixed) return { ok: false, error: 'TRACKING REQUIRED' }
+  if (fixed === sent.tracking) return { ok: false, error: 'NO CHANGE' }
+  return {
+    ok: true,
+    record: logged({ ...record, dispatches: record.dispatches.map((d) => (d === sent ? { ...d, tracking: fixed } : d)) },
+      'TRACKING_CORRECTED', record.state, now, `ISSUE ${sent.issue} ${fixed}`),
+  }
+}
+
+export type ShippedRow = { userId: string; issue: number; ts: string; tracking: string }
+
+/** Boxes on the S-2 DISPATCHED list. */
+export const SHIPPED_SHOWN = 50
+
+/** Most recent boxes sent, newest first, across operators ON and OFF STRENGTH. */
+export const shippedRows = (list: { userId: string; record: BasicRecord }[]): ShippedRow[] =>
+  list
+    .flatMap(({ userId, record }) => record.dispatches.map(({ issue, ts, tracking }) => ({ userId, issue, ts, tracking })))
+    .sort((a, b) => b.ts.localeCompare(a.ts))
+    .slice(0, SHIPPED_SHOWN)
 
 /**
  * AMEND ROSTER: change shipping or sizing while ON STRENGTH. State, billing, cadence,

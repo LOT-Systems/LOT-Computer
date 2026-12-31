@@ -6,6 +6,7 @@
 import * as React from 'react'
 import { Bar } from './Ledger'
 import { printCards } from './printCards'
+import { Dispatched } from './Dispatched'
 
 type Row = { userId: string; issue: number; rosterRev: number; nextIssue: string | null; due: boolean; lapsed: boolean; unsized: boolean; paid: string | null; finalIssue: boolean; holds: string[]; card: string | null }
 
@@ -31,6 +32,7 @@ export const AdminQueue: React.FC<Props> = ({ version = 0, onDispatched }) => {
   const [busy, setBusy] = React.useState(false)
   const [failed, setFailed] = React.useState(false)
   const [msg, setMsg] = React.useState('')
+  const [sent, setSent] = React.useState(0)
 
   const load = React.useCallback(async () => {
     try {
@@ -64,7 +66,10 @@ export const AdminQueue: React.FC<Props> = ({ version = 0, onDispatched }) => {
         if (path === 'holds') setHeld(({ [userId]: _done, ...rest }) => rest)
         else setPaid((p) => ({ ...p, [userId]: '' }))
         // Next month's box needs its own tracking.
-        if (path === 'dispatch') setTrack((t) => ({ ...t, [userId]: '' }))
+        if (path === 'dispatch') {
+          setTrack((t) => ({ ...t, [userId]: '' }))
+          setSent((n) => n + 1)
+        }
         onDispatched?.()
       }
     } catch {
@@ -100,7 +105,7 @@ export const AdminQueue: React.FC<Props> = ({ version = 0, onDispatched }) => {
       {msg && <div className="pt-4 uppercase font-bold">{msg}</div>}
       {failed && (
         <div className="pt-4 uppercase font-bold">
-          QUEUE NOT READ. OPERATORS MAY BE DUE. <button className="font-ration font-bold underline uppercase" onClick={load}>RETRY QUEUE</button>
+          QUEUE NOT READ. OPERATORS MAY BE DUE. <button className="font-ration font-bold underline uppercase" onClick={() => { load(); setSent((n) => n + 1) }}>RETRY QUEUE</button>
         </div>
       )}
       {rows?.length === 0 && <div className="pt-4">NO OPERATORS ON STRENGTH</div>}
@@ -173,6 +178,7 @@ export const AdminQueue: React.FC<Props> = ({ version = 0, onDispatched }) => {
           </div>
         </div>
       ))}
+      <Dispatched version={version + sent} onCorrected={onDispatched} />
     </div>
   )
 }

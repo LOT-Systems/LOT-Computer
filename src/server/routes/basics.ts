@@ -9,6 +9,8 @@
  *   POST /basics/admin/dispatch     admin: { userId, issue, tracking, payment, rosterRev? } -> advance NEXT ISSUE
  *   POST /basics/admin/payment      admin: { userId, issue, payment } confirm, { userId, issue, void: true } reverse
  *   POST /basics/admin/holds       admin: { userId, holds: "005 008", rosterRev } set the held lines, "" clears
+ *   GET  /basics/admin/shipped      admin: last boxes sent, operators ON and OFF STRENGTH
+ *   POST /basics/admin/tracking     admin: { userId, issue, was, tracking } correct a number after dispatch
  *   GET  /basics/admin/envelope     admin: COGS envelope (COGS never leaves server otherwise)
  *
  * Record lives in user.metadata.basics; User.save() keeps other metadata writers off it. Billing is LEDGERED only: no payment
@@ -17,7 +19,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { Op, type SaveOptions, type Transaction } from 'sequelize'
 import {
-  amendRoster, applyEvent, baselineState, confirmPayment, normalizePayment, normalizeRecord, setHolds, validateRoster, voidPayment,
+  amendRoster, applyEvent, baselineState, confirmPayment, correctTracking, normalizePayment, normalizeRecord, setHolds, shippedRows, validateRoster, voidPayment,
   type ApplyResult, type BasicRecord, type RationEvent, type Roster,
 } from '#shared/basics/engine'
 import { nextIssueCard } from '#shared/basics/card'
@@ -170,6 +172,24 @@ export default async (fastify: FastifyInstance) => {
       if (typeof userId !== 'string' || !UUID.test(userId))
         return reply.status(404).send({ ok: false, error: 'OPERATOR NOT FOUND' })
       const r = await applyLocked(userId, (rec) => setHolds(rec, holds, rosterRev, new Date()))
+      if (!r.ok) return reply.status(r.status).send({ ok: false, error: r.error })
+      return { ok: true, basic: r.record }
+    }
+  )
+
+  fastify.get('/basics/admin/shipped', { preHandler: adminOnly }, async () => {
+    const users = await fastify.models.User.findAll()
+    return shippedRows(users.map((u: any) => ({ userId: u.id, record: load(u) })))
+  })
+
+  fastify.post<{ Body: { userId?: string; issue?: number; was?: string; tracking?: string } }>(
+    '/basics/admin/tracking',
+    { preHandler: adminOnly },
+    async (req, reply) => {
+      const { userId, issue, was, tracking } = req.body ?? {}
+      if (typeof userId !== 'string' || !UUID.test(userId))
+        return reply.status(404).send({ ok: false, error: 'OPERATOR NOT FOUND' })
+      const r = await applyLocked(userId, (rec) => correctTracking(rec, issue, was, tracking, new Date()))
       if (!r.ok) return reply.status(r.status).send({ ok: false, error: r.error })
       return { ok: true, basic: r.record }
     }

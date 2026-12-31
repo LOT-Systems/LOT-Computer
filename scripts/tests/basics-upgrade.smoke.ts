@@ -26,7 +26,7 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 import type { Page } from 'playwright'
 import {
-  amendRoster, applyEvent, baselineState, confirmPayment, normalizeRecord, setHolds, voidPayment, validateRoster, addMonth,
+  amendRoster, applyEvent, baselineState, confirmPayment, correctTracking, normalizeRecord, setHolds, shippedRows, voidPayment, validateRoster, addMonth,
   type BasicRecord, type RationEvent,
 } from '../../src/shared/basics/engine.ts'
 import { nextIssueCard } from '../../src/shared/basics/card.ts'
@@ -114,6 +114,13 @@ const api = (method: string, url: string, body: any): [number, unknown] => {
     stored = r.record
     return [200, { ok: true, basic: r.record }]
   }
+  if (url === '/api/basics/admin/shipped') return [200, shippedRows([{ userId: USER_ID, record: load() }])]
+  if (url === '/api/basics/admin/tracking' && method === 'POST') {
+    const r = correctTracking(load(), body?.issue, body?.was, body?.tracking, clock)
+    if (!r.ok) return [409, { ok: false, error: r.error }]
+    stored = r.record
+    return [200, { ok: true, basic: r.record }]
+  }
   // Everything else the shell touches on boot (weather, memory, sync, ...):
   // answer empty so the app shell renders. Not under test here.
   return [200, {}]
@@ -169,6 +176,14 @@ srv.listen(0, async () => {
     // 2. upgrade
     await btn(page, 'UPGRADE → BASIC').click()
     await expectText(page, 'ROSTER INTAKE', '2 UPGRADE -> PENDING, roster intake shown')
+
+    // 2b. the AI plan lapses while PENDING
+    user.tags = []
+    await page.reload()
+    await expectText(page, 'PENDING — USERSHIP / AI LAPSED', '2b lapsed while PENDING: status line says so')
+    user.tags = ['Usership']
+    await page.reload()
+    await expectText(page, 'PENDING — ROSTER INTAKE REQUIRED', '2b Usership back: intake resumes')
 
     // 3. empty roster rejected
     await btn(page, 'CONFIRM — ON STRENGTH').click()
@@ -364,6 +379,25 @@ srv.listen(0, async () => {
     await expectText(page, 'NO OPERATORS ON STRENGTH', '7f final box dispatched, queue cleared')
     await expectText(page, '1Z999FINAL', '7f operator still sees the tracking number')
     if (load().state !== 'USERSHIP' || load().roster) fail('7f stand-down not completed by the final dispatch')
+
+    // 7g. the final box went out under a wrong number; its operator is already off the queue
+    await btn(page, 'CORRECT').click()
+    const fix = page.getByLabel('CORRECT TRACKING')
+    if ((await fix.inputValue()) !== '1Z999FINAL') fail('7g number not prefilled')
+    await fix.fill(' ')
+    await btn(page, 'SET TRACKING').click()
+    await expectText(page, 'TRACKING REQUIRED', '7g blank number refused')
+    await fix.fill('1Z999FIXED')
+    await btn(page, 'SET TRACKING').click()
+    await expectText(page, 'ISSUE 1 1Z999FIXED', '7g final box corrected, operator log shows it without reload')
+    if (load().dispatches[0]?.tracking !== '1Z999FIXED' || load().state !== 'USERSHIP') fail('7g correction not stored cleanly')
+    // Entries that share a timestamp must each show once: no ghost rows
+    const shown = ((await body(page)).match(/PAYMENT CONFIRMED/g) || []).length
+    const kept = load().issueLog.slice(-12).filter((e) => e.event === 'PAYMENT_CONFIRMED').length
+    if (shown !== kept) fail(`7g issue log shows ${shown} PAYMENT CONFIRMED rows, record has ${kept}`)
+    else step('7g issue log rows match the record')
+    await page.screenshot({ path: path.resolve(import.meta.dirname, '../../dist/basics-dispatched.png'), fullPage: true })
+    await btn(page, 'CORRECT').click() // leave the form open for the phone width check
 
     // 8. phone width
     await page.setViewportSize({ width: 390, height: 844 })

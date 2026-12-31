@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {
-  amendRoster, applyEvent, confirmPayment, voidPayment, normalizeRecord, setHolds, emptyRecord, transition, validateRoster, withinEnvelope,
+  amendRoster, applyEvent, confirmPayment, correctTracking, shippedRows, voidPayment, normalizeRecord, setHolds, emptyRecord, transition, validateRoster, withinEnvelope,
   marginOf, monthlyTotalCents, addMonth, BASIC_PRICE_CENTS, type Roster,
 } from '../../src/shared/basics/engine.ts'
 import { manifestCard, nextIssueCard, CARD_COLS } from '../../src/shared/basics/card.ts'
@@ -230,5 +230,25 @@ assert.equal(lc.join('').split('Q').length - 1, 100)
   assert.equal(voided.state, 'USERSHIP'); assert.equal(voided.roster, null); assert.deepEqual(voided.paymentsUsed, [])
   const fixed = (voidPayment(paid, 1, now) as any).record // typo: still on strength, reference reusable
   assert.equal(fixed.state, 'ON_STRENGTH'); assert(confirmPayment(fixed, 'P1', 1, now).ok); assert(!voidPayment(fixed, 1, now).ok)
+}
+// Tracking corrected after dispatch: only from the number on screen, ON or OFF STRENGTH
+{
+  const on = (applyEvent(emptyRecord('PENDING'), 'ROSTER_COMPLETE', { now, hasUsership: true, roster }) as any).record
+  const dueNow = new Date(on.nextIssue + 'T12:00:00Z')
+  const ship = (r: any, tracking: any, payment: string) => applyEvent(r, 'ISSUE_DISPATCHED', { now: dueNow, hasUsership: true, tracking, payment }) as any
+  assert(!ship(on, 123, 'P').ok); assert(!ship(on, ' \n ', 'P').ok)
+  const sent = ship(on, ' 1Z\nWRONG ', 'P').record
+  assert.equal(sent.dispatches[0].tracking, '1Z WRONG')
+  const fix = (r: any, issue: any, was: any, t: any) => correctTracking(r, issue, was, t, now) as any
+  for (const [i, was, t] of [[2, '1Z WRONG', 'X'], [1, 'OLD', 'X'], [1, undefined, 'X'], [1, '1Z WRONG', ''], [1, '1Z WRONG', 5], [1, '1Z WRONG', '1Z WRONG ']] as any)
+    assert(!fix(sent, i, was, t).ok, `${i} ${was} ${t}`)
+  const off = (applyEvent(sent, 'STAND_DOWN', { now: dueNow, hasUsership: true }) as any).record
+  for (const r of [sent, off]) {
+    const f = fix(r, 1, '1Z WRONG', '1Z RIGHT').record
+    assert.deepEqual(f, { ...r, dispatches: [{ ...r.dispatches[0], tracking: '1Z RIGHT' }], issueLog: f.issueLog }) // nothing else moves
+    assert.equal(f.issueLog.at(-1).event, 'TRACKING_CORRECTED'); assert.equal(f.issueLog.length, r.issueLog.length + 1)
+  }
+  const later = { ...sent, dispatches: [{ ...sent.dispatches[0], ts: '2027-01-01T00:00:00Z' }] }
+  assert.deepEqual(shippedRows([{ userId: 'a', record: off }, { userId: 'b', record: later }, { userId: 'c', record: on }]).map((r) => r.userId), ['b', 'a'])
 }
 console.log('basics-engine: ALL PASS')

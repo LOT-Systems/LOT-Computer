@@ -229,8 +229,8 @@ export const Enroll: React.FC<{
         {basic.issueLog.length === 0 ? (
           <div className="py-4">NO ENTRIES.</div>
         ) : (
-          [...basic.issueLog].reverse().slice(0, 12).map((e) => (
-            <div key={e.ts + e.event} className="py-4 border-b-2 border-acc grid gap-x-8" style={{ gridTemplateColumns: '160px 1fr' }}>
+          [...basic.issueLog].reverse().slice(0, 12).map((e, i) => (
+            <div key={i} className="py-4 border-b-2 border-acc grid gap-x-8" style={{ gridTemplateColumns: '160px 1fr' }}>
               <span>{e.ts.slice(0, 19).replace('T', ' ')}Z</span>
               <span className="uppercase">{e.event.replace(/_/g, ' ')} {e.from === e.to ? '' : `${STATE_LABEL[e.from]} → ${STATE_LABEL[e.to]}`}{e.note ? ` — ${e.note}` : ''}</span>
             </div>

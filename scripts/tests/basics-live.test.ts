@@ -288,6 +288,19 @@ try {
   assert.equal(last.status, 200, last.text); assert.equal(last.json.basic.state, 'USERSHIP')
   assert(!JSON.stringify(await stored()).includes('Leakcheck'))
   assert.equal((await call('GET', '/api/basics/admin/queue', s2.token)).json.length, 0)
+  // The final box went out under a wrong number; its operator is no longer in the queue.
+  const fix = (token: string, body: object) => call('POST', '/api/basics/admin/tracking', token, { userId: op.id, issue: 1, was: 'LAST', ...body })
+  assert.equal((await call('GET', '/api/basics/admin/shipped', op.token)).status, 403)
+  assert.equal((await fix(op.token, { tracking: 'MINE' })).status, 403)
+  assert.equal((await fix(s2.token, { tracking: 7 })).status, 409)
+  const sent = (await call('GET', '/api/basics/admin/shipped', s2.token)).json
+  assert.equal(sent.length, 1); assert.equal(sent[0].tracking, 'LAST')
+  assert.deepEqual(Object.keys(sent[0]).sort(), ['issue', 'tracking', 'ts', 'userId'])
+  const fixes = await Promise.all(['A', 'B', 'C'].map((t) => fix(s2.token, { tracking: 'FIXED ' + t })))
+  assert.deepEqual(fixes.map((r) => r.status).sort(), [200, 409, 409], 'a stale screen overwrote a correction')
+  const fixed = (await call('GET', '/api/basics', op.token)).json.basic
+  assert(/^FIXED/.test(fixed.dispatches[0].tracking)); assert.equal(fixed.roster, null)
+  step('TRACKING: S-2 only, corrected after the final box, simultaneous edits cannot overwrite')
   step('paid then STAND DOWN: gated, one payment per issue, final box ships, then OFF STRENGTH, address deleted')
   // Off strength with the AI plan gone: the tab must not claim Usership; it returns with the tag.
   assert.equal((await call('GET', '/api/basics', op.token)).json.basic.state, 'NONE')
