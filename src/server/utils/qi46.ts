@@ -24,10 +24,11 @@
  */
 
 import type { Log } from '#shared/types'
-import { extractUserTraits, detectTraumaIndicators } from './memory/trait-extraction.js'
+import { detectTraumaIndicators } from './memory/trait-extraction.js'
 import { readPerson } from './qi46-feeling.js'
+import { readDepth } from './qi46-needs.js'
 
-export const QI46_VERSION = '0.20.0-f45'
+export const QI46_VERSION = '0.21.0-f46'
 
 // ─── Output registers ──────────────────────────────────────────────────────
 
@@ -96,7 +97,7 @@ export function buildBeingVector(logs: Log[], consent: boolean): BeingVector {
   )
   if (signals.length === 0) return empty
 
-  const { psychologicalDepth: d } = extractUserTraits(logs)
+  const depth = readDepth(logs) // F46: own words only
   const read = readPerson(logs) // F42
   const trauma = detectTraumaIndicators(logs)
   const risk = qi46Risk(logs, trauma)
@@ -108,11 +109,11 @@ export function buildBeingVector(logs: Log[], consent: boolean): BeingVector {
     energy: read.energy,
     energyTrajectory: read.trajectory,
     valence: clamp(read.valence, -1, 1),
-    selfAwareness: d.selfAwareness,
-    emotionalRange: d.emotionalRange,
-    growth: d.growthTrajectory,
-    dominantNeeds: d.dominantNeeds.slice(0, 3),
-    values: d.values.slice(0, 3),
+    selfAwareness: depth.selfAwareness,
+    emotionalRange: depth.emotionalRange,
+    growth: depth.growth,
+    dominantNeeds: depth.needs,
+    values: depth.values,
     connection: read.connection,
     riskLevel: risk.level,
     riskSignals: risk.signals,

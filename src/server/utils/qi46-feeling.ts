@@ -29,7 +29,7 @@ const CHECKIN_FEELING: Record<string, number> = {
   tired: -0.5, restless: -0.5, uncertain: -0.5, anxious: -1, overwhelmed: -1, exhausted: -1,
 }
 
-const KIN =
+export const KIN =
   '(?:husband|wife|partner|boyfriend|girlfriend|fianc[eé]e?|father|dad|mother|mom|mum|son|daughter|brother|sister|' +
   'baby|child|grandfather|grandpa|grandmother|grandma|uncle|aunt|cousin|friend|best friend|dog|cat)'
 
@@ -78,11 +78,11 @@ const PAST = /\bused to (?:be|feel) *$/
 const PEOPLE =
   `(?:${KIN}s?|kids|children|boys?|girls?|parents|family|boss|manager|coworker|colleague|neighbou?r|roommate|` +
   'client|customer|teacher|student|doctor|nurse|team|crowd|man|woman|people)s?'
-const OTHER = `(?:he|she|they|you|(?:my|our|his|her|their|your|the|an?|some) (?:\\w+ )??${PEOPLE})`
+export const OTHER = `(?:he|she|they|you|(?:my|our|his|her|their|your|the|an?|some) (?:\\w+ )??${PEOPLE})`
 const STATE = '(?:is|are|was|were|has|have|had|feels?|felt|looks?|looked|seems?|seemed|sounds?|sounded|got|gets|cried|cries|says?|said)'
 const ABOUT_OTHER = new RegExp(
   `^ *(?:and |so |because |while |then |today )*(?:${OTHER}(?: (?:really|just|still|always|also|often))* ${STATE}|(?:is|are|was|were|does|do|did) ${OTHER})\\b`)
-const FIRST_PERSON = /\b(?:i|i'm|i've|i'd|i'll|me|we|we're|us|myself|ourselves)\b/
+export const FIRST_PERSON = /\b(?:i|i'm|i've|i'd|i'll|me|we|we're|us|myself|ourselves)\b/
 // Words that judge a thing or a person rather than name a feeling: "My son is amazing" is the writer's joy.
 const PRAISE = /^(?:wonderful|amazing|beautiful|lovely|great|good|perfect|gorgeous|fun|safe|awful|terrible|horrible|worst|bad|in the hospital)$/
 const WORK_OF_ART = /\b(?:movie|film|song|book|novel|article|podcast|episode|documentary|poem)s?\b/
@@ -197,7 +197,7 @@ export function readFeeling(raw: string): FeelingRead {
 }
 
 /** The person's own words in a log. An answer's text may quote the question, so the answer wins. */
-function ownWords(l: Log): string {
+export function ownWords(l: Log): string {
   const m = (l.metadata || {}) as Record<string, unknown>
   if (l.event === 'emotional_checkin') return String(m.note || '')
   if (l.event === 'answer') return String(m.answer || l.text || '')

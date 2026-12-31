@@ -519,3 +519,34 @@ const F45={
 let failF45=0; for (const [k,miss] of Object.entries(F45)) { console.log((miss.length?'□ FAIL  ':'■ PASS  ')+k+(miss.length?' → '+JSON.stringify(miss.slice(0,20)):'')); if(miss.length) failF45++ }
 const total45=total42+Object.keys(F45).length
 console.log(`SMOKE ${total45-failF45}/${total45}`); if (failF45) process.exit(1)
+
+// ─── F46 checks: the engine does not hear its own questions ────────────────
+// Before: answering "Yes" to every default question produced needs and values out of the questions.
+import { readNeeds } from '../dist/server/server/utils/qi46-needs.js'
+import { defaultQuestions } from '../dist/server/server/utils/questions.js'
+import { M1, M2, M3, M4 } from './qi46/needs-set.mjs'
+const asked=(q,a)=>mk('answer','',{question:q,answer:a})
+const DEEP=['When do you feel most connected to people you love?','What change would help you grow?','What matters most to you today?','Do you feel safe and stable?','What gives your day meaning and purpose?']
+const wrongNeeds=(S)=>S.filter(([t,w])=>readNeeds(t).join()!==w.join()).map(x=>x[0])
+const depthOf=(v)=>JSON.stringify([v.dominantNeeds,v.values,v.selfAwareness,v.emotionalRange,v.growth])
+const five=['I need rest.','I have not slept in days.','So tired, I just want to lie down and sleep.','I miss my family.','I want to be with my friends more often.']
+// Database rows expose their fields as getters on the prototype, so a spread copy loses them.
+class Row { constructor(l){this.d=l} get id(){return this.d.id} get userId(){return 'u'} get event(){return this.d.event} get text(){return this.d.text} get metadata(){return this.d.metadata} get context(){return {}} get createdAt(){return this.d.createdAt} get updatedAt(){return this.d.updatedAt} }
+const F46={
+  'F46 "Yes" to every default question reveals no needs and no values':(v=>v.dominantNeeds.length||v.values.length?[v]:[])(V(defaultQuestions.map(q=>asked(q.question,'Yes')))),
+  'F46 "ok" to deep questions reveals no needs and no values':(v=>v.dominantNeeds.length||v.values.length?[v]:[])(V(DEEP.map(q=>asked(q,'ok')))),
+  'F46 the same answers read the same whatever was asked':(()=>{const a=['I miss my family','I need rest','good','I called my dad','sleep'];const x=depthOf(V(a.map((t,i)=>asked(DEEP[i],t)))),y=depthOf(V(a.map(t=>asked('',t))));return x===y?[]:[x,y]})(),
+  'F46 a person who only writes notes is heard':(v=>v.dominantNeeds.join()==='rest,connection'&&v.selfAwareness>0?[]:[v.dominantNeeds])(V(notes(...five))),
+  'F46 database rows read like plain ones':(l=>depthOf(V(l))===depthOf(V(l.map(x=>new Row(x))))?[]:['rows differ'])([...five.map(t=>asked(DEEP[0],t)),...notes(...five)]),
+  'F46 once is not "keeps reaching for"':(v=>v.dominantNeeds)(V(notes('I need rest.','Coffee and toast this morning.'))),
+  'F46 no match inside words':['I started a new article today.','I walked down to the party with a chart.'].filter(t=>readNeeds(t).length),
+  'F46 someone else\'s need is not the writer\'s':['My wife needs more sleep.','My son wants to learn guitar.','She misses her friends.'].filter(t=>readNeeds(t).length),
+  'F46 a declined need is not a need, not wanting to be alone is one':[...['I do not need any rest.'].filter(t=>readNeeds(t).length),...['I do not want to be alone tonight.','I don\'t like being alone.'].filter(t=>!readNeeds(t).includes('connection'))],
+  'F46 sets M1 M2 M3 read as labelled':[M1,M2,M3].flatMap(wrongNeeds),
+  'F46 independent set M4: at least 42 of 70, and no need invented':(m=>m.length<=28&&M4.every(([t,w])=>w.length||!readNeeds(t).length)?[]:m)(wrongNeeds(M4)),
+  'F46 no consent, nothing read':(v=>v.dominantNeeds.length+v.values.length+v.selfAwareness?[v]:[])(buildBeingVector(notes(...five),false)),
+  'F46 long input stays fast (under 1 s)':(()=>{const t0=Date.now();for(const s of ['i want to just really '.repeat(5000),'miss my old good '.repeat(5000),'my own why i '.repeat(5000),'want that '.repeat(8000),'my little friend and '.repeat(5000)])readNeeds(s);return Date.now()-t0<1000?[]:[Date.now()-t0]})(),
+}
+let failF46=0; for (const [k,miss] of Object.entries(F46)) { console.log((miss.length?'□ FAIL  ':'■ PASS  ')+k+(miss.length?' → '+JSON.stringify(miss.slice(0,20)):'')); if(miss.length) failF46++ }
+const total46=total45+Object.keys(F46).length
+console.log(`SMOKE ${total46-failF46}/${total46}`); if (failF46) process.exit(1)
