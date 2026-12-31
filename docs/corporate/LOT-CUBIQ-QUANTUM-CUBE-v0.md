@@ -929,6 +929,18 @@ entry — never editing or removing a prior one.
   wait for a free hand. The signal "my hands are free" does not exist yet.
   Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R37.md, Section 08.
 
+  USE CASE 38 — THE LOOM                                    2026-12-31
+  ─────────────────────────────────────────────────────────────────
+  A bus driver, 47, Usership tier, who weaves scarves on a table loom
+  before the late shift. Weaving is a rhythm, and every beat shakes the
+  table the cube stands on. For a rare moment the cube winds its spring,
+  feels the beat, waits, and jumps in the pause after it. That is why R38
+  matters here: the cube now knows by itself when it is still, and if no
+  pause comes the message still arrives, as a NUDGE. Proves that a
+  notification can keep time with the person. Nothing checks yet whether a
+  NUDGE was felt.
+  Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R38.md, Section 08.
+
 --------------------------------------------------------------------------------
 08 // BRAND
 --------------------------------------------------------------------------------
