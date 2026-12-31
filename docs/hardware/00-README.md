@@ -34,7 +34,7 @@ When you press **Copy**, the note is written to the **Log** tab on lot-systems.c
 | 08 | [Manufacturing: 100-unit run](08-MANUFACTURING-100.md) | Test jig, QA, certification, logistics |
 | 09 | [User manual](09-USER-MANUAL.md) | The manual that ships in the box |
 | 10 | [Bench test plan](10-BENCH-TEST-PLAN.md) | What to test with the dev kit, and the pass limits (Session 13) |
-| — | [Session reports](sessions/) | One compressed report after every session (latest: [S15](sessions/LOT-HW-SR-20261230-15.md)) |
+| — | [Session reports](sessions/) | One compressed report after every session (latest: [S16](sessions/LOT-HW-SR-20261231-16.md)) |
 | — | [Schematic Rev A (PDF)](pdf/LOT-01-SCHEMATIC-REV-A.pdf) | One A2 sheet, generated from the netlist (Session 10) |
 | — | [PDF manuals](pdf/) | PDFs built from these documents |
 
@@ -71,6 +71,8 @@ When you press **Copy**, the note is written to the **Log** tab on lot-systems.c
 | `src/server/routes/device-firmware.ts` · `hardware/lot-01/tools/fw_release.py` | Firmware updates: what the site offers, and the signing tool (Session 14) |
 | `hardware/lot-01/firmware/src/ota.h` | Update rules and signature check on the device, 30 host checks (Session 14) |
 | `hardware/lot-01/firmware/src/copy_queue.h` | Copy presses that wait for Wi-Fi, 33 host checks (Session 15) |
+| `hardware/lot-01/firmware/src/camera.cpp` · `hm01b0.h` · `qr_pair.h` | Camera capture, settings, lens correction and code reading (Session 16) |
+| `hardware/lot-01/tests/qr_camera.test.mjs` · `camera_sim.h` | The site's pairing code seen through a simulated camera, 20 checks (Session 16) |
 | `hardware/lot-01/tests/connector.e2e.test.mjs` | Whole simulated days of a device against the real site routes (Session 14) |
 | `.github/workflows/lot01-hardware.yml` | CI: firmware compile (PlatformIO) + all host checks on every push to `hardware/lot-01/**` |
 
@@ -82,7 +84,7 @@ When you press **Copy**, the note is written to the **Log** tab on lot-systems.c
 | 2 | Pager-like notification from the site | 05 `/pull`; 04 wake cycle; haptic in 03 |
 | 3 | Two-part stainless body | 06 |
 | 4 | 40 × 40 × 5 mm flat silver square | 06 §1: fits on nominal dimensions in CAD, 0.30 mm spare above the cell |
-| 5 | Camera | 03 (HM01B0, 8-bit DVP, Rev A pins); 04 §6 (QR pairing parser done, photo to Log); 05 §7 (QR on the site) |
+| 5 | Camera | 03 (HM01B0, 8-bit DVP, Rev A pins); 04 §5f (pairing by camera), 04 §6 (photo to Log); 05 §7 (QR on the site) |
 | 6 | LOT API connector | 05, plus `device-api.ts` |
 | 7 | PDF manuals | `pdf/`, `build-pdfs.sh` |
 | 8 | Compress the information in each session | `00-STATE-CAPSULE.md`; 05 §4 (compact payloads); `sessions/` digests |

@@ -29,8 +29,7 @@ for sig, g in by_sig.items():
     if sig not in cfg: err.append(f"pin map {sig} (GPIO{g}) has no PIN_{sig} in config.h")
 # Every pin the firmware names must be used by it, or be listed here with the reason (Session 08: LCD_DISP was
 # defined since Session 01 and never driven, so the screen would have stayed white).
-PENDING = {"NFC_IRQ": "FW-05", "CAM_HREF": "FW-07", "CAM_MCLK": "FW-07", "CAM_PCLK": "FW-07", "CAM_VSYNC": "FW-07",
-           **{f"CAM_D{i}": "FW-07" for i in range(8)}}
+PENDING = {"NFC_IRQ": "FW-05"}
 src = "\n".join(re.sub(r"//.*", "", p.read_text()) for p in sorted((ROOT / "firmware/src").glob("*")) if p.name != "config.h")
 for name in cfg:
     used = re.search(rf"\bPIN_{name}\b", src)

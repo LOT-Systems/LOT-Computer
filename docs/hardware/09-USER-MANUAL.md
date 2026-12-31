@@ -17,8 +17,9 @@ Press **Copy** to save the note to your Log.
 2. On lot-systems.com, open **Settings → Devices**, type a name if you like, and press **Pair a device**.
    The page shows a token once. Keep the page open.
 3. Either:
-   - **Camera (firmware 0.3 and later):** type your Wi-Fi name and password on the page (they stay in your
-     browser), then hold LOT-01's camera over the QR code; or
+   - **Camera:** type your Wi-Fi name and password on the page (they stay in your browser). If LOT-01 says
+     "PRESS COPY TO START", press **Copy**. Hold its camera about 8 cm (3 in) from the code on the screen, for a few seconds.
+     One buzz: the code is read. Then it says "Paired."; or
    - **Cable:** connect LOT-01 to a computer and run the line the page shows:
      `lotctl provision --port <port> --ssid <wifi> --password <pass> --token <token>`
 4. Press **Done** on the page. To check the link, press **Send "Coffee time!"**.
@@ -36,6 +37,9 @@ Press **Copy** to save the note to your Log.
 | "NOT PAIRED" | LOT-01 was removed from your account. Pair it again |
 | "COPY FAILED" | The site could not take this note |
 | "OFFLINE" | Wi-Fi not found |
+| "Pair me. PRESS COPY TO START" | Not paired yet. Press Copy: the camera looks for the code for 2 minutes |
+| "Add Wi-Fi on the page." | The code has no Wi-Fi in it. Type the name and password on the page, then show the code again |
+| Three buzzes, "No Wi-Fi. Check the password." | The code was read, but the Wi-Fi did not work. Only 2.4 GHz networks work. Correct it on the page and show the code again |
 | "Battery low. Place on charger." | Place it face-down on the dock |
 | "Updating. KEEP ON DOCK" | New firmware is being installed. Leave it on the dock until the note comes back |
 

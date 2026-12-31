@@ -53,7 +53,7 @@ Ship **100 working LOT-01 units** that:
 
 ## 5. Roadmap analysis (critical path and risks)
 
-**Status on 30 December 2026: P0 closes tomorrow and will not meet its exit.** The documents are done. The dev kit is not ordered (Q4) and
+**Status on 31 December 2026: P0 ends today without meeting its exit.** The documents are done. The dev kit is not ordered (Q4) and
 the connector is not merged (Q8). Every later date counts from the day the kit is ordered, so ship in July or August holds only if that
 happens in the first days of January. Each week of waiting moves the shipping date by about a week.
 
@@ -84,6 +84,8 @@ happens in the first days of January. Each week of waiting moves the shipping da
 | R24: release key lost or leaked (Session 14) | Medium | Lost: delivered units cannot be updated. Leaked: others can sign firmware for them | Made and kept by Vadik only, one offline backup, never in the repo (05 §8, Q17) |
 | R25: Copy key on the boot pin (found Session 15) | Medium → **Low** | Key held while the unit is docked for the first time, or while the battery voltage dips: the chip waits for a firmware download. The device looks dead | Key moved to GPIO 7; the pin map and netlist checks reject it on GPIO 0. Free now, a new board after routing |
 | R26: key held down (found Session 15) | Medium → **Low** | A key pressed in a bag woke the device again and again: one Log entry every few seconds until the battery is empty | Firmware 0.1.7 waits for the release. Test 3.12 |
+| R27: pairing code not readable by our camera (found Session 16) | High → **Medium** | On a dark theme no unit could have been paired without a cable; on a light one only at very short distance | Code redrawn on the site, lens correction in the firmware, a simulated camera in CI. Stays Medium until a real module has taken a picture (3.14, 3.15) |
+| R28: camera optics not from our own part (Session 16) | Medium | The lens figures are from another product with the same family of module | The firmware tries several lens curves. Read the drawing (Q14) or measure (3.14) |
 | R9: Pin map errors reaching the PCB order | Medium → **Low** | A respin costs ≈ 3 weeks and ≈ $1.5k | Session 03 found 3 (camera on USB pins, no tap-wake pin, no charger /CD pin). `check_pinmap.py` now gates every change |
 | R7: lot-systems.com brand pages not reachable from the build sandbox | Low | Brand alignment is not yet verified against brand.lot-systems.com | Allow those domains in the session's network settings; revisit the docs in Session 02 |
 
@@ -92,7 +94,7 @@ happens in the first days of January. Each week of waiting moves the shipping da
 | Version | Scope | Status |
 |---------|-------|--------|
 | C-0.1 | `/api/device/v1/pull`, `/copy`, `/telemetry`; owner `/api/devices/pair`, `/notify`, `DELETE /:id`; `device_copy` shown in the Log tab | **Done this session** |
-| C-0.2 | Settings UI: "Devices" panel with a pairing QR code (token + Wi-Fi in a QR that the device camera reads) | Next |
+| C-0.2 | Settings UI: "Devices" panel with a pairing QR code (token + Wi-Fi in a QR that the device camera reads) | **Done** (S03); readable by the camera since Session 16 |
 | C-0.3 | Notes from existing site signals (Memory engine, circadian, Self-care) instead of fixed rules | Planned |
 | C-0.4 | OTA firmware channel: `/api/device/v1/fw` (signed images) | **Done in code (Session 14)**; needs the release key (Q17) |
 | C-0.5 | Long-press Copy sends a camera snapshot (320×320 mono) to the Log tab | Planned |

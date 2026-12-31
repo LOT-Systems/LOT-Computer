@@ -75,6 +75,10 @@ five minutes on ours.
 | Test | Needs |
 |------|-------|
 | Camera standby current and 3.0 V supply (FW-18) | One HM01B0-MNA-**01**FT870 module and a 24-pin adapter. Camera boards with their own regulators cannot show it |
+| 3.14 Lens (FW-07): hold the camera square to a printed 5 mm grid at 80 mm, `lotctl snap --port <port>` | Same camera module, with its pin table (Q14). Pass: a clean picture. Speckle: set `CAM_PCLK_INVERT` to 1. Commit the picture: it gives the real lens curve and width, now assumed 87° |
+| 3.15 Reading: type `cam` with the pairing code at 60, 80 and 100 mm, on a laptop and on a phone, light and dark theme | As above. Pass: a `3` in at least two of the six `read=` digits, free stack above 4000 |
+| 3.16 Pairing with a wrong password, then with the right one | As above. "No Wi-Fi. Check the password.", then "Paired." without pressing anything |
+| 3.17 Unpaired, on battery, for 10 minutes | Kit 1. After 2 minutes "PRESS COPY TO START" and the current falls to the sleep level |
 | Regulator output at 3.3 V (FW-18) | First EVT board: 08 §2, first line |
 | Charging through the glass | Renesas kit (Q6) |
 | Wi-Fi range inside steel (risk R3) | Aluminium mock body and an antenna sample |

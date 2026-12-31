@@ -1,6 +1,6 @@
 # 04 · Firmware: LOT-01
 
-Source: `hardware/lot-01/firmware/` (PlatformIO, Arduino-ESP32 on ESP-IDF). Version **0.1.7** (Session 15: a Copy press is never lost; a held key no longer drains the battery).
+Source: `hardware/lot-01/firmware/` (PlatformIO, Arduino-ESP32 on ESP-IDF). Version **0.1.8** (Session 16: pairing with the camera).
 
 ## 1. Build and flash
 
@@ -36,7 +36,7 @@ At 0.1.0 the image was 931,645 B, i.e. 29.6 % of a 3 MB slot.
  deep sleep ──(timer n s | COPY press | tap via LIS2DUX12 INT)──► boot
    │
    ├─ cold boot? → 3 s serial console (provisioning)
-   ├─ no token?  → screen "Pair me." + 120 s console
+   ├─ no token?  → 2 minutes of camera + console, then sleep until Copy or the dock (§5f)
    ├─ COPY wake  → store the press, buzz once (three times if 8 are already waiting), see §5e
    ├─ sense()    → BME688 T/RH/P (+ gas), battery %
    ├─ Wi-Fi up (8 s timeout)
@@ -62,6 +62,10 @@ Each wake sends **one** compact telemetry packet and receives **at most one** no
 | `note_layout.h` | Text size and word wrap for the 128 × 128 screen (Session 08), header-only, host-tested |
 | `haptic.h` | Motor voltage and buzz timing (Session 13), header-only, 7 host tests |
 | `copy_queue.h` | Copy presses that wait for Wi-Fi, key bounce (Session 15), header-only, 33 host checks |
+| `hm01b0.h` | Camera identity check and settings (Session 16), header-only, 11 host tests |
+| `camera.h/.cpp` | Picture capture over the LCD_CAM peripheral and DMA (Session 16). Compiled, not run |
+| `qr_pair.h` | Lens correction, QR decoding, pairing rules (Session 16), header-only, 20 host checks with simulated pictures |
+| `../lib/quirc/` | QR decoder by Daniel Beer, ISC licence, unmodified |
 | `ota.h` | Update rules and signature check (Session 14), header-only, 30 host checks |
 | `ota_key.h` | Public release key. **Empty today, so updates are off** (Q17) |
 | `../partitions_lot01.csv` | 8 MB flash layout, two OTA slots (FW-14) |
@@ -77,6 +81,8 @@ Each wake sends **one** compact telemetry packet and receives **at most one** no
 | `note <text>` | Draw a note without the website (Session 13) |
 | `buzz` | One buzz; prints the motor voltage asked for |
 | `i2c` | List the chips that answer on the I²C bus |
+| `cam` | One picture: brightness, what each lens setting reads (3 = pairing code), time, free stack (Session 16) |
+| `camdump` | The picture itself. `lotctl snap --port <port>` saves it as a file |
 | `update` | Bench: install an offered update without the dock, and forget earlier failed tries (Session 14) |
 | `wipe` | Clear NVS (factory reset) |
 | `reboot` | Restart |
@@ -108,8 +114,8 @@ The Sharp panel needs its VCOM polarity inverted about once a second, or the ima
   reads the flag back, so a dropped write is caught on the jig.
 - **Never switch the SYS rail off** (register 0x05). Since Session 09 it enables the 3V3 regulator, so the device would turn itself off.
 - **Camera supply** (Session 11). `cameraRail(bus, on)` sets the output to 2.8 V while it is off, reads the setting back, and only then
-  switches it on. After reset the chip is in pass-through, which would put battery voltage on the camera. Not called yet: the camera
-  driver (FW-07) must use it and nothing else. 4 host tests. Confirm register 0x07 on the dev kit (FW-12).
+  switches it on. After reset the chip is in pass-through, which would put battery voltage on the camera. Used by the pairing
+  window since 0.1.8. 4 host tests. Confirm register 0x07 on the dev kit (FW-12).
 
 ## 5b. Showing a note (Session 08, 0.1.3)
 
@@ -175,6 +181,30 @@ Until 0.1.6 a press without Wi-Fi was lost, and a press whose reply got lost was
 | `NOT PAIRED` | The site does not know this device any more. The presses are kept |
 | `COPY FAILED` | The site refused the entry |
 
+## 5f. Pairing with the camera (FW-07, Session 16, 0.1.8)
+
+An unpaired device looks for the code on **Settings → Devices** for 2 minutes after power-on, a Copy press or docking.
+
+**What the simulation showed.** `tests/qr_camera.test.mjs` draws the code with the site's own code, photographs it with a simulated camera
+(wide lens, blur, noise, shaking hand, tilted screen) and reads it with the firmware's own decoder. Four things would have stopped pairing:
+
+| Fault | Result before | Now |
+|-------|---------------|-----|
+| The site drew the code in the colours of the user's theme | Dark and sunrise themes: never read, at any distance | Always black on white |
+| 160 px code with a 1-module border | Light theme: readable only closer than about 8 cm | 280 px, 4-module border, lower error correction (fewer, larger modules) |
+| The lens is about 87° wide and bends straight lines | 4 % of single pictures read at 8 cm | Each picture is flattened first; pairs in every simulated attempt from 6 to 10 cm |
+| Decoder needs about 10 KB of stack, the Arduino default is 8 KB | Crash on the first good picture | 24 KB |
+
+- **Distance: about 8 cm**, two LOT-01 lengths. At 35 cm, where the lens is sharpest, the code is only about 30 of 324 pixels wide.
+- **Lens curve unknown.** The 87° and the 35 cm focus come from the Bitcraze AI-deck data sheet, a camera of the same family, not from our part.
+  So each picture is read with another lens setting (`VIEWS`), in turn. The test also passes with a lens that bends nothing. Test 3.14 measures the real one.
+- **Nothing is stored until the Wi-Fi in the code has worked.** The page redraws the code while the owner types. A code caught with half a
+  password would have left a paired device that cannot reach the site and no longer looks for a code. It now says "No Wi-Fi. Check the password." and looks again.
+- **A paired device ignores codes**, so nobody can take it over by showing it one. To change Wi-Fi without a cable: FW-22.
+- **Unpaired battery life.** Until 0.1.7 an unpaired device stayed awake for 2 minutes out of every 17, enough to empty the cell in about a day.
+  After the 2 minutes it now sleeps and shows "Pair me. PRESS COPY TO START".
+- The picture (105 KB) lives only in memory. It is never stored or sent.
+
 ## 6. Backlog
 
 | ID | Item | Version |
@@ -187,7 +217,8 @@ Until 0.1.6 a press without Wi-Fi was lost, and a press whose reply got lost was
 | FW-06 | ✅ **Done in code (Session 14)**: §5d. Off until the release key exists (Q17); to prove on the dev kit | 0.1.6 |
 | FW-20 | ✅ **Done in code (Session 15)**: §5e, 33 host checks and 5 end-to-end checks. To prove on the dev kit: tests 3.10 to 3.13 | 0.1.7 |
 | FW-21 | (S15) Keep the time in the RV-3028 clock chip. The ESP32 clock drifts in deep sleep and is lost with the power; the RV-3028 is only used for the screen today | 0.3 |
-| FW-07 | Camera: QR pairing using quirc. 🟡 **Parser done (Session 03)**: `src/pair_payload.h`, 8 host tests, payload `LOT1;T:<token>;[S:<ssid>;P:<pass>;]` shared with the site (05 §7). Still open: HM01B0 capture + quirc decode | 0.3 |
+| FW-07 | ✅ **Done in code (Session 16)**: §5f, 20 simulated-camera checks and 11 camera checks. To prove on hardware: tests 3.14 to 3.17 | 0.1.8 |
+| FW-22 | (S16) New Wi-Fi without a cable: today a paired device needs `lotctl provision` when the router or password changes (Q19) | 0.2 |
 | FW-08 | Long-press COPY → 320×320 mono snapshot → Log | 0.4 |
 | FW-09 | LIS2DUX12 ML core: pick-up and tap wake, face-down to "Do not disturb" | 0.4 |
 | FW-12 | Check the BQ25120A VBMON register layout (reg 0x0A) and the /CD timing on the dev kit; compare with a multimeter | 0.2 |

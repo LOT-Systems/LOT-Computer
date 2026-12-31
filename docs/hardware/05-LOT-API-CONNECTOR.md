@@ -127,7 +127,7 @@ It is hidden when `GET /api/devices` fails.
 | Unpair | `DELETE /api/devices/:id` |
 
 After pairing, the page shows the token three ways: as text, as a `lotctl provision` line, and as a
-**QR code** that the LOT-01 camera reads (firmware 0.3). The QR payload is:
+**QR code** that the LOT-01 camera reads (firmware 0.1.8 or later). The QR payload is:
 
 ```
 LOT1;T:lot1_<48 hex>;                       token only
@@ -138,6 +138,9 @@ In S and P, `\`, `;` and `:` are escaped with `\`. The Wi-Fi name and password a
 and go into the QR code only; **they are never sent to the server.** The same three test vectors
 (`hardware/lot-01/tests/vectors/pair_payload.json`) are checked against the browser builder
 (`pair_payload.test.mjs`) and the firmware parser (`pair_payload_test.cpp`).
+
+**How the code is drawn matters** (Session 16): `PAIR_QR` in `DevicesSettings.tsx` fixes it to 280 px, black on white, with a 4-module border, whatever
+the theme. `qr_camera.test.mjs` reads those values and fails if a change makes the code unreadable for the camera (04 §5f).
 
 ## 8. Firmware releases (FW-06, Session 14)
 

@@ -67,7 +67,7 @@ async function world({ timeZone = 'UTC' } = {}) {
 }
 
 // ---- a LOT-01: same order of calls and same "new id?" rule as main.cpp
-function device(w, fw = '0.1.8') {
+function device(w, fw = '0.1.7') {
   const d = { lastId: '', buzzes: [], n: 900, u: undefined }
   d.wake = async (tel, { loseReply = false } = {}) => {
     await w.dev('POST', '/telemetry', { ...tel, fw })
