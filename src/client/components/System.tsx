@@ -25,7 +25,7 @@ import { toCelsius, toFahrenheit } from '#shared/utils'
 import { getHourlyZodiac, getWesternZodiac, getMoonPhase, getRokuyo } from '#shared/utils/astrology'
 import { useBreathe } from '#client/utils/breathe'
 import { useProfile, useLogs, useCommunityEmotion, useCalendar } from '#client/queries'
-import { buildEntries, getUpcoming } from '#client/utils/calendar'
+import { buildEntries, getUpcoming, yearSuffix } from '#client/utils/calendar'
 import { useEvolutionSync } from '#client/hooks/useEvolutionSync'
 import { UserTag } from '#shared/types'
 import { TimeWidget } from './TimeWidget'
@@ -721,6 +721,7 @@ export const System = React.memo(function SystemInner() {
         <div>
           <Block label="Next:">
             {dayjs(upcomingCalendar.next.date).format('ddd, MMMM D')}
+            {yearSuffix(upcomingCalendar.next.date, new Date())}
             {upcomingCalendar.next.time && ` · ${upcomingCalendar.next.time}`}
             {' — '}
             {upcomingCalendar.next.text}

@@ -28,6 +28,7 @@ import {
   getOverdue,
   getUpcoming,
   parseLocal,
+  yearSuffix,
 } from '../../src/client/utils/calendar'
 import { calendarAlertLogId, calendarEntryLogId, calendarStopLogId } from '../../src/server/utils/calendar-alert-id'
 
@@ -280,6 +281,31 @@ ok('repeat: old series stays bounded and weekly keeps its weekday; far start sti
   const d = buildEntries([w], NOW)
   assert.ok(d.length < 70 && d.every((e) => parseLocal(e.date)!.getDay() === 2))
   assert.deepEqual(days([entry('2028-05-05', null, NOW, { repeat: 'daily' })]), ['2028-05-05'])
+})
+ok('repeat: monthly on the 31st uses short months\' last day and comes back to the 31st', () => {
+  const m = entry('2026-12-31', '09:00', L(2026, 12, 1), { repeat: 'monthly' })
+  assert.deepEqual(days([m], L(2026, 12, 31, 23, 59), '2027-05-31'), ['2026-12-31', '2027-01-31', '2027-02-28', '2027-03-31', '2027-04-30', '2027-05-31'])
+  assert.ok(buildEntries([m], NOW, '2028-12-31').every((e) => new Date(e.at!).getHours() === 9))
+  assert.ok(days([entry('2010-01-15', null, L(2010, 1, 1), { repeat: 'monthly' })]).length < 20) // stays bounded
+})
+ok('repeat: yearly, 29 February, the next one listed and alerting although it is far off', () => {
+  const leap = entry('2024-02-29', null, L(2024, 2, 1), { repeat: 'yearly' })
+  assert.deepEqual(days([leap]), ['2026-02-28', '2027-02-28', '2028-02-29', '2029-02-28'])
+  const b = entry('2020-01-01', '09:00', L(2020, 1, 1), { repeat: 'yearly', entryType: 'call' })
+  const up = (now: Date, logs = [b]) => getUpcoming(buildEntries(logs, now), now).map((e) => e.date)
+  assert.deepEqual(up(L(2026, 12, 31, 23, 59)), ['2027-01-01'])
+  assert.deepEqual(up(L(2027, 1, 1, 12)), ['2028-01-01'])
+  const skip = { id: 's1', event: 'calendar_status', createdAt: iso(L(2026, 12, 31)), metadata: { entryId: `${b.id}#2027-01-01`, status: 'cancelled' } }
+  assert.deepEqual(up(L(2026, 12, 31, 23, 59), [b, skip]), ['2028-01-01'])
+  const at = L(2027, 1, 1, 9)
+  assert.deepEqual(getDueAlerts(buildEntries([b], at), at, new Set()).map((d) => [d.entry.date, d.stage]), [['2027-01-01', 't0']])
+  assert.equal(nextAlertAt(buildEntries([b], L(2027, 1, 2)), +L(2027, 1, 2)), +L(2028, 1, 1, 8, 45))
+  // A year of silence is not a pile of misses: only the last one is reported.
+  assert.deepEqual(getOverdue(buildEntries([b], L(2027, 1, 2)), L(2027, 1, 2)).map((e) => e.date), ['2027-01-01'])
+})
+ok('a date in another year names it', () => {
+  assert.equal(yearSuffix('2027-01-01', L(2026, 12, 31, 23, 59)), ', 2027')
+  assert.equal(yearSuffix('2027-01-01', L(2027, 1, 1)), '')
 })
 ok('repeat: unknown rule is a one-off entry with its plain id', () => {
   const e = daily({ repeat: 'hourly' })

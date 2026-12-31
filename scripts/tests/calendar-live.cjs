@@ -3,7 +3,7 @@
  *
  * Creates throwaway users, so run it against a DISPOSABLE local database only:
  *   DATABASE_URL=postgres://…@127.0.0.1/lot BASE_URL=http://127.0.0.1:4455 \
- *     [SHOTS=dir] node scripts/tests/calendar-live.cjs [api|alerts|devices|clock|repeat|series|lead|v10|v11|v12|waiting|hidden|longterm|widgets|phone …]
+ *     [SHOTS=dir] node scripts/tests/calendar-live.cjs [api|alerts|devices|clock|repeat|series|lead|v10|v11|v12|waiting|hidden|longterm|v14|widgets|phone …]
  * Needs the built server running (NODE_ENV not "production") and Playwright installed.
  */
 const { randomUUID } = require('crypto')
@@ -17,7 +17,7 @@ const SHOTS = process.env.SHOTS
 // server start, or wait a minute between parts.
 const OTHER_FEEDS =
   /\/api\/(stats|community-emotion|memory|narrative|weather|user-stats|quantum-intent|os\/|system\/|cohorts|patterns|pattern-evolution|user-profile|emotional-checkins|theme-change)/
-const PARTS = process.argv.length > 2 ? process.argv.slice(2) : ['api', 'alerts', 'devices', 'clock', 'repeat', 'series', 'lead', 'v10', 'v11', 'v12', 'waiting', 'hidden', 'longterm', 'widgets', 'phone']
+const PARTS = process.argv.length > 2 ? process.argv.slice(2) : ['api', 'alerts', 'devices', 'clock', 'repeat', 'series', 'lead', 'v10', 'v11', 'v12', 'waiting', 'hidden', 'longterm', 'v14', 'widgets', 'phone']
 const dbUrl = new URL(process.env.DATABASE_URL)
 if (!['127.0.0.1', 'localhost'].includes(dbUrl.hostname)) throw new Error('Refusing: DATABASE_URL is not local')
 
@@ -404,6 +404,65 @@ async function ui(part) {
       check('no page errors', !page.errors.length, page.errors)
       await ctx.close()
     }
+    if (part === 'v14') {
+      const u = await makeUser()
+      const day = (n) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + n, 9)
+      for (let i = 1; i <= 12; i++) await addEntry(u.id, `Plan ${i}`, day(i), 'task', false)
+      for (let i = 1; i <= 6; i++) await addEntry(u.id, `Late ${i}`, day(-i), 'task', false)
+      const far = new Date(now.getFullYear() + 2, 0, 6, 9)
+      const v = await makeUser()
+      await addEntry(v.id, 'Passport', far, 'task', false)
+
+      const { ctx, page } = await open(browser, u, { width: 1280, height: 900 })
+      await page.goto(BASE)
+      const row = (text) => page.locator('button').filter({ hasText: new RegExp(`${text}$`) })
+      await row('Plan 1').first().waitFor({ timeout: 20000 })
+      const more = page.getByRole('button', { name: /^\+\d+ more$/ })
+      check('lists say how many rows they leave out', (await more.allInnerTexts()).join() === '+1 more,+2 more', await more.allInnerTexts())
+      check('… overdue keeps the most recent, upcoming the soonest', !(await row('Late 6').count()) && !(await row('Plan 11').count()))
+      await more.first().click()
+      await more.first().click()
+      check('… and unfold', (await row('Late 6').count()) === 1 && (await row('Plan 12').count()) === 1)
+      await page.getByRole('button', { name: 'Show less' }).last().click()
+      check('… and fold again', await until(async () => !(await row('Plan 12').count())))
+
+      // Monthly and yearly through the form, on today.
+      await page.getByRole('button', { name: 'Add date' }).click()
+      await page.locator('button.font-bold', { hasText: new RegExp(`^[MTWFS]${now.getDate()}$`) }).click()
+      for (const repeat of ['monthly', 'yearly']) {
+        await page.getByRole('button', { name: 'Note / Task / Call' }).locator('visible=true').click()
+        await page.getByRole('button', { name: /^task$/i }).click()
+        await page.getByRole('button', { name: new RegExp(`^${repeat}$`, 'i') }).click()
+        await page.getByPlaceholder('Add task...').fill(`Pay ${repeat}`)
+        if (SHOTS && repeat === 'yearly') await page.getByPlaceholder('Add task...').locator('xpath=ancestor::div[contains(@class,"w-full")][1]').screenshot({ path: path.join(SHOTS, 'v14-form.png') })
+        await page.getByRole('button', { name: 'Add', exact: true }).click()
+        const saved = await until(async () => (await rows(u.id, 'calendar_entry')).find((r) => r.metadata.text === `Pay ${repeat}`))
+        check(`form saves a ${repeat} entry`, saved?.metadata.repeat === repeat, saved)
+        await page.getByPlaceholder('Add task...').waitFor({ state: 'detached' })
+      }
+      await page.getByRole('button', { name: 'Close', exact: true }).click()
+      await row('Pay yearly').first().click()
+      await row('Pay yearly').first().locator('xpath=..').getByRole('button', { name: 'Done', exact: true }).click()
+      await page.getByRole('button', { name: /^\+\d+ more$/ }).last().click()
+      const next = `${now.getFullYear() + 1}`
+      check('Done moves a yearly entry to next year', await until(async () => (await row('Pay yearly').first().innerText()).includes(next)), await row('Pay yearly').allInnerTexts())
+      check('no page errors', !page.errors.length, page.errors)
+      await ctx.close()
+
+      const phone = await open(browser, v, { width: 375, height: 812 })
+      await phone.page.goto(BASE)
+      const passport = phone.page.locator('button', { hasText: 'Passport' }).first()
+      await passport.waitFor({ timeout: 20000 })
+      check('phone: a date in another year shows the year', (await passport.innerText()).includes(`Jan 6, ${far.getFullYear()}`), await passport.innerText())
+      check('System "Next" shows it too', await until(async () => (await phone.page.locator('body').innerText()).replace(/\s+/g, ' ').includes(`January 6, ${far.getFullYear()} — Passport`)))
+      if (SHOTS) await passport.locator('xpath=ancestor::div[contains(@class,"w-full")][1]').screenshot({ path: path.join(SHOTS, 'v14-phone-year.png') })
+      await phone.page.getByRole('button', { name: 'Add date' }).click()
+      await phone.page.locator('button.font-bold', { hasText: new RegExp(`^[MTWFS]?${now.getDate()}$`) }).click()
+      await phone.page.getByRole('button', { name: 'Note / Task / Call' }).locator('visible=true').click()
+      const right = await phone.page.getByRole('button', { name: /^yearly$/i }).evaluate((e) => e.getBoundingClientRect().right)
+      check('phone: the five repeat choices fit', right <= 375, right)
+      await phone.ctx.close()
+    }
     if (part === 'repeat') {
       const u = await makeUser()
       const { ctx, page } = await open(browser, u, { width: 1280, height: 900 })
@@ -677,6 +736,8 @@ async function ui(part) {
       const { ctx, page } = await open(browser, u, { width: 375, height: 812 })
       await page.goto(BASE)
       await page.getByRole('button', { name: 'Add date' }).click({ timeout: 20000 })
+      // Near midnight on the last day of a month, that is a day of the next one.
+      if (soon.getMonth() !== now.getMonth()) await page.getByRole('button', { name: '—>' }).click()
       const day = page.locator('button', { hasText: new RegExp(`^[MTWFS]?${soon.getDate()}$`) }).locator('visible=true')
       await (soon.getDate() > 15 ? day.last() : day.first()).click()
       await page.getByRole('button', { name: 'Note / Task / Call' }).locator('visible=true').click()

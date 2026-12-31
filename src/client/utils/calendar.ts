@@ -22,7 +22,7 @@
  * change (date/time) bumps the entry's `rev`, which is part of the alert dedup
  * key — so a rescheduled entry alerts again at its new time, exactly once.
  *
- * v7: an entry with metadata.repeat ('daily' | 'weekly') is a series. It expands into one
+ * v7: an entry with metadata.repeat (see REPEATS) is a series. It expands into one
  * CalendarEntry per day, id `<entry id>#<YYYY-MM-DD>`, so statuses, edits, alerts and runs
  * all apply to that day only. See the v7 section at the end of this file.
  *
@@ -30,6 +30,8 @@
  * it mean 15. The early stage keeps its stored name 't15' whatever the lead, so old alerts still count.
  *
  * v10: calendar_entry rows carry `key`, one per submitted form, so a repeated save returns the same row.
+ *
+ * v14: monthly and yearly series. A month too short for the day uses its last day.
  *
  * v11: a one-off timed entry is a fixed moment (`at`). Its date and time are shown in the zone the
  * device is in now, so the row always matches the alert. A repeat stays on the wall clock.
@@ -42,7 +44,7 @@
 export type EntryType = 'note' | 'task' | 'call'
 export type EntryStatus = 'open' | 'done' | 'cancelled'
 export type AlertStage = 'day' | 't15' | 't0' | 'missed' | 'clock'
-export type Repeat = 'daily' | 'weekly'
+export type Repeat = 'daily' | 'weekly' | 'monthly' | 'yearly'
 
 export type CalendarEntry = {
   id: string
@@ -553,6 +555,10 @@ export function formatOverdue(e: CalendarEntry, now: Date): string {
   return `T+${pad2(Math.floor(mins / 60))}:${pad2(mins % 60)}`
 }
 
+/** ', 2028' for a day outside the current year, else nothing. Follows a short date such as 'Thu, Jan 6'. */
+export const yearSuffix = (date: string, now: Date): string =>
+  date.slice(0, 4) === String(now.getFullYear()) ? '' : `, ${date.slice(0, 4)}`
+
 /** One-line Log text for a fired alert. */
 export function alertLogText(e: CalendarEntry, stage: AlertStage, now: Date): string {
   const when = e.time ? ` · ${e.time}` : ''
@@ -689,15 +695,17 @@ export function clockLogText(run: Run, now: Date): string {
 
 // ── v7: repeating entries ───────────────────────────────────────────────────
 //
-// calendar_entry  — metadata.repeat: 'daily' | 'weekly' makes the row a series starting on `date`
+// calendar_entry  — metadata.repeat: 'daily' | 'weekly' | 'monthly' | 'yearly' (v14) makes the row a series starting on `date`
 // calendar_status — { entryId: '<series id>#<day>', … } closes one day
 //                 | { entryId: '<series id>', status: 'cancelled', endFrom: 'YYYY-MM-DD' } ends the series
 // calendar_edit   — { entryId: '<series id>', editFrom: 'YYYY-MM-DD', set: { text?, time?, lead? } } (v8) changes
 //                   that day and every later open day
 
-export const REPEATS: Repeat[] = ['daily', 'weekly']
+export const REPEATS: Repeat[] = ['daily', 'weekly', 'monthly', 'yearly']
 export const REPEAT_AHEAD_DAYS = 35
 const REPEAT_BACK_DAYS = 400
+/** Monthly / yearly: days built after today even past the horizon, so the next one is always listed. */
+const REPEAT_MIN_AHEAD = 3
 const DAY_MS = 86_400_000
 
 export const isRepeat = (v: unknown): v is Repeat => REPEATS.includes(v as Repeat)
@@ -712,14 +720,32 @@ const dayKey = (n: number) => new Date(n * DAY_MS).toISOString().slice(0, 10)
 function repeatDates(start: string, repeat: Repeat, now: Date, through: string): string[] {
   const first = dayNumber(start)
   if (!Number.isFinite(first)) return []
-  const step = repeat === 'weekly' ? 7 : 1
   const today = dayNumber(toDateKey(now))
   const last = Math.max(today + REPEAT_AHEAD_DAYS, DATE_RE.test(through) ? dayNumber(through) : 0)
+  if (repeat === 'monthly' || repeat === 'yearly') return monthDates(start, repeat === 'yearly' ? 12 : 1, today, last)
+  const step = repeat === 'weekly' ? 7 : 1
   const skip = Math.max(0, Math.ceil((today - REPEAT_BACK_DAYS - first) / step))
   const out: string[] = []
   for (let n = first + skip * step; n <= last; n += step) out.push(dayKey(n))
   // A series set to start beyond the horizon still shows its first day.
   return out.length ? out : [start]
+}
+
+/**
+ * Same day every `step` months. A month too short for it uses its last day (31 → 30 → 28), always
+ * counted from the start date, so the 31st comes back and 29 February returns in leap years.
+ */
+function monthDates(start: string, step: number, today: number, last: number): string[] {
+  const [y, m, d] = start.split('-').map(Number)
+  const out: string[] = []
+  let ahead = 0
+  for (let month = m - 1; ; month += step) {
+    const lastDay = new Date(Date.UTC(y, month + 1, 0)).getUTCDate()
+    const n = Date.UTC(y, month, Math.min(d, lastDay)) / DAY_MS
+    if (n > last && ahead >= REPEAT_MIN_AHEAD) return out
+    if (n > today) ahead++
+    if (n >= today - REPEAT_BACK_DAYS) out.push(dayKey(n))
+  }
 }
 
 /** First day no longer in the series, per ended series. The earliest end wins. */

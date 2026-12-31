@@ -48,6 +48,7 @@ import {
   trackedMs,
   trackedThisWeek,
   trackedToday,
+  yearSuffix,
 } from '#client/utils/calendar'
 import { EntryPatch, useEditEntry, useEditSeries, useEndSeries, useSetEntryStatus, useTrackTime } from './CalendarAlerts'
 
@@ -178,6 +179,20 @@ function EditForm({
   )
 }
 
+/** Rows shown before the rest folds into "+N more". */
+const UPCOMING_SHOWN = 10
+const OVERDUE_SHOWN = 5
+
+/** Says how many rows a list leaves out, and unfolds them. */
+function MoreButton({ hidden, isOpen, onToggle }: { hidden: number; isOpen: boolean; onToggle: () => void }) {
+  if (hidden <= 0) return null
+  return (
+    <button className="block text-acc/40 hover:text-acc transition-opacity tabular-nums" onClick={onToggle} aria-expanded={isOpen}>
+      {isOpen ? 'Show less' : `+${hidden} more`}
+    </button>
+  )
+}
+
 const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
 function useNow(fastMode: boolean) {
@@ -240,7 +255,7 @@ function EntryRow({
     `${shortDate}${time} · ${overdueSince}`
   ) : showDate ? (
     <>
-      <span className="phone:hidden">{shortDate}</span>
+      <span className="phone:hidden">{shortDate}{yearSuffix(entry.date, new Date())}</span>
       <span className="hidden phone:inline">{dayjs(entry.date).format('dddd, MMMM D, YYYY')}</span>
       {time}
     </>
@@ -338,6 +353,8 @@ export function CalendarWidget() {
   const [entryLead, setEntryLead] = React.useState(DEFAULT_LEAD)
   const [entryRepeat, setEntryRepeat] = React.useState<Repeat | null>(null)
   const [expandedId, setExpandedId] = React.useState<string | null>(null)
+  const [showAllUpcoming, setShowAllUpcoming] = React.useState(false)
+  const [showAllOverdue, setShowAllOverdue] = React.useState(false)
   const [formError, setFormError] = React.useState<string | null>(null)
 
   const weeks = React.useMemo(
@@ -397,8 +414,8 @@ export function CalendarWidget() {
   }
 
   const today = toDateKey(now)
-  const upcomingEntries = React.useMemo(() => getUpcoming(entries, now), [entries, now])
-  const overdueEntries = React.useMemo(() => getOverdue(entries, now), [entries, now])
+  const upcomingEntries = React.useMemo(() => getUpcoming(entries, now, Infinity), [entries, now])
+  const overdueEntries = React.useMemo(() => getOverdue(entries, now, Infinity), [entries, now])
 
   const entriesOnDate = React.useMemo(
     () => (selectedDate ? entries.filter((e) => e.date === selectedDate) : []),
@@ -724,7 +741,7 @@ export function CalendarWidget() {
                     Add
                   </Button>
                 </div>
-                <div className="flex gap-8 mt-8">
+                <div className="flex flex-wrap gap-8 mt-8">
                   {[null, ...REPEATS].map((r) => (
                     <button
                       key={r || 'once'}
@@ -779,7 +796,13 @@ export function CalendarWidget() {
           <div className="mb-16">
             <div className="text-acc/40 uppercase tracking-widest mb-4">Overdue</div>
             <div className="space-y-1">
-              {overdueEntries.map((entry) => (
+              {/* Oldest first; folded, the most recent stay in view. */}
+              <MoreButton
+                hidden={overdueEntries.length - OVERDUE_SHOWN}
+                isOpen={showAllOverdue}
+                onToggle={() => setShowAllOverdue(!showAllOverdue)}
+              />
+              {overdueEntries.slice(showAllOverdue ? 0 : -OVERDUE_SHOWN).map((entry) => (
                 <EntryRow
                   key={entry.id}
                   entry={entry}
@@ -794,7 +817,7 @@ export function CalendarWidget() {
 
         {upcomingEntries.length > 0 && (
           <div className="space-y-1">
-            {upcomingEntries.map((entry) => (
+            {upcomingEntries.slice(0, showAllUpcoming ? undefined : UPCOMING_SHOWN).map((entry) => (
               <EntryRow
                 key={entry.id}
                 entry={entry}
@@ -802,6 +825,11 @@ export function CalendarWidget() {
                 {...rowProps(entry)}
               />
             ))}
+            <MoreButton
+              hidden={upcomingEntries.length - UPCOMING_SHOWN}
+              isOpen={showAllUpcoming}
+              onToggle={() => setShowAllUpcoming(!showAllUpcoming)}
+            />
           </div>
         )}
 
