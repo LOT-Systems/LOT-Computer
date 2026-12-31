@@ -6,7 +6,7 @@
  * Made in the USA | brand.lot-systems.com
  */
 
-import { UsershipYear, getMonthDepth } from '#shared/constants/usership-year'
+import { UsershipFoldId, UsershipYear, YEAR_CLOSED_MONTH, getFoldSpec, getMonthDepth } from '#shared/constants/usership-year'
 
 /**
  * Demo: a completed Usership year for lot-systems.com/u/machiavelli
@@ -32,11 +32,30 @@ const MONTHS: Array<[number, number, number, number, number, number, string]> = 
   [31, 30, 28, 28, 36, 30, 'The year closed as it was lived: a walk, a page, a table with friends. You checked in on twenty-eight mornings and no longer remarked on it. Asked what had changed, you answered that the conditions had not, and you had. You came to wait for a letter and stayed to keep a routine. The clothes by the door are still for the evening. You wear them for yourself.'],
 ]
 
+// Each season is made from its three months, and the year from the four seasons.
+const FOLDS: Array<[UsershipFoldId, string]> = [
+  ['awakening', 'You came to the farm waiting to be sent for, and found a morning instead: the check-in, the walk to the wood, a book by the spring. By the third month you could name what repeated. The day went wrong when you sat down among people without having written first.'],
+  ['exploration', 'The Log became a room you entered in clean clothes. You put a walk at the front of the day and four hours of old books at the end of it, and the pages needed fewer corrections. Then you read your first entry and answered it. The man in it had been tired, and had called it ambition.'],
+  ['integration', 'You asked Francesco about his days before describing your own, and laughter came back into the entries. The small book was given one page, a purpose and empty Sundays. For most of a month the morning, the body and the page agreed. Half belongs to fortune, you wrote. The other half is a routine.'],
+  ['mastery', 'You saw the hard week coming and rested before it came. You finished the book, then wrote to the man who had arrived. You promised him nothing and told him about the spring. By the last month the mornings passed without remark. The evening clothes were still by the door, worn for yourself.'],
+  ['year', 'You came to the farm to wait for a letter. You learned to begin with a walk, to name the mood before the reason, and to write before sitting down with others. You read your first week and did not mock it. You finished a small book. The conditions did not change. You did, one morning at a time.'],
+]
+
+const entriesIn = (from: number, to: number) =>
+  MONTHS.slice(from - 1, to).reduce(
+    (sum, [journal, checkIns, , care, memories]) => sum + journal + checkIns + care + memories,
+    0
+  )
+
 export const MACHIAVELLI_YEAR: UsershipYear = {
   currentMonth: 12,
   yearComplete: true,
   daysToNext: null,
-  openedMonth: 12,
+  openedMonth: YEAR_CLOSED_MONTH,
+  folds: FOLDS.map(([id, story]) => {
+    const { from, to } = getFoldSpec(id)
+    return { id, entries: entriesIn(from, to), story }
+  }),
   chapters: MONTHS.map(([journal, checkIns, mornings, care, memories, activeDays, story], i) => {
     const counts = { journal, checkIns, mornings, care, memories, activeDays }
     return {

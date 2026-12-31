@@ -81,6 +81,32 @@ export const USERSHIP_MONTHS: UsershipMonth[] = [
     opens: 'Architect, system progress, the full instrument' },
 ]
 
+// ── Folds ───────────────────────────────────────────────────────────────────
+// Entries compress to a month, three months to a season, four seasons to a year.
+
+export type UsershipFoldId = 'awakening' | 'exploration' | 'integration' | 'mastery' | 'year'
+
+export type UsershipFoldSpec = {
+  id: UsershipFoldId
+  name: string
+  from: number
+  to: number
+}
+
+export const USERSHIP_FOLDS: UsershipFoldSpec[] = [
+  { id: 'awakening', name: 'Awakening', from: 1, to: 3 },
+  { id: 'exploration', name: 'Exploration', from: 4, to: 6 },
+  { id: 'integration', name: 'Integration', from: 7, to: 9 },
+  { id: 'mastery', name: 'Mastery', from: 10, to: 12 },
+  { id: 'year', name: 'Year One', from: 1, to: 12 },
+]
+
+/** Said once, when the finished year is received. */
+export const YEAR_AFFIRMATION = 'One year, made from your own words. It is yours to keep.'
+
+/** Written to `metadata.month` when the finished year is received. */
+export const YEAR_CLOSED_MONTH = USERSHIP_YEAR_MONTHS + 1
+
 // ── Practice ────────────────────────────────────────────────────────────────
 
 export type PracticeCounts = {
@@ -218,14 +244,25 @@ export type UsershipChapter = {
   story: string | null
 }
 
+export type UsershipFold = {
+  id: UsershipFoldId
+  /** Everything recorded across the span */
+  entries: number
+  story: string
+}
+
 export type UsershipYear = {
   currentMonth: number
   yearComplete: boolean
   daysToNext: number | null
-  /** Highest month the person has already opened, 0 if none */
+  /** Highest month already opened, 0 if none. 13 once the finished year is received. */
   openedMonth: number
   /** Unlocked months only, oldest first */
   chapters: UsershipChapter[]
+  /** Completed folds only: seasons in order, then the year */
+  folds: UsershipFold[]
 }
+
+export const getFoldSpec = (id: UsershipFoldId) => USERSHIP_FOLDS.find((f) => f.id === id)!
 
 export const countWords = (text: string) => text.split(/\s+/).filter(Boolean).length

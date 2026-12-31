@@ -50,11 +50,13 @@ import {
   PRACTICE_EVENTS,
   StoredStories,
   buildUsershipYear,
+  cleanFold,
   cleanStory,
+  storeStory,
 } from '#server/utils/usership-year'
 
 // One AI compression per person at a time (several open tabs, one paragraph)
-const usershipStoryInFlight = new Map<string, Promise<string | null>>()
+const usershipStoryInFlight = new Map<string, Promise<StoredStories | undefined>>()
 const USERSHIP_STORY_TIMEOUT_MS = 20_000
 
 // ============================================================================
@@ -2737,62 +2739,70 @@ export default async (fastify: FastifyInstance) => {
       attributes: ['event', 'text', 'metadata', 'createdAt'],
       where: {
         userId: user.id,
-        event: { [Op.in]: [...PRACTICE_EVENTS, MONTH_OPENED_EVENT] },
         // One day of slack: months turn at the person's midnight, not UTC
-        createdAt: {
-          [Op.gte]: dayjs(start).subtract(1, 'day').toDate(),
-          [Op.lte]: dayjs(start).add(12, 'month').add(1, 'day').toDate(),
-        },
+        createdAt: { [Op.gte]: dayjs(start).subtract(1, 'day').toDate() },
+        [Op.or]: [
+          {
+            event: { [Op.in]: PRACTICE_EVENTS },
+            createdAt: { [Op.lte]: dayjs(start).add(12, 'month').add(1, 'day').toDate() },
+          },
+          // The finished year is received after month 12, however late
+          { event: MONTH_OPENED_EVENT },
+        ],
       },
       raw: true,
     })
 
     const stored = metadata.usershipStories as StoredStories | undefined
-    const { year, pending } = buildUsershipYear({
-      start, now: new Date(), timeZone: user.timeZone, logs, stored,
-    })
-    if (!pending) return year
+    const input = { start, now: new Date(), timeZone: user.timeZone, logs }
+    const first = buildUsershipYear({ ...input, stored })
+    if (!first.pending) return first.year
 
     let job = usershipStoryInFlight.get(user.id)
     if (!job) {
-      job = (async () => {
-        try {
+      // Month, then season, then year: each layer is made from the one below it.
+      // At most three calls, on the visit that closes the year.
+      const compress = async (): Promise<StoredStories | undefined> => {
+        const deadline = Date.now() + USERSHIP_STORY_TIMEOUT_MS
+        let current = stored
+        let { pending } = first
+        while (pending) {
           let timer: NodeJS.Timeout | undefined
-          const timeout = new Promise<never>((_, reject) => {
-            timer = setTimeout(() => reject(new Error('timed out')), USERSHIP_STORY_TIMEOUT_MS)
-          })
-          const raw = await Promise.race([
-            aiEngineManager.getEngine('together').generateCompletion(pending.prompt, 400),
-            timeout,
-          ]).finally(() => clearTimeout(timer))
-          const story = cleanStory(raw)
-          if (!story) return null
-
-          const startKey = start.toISOString()
-          const next: StoredStories = {
-            start: startKey,
-            months: {
-              ...(stored?.start === startKey ? stored.months : {}),
-              [pending.month]: story,
-            },
+          try {
+            const timeout = new Promise<never>((_, reject) => {
+              timer = setTimeout(
+                () => reject(new Error('timed out')),
+                Math.max(0, deadline - Date.now())
+              )
+            })
+            const raw = await Promise.race([
+              aiEngineManager.getEngine('together').generateCompletion(pending.prompt, 400),
+              timeout,
+            ])
+            const story = pending.kind === 'month' ? cleanStory(raw) : cleanFold(raw)
+            if (!story) return current
+            const next = storeStory(current, start, pending, story)
+            // jsonb_set touches one key, so parallel metadata writes survive
+            await fastify.sequelize.query(
+              `UPDATE users SET metadata = jsonb_set(COALESCE(metadata, '{}'::jsonb), '{usershipStories}', CAST($1 AS jsonb)) WHERE id = $2`,
+              { bind: [JSON.stringify(next), user.id] }
+            )
+            current = next
+            pending = buildUsershipYear({ ...input, stored: current }).pending
+          } catch (error: any) {
+            // The factual paragraph stands in; the next visit continues from here
+            console.warn('[usership-year] story compression unavailable:', error.message)
+            return current
+          } finally {
+            clearTimeout(timer)
           }
-          // jsonb_set touches one key, so parallel metadata writes survive
-          await fastify.sequelize.query(
-            `UPDATE users SET metadata = jsonb_set(COALESCE(metadata, '{}'::jsonb), '{usershipStories}', CAST($1 AS jsonb)) WHERE id = $2`,
-            { bind: [JSON.stringify(next), user.id] }
-          )
-          return story
-        } catch (error: any) {
-          // The factual paragraph stands in; the next visit tries again
-          console.warn('[usership-year] story compression unavailable:', error.message)
-          return null
         }
-      })().finally(() => usershipStoryInFlight.delete(user.id))
+        return current
+      }
+      job = compress().finally(() => usershipStoryInFlight.delete(user.id))
       usershipStoryInFlight.set(user.id, job)
     }
-    const story = await job
-    if (story) year.chapters[pending.month - 1].story = story
-    return year
+    return buildUsershipYear({ ...input, stored: await job }).year
   })
 
   // Get user's cohort profile based on their answers

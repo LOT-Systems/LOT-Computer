@@ -16,20 +16,56 @@ import { useCreateLog, useUsershipYear } from '#client/queries'
 import {
   USERSHIP_MONTHS,
   USERSHIP_YEAR_MONTHS,
+  UsershipFold,
   UsershipYear,
+  YEAR_AFFIRMATION,
+  YEAR_CLOSED_MONTH,
   countWords,
+  getFoldSpec,
   getNextStep,
   renderYearTrack,
 } from '#shared/constants/usership-year'
 
-type View = 'month' | 'story' | 'year'
+type View = 'month' | 'story' | 'season' | 'year'
 
-const NEXT_VIEW: Record<View, View> = { month: 'story', story: 'year', year: 'month' }
+const NEXT_VIEW: Record<View, View> = {
+  month: 'story',
+  story: 'season',
+  season: 'year',
+  year: 'month',
+}
+
+/** "Arrival, Rhythm, Pattern. 3 stories, folded to 52 words." */
+function describeFold(fold: UsershipFold): string {
+  const words = countWords(fold.story)
+  if (fold.id === 'year') return `${fold.entries} entries, 12 months, 4 seasons, ${words} words.`
+  const { from, to } = getFoldSpec(fold.id)
+  const names = USERSHIP_MONTHS.slice(from - 1, to).map((m) => m.name)
+  return `${names.join(', ')}. ${names.length} stories, folded to ${words} words.`
+}
+
+const Pager: React.FC<{ index: number; count: number; onChange: (index: number) => void }> = ({
+  index,
+  count,
+  onChange,
+}) =>
+  count > 1 ? (
+    <div className="flex gap-8 mt-16">
+      <Button disabled={index === 0} onClick={() => onChange(index - 1)}>
+        Earlier
+      </Button>
+      <Button disabled={index === count - 1} onClick={() => onChange(index + 1)}>
+        Later
+      </Button>
+    </div>
+  ) : null
 
 /**
  * Usership Month: the twelve-month year, one month at a time.
- * Pattern: Month → Story → Year
- * A newly opened month greets the person first, with last month's story.
+ * Pattern: Month → Story → Season → Year
+ * A newly opened month greets the person first, with last month's story. When
+ * a season closes, its three stories arrive folded into one; after month 12
+ * the whole year does.
  */
 export const UsershipMonthWidget: React.FC = () => {
   const user = useStore(me)
@@ -41,22 +77,26 @@ export const UsershipMonthWidget: React.FC = () => {
 
 export const UsershipMonth: React.FC<{ data: UsershipYear }> = ({ data }) => {
   const [view, setView] = React.useState<View>('month')
-  const [storyMonth, setStoryMonth] = React.useState<number | null>(null)
+  // null follows the latest one
+  const [page, setPage] = React.useState<number | null>(null)
   const [isShown, setIsShown] = React.useState(false)
   const queryClient = useQueryClient()
 
-  const { currentMonth, chapters, daysToNext } = data
+  const { currentMonth, chapters, folds, daysToNext } = data
   const month = USERSHIP_MONTHS[currentMonth - 1]
   const chapter = chapters[currentMonth - 1]
   const stories = chapters.filter((c) => c.story)
-  const isNewMonth = data.openedMonth < currentMonth
+  const yearFold = folds.find((f) => f.id === 'year')
+  // A finished year is received once, in place of any month left unopened
+  const monthToOpen = yearFold ? YEAR_CLOSED_MONTH : currentMonth
+  const isNewMonth = data.openedMonth < monthToOpen
 
   // The opening is a Log entry, so it is remembered on every device
   const { mutate: createLog, isLoading: isOpening } = useCreateLog({
     onSuccess: () => {
       queryClient.setQueryData<UsershipYear>('/api/usership/year', (year) => ({
         ...(year || data),
-        openedMonth: currentMonth,
+        openedMonth: monthToOpen,
       }))
       queryClient.invalidateQueries('/api/logs')
     },
@@ -72,8 +112,34 @@ export const UsershipMonth: React.FC<{ data: UsershipYear }> = ({ data }) => {
     isShown && 'opacity-100'
   )
 
+  if (isNewMonth && yearFold) {
+    return (
+      <Block label="Year One:" blockView className={fade}>
+        <div className="mb-16">
+          {renderYearTrack(chapters.map((c) => c.depth))}
+          <div>{YEAR_AFFIRMATION}</div>
+        </div>
+        <div className="mb-16">{yearFold.story}</div>
+        <div className="mb-16 opacity-60">{describeFold(yearFold)}</div>
+        <Button
+          disabled={isOpening}
+          onClick={() =>
+            createLog({
+              text: `Year One complete. ${YEAR_AFFIRMATION}`,
+              event: 'usership_month_opened',
+              metadata: { month: YEAR_CLOSED_MONTH },
+            })
+          }
+        >
+          Keep the year
+        </Button>
+      </Block>
+    )
+  }
+
   if (isNewMonth) {
     const last = currentMonth > 1 ? chapters[currentMonth - 2] : null
+    const closedSeason = folds.find((f) => getFoldSpec(f.id).to === currentMonth - 1)
     return (
       <Block label={`Month ${currentMonth}:`} blockView className={fade}>
         <div className="mb-16">
@@ -84,6 +150,12 @@ export const UsershipMonth: React.FC<{ data: UsershipYear }> = ({ data }) => {
           <div className="mb-16">
             <div className="opacity-60">Your story of {USERSHIP_MONTHS[last.month - 1].name}:</div>
             <div>{last.story}</div>
+          </div>
+        )}
+        {closedSeason && (
+          <div className="mb-16">
+            <div className="opacity-60">{getFoldSpec(closedSeason.id).name}, three months in one:</div>
+            <div>{closedSeason.story}</div>
           </div>
         )}
         <div className="mb-16 opacity-60">Opens: {month.opens}.</div>
@@ -103,19 +175,25 @@ export const UsershipMonth: React.FC<{ data: UsershipYear }> = ({ data }) => {
     )
   }
 
-  const label = view === 'month' ? `Month ${currentMonth}:` : view === 'story' ? 'Story:' : 'Year:'
+  const labels: Record<View, string> = {
+    month: `Month ${currentMonth}:`,
+    story: 'Story:',
+    season: 'Season:',
+    year: 'Year:',
+  }
   const cycleView = () => {
-    setStoryMonth(null)
-    setView(NEXT_VIEW[view])
+    setPage(null)
+    // Nothing is folded before month 4
+    setView(view === 'story' && !folds.length ? 'year' : NEXT_VIEW[view])
   }
 
-  const storyIndex = storyMonth
-    ? stories.findIndex((c) => c.month === storyMonth)
-    : stories.length - 1
+  const storyIndex = page ?? stories.length - 1
   const story = stories[storyIndex]
+  const foldIndex = page ?? folds.length - 1
+  const fold = folds[foldIndex]
 
   return (
-    <Block label={label} blockView onLabelClick={cycleView} className={fade}>
+    <Block label={labels[view]} blockView onLabelClick={cycleView} className={fade}>
       {view === 'month' && (
         <div>
           <div>
@@ -151,22 +229,16 @@ export const UsershipMonth: React.FC<{ data: UsershipYear }> = ({ data }) => {
             Month {story.month}. {story.entries} {story.entries === 1 ? 'entry' : 'entries'},
             compressed to {countWords(story.story!)} words.
           </div>
-          {stories.length > 1 && (
-            <div className="flex gap-8 mt-16">
-              <Button
-                disabled={storyIndex === 0}
-                onClick={() => setStoryMonth(stories[storyIndex - 1].month)}
-              >
-                Earlier
-              </Button>
-              <Button
-                disabled={storyIndex === stories.length - 1}
-                onClick={() => setStoryMonth(stories[storyIndex + 1].month)}
-              >
-                Later
-              </Button>
-            </div>
-          )}
+          <Pager index={storyIndex} count={stories.length} onChange={setPage} />
+        </div>
+      )}
+
+      {view === 'season' && fold && (
+        <div>
+          <div>{getFoldSpec(fold.id).name}</div>
+          <div className="mb-16">{fold.story}</div>
+          <div className="opacity-60">{describeFold(fold)}</div>
+          <Pager index={foldIndex} count={folds.length} onChange={setPage} />
         </div>
       )}
 

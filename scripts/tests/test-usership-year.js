@@ -13,7 +13,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as Y from '../../dist/server/shared/constants/usership-year.js'
-import { buildUsershipYear, cleanStory, composeLocalStory } from '../../dist/server/server/utils/usership-year.js'
+import { buildUsershipYear, cleanFold, cleanStory, composeLocalStory, storeStory } from '../../dist/server/server/utils/usership-year.js'
 import { MACHIAVELLI_YEAR } from '../../dist/server/server/utils/demo-usership-year.js'
 
 const d = (s) => new Date(s)
@@ -85,7 +85,7 @@ test('AI is asked once for the latest completed month, then the stored story is 
   const start = d('2026-01-15T10:00:00Z')
   const logs = Array.from({ length: 6 }, (_, i) => log('note', `2026-01-${16 + i}T10:00:00Z`))
   const input = { start, now: d('2026-02-20T10:00:00Z'), timeZone: 'UTC', logs }
-  assert.equal(buildUsershipYear(input).pending.month, 1)
+  assert.equal(buildUsershipYear(input).pending.key, 1)
   const kept = buildUsershipYear({ ...input, stored: { start: start.toISOString(), months: { 1: 'kept' } } })
   assert.equal(kept.pending, null)
   assert.equal(kept.year.chapters[0].story, 'kept')
@@ -114,4 +114,58 @@ test('spec and demo cover twelve months', () => {
   assert.equal(new Set(Y.USERSHIP_MONTHS.map((m) => m.badge)).size, 12)
   assert.equal(MACHIAVELLI_YEAR.chapters.length, 12)
   for (const c of MACHIAVELLI_YEAR.chapters) assert.ok(cleanStory(c.story), `month ${c.month}`)
+})
+
+const START = d('2026-01-01T00:00:00Z')
+const at = (now, logs, stored) => buildUsershipYear({ start: START, now: d(now), timeZone: 'UTC', logs, stored })
+const wholeYear = Array.from({ length: 12 }, (_, m) =>
+  Array.from({ length: 6 }, (_, i) => log('note', new Date(Date.UTC(2026, m, 3 + i)).toISOString()))
+).flat()
+
+test('a season folds when its third month closes, the year after the twelfth', () => {
+  const ids = (now) => at(now, wholeYear).year.folds.map((f) => f.id)
+  assert.deepEqual(ids('2026-03-31T00:00:00Z'), [])
+  assert.deepEqual(ids('2026-04-01T00:00:00Z'), ['awakening'])
+  assert.deepEqual(ids('2026-12-31T00:00:00Z'), ['awakening', 'exploration', 'integration'])
+  assert.deepEqual(ids('2027-01-01T00:00:00Z'), ['awakening', 'exploration', 'integration', 'mastery', 'year'])
+})
+
+test('closing the year asks for month, season, year, each made from the layer below', () => {
+  const asked = []
+  let stored
+  for (let i = 0; i < 10; i++) {
+    const { pending } = at('2027-01-01T00:00:00Z', wholeYear, stored)
+    if (!pending) break
+    asked.push([pending.key, pending.prompt])
+    stored = storeStory(stored, START, pending, `STORY-${pending.key}`)
+  }
+  assert.deepEqual(asked.map(([key]) => key), [12, 'mastery', 'year'])
+  assert.match(asked[1][1], /LOT® AI: STORY-12/)
+  assert.match(asked[2][1], /Mastery: STORY-mastery/)
+  const { year } = at('2027-01-01T00:00:00Z', wholeYear, stored)
+  assert.equal(year.folds.at(-1).story, 'STORY-year')
+  assert.equal(year.folds.at(-1).entries, 72)
+})
+
+test('a quiet year folds without AI and without blame', () => {
+  const { year, pending } = at('2027-01-01T00:00:00Z', [])
+  assert.equal(pending, null)
+  assert.match(year.folds.at(-1).story, /quiet stretch/)
+})
+
+test('a season missed at its close is still folded later; another start drops it', () => {
+  const stored = storeStory(null, START, { kind: 'month', key: 4 }, 'four')
+  assert.equal(at('2026-05-05T00:00:00Z', wholeYear, stored).pending.key, 'awakening')
+  assert.deepEqual(storeStory({ start: 'other', months: { 1: 'x' }, folds: { year: 'y' } }, START,
+    { kind: 'fold', key: 'awakening' }, 'a'), { start: START.toISOString(), months: {}, folds: { awakening: 'a' } })
+})
+
+test('the demo gets shorter at every layer', () => {
+  const words = (list) => list.reduce((sum, x) => sum + Y.countWords(x.story), 0)
+  const seasons = MACHIAVELLI_YEAR.folds.slice(0, 4)
+  const year = MACHIAVELLI_YEAR.folds[4]
+  assert.equal(year.id, 'year')
+  assert.ok(words(MACHIAVELLI_YEAR.chapters) > words(seasons) && words(seasons) > words([year]))
+  assert.equal(year.entries, seasons.reduce((sum, f) => sum + f.entries, 0))
+  for (const f of MACHIAVELLI_YEAR.folds) assert.ok(cleanFold(f.story), f.id)
 })

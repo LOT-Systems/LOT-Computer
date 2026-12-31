@@ -23,6 +23,7 @@ import {
   USER_SETTING_NAME_BY_ID,
 } from '#shared/constants'
 import { toCelsius } from '#shared/utils'
+import { YEAR_CLOSED_MONTH } from '#shared/constants/usership-year'
 import {
   playKeyClick,
   playSynthActivationChime,
@@ -299,7 +300,14 @@ export const Logs: React.FC = React.memo(function LogsInner() {
         } else if (log.event === 'usership_month_opened') {
           return (
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
-              <Block label={`MONTH [${log.metadata?.month ?? '—'}]:`} blockView>
+              <Block
+                label={
+                  Number(log.metadata?.month) >= YEAR_CLOSED_MONTH
+                    ? 'YEAR [1]:'
+                    : `MONTH [${log.metadata?.month ?? '—'}]:`
+                }
+                blockView
+              >
                 {log.text}
               </Block>
             </LogContainer>

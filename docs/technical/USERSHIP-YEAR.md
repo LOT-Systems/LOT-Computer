@@ -1,11 +1,11 @@
 # The Usership Year
 
 Twelve months from a barebone UI to LOT® AI.
-S-2: VADIK MARMELADOV · 2026-12-30
+S-2: VADIK MARMELADOV · 2026-12-30, revised 2026-12-31
 
 ## The idea
 
-A member pays for a system that does not know them yet. Each month it opens one more part of itself and hands back one paragraph: their month, compressed from what they wrote, answered and practiced. After a year they hold twelve paragraphs and a full instrument.
+A member pays for a system that does not know them yet. Each month it opens one more part of itself and hands back one paragraph: their month, compressed from what they wrote, answered and practiced. Every third month those paragraphs fold into one. After a year they hold twelve months, four seasons, one paragraph for the whole year, and a full instrument.
 
 Three rules hold it together:
 
@@ -42,6 +42,10 @@ Text, badges and names live in one file: `src/shared/constants/usership-year.ts`
 
 **A new month** greets them at the top of System: name, badge, affirmation, last month's story, what opens, and one button. Pressing it writes a `MONTH [3]:` line into their Log, so it is remembered on every device.
 
+**A season closes** after months 3, 6 and 9. The next greeting also carries the three stories folded into one: "Awakening, three months in one".
+
+**The year closes** the day month 12 ends. The greeting is the whole year in one paragraph, and the button says "Keep the year". It writes `YEAR [1]:` into the Log. A member who has already passed twelve months receives this first, instead of a month opening.
+
 **The rest of the month** the widget is quiet. Clicking the label turns it:
 
 ```
@@ -55,6 +59,9 @@ Month 3:    Pattern ∘≈
 
 Story:      The month's paragraph, with Earlier and Later.
             "Month 1. 43 entries, compressed to 36 words."
+
+Season:     The folded paragraph, with Earlier and Later. Appears from month 4.
+            "Arrival, Rhythm, Pattern. 3 stories, folded to 52 words."
 
 Year:       Unlocked months by name and badge. The rest stay unnamed.
 ```
@@ -76,7 +83,20 @@ Year:       Unlocked months by name and badge. The rest stay unnamed.
 4. The paragraph is saved once and does not change afterwards.
 5. If the engine is unavailable, or there are fewer than 5 entries, a factual paragraph is composed from the real counts. A quiet month says so, kindly.
 
-For an existing member, AI writes only the latest completed month. Earlier ones use the factual version, which avoids up to eleven AI calls on a first visit.
+### The four layers
+
+| Layer | Made from | Length | Arrives |
+|---|---|---|---|
+| Entries | The member | As written | Any day |
+| Month | Up to 48 entries | 70 to 110 words | When the month closes |
+| Season | Its three month stories | 40 to 60 words | After months 3, 6, 9, 12 |
+| Year | The four seasons | 50 to 80 words | After month 12 |
+
+Each layer reads only the layer below it, so a season never reaches back into raw entries. The fold is asked to say what changed between the first story and the last, and to keep one concrete detail.
+
+The visit that closes the year makes three AI calls in order: month 12, Mastery, Year One. They share one 20-second limit. If it runs out, the factual version is shown and the next visit continues where it stopped.
+
+For an existing member, AI writes only the latest completed month, the latest completed season and, once complete, the year. Earlier ones use the factual version, which avoids up to fourteen AI calls on a first visit.
 
 Endpoint: `GET /api/usership/year`, Usership only. Stories are private to their owner.
 
@@ -90,7 +110,7 @@ Admins can preview any month of the layout at `/?month=1` to `/?month=12`.
 
 ## Demo: Machiavelli
 
-`/u/machiavelli` shows a completed year: 12/12, 1,162 entries compressed to 777 words, each month readable. The stories are fiction, loosely after his letter to Vettori of 10 December 1513. A man exiled to a farm waits for a letter from the city, and ends the year keeping a routine for himself.
+`/u/machiavelli` shows a completed year, read from the top down: 1,162 entries, 12 months in 777 words, 4 seasons in 215, 1 year in 59. The page opens on the year; any season or month can be clicked. The stories are fiction, loosely after his letter to Vettori of 10 December 1513. A man exiled to a farm waits for a letter from the city, and ends the year keeping a routine for himself.
 
 ## Decisions for S-2
 
@@ -100,7 +120,7 @@ Admins can preview any month of the layout at `/?month=1` to `/?month=12`.
 
 ## Next steps, in order
 
-1. **Season folds.** At months 3, 6 and 9, three paragraphs become one. At 12, the year becomes one. This makes compression something the member can watch happen.
-2. **The year as an object.** A printable page with twelve paragraphs.
+1. **Read real AI folds.** Only stand-in text has been through the pipeline.
+2. **The year as an object.** A printable page: the year, four seasons, twelve months.
 3. **Email.** Send the same monthly paragraph, so mail and widget tell one story.
 4. **Memory questions that know the month.** Pass the month's theme to the question generator.

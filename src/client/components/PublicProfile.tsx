@@ -17,42 +17,75 @@ import { ProfileQRCode } from './ProfileQRCode'
 import {
   USERSHIP_MONTHS,
   USERSHIP_YEAR_MONTHS,
+  UsershipFoldId,
   UsershipYear,
   countWords,
+  getFoldSpec,
   renderYearTrack,
 } from '#shared/constants/usership-year'
 
-/** The compressed year: twelve months, one paragraph each. Click a month to read it. */
+/**
+ * The compressed year, in layers: entries, twelve months, four seasons, one year.
+ * Click a season or a month to read it; the year itself is read first.
+ */
 const UsershipYearBlock: React.FC<{ year: UsershipYear }> = ({ year }) => {
-  const [selected, setSelected] = React.useState(year.chapters.length)
-  const chapter = year.chapters[selected - 1]
+  const [selected, setSelected] = React.useState<UsershipFoldId | number>('year')
+  const chapter = year.chapters.find((c) => c.month === selected)
+  const fold = year.folds.find((f) => f.id === selected)
+  const seasons = year.folds.filter((f) => f.id !== 'year')
+  const yearFold = year.folds.find((f) => f.id === 'year')
+
+  const wordsIn = (stories: Array<string | null>) =>
+    formatNumberWithCommas(stories.reduce((sum, s) => sum + countWords(s || ''), 0))
   const entries = year.chapters.reduce((sum, c) => sum + c.entries, 0)
-  const words = year.chapters.reduce((sum, c) => sum + countWords(c.story || ''), 0)
+
+  const option = (id: UsershipFoldId | number, text: string) => (
+    <GhostButton
+      onClick={() => setSelected(id)}
+      aria-pressed={id === selected}
+      className={cn(id !== selected && 'opacity-60')}
+    >
+      {text}
+    </GhostButton>
+  )
+
   return (
     <div>
       <Block label="Months unlocked:">
         {year.currentMonth}/{USERSHIP_YEAR_MONTHS}
       </Block>
       <Block label="Practice:">{renderYearTrack(year.chapters.map((c) => c.depth))}</Block>
-      <Block label="Compression:">
-        {formatNumberWithCommas(entries)} entries to {formatNumberWithCommas(words)} words
+      <Block label="Compression:" blockView>
+        <div>{formatNumberWithCommas(entries)} entries</div>
+        <div>
+          {year.chapters.length} months, {wordsIn(year.chapters.map((c) => c.story))} words
+        </div>
+        <div>
+          {seasons.length} seasons, {wordsIn(seasons.map((f) => f.story))} words
+        </div>
+        {yearFold && <div>1 year, {wordsIn([yearFold.story])} words</div>}
       </Block>
       <Block label="Year:" blockView>
-        {year.chapters.map((c) => {
-          const month = USERSHIP_MONTHS[c.month - 1]
+        {yearFold && <div className="mb-8">{option('year', getFoldSpec('year').name)}</div>}
+        {seasons.map(({ id }) => {
+          const { name, from, to } = getFoldSpec(id)
           return (
-            <div key={c.month}>
-              <GhostButton
-                onClick={() => setSelected(c.month)}
-                aria-pressed={c.month === selected}
-                className={cn(c.month !== selected && 'opacity-60')}
-              >
-                {c.month}. {month.name} {month.badge}
-              </GhostButton>
+            <div key={id} className="mb-8">
+              <div>{option(id, name)}</div>
+              {USERSHIP_MONTHS.slice(from - 1, to).map((m) => (
+                <div key={m.month} className="pl-16">
+                  {option(m.month, `${m.month}. ${m.name} ${m.badge}`)}
+                </div>
+              ))}
             </div>
           )
         })}
       </Block>
+      {fold && (
+        <Block label={`${getFoldSpec(fold.id).name}:`} blockView>
+          {fold.story}
+        </Block>
+      )}
       {chapter?.story && (
         <Block label={`Month ${chapter.month}:`} blockView>
           <div>{USERSHIP_MONTHS[chapter.month - 1].affirmation}</div>
