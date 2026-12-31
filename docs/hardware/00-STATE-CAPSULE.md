@@ -56,7 +56,7 @@ every new run starts with this capsule in its checkout.
 | Rev A netlist + ERC | ✅ **S13**: 63 parts, 57 nets, 0 errors, 4 open warnings. Every IC except U5 and U1 read pin by pin: 6 faults fixed in S11, 5 in S12, 2 in S13 (03 §12 to §14). **S15**: Copy key moved from GPIO 0 to GPIO 7 (03 §15). **No spare GPIO left** | `tools/gen_netlist.py` |
 | KiCad symbol library | ✅ S11: 18 symbols / 152 pins, opened by `kicad-cli` 8.0 in CI | `pcb/lib/lot01.kicad_sym` |
 | **Footprints** | 🟡 **S11**: 11 ✅ · 6 ⬜ · 2 🔴 Q6. **9 parts still have no pads; this blocks routing.** The screen connector is chosen (Hirose FH34SRJ, S13). U1, SW1, ANT1 and DS1 need vendor drawings the sandbox cannot open (Q14) | `pcb/lib/LOT01.pretty/`, `footprint-status.md` |
-| **Firmware 0.1.8** | ✅ **S16 compile green**, with and without updates enabled: 974 KB, 31 % of a slot. Pairing by camera. Copy presses survive no Wi-Fi, a lost reply and a power loss (04 §5e). Not yet run on hardware | CI run @RUN@ |
+| **Firmware 0.1.8** | ✅ **S16 compile green**, with and without updates enabled: 974 KB, 31 % of a slot. Pairing by camera. Copy presses survive no Wi-Fi, a lost reply and a power loss (04 §5e). Not yet run on hardware | CI run 52972219144 |
 | **FW-04 charger** | ✅ **S06**: charge state, dock detect, VBMON mV/%, ship mode + `ship` command; S11 camera supply; 23 host tests | `src/bq25120a.h` |
 | **FW-14 partition table** | ✅ **S05** 2 × 3 MB OTA + 1.88 MB LittleFS, size gate 85 % | `partitions_lot01.csv`, `check_partitions.py` |
 | **FW-03 RTC → LCD VCOM** | ✅ **S05** 7 host tests; register map to confirm on EVK (FW-15) | `src/rv3028.h` |

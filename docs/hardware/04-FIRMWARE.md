@@ -201,7 +201,7 @@ An unpaired device looks for the code on **Settings → Devices** for 2 minutes 
 - **Nothing is stored until the Wi-Fi in the code has worked.** The page redraws the code while the owner types. A code caught with half a
   password would have left a paired device that cannot reach the site and no longer looks for a code. It now says "No Wi-Fi. Check the password." and looks again.
 - **A paired device ignores codes**, so nobody can take it over by showing it one. To change Wi-Fi without a cable: FW-22.
-- **Unpaired battery life.** Until 0.1.7 an unpaired device stayed awake for 2 minutes out of every 17, enough to empty the cell in about a day.
+- **Unpaired battery life.** Until 0.1.7 an unpaired device stayed awake for 2 minutes out of every 17, enough to empty the cell within a day.
   After the 2 minutes it now sleeps and shows "Pair me. PRESS COPY TO START".
 - The picture (105 KB) lives only in memory. It is never stored or sent.
 

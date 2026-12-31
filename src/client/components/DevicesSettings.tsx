@@ -157,11 +157,12 @@ export const DevicesSettings = React.memo(function DevicesSettingsInner() {
         {token ? (
           <div className="mb-8">
             <div className="mb-8">Type your Wi-Fi first. Then hold the LOT-01 camera about 8 cm (3 in) from this code, or use lotctl:</div>
-            <div className="flex gap-x-8 mb-8">
+            <div className="flex flex-wrap gap-8 mb-8">
               <Input type="text" value={ssid} onChange={setSsid} placeholder="Wi-Fi name (2.4 GHz)" autoComplete="off" />
               <Input type="password" value={pass} onChange={setPass} placeholder="Wi-Fi password" autoComplete="off" />
             </div>
-            <div className="mb-8">
+            {/* On a phone the code moves under the label column: it must stay whole and must not shrink. */}
+            <div className="mb-8" style={{ marginLeft: 'min(0px, calc(100vw - 440px))' }}>
               <ProfileQRCode url={buildPairPayload(token, ssid, pass)} {...PAIR_QR} />
             </div>
             <div className="mb-8 font-mono break-all opacity-60">
