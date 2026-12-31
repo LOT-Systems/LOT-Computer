@@ -1079,7 +1079,7 @@ export default async (fastify: FastifyInstance) => {
     }
   })
 
-  fastify.get('/logs', async (req: FastifyRequest, reply) => {
+  fastify.get('/logs', async (req: FastifyRequest<{ Querystring: { events?: string; limit?: string } }>, reply) => {
     // Only return user-facing log events (exclude raw QIE signal events)
     const displayableEvents = [
       'note', 'answer', 'chat_message', 'chat_message_like',
@@ -1098,6 +1098,8 @@ export default async (fastify: FastifyInstance) => {
       'user_login', 'user_logout', 'theme_change', 'weather_update',
       // Recipe + benchmark
       'recipe_viewed', 'benchmark_read',
+      // Daily widget usage SITREP
+      'widget_usage',
       // QOS signature + operator pattern events
       'qos_signature_lock', 'operator_signature',
       // Integration arc + adaptive resonance + community coherence (v60)
@@ -1214,6 +1216,17 @@ export default async (fastify: FastifyInstance) => {
       'total_field_coherence',
       'recovery_intelligence_arc',
     ]
+    // ?events=a,b&limit=n — a read-only slice (OS Journal). Always scoped to the
+    // caller, and never creates the empty input note the full list needs.
+    if (req.query.events) {
+      const limit = Math.min(Math.max(parseInt(req.query.limit || '', 10) || 50, 1), 500)
+      return fastify.models.Log.findAll({
+        where: { userId: req.user.id, event: { [Op.in]: req.query.events.split(',') } },
+        order: [['createdAt', 'DESC']],
+        limit,
+      })
+    }
+
     const logs = await fastify.models.Log.findAll({
       where: {
         userId: req.user.id,
@@ -1596,7 +1609,9 @@ export default async (fastify: FastifyInstance) => {
       reply
     ) => {
       const text = (req.body.text || '').trim().slice(0, MAX_LOG_TEXT_LENGTH)
-      const log = await fastify.models.Log.findByPk(req.params.id)
+      const log = await fastify.models.Log.findOne({
+        where: { id: req.params.id, userId: req.user.id },
+      })
       if (!log) return reply.throw.notFound()
       if (log.event !== 'note') return log
 

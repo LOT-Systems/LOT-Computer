@@ -452,6 +452,46 @@ export default async (fastify: FastifyInstance) => {
     }
   )
 
+  // Widget usage across the platform, from the daily SITREP entries.
+  // Aggregates only: no user ids leave this route. The admin API also admits
+  // Usership members, so check for admin explicitly.
+  fastify.get(
+    '/widget-usage',
+    async (req: FastifyRequest<{ Querystring: { days?: string } }>, reply) => {
+      if (!req.user.isAdmin()) return reply.status(403).send({ error: 'Admin only' })
+      const days = Math.min(Math.max(parseInt(req.query.days || '', 10) || 30, 1), 90)
+      const logs = await fastify.models.Log.findAll({
+        where: {
+          event: 'widget_usage',
+          createdAt: { [Op.gte]: dayjs().subtract(days, 'day').toDate() },
+        },
+        attributes: ['userId', 'metadata'],
+        order: [['createdAt', 'DESC']],
+        limit: 20000,
+      })
+
+      const totals: Record<string, { actions: number; slow: number; maxMs: number; users: Set<string> }> = {}
+      for (const log of logs) {
+        // Reported by clients, so coerce rather than trust the shape
+        for (const [name, w] of Object.entries((log.metadata?.widgets || {}) as Record<string, any>)) {
+          const t = (totals[name] ??= { actions: 0, slow: 0, maxMs: 0, users: new Set() })
+          t.actions += Number(w?.actions) || 0
+          t.slow += Number(w?.slow) || 0
+          t.maxMs = Math.max(t.maxMs, Number(w?.maxMs) || 0)
+          t.users.add(log.userId)
+        }
+      }
+
+      return {
+        days,
+        reports: logs.length,
+        widgets: Object.entries(totals)
+          .map(([widget, { users, ...t }]) => ({ widget, ...t, users: users.size }))
+          .sort((a, b) => b.actions - a.actions),
+      }
+    }
+  )
+
   // Admin endpoint: Clean up ALL empty logs across all users
   fastify.post('/cleanup-all-empty-logs', async (req: FastifyRequest, reply) => {
     try {

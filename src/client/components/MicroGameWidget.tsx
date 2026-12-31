@@ -823,10 +823,15 @@ export function MicroGameWidget() {
   }, [gameId, inViewport])
 
   // Keyboard controls
+  // Bound only while the game is on screen: this listener used to run (and
+  // play sounds) for every arrow key on System, even with the game hidden.
   React.useEffect(() => {
+    if (!visible || !inViewport) return
     const handler = (e: KeyboardEvent) => {
-      // Only handle when widget area is likely in view
       if (e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.defaultPrevented || pausedRef.current) return
+      const target = e.target as HTMLElement | null
+      if (target?.closest?.('input, textarea, select, [contenteditable="true"]')) return
 
       if (gameId === 'tetris') {
         if (e.key === 'ArrowLeft') { tetrisRef.current = moveTetris(tetrisRef.current, 'left'); playMoveSound() }
@@ -846,7 +851,7 @@ export function MicroGameWidget() {
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [gameId])
+  }, [gameId, visible, inViewport])
 
   // Touch controls for mobile
   const touchRef = React.useRef<{ x: number; y: number } | null>(null)

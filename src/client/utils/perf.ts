@@ -16,7 +16,9 @@ interface InteractionEntry {
 
 const interactions: InteractionEntry[] = []
 
-export function initPerfObserver(): void {
+export function initPerfObserver(
+  onSlowInteraction?: (widget: string, ms: number) => void
+): void {
   if (typeof window === 'undefined') return
   if (typeof PerformanceObserver === 'undefined') return
 
@@ -37,6 +39,11 @@ export function initPerfObserver(): void {
           if (interactions.length > 50) interactions.shift()
 
           if (duration > INP_THRESHOLD_MS) {
+            // One user action emits several event entries; count each action once
+            if (e.name === 'click' || e.name === 'keydown') {
+              const widget = e.target?.closest?.('[data-widget]')?.getAttribute('data-widget')
+              if (widget) onSlowInteraction?.(widget, duration)
+            }
             console.warn(
               `[Perf] Slow interaction: ${record.target} ${record.name} took ${record.duration}ms`
             )

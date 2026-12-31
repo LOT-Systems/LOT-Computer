@@ -141,6 +141,12 @@ export const useCreateLog = createMutation<{ text: string; event?: string; metad
   '/api/logs'
 )
 
+/** Hook-free variant for code that runs outside a component. */
+export async function createLogEntry(body: { text: string; event?: string; metadata?: Record<string, any> }): Promise<Log> {
+  const { data } = await api.post<Log>('/api/logs', body)
+  return data
+}
+
 export const useUpdateLog = createMutation<{ id: string; text: string }, Log>(
   'put',
   (data) => `/api/logs/${data.id}`

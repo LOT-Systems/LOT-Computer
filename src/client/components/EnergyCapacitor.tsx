@@ -11,7 +11,7 @@ import { Block } from '#client/components/ui'
 import { useEnergy } from '#client/queries'
 import { cn } from '#client/utils'
 import { getEnergyNarrative, getRomanticNarrative } from '#client/utils/narrative'
-import { recordSignal } from '#client/stores/intentionEngine'
+import { recordPassiveSignal } from '#client/stores/intentionEngine'
 import { useLogContext } from '#client/hooks/useLogContext'
 
 type EnergyView = 'overview' | 'romantic' | 'needs' | 'correlation'
@@ -40,21 +40,22 @@ export function EnergyCapacitor() {
     })
   }
 
+  React.useEffect(() => {
+    const energy = data?.energyState
+    if (!energy || hasRecordedRef.current) return
+    hasRecordedRef.current = true
+    recordPassiveSignal('selfcare', `energy_${energy.status}`, {
+      level: energy.currentLevel,
+      trajectory: energy.trajectory,
+      hour: new Date().getHours()
+    })
+  }, [data?.energyState])
+
   if (isLoading) return null
   if (!data || data.message) return null // Not enough data yet
   if (!data.energyState) return null
 
   const { energyState, suggestions } = data
-
-  // Record energy signal once per mount
-  if (!hasRecordedRef.current && energyState) {
-    recordSignal('selfcare', `energy_${energyState.status}`, {
-      level: energyState.currentLevel,
-      trajectory: energyState.trajectory,
-      hour: new Date().getHours()
-    })
-    hasRecordedRef.current = true
-  }
 
   // Correlate energy with mood
   const getMoodEnergyCorrelation = (): string | null => {

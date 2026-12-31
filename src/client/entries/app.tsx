@@ -9,9 +9,9 @@
 import * as React from 'react'
 import { QueryClientProvider, QueryClient } from 'react-query'
 import { useStore } from '@nanostores/react'
-import { getMe, useWeather } from '#client/queries'
+import { createLogEntry, getMe, useWeather } from '#client/queries'
 import * as stores from '#client/stores'
-import { Layout } from '#client/components/ui'
+import { Layout, WidgetErrorBoundary } from '#client/components/ui'
 import { System } from '#client/components/System'
 import { Settings } from '#client/components/Settings'
 import { Logs } from '#client/components/Logs'
@@ -30,6 +30,7 @@ import { sync } from '../sync'
 import { initRecipeWidget } from '#client/stores/recipeWidget'
 import { hydrateBadgesFromServer } from '#client/utils/badges'
 import { initPerfObserver } from '#client/utils/perf'
+import { filePendingSitreps, trackWidgetLag } from '#client/utils/widgetUsage'
 
 // Error boundary to prevent blank page when a widget crashes
 class AppErrorBoundary extends React.Component<
@@ -185,19 +186,19 @@ const TabPanels = React.memo(function TabPanels() {
   return (
     <>
       <TabPanel active={currentRoute === 'system'} unmountWhenInactive>
-        <System />
+        <WidgetErrorBoundary name="System"><System /></WidgetErrorBoundary>
       </TabPanel>
       <TabPanel active={currentRoute === 'logs'}>
-        <Logs />
+        <WidgetErrorBoundary name="Log"><Logs /></WidgetErrorBoundary>
       </TabPanel>
       <TabPanel active={currentRoute === 'sync'}>
-        <Sync />
+        <WidgetErrorBoundary name="Sync"><Sync /></WidgetErrorBoundary>
       </TabPanel>
       <TabPanel active={currentRoute === 'settings'}>
-        <Settings />
+        <WidgetErrorBoundary name="Settings"><Settings /></WidgetErrorBoundary>
       </TabPanel>
       <TabPanel active={currentRoute === 'api'}>
-        <ApiPage />
+        <WidgetErrorBoundary name="API"><ApiPage /></WidgetErrorBoundary>
       </TabPanel>
     </>
   )
@@ -278,6 +279,9 @@ const App = () => {
         hydrateBadgesFromServer(user.metadata.badges as any)
       }
 
+      // File yesterday's widget usage to the Log, once the page has settled
+      setTimeout(() => { filePendingSitreps(user.id, createLogEntry) }, 5000)
+
       if (!user.firstName && !user.lastName) {
         stores.goTo('settings')
       }
@@ -307,7 +311,10 @@ const App = () => {
     initRecipeWidget()
 
     // Initialize interaction latency observer
-    initPerfObserver()
+    initPerfObserver((widget, ms) => {
+      const userId = stores.me.get()?.id
+      if (userId) trackWidgetLag(userId, widget, ms)
+    })
 
     // Refetch profile when tab becomes visible (cross-device sync fallback)
     const onVisibilityChange = () => {

@@ -228,7 +228,7 @@ export function PatternRecognitionWidget() {
                 .map((pattern, idx) => (
                   <div key={idx}>
                     <div className="mb-4">{getPatternName(pattern.pattern)}</div>
-                    <div className="flex items-center gap-8 mb-4">
+                    <div className="flex flex-wrap items-center gap-x-8 mb-4">
                       <ProgressBars percentage={pattern.confidence * 100} barCount={10} />
                       <span className="opacity-30">{Math.round(pattern.confidence * 100)}%</span>
                     </div>
@@ -330,7 +330,7 @@ export function PatternRecognitionWidget() {
                   latest.userIndex.trend === 'declining' ? '▼ declining' :
                                                            '— stable'
                 return (
-                  <div className="flex items-center gap-8 mb-8">
+                  <div className="flex flex-wrap items-center gap-x-8 mb-8">
                     <span>{trendLabel}</span>
                     <span className="opacity-30">·</span>
                     <ProgressBars percentage={latest.userIndex.overall} barCount={10} />

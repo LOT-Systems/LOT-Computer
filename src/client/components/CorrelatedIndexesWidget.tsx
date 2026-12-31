@@ -46,22 +46,22 @@ export function CorrelatedIndexesWidget() {
       {view === 'current' && (
         <div>
           <div className="flex flex-col gap-8 mb-16">
-            <div className="flex items-center gap-8">
+            <div className="flex flex-wrap items-center gap-x-8">
               <span className="w-[110px]">Self-awareness</span>
               <ProgressBars percentage={indexes.selfAwareness} barCount={10} />
               <span className="tabular-nums w-[36px] text-right">{indexes.selfAwareness.toFixed(0)}</span>
             </div>
-            <div className="flex items-center gap-8">
+            <div className="flex flex-wrap items-center gap-x-8">
               <span className="w-[110px]">User</span>
               <ProgressBars percentage={indexes.userScore} barCount={10} />
               <span className="tabular-nums w-[36px] text-right">{indexes.userScore.toFixed(0)}</span>
             </div>
-            <div className="flex items-center gap-8">
+            <div className="flex flex-wrap items-center gap-x-8">
               <span className="w-[110px]">Person</span>
               <ProgressBars percentage={indexes.personScore} barCount={10} />
               <span className="tabular-nums w-[36px] text-right">{indexes.personScore.toFixed(0)}</span>
             </div>
-            <div className="flex items-center gap-8">
+            <div className="flex flex-wrap items-center gap-x-8">
               <span className="w-[110px]">Longevity</span>
               <ProgressBars percentage={indexes.longevityScore} barCount={10} />
               <span className="tabular-nums w-[36px] text-right">{indexes.longevityScore.toFixed(0)}</span>
@@ -122,7 +122,7 @@ export function CorrelatedIndexesWidget() {
             <span className="opacity-30">Correlation strength</span>
             <span className="tabular-nums">{(indexes.correlationStrength * 100).toFixed(0)}%</span>
           </div>
-          <div className="flex items-center gap-8 mb-16">
+          <div className="flex flex-wrap items-center gap-x-8 mb-16">
             <ProgressBars percentage={indexes.correlationStrength * 100} barCount={10} />
           </div>
 

@@ -292,7 +292,7 @@ export const Logs: React.FC = React.memo(function LogsInner() {
           return (
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
               <Block label="CARE:" blockView>
-                <div className="uppercase tracking-widest">{action || practice || '— protocol executed'}</div>
+                <div className="uppercase tracking-widest">{action || practice || log.text || '— protocol executed'}</div>
               </Block>
             </LogContainer>
           )
@@ -306,6 +306,8 @@ export const Logs: React.FC = React.memo(function LogsInner() {
                 {intent && <div>&gt; {intent}</div>}
                 {today && <div className="opacity-60">{today}</div>}
                 {how && <div className="opacity-40">{how}</div>}
+                {/* Entries saved before metadata was recorded */}
+                {!intent && !today && !how && <div>{log.text}</div>}
               </Block>
             </LogContainer>
           )
@@ -1821,6 +1823,18 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'widget_usage') {
+          const [head, ...lines] = (log.text || '').split('\n')
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="SITREP:" blockView>
+                <div className="tabular-nums mb-4">{head.replace(/^SITREP /, '')}</div>
+                {lines.map((line) => (
+                  <div key={line} className="opacity-60 tabular-nums">{line}</div>
+                ))}
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event === 'user_login' || log.event === 'user_logout') {
           const isLogin = log.event === 'user_login'
           return (
@@ -1886,7 +1900,7 @@ export const Logs: React.FC = React.memo(function LogsInner() {
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
               <Block label="CARE [SKIP]:" blockView>
                 <div className="uppercase tracking-widest opacity-40">
-                  {reason || 'Protocol skipped'}
+                  {reason || (log.metadata?.action as string) || log.text || 'Protocol skipped'}
                 </div>
               </Block>
             </LogContainer>

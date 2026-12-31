@@ -110,7 +110,7 @@ export function InterfaceEvolutionWidget() {
           {/* Dimensions */}
           <div className="flex flex-col gap-4">
             {dimensions.map(dim => (
-              <div key={dim.name} className="flex items-center gap-8">
+              <div key={dim.name} className="flex flex-wrap items-center gap-x-8">
                 <span className="w-[80px]">{dim.name}</span>
                 <ProgressBars percentage={dim.value * 100} barCount={10} />
                 <span className="w-[32px] text-right tabular-nums">
@@ -137,7 +137,7 @@ export function InterfaceEvolutionWidget() {
               <div className="mb-4">{cat.category}</div>
               <div className="flex flex-col gap-2">
                 {cat.features.map(feature => (
-                  <div key={feature.name} className="flex items-center gap-8">
+                  <div key={feature.name} className="flex flex-wrap items-center gap-x-8">
                     <span className={feature.unlocked ? '' : 'opacity-30'}>
                       {feature.name}
                     </span>

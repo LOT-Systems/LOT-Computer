@@ -13,12 +13,15 @@ import { Block, Clock } from '#client/components/ui'
 import { playSovietChime } from '#client/utils/sovietChime'
 import dayjs from '#client/utils/dayjs'
 
+// Module-level: System unmounts on every tab switch, and a per-mount value made
+// the chime repeat when returning during the first minute of the hour.
+let lastChimeHour = -1
+
 export const TimeWidget = () => {
   const isTimeFormat12h = useStore(stores.isTimeFormat12h)
   const isTimeChimeEnabled = useStore(stores.isTimeChimeEnabled)
   const startTimeRef = React.useRef(0)
   const requestRef = React.useRef<number>()
-  const lastChimeHour = React.useRef<number>(-1)
 
   const [showStopwatch, setShowStopwatch] = React.useState(false)
   const [timeElapsed, setTimeElapsed] = React.useState(0)
@@ -98,14 +101,14 @@ export const TimeWidget = () => {
 
       // Play chime within the first 30 seconds of each hour
       // Wide window prevents misses from background tab throttling
-      if (currentMinute === 0 && lastChimeHour.current !== currentHour) {
-        lastChimeHour.current = currentHour
+      if (currentMinute === 0 && lastChimeHour !== currentHour) {
+        lastChimeHour = currentHour
         playSovietChime(currentHour)
       }
 
       // Reset once past the chime window so next hour can fire
       if (currentMinute >= 1) {
-        lastChimeHour.current = -1
+        lastChimeHour = -1
       }
     }
 

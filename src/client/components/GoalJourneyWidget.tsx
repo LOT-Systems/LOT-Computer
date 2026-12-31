@@ -9,7 +9,7 @@
 import React from 'react'
 import { Block } from '#client/components/ui'
 import { useGoalProgression } from '#client/queries'
-import { recordSignal } from '#client/stores/intentionEngine'
+import { recordPassiveSignal } from '#client/stores/intentionEngine'
 
 type GoalView = 'journey' | 'goals' | 'narrative'
 
@@ -35,23 +35,24 @@ export function GoalJourneyWidget() {
     })
   }
 
+  React.useEffect(() => {
+    const progression = data?.progression
+    if (!progression || hasRecordedRef.current) return
+    hasRecordedRef.current = true
+    const active = progression.goals?.filter((g: any) => g.state === 'active' || g.state === 'progressing') || []
+    recordPassiveSignal('intentions', 'goals_viewed', {
+      activeGoalCount: active.length,
+      primaryGoal: progression.overallJourney?.primaryGoal?.title || null,
+      hour: new Date().getHours()
+    })
+  }, [data?.progression])
+
   if (isLoading) return null
   if (!data || data.message) return null // Not enough data yet
   if (!data.progression) return null
 
   const { progression } = data
   const { goals, overallJourney, narrative } = progression
-
-  // Record goal signal once per mount
-  if (!hasRecordedRef.current) {
-    const activeGoals = goals?.filter((g: any) => g.state === 'active' || g.state === 'progressing') || []
-    recordSignal('intentions', 'goals_viewed', {
-      activeGoalCount: activeGoals.length,
-      primaryGoal: overallJourney?.primaryGoal?.title || null,
-      hour: new Date().getHours()
-    })
-    hasRecordedRef.current = true
-  }
 
   const label =
     view === 'journey' ? 'Journey:' :

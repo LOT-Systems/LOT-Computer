@@ -445,18 +445,13 @@ export function useSound(enabled: boolean) {
           // Update sound description in store for UI display
           stores.soundDescription.set(soundDesc)
 
-          // Save sound description to user metadata for public profile
-          try {
-            await fetch('/api/update-current-sound', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ soundDescription: soundDesc })
-            })
-          } catch (error) {
-            console.error('Failed to update current sound:', error)
-          }
-
-          if (isCancelled) return
+          // Save sound description for the public profile. Not awaited: playback
+          // must not wait for the network after the user switches sound on.
+          fetch('/api/update-current-sound', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ soundDescription: soundDesc })
+          }).catch((error) => console.error('Failed to update current sound:', error))
 
           // Clean up existing sounds if context changed
           cleanupSounds(soundsRef.current, audioContext)

@@ -45,7 +45,6 @@ import { EnergyCapacitor } from './EnergyCapacitor'
 import { NarrativeWidget } from './NarrativeWidget'
 import { InterventionsWidget } from './InterventionsWidget'
 import { ChatCatalystWidget } from './ChatCatalystWidget'
-import { SystemProgressWidget } from './SystemProgressWidget'
 import { SystemPulseWidget } from './SystemPulseWidget'
 import { EvolutionWidget } from './EvolutionWidget'
 import { CohortConnectWidget } from './CohortConnectWidget'
@@ -82,14 +81,51 @@ import { IntegrityWidget } from './IntegrityWidget'
 import { recomputeAssembly } from '#client/stores/selfAssembly'
 import { $layoutDensity } from '#client/stores/evolution'
 import { useInViewport } from '#client/hooks/useInViewport'
+import { trackWidgetAction } from '#client/utils/widgetUsage'
+import type { Log } from '#shared/types'
 
-// Defers mount of children until element first enters the viewport.
-// Once mounted, stays mounted — no unmount on scroll away.
-// Prevents heavy store subscriptions from running before the widget is needed.
-function LazyMount({ children }: { children: React.ReactNode }) {
+// Carries its whole release history as text, so it ships as its own chunk
+const SystemProgressWidget = React.lazy(() =>
+  import('./SystemProgressWidget').then((m) => ({ default: m.SystemProgressWidget }))
+)
+
+// Stable reference: a `= []` default is a new array each render and re-ran every
+// logs-dependent effect while loading
+const NO_LOGS: Log[] = []
+
+// Defers mount of children until the element nears the viewport, or until
+// `delay` ms have passed — background monitors inside these widgets must still
+// start for someone who never scrolls. Staggered delays keep each mount small.
+// The placeholder has height so that deferred stacks do not all sit at the same
+// spot and count as visible at once; after mounting it adds no box of its own.
+function LazyMount({ children, delay }: { children: React.ReactNode; delay: number }) {
   const ref = React.useRef<HTMLDivElement>(null)
   const inViewport = useInViewport(ref)
-  return <div ref={ref}>{inViewport ? children : null}</div>
+  const [due, setDue] = React.useState(false)
+  React.useEffect(() => {
+    const id = setTimeout(() => setDue(true), delay)
+    return () => clearTimeout(id)
+  }, [delay])
+  const mounted = inViewport || due
+  return (
+    <div ref={ref} style={mounted ? { display: 'contents' } : { minHeight: '50vh' }}>
+      {mounted ? children : null}
+    </div>
+  )
+}
+
+// One delegated listener covers every widget; controls outside one are ignored
+function onWidgetClick(e: React.MouseEvent) {
+  const widget = (e.target as Element).closest?.('[data-widget]')?.getAttribute('data-widget')
+  const userId = stores.me.get()?.id
+  if (!widget || !userId) return
+  const weather = stores.weather.get()
+  trackWidgetAction(userId, widget, {
+    sky: weather?.description,
+    tempC: weather?.tempKelvin ? toCelsius(weather.tempKelvin) : null,
+    humidity: weather?.humidity,
+    usersOnline: stores.usersOnline.get(),
+  })
 }
 
 function LoadingDots() {
@@ -113,7 +149,7 @@ export const System = React.memo(function SystemInner() {
   const myProfileVisits: number = (me as any)?.metadata?.profileVisits ?? 0
 
   const { data: profile } = useProfile()
-  const { data: logs = [] } = useLogs()
+  const { data: logs = NO_LOGS } = useLogs()
   const { data: communityEmotion } = useCommunityEmotion()
 
 
@@ -410,10 +446,23 @@ export const System = React.memo(function SystemInner() {
     )
   }, [me])
 
+  // Intentions returns every 2-3 days. Decided once per visit: deciding on each
+  // render hid the widget again on the next store update, right after showing it.
+  const [intentionsDue] = React.useState(() => {
+    const lastShown = parseInt(localStorage.getItem('intentions-last-shown') || '', 10)
+    const dayMs = 24 * 60 * 60 * 1000
+    return !lastShown || Date.now() - lastShown >= (2 + Math.random()) * dayMs
+  })
+  React.useEffect(() => {
+    if (isPaidAccount && (intentionsDue || optimalWidget?.widget === 'intentions')) {
+      localStorage.setItem('intentions-last-shown', Date.now().toString())
+    }
+  }, [intentionsDue, isPaidAccount, optimalWidget])
+
   // Simple, clean layout for non-paid accounts — no AI, just essentials
   if (!isPaidAccount) {
     return (
-      <div className="flex flex-col gap-y-24">
+      <div className="flex flex-col gap-y-24" onClickCapture={onWidgetClick}>
         <div>
           <GhostButton href="/log">{userName || 'You'}</GhostButton>
           <div>
@@ -435,12 +484,12 @@ export const System = React.memo(function SystemInner() {
           </div>
         )}
 
-        <div>
+        <div data-widget="Community Count">
           <Block label="Users online:">{formatNumberWithCommas(usersOnline)}</Block>
           <Block label="Total LOT® users:">{formatNumberWithCommas(usersTotal)}</Block>
         </div>
 
-        <div>
+        <div data-widget="Environment">
           <TimeWidget />
           {!!weather && (
             <>
@@ -462,7 +511,7 @@ export const System = React.memo(function SystemInner() {
           )}
         </div>
 
-        <div>
+        <div data-widget="Astrology">
           <Block label="Astrology:">
             <div>
               {astrology.westernZodiac} • {astrology.hourlyZodiac} • {astrology.rokuyo} • {astrology.moonPhase} ({astrology.moonIllumination}%)
@@ -470,7 +519,7 @@ export const System = React.memo(function SystemInner() {
           </Block>
         </div>
 
-        <div>
+        <div data-widget="Controls">
           <Block
             label="Mirror:"
             onClick={() => stores.isMirrorOn.set(!isMirrorOn)}
@@ -539,7 +588,7 @@ export const System = React.memo(function SystemInner() {
 
   // Full pro layout for R&D and Usership — density evolves with mastery
   return (
-    <div className={cn('flex flex-col', density.sectionGap)}>
+    <div className={cn('flex flex-col', density.sectionGap)} onClickCapture={onWidgetClick}>
       <div>
         <GhostButton href="/log">{userName || 'You'}</GhostButton>
         <div>
@@ -583,7 +632,7 @@ export const System = React.memo(function SystemInner() {
         </div>
       )}
 
-      <div>
+      <div data-widget="Community Count">
         <Block
           label={showSharedEmotion ? "Shared emotion:" : "Users online:"}
           onClick={() => setShowSharedEmotion(!showSharedEmotion)}
@@ -612,7 +661,7 @@ export const System = React.memo(function SystemInner() {
         </Block>
       </div>
 
-      <div>
+      <div data-widget="Environment">
         <TimeWidget />
         <QuantumRandomWidget />
         {!!weather && (
@@ -651,7 +700,7 @@ export const System = React.memo(function SystemInner() {
         )}
       </div>
 
-      <div>
+      <div data-widget="Astrology">
         <Block
           label={
             astrologyView === 'astrology' ? "Astrology:" :
@@ -736,13 +785,13 @@ export const System = React.memo(function SystemInner() {
       <WidgetErrorBoundary name="Context">
         <div className={cn('flex flex-col', density.sectionGap)}>
           {/* Contextual Prompts - Show pattern-based suggestions based on current context */}
-          <ContextualPromptsWidget />
+          <WidgetErrorBoundary name="Contextual Prompts"><ContextualPromptsWidget /></WidgetErrorBoundary>
 
           {/* Chat Catalyst - Prompts to connect with cohort members when online */}
-          <ChatCatalystWidget />
+          <WidgetErrorBoundary name="Chat Catalyst"><ChatCatalystWidget /></WidgetErrorBoundary>
 
           {/* Interventions - Compassionate care based on semantic struggle detection */}
-          <InterventionsWidget />
+          <WidgetErrorBoundary name="Interventions"><InterventionsWidget /></WidgetErrorBoundary>
         </div>
       </WidgetErrorBoundary>
 
@@ -750,29 +799,29 @@ export const System = React.memo(function SystemInner() {
       <WidgetErrorBoundary name="Bioethics">
         <div className={cn('flex flex-col', density.stackGap)}>
           {/* Biofield Capacitor - Track ATP energy depletion/replenishment */}
-          <EnergyCapacitor />
+          <WidgetErrorBoundary name="Energy"><EnergyCapacitor /></WidgetErrorBoundary>
 
           {/* Chakra Ergonomics - Seven-chakra energy map + session ergonomics */}
-          <ChakraErgonomicsWidget />
+          <WidgetErrorBoundary name="Chakra"><ChakraErgonomicsWidget /></WidgetErrorBoundary>
 
           {/* Narrative - Story progression and achievements */}
-          <NarrativeWidget />
+          <WidgetErrorBoundary name="Narrative"><NarrativeWidget /></WidgetErrorBoundary>
 
           {/* Goal Journey - Detected goals, journey stages, and narrative arc */}
-          <GoalJourneyWidget />
+          <WidgetErrorBoundary name="Goal Journey"><GoalJourneyWidget /></WidgetErrorBoundary>
 
           {/* Citizen Index - CQGS growth indicators */}
-          <EvolutionWidget />
+          <WidgetErrorBoundary name="Citizen Index"><EvolutionWidget /></WidgetErrorBoundary>
 
           {/* Interface Evolution - Progression & feature unlocks */}
-          <InterfaceEvolutionWidget />
+          <WidgetErrorBoundary name="Interface Evolution"><InterfaceEvolutionWidget /></WidgetErrorBoundary>
 
           {/* Evolution Milestone Toast - Subtle notifications for progression milestones */}
           <EvolutionMilestoneToast />
         </div>
       </WidgetErrorBoundary>
 
-      <div>
+      <div data-widget="Controls">
         <Block
           label="Mirror:"
           onClick={() => stores.isMirrorOn.set(!isMirrorOn)}
@@ -882,27 +931,13 @@ export const System = React.memo(function SystemInner() {
         {(() => {
           const hasIntention = !!localStorage.getItem('current-intention')
 
-          // Check cooldown (2-3 days since last shown)
-          const lastShown = localStorage.getItem('intentions-last-shown')
-          const twoDaysMs = 2 * 24 * 60 * 60 * 1000
-          const threeDaysMs = 3 * 24 * 60 * 60 * 1000
-
-          // Random cooldown between 2-3 days
-          const cooldownPeriod = twoDaysMs + Math.random() * (threeDaysMs - twoDaysMs)
-          const cooldownPassed = !lastShown || (Date.now() - parseInt(lastShown)) >= cooldownPeriod
-
           const intentionSuggestsIntentions = optimalWidget?.widget === 'intentions'
 
           // Show if:
           // 1. User has an existing intention to display, OR
           // 2. Intention engine detects seeking-direction or morning-clarity patterns, OR
           // 3. Cooldown passed (fallback for periodic prompting)
-          if (hasIntention || intentionSuggestsIntentions || cooldownPassed) {
-            // Update last shown time
-            if (!lastShown || cooldownPassed || intentionSuggestsIntentions) {
-              localStorage.setItem('intentions-last-shown', Date.now().toString())
-            }
-
+          if (hasIntention || intentionSuggestsIntentions || intentionsDue) {
             // Store quantum reasoning for widget to display
             if (intentionSuggestsIntentions && optimalWidget?.reason) {
               localStorage.setItem('intentions-quantum-reason', optimalWidget.reason)
@@ -946,13 +981,13 @@ export const System = React.memo(function SystemInner() {
       <WidgetErrorBoundary name="Community">
         <div className={cn('flex flex-col', density.stackGap)}>
           {/* Pattern Insights - Show user's discovered patterns and cohort matches */}
-          <PatternInsightsWidget />
+          <WidgetErrorBoundary name="Pattern Insights"><PatternInsightsWidget /></WidgetErrorBoundary>
 
           {/* Mood Analytics - Mood-time and mood-selfcare correlations from check-ins */}
-          <MoodAnalytics />
+          <WidgetErrorBoundary name="Mood Analytics"><MoodAnalytics /></WidgetErrorBoundary>
 
           {/* Cohort Connect - Browse and connect with cohort members */}
-          <CohortConnectWidget />
+          <WidgetErrorBoundary name="Cohort Connect"><CohortConnectWidget /></WidgetErrorBoundary>
         </div>
       </WidgetErrorBoundary>
 
@@ -960,18 +995,18 @@ export const System = React.memo(function SystemInner() {
       <WidgetErrorBoundary name="Planning">
         <div className={cn('flex flex-col', density.stackGap)}>
           {/* Planner - Show occasionally for daily/weekly planning */}
-          <PlannerWidget />
+          <WidgetErrorBoundary name="Planner"><PlannerWidget /></WidgetErrorBoundary>
 
-          <MemoryWidget />
+          <WidgetErrorBoundary name="Memory"><MemoryWidget /></WidgetErrorBoundary>
 
           {/* Micro Calculator - appears at magical number times */}
-          <MicroCalculatorWidget />
+          <WidgetErrorBoundary name="Calculator"><MicroCalculatorWidget /></WidgetErrorBoundary>
 
           {/* Micro Game - 2×2cm monochromatic pixel game screen */}
-          <MicroGameWidget />
+          <WidgetErrorBoundary name="Game"><MicroGameWidget /></WidgetErrorBoundary>
 
           {/* Micro Image - 2×2cm procedural pixel image, responds to user's punctuation */}
-          <MicroImageWidget />
+          <WidgetErrorBoundary name="Micro Image"><MicroImageWidget /></WidgetErrorBoundary>
         </div>
       </WidgetErrorBoundary>
 
@@ -993,63 +1028,73 @@ export const System = React.memo(function SystemInner() {
       {/* Investor stack — Visible when Investment switch is On in Settings */}
       <WidgetErrorBoundary name="Investor">
         <div className={cn('flex flex-col', density.stackGap)}>
-          <AngelInvestorWidget />
-          <CorporatePlanWidget />
-          <DemoDayWidget />
-          <FourDimensionalUI />
+          <WidgetErrorBoundary name="Angel Investor"><AngelInvestorWidget /></WidgetErrorBoundary>
+          <WidgetErrorBoundary name="Corporate Plan"><CorporatePlanWidget /></WidgetErrorBoundary>
+          <WidgetErrorBoundary name="Demo Day"><DemoDayWidget /></WidgetErrorBoundary>
+          <WidgetErrorBoundary name="4D UI"><FourDimensionalUI /></WidgetErrorBoundary>
         </div>
       </WidgetErrorBoundary>
 
       {/* Quantum Engine Connect Widgets — lazy-mounted: subscriptions only start when widget enters viewport */}
       <WidgetErrorBoundary name="Quantum Engine Connect">
-        <LazyMount>
+        <LazyMount delay={3000}>
           <QuantumEngineWidgets />
         </LazyMount>
       </WidgetErrorBoundary>
 
       {/* CQGS Biofield Engine Widgets */}
       <WidgetErrorBoundary name="Biofield Engine">
-        <div className={cn('flex flex-col', density.sectionGap)}>
-          <QuantumStateWidget />
-          <PatternRecognitionWidget />
-          <AIFeedbackWidget />
-          <SignalStreamWidget />
-          <IntegrityWidget />
-        </div>
+        <LazyMount delay={3500}>
+          <div className={cn('flex flex-col', density.sectionGap)}>
+            <WidgetErrorBoundary name="Biofield State"><QuantumStateWidget /></WidgetErrorBoundary>
+            <WidgetErrorBoundary name="Pattern Recognition"><PatternRecognitionWidget /></WidgetErrorBoundary>
+            <WidgetErrorBoundary name="AI Feedback"><AIFeedbackWidget /></WidgetErrorBoundary>
+            <WidgetErrorBoundary name="Signal Bus"><SignalStreamWidget /></WidgetErrorBoundary>
+            <WidgetErrorBoundary name="Integrity"><IntegrityWidget /></WidgetErrorBoundary>
+          </div>
+        </LazyMount>
       </WidgetErrorBoundary>
 
       {/* CQGS Dashboard stack */}
       <WidgetErrorBoundary name="Dashboard">
-        <div className={cn('flex flex-col', density.stackGap)}>
-          {/* CQGS Dashboard - Bioethics health, performance, version */}
-          <UserMetricsWidget />
+        <LazyMount delay={4000}>
+          <div className={cn('flex flex-col', density.stackGap)}>
+            {/* CQGS Dashboard - Bioethics health, performance, version */}
+            <WidgetErrorBoundary name="CQGS Health"><UserMetricsWidget /></WidgetErrorBoundary>
 
-          {/* Correlated Indexes - Four-dimensional weekly tracking */}
-          <CorrelatedIndexesWidget />
+            {/* Correlated Indexes - Four-dimensional weekly tracking */}
+            <WidgetErrorBoundary name="Correlated Indexes"><CorrelatedIndexesWidget /></WidgetErrorBoundary>
 
-          {/* System Progress - Deployment info with feedback */}
-          <SystemProgressWidget />
+            {/* System Progress - Deployment info with feedback */}
+            <WidgetErrorBoundary name="System Progress">
+              <React.Suspense fallback={null}><SystemProgressWidget /></React.Suspense>
+            </WidgetErrorBoundary>
 
-          {/* System Pulse - Real-time system metrics */}
-          <SystemPulseWidget />
-        </div>
+            {/* System Pulse - Real-time system metrics */}
+            <WidgetErrorBoundary name="System Pulse"><SystemPulseWidget /></WidgetErrorBoundary>
+          </div>
+        </LazyMount>
       </WidgetErrorBoundary>
 
       {/* Architect — executive self-assembly telemetry, paid users only */}
       <WidgetErrorBoundary name="Architect">
-        <ArchitectWidget />
+        <LazyMount delay={4500}>
+          <ArchitectWidget />
+        </LazyMount>
       </WidgetErrorBoundary>
 
       {/* Stats stack */}
       <WidgetErrorBoundary name="Stats">
-        <div className={cn('flex flex-col', density.sectionGap)}>
-          <IntentionPatterns />
-          <CollectiveConsciousness />
-          <WellnessPulse />
-          <MemoryEngineStats />
-          <GrowthMilestones />
-          <BadgeUnlockFeed />
-        </div>
+        <LazyMount delay={5000}>
+          <div className={cn('flex flex-col', density.sectionGap)}>
+            <WidgetErrorBoundary name="Intention Patterns"><IntentionPatterns /></WidgetErrorBoundary>
+            <WidgetErrorBoundary name="Collective"><CollectiveConsciousness /></WidgetErrorBoundary>
+            <WidgetErrorBoundary name="Wellness Pulse"><WellnessPulse /></WidgetErrorBoundary>
+            <WidgetErrorBoundary name="Memory Engine"><MemoryEngineStats /></WidgetErrorBoundary>
+            <WidgetErrorBoundary name="Growth Milestones"><GrowthMilestones /></WidgetErrorBoundary>
+            <WidgetErrorBoundary name="Badge Feed"><BadgeUnlockFeed /></WidgetErrorBoundary>
+          </div>
+        </LazyMount>
       </WidgetErrorBoundary>
 
       {/* Calendar — Personal date planner */}

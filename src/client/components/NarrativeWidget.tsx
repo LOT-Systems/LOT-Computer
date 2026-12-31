@@ -134,7 +134,7 @@ export function NarrativeWidget() {
                 })
                 .slice(0, 5)
                 .map((achievement) => (
-                  <div key={achievement.id} className="flex items-center gap-8">
+                  <div key={achievement.id} className="flex flex-wrap items-center gap-x-8">
                     <span>{achievement.title}</span>
                   </div>
                 ))}
@@ -158,7 +158,7 @@ export function NarrativeWidget() {
                     {quest.complete && <span>completed.</span>}
                   </div>
                   {!quest.complete && quest.progress !== undefined && (
-                    <div className="flex items-center gap-8">
+                    <div className="flex flex-wrap items-center gap-x-8">
                       <ProgressBars percentage={quest.progress} barCount={10} />
                       <span className="opacity-30 tabular-nums">{quest.progress}%</span>
                     </div>

@@ -34,6 +34,8 @@ export const EvolutionWidget: React.FC = () => {
     setView(prev => prev === 'metrics' ? 'activity' : 'metrics')
   }
 
+  const stoicAnchor = React.useMemo(() => getDailyStoicAnchor(), [])
+
   if (!narrativeData?.narrative || !logs) {
     return null
   }
@@ -95,7 +97,6 @@ export const EvolutionWidget: React.FC = () => {
   }
 
   const stage = getEvolutionStage(currentLevel)
-  const stoicAnchor = React.useMemo(() => getDailyStoicAnchor(), [])
 
   // Activity breakdown labels (CQGS module mapping)
   const activityLabels: Record<string, string> = {
@@ -199,7 +200,7 @@ export const EvolutionWidget: React.FC = () => {
             <div>↳ Total XP</div>
             <div>{totalXP}</div>
           </div>
-          <div className="flex items-center gap-8">
+          <div className="flex flex-wrap items-center gap-x-8">
             <ProgressBars percentage={Math.min(100, xpProgress)} barCount={10} />
             <div>{getStoicProgressLabel(xpProgress)}</div>
           </div>

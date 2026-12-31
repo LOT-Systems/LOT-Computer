@@ -9,7 +9,7 @@
 import * as React from 'react'
 import { Block, Button } from '#client/components/ui'
 import { cn } from '#client/utils'
-import { recordSignal } from '#client/stores/intentionEngine'
+import { recordSignal, recordPassiveSignal } from '#client/stores/intentionEngine'
 import { shouldShowRewardWidget } from '#client/stores/rewardWidgets'
 import { usePunctuationContext } from '#client/hooks/usePunctuationContext'
 
@@ -245,8 +245,10 @@ export const MicroImageWidget: React.FC = () => {
   }, [composition, density, seed])
 
   // Record a signal once when the widget mounts with meaningful context
-  if (!hasRecordedRef.current && punctuation.sampleSize > 0) {
-    recordSignal('intentions', 'microimage_rendered', {
+  React.useEffect(() => {
+    if (!visible || hasRecordedRef.current || punctuation.sampleSize === 0) return
+    hasRecordedRef.current = true
+    recordPassiveSignal('intentions', 'microimage_rendered', {
       composition,
       tone: punctuation.aggregate.tone,
       intent: punctuation.aggregate.intent,
@@ -254,8 +256,7 @@ export const MicroImageWidget: React.FC = () => {
       callForHelp: punctuation.callForHelp,
       hour: new Date().getHours(),
     })
-    hasRecordedRef.current = true
-  }
+  }, [visible, punctuation.sampleSize])
 
   const handleRegenerate = () => {
     setSeed(Math.floor(Math.random() * 1e6) + 1)

@@ -16,7 +16,7 @@ import {
   formatDuration,
 } from '#client/stores/chakraErgonomics'
 import type { ChakraLevel } from '#client/stores/chakraErgonomics'
-import { recordSignal } from '#client/stores/intentionEngine'
+import { recordPassiveSignal } from '#client/stores/intentionEngine'
 import { isRouteActive } from '#client/stores/router'
 
 type ChakraView = 'status' | 'session' | 'recommendations'
@@ -44,7 +44,6 @@ const STATUS_LABELS: Record<string, string> = {
 export function ChakraErgonomicsWidget() {
   const [view, setView] = React.useState<ChakraView>('status')
   const state = useStore(chakraErgonomics)
-  const hasInitRef = React.useRef(false)
 
   // Recompute on mount and every 2 minutes
   React.useEffect(() => {
@@ -58,18 +57,17 @@ export function ChakraErgonomicsWidget() {
     return () => clearInterval(interval)
   }, [])
 
-  // Record signal once per mount
-  if (!hasInitRef.current) {
-    const weakest = [...state.chakras].sort((a, b) => a.charge - b.charge)[0]
-    if (weakest) {
-      recordSignal('selfcare', `chakra_scan_${weakest.id}`, {
-        weakestCharge: weakest.charge,
-        coherence: state.session.coherence,
-        durationMinutes: state.session.durationMinutes,
-      })
-    }
-    hasInitRef.current = true
-  }
+  // Read the store after recomputeChakras() above, not the pre-mount snapshot
+  React.useEffect(() => {
+    const { chakras, session } = chakraErgonomics.get()
+    const weakest = [...chakras].sort((a, b) => a.charge - b.charge)[0]
+    if (!weakest) return
+    recordPassiveSignal('selfcare', `chakra_scan_${weakest.id}`, {
+      weakestCharge: weakest.charge,
+      coherence: session.coherence,
+      durationMinutes: session.durationMinutes,
+    })
+  }, [])
 
   const cycleView = () => {
     setView(prev =>
@@ -97,7 +95,7 @@ export function ChakraErgonomicsWidget() {
       {view === 'status' && (
         <div>
           {primaryChakras.map(chakra => (
-            <div key={chakra.id} className="mb-4 flex items-center gap-8">
+            <div key={chakra.id} className="mb-4 flex flex-wrap items-center gap-x-8">
               <span className="uppercase" style={{ minWidth: 110 }}>{chakra.label}</span>
               <span className="opacity-50">{formatCharge(chakra.charge)}</span>
               <span className="uppercase opacity-70">{STATUS_LABELS[chakra.status] || chakra.status}</span>

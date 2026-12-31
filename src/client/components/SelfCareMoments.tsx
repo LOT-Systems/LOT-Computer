@@ -8,6 +8,7 @@
 
 import React from 'react'
 import { useStore } from '@nanostores/react'
+import { useQueryClient } from 'react-query'
 import * as stores from '#client/stores'
 import { Block, Button } from '#client/components/ui'
 import { useProfile, useEmotionalCheckIns, useCreateLog, useLogs } from '#client/queries'
@@ -49,6 +50,7 @@ export function SelfCareMoments() {
   const { data: profile } = useProfile()
   const { data: checkInsData } = useEmotionalCheckIns(7) // Last 7 days
   const { data: logs = [] } = useLogs()
+  const queryClient = useQueryClient()
   const { mutate: createLog } = useCreateLog()
   const logCtx = useLogContext()
 
@@ -164,7 +166,8 @@ export function SelfCareMoments() {
     if (currentSuggestion) {
       createLog({
         text: `Self-care skipped: ${currentSuggestion.action}`,
-        event: 'self_care_skip'
+        event: 'self_care_skip',
+        metadata: { action: currentSuggestion.action }
       })
 
       // Set cooldown timestamp
@@ -199,7 +202,10 @@ export function SelfCareMoments() {
       // Log the completed activity and set cooldown
       createLog({
         text: `Self-care completed: ${currentSuggestion.action}`,
-        event: 'self_care_complete'
+        event: 'self_care_complete',
+        metadata: { action: currentSuggestion.action, count: newCount }
+      }, {
+        onSuccess: () => { queryClient.refetchQueries(['/api/logs']) }
       })
 
       // Set cooldown timestamp
@@ -311,7 +317,7 @@ export function SelfCareMoments() {
             <div className="mb-16">
               {completedToday > 0 && <div>{completedToday} done today</div>}
               {currentStreak > 1 && (
-                <div className="flex items-center gap-8">
+                <div className="flex flex-wrap items-center gap-x-8">
                   <ProgressBars
                     percentage={Math.min(100, (currentStreak / 30) * 100)}
                     barCount={10}
@@ -321,7 +327,7 @@ export function SelfCareMoments() {
               )}
             </div>
           )}
-          <div className="flex gap-8">
+          <div className="flex flex-wrap gap-8">
             <Button onClick={startTimer}>
               Start
             </Button>
@@ -350,7 +356,7 @@ export function SelfCareMoments() {
           )}
           <div className="mb-16">{currentSuggestion.practice.replace(/\n+/g, ' ')}</div>
           {isTimerRunning ? (
-            <div className="flex gap-8">
+            <div className="flex flex-wrap gap-8">
               <Button onClick={stopTimer}>
                 Stop
               </Button>

@@ -41,9 +41,6 @@ export function QuantumStateWidget() {
     })
   }
 
-  // Don't render if no signals have been recorded
-  if (engine.signals.length === 0) return null
-
   const label =
     view === 'state' ? 'Biofield State:' :
     view === 'dimensions' ? 'Signal Allocation:' :
@@ -114,6 +111,9 @@ export function QuantumStateWidget() {
       .slice(0, 8)
   }, [engine.signals])
 
+  // Don't render if no signals have been recorded
+  if (engine.signals.length === 0) return null
+
   const formatTimeAgo = (timestamp: number): string => {
     const minutes = Math.floor((Date.now() - timestamp) / 60000)
     if (minutes < 1) return 'now'
@@ -149,22 +149,22 @@ export function QuantumStateWidget() {
         <div>
           {/* 4D Biofield State with progress bars */}
           <div className="flex flex-col gap-8 mb-16">
-            <div className="flex items-center gap-8">
+            <div className="flex flex-wrap items-center gap-x-8">
               <span className="w-[80px]">ATP</span>
               <ProgressBars percentage={getEnergyPercent(userState.energy)} barCount={10} />
               <span className="capitalize">{userState.energy}</span>
             </div>
-            <div className="flex items-center gap-8">
+            <div className="flex flex-wrap items-center gap-x-8">
               <span className="w-[80px]">Clarity</span>
               <ProgressBars percentage={getClarityPercent(userState.clarity)} barCount={10} />
               <span className="capitalize">{userState.clarity}</span>
             </div>
-            <div className="flex items-center gap-8">
+            <div className="flex flex-wrap items-center gap-x-8">
               <span className="w-[80px]">Alignment</span>
               <ProgressBars percentage={getAlignmentPercent(userState.alignment)} barCount={10} />
               <span className="capitalize">{userState.alignment}</span>
             </div>
-            <div className="flex items-center gap-8">
+            <div className="flex flex-wrap items-center gap-x-8">
               <span className="w-[80px]">Support</span>
               <ProgressBars percentage={getSupportPercent(userState.needsSupport)} barCount={10} />
               <span className="capitalize">{userState.needsSupport}</span>
@@ -229,7 +229,7 @@ export function QuantumStateWidget() {
           ) : (
             <div className="flex flex-col gap-4">
               {recentSignals.map((signal, idx) => (
-                <div key={idx} className="flex items-center gap-8">
+                <div key={idx} className="flex flex-wrap items-center gap-x-8">
                   <span className="w-[32px] opacity-30">{formatTimeAgo(signal.timestamp)}</span>
                   <span className="w-[64px] capitalize opacity-30">{signal.source}</span>
                   <span>{formatSignal(signal.signal)}</span>

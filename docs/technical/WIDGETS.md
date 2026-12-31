@@ -471,6 +471,16 @@ All widgets are orchestrated by `System.tsx`, the master dashboard component. Wi
 - **localStorage** — Persistent preferences, cooldowns, session tracking, and mode flags
 - **Server endpoints** — Dynamic data via REST API with React Query caching
 
+### Widget Usage Log
+
+Clicks inside any `[data-widget]` element on the System tab are counted per day in `localStorage` (`src/client/utils/widgetUsage.ts`). `WidgetErrorBoundary` sets the attribute from its `name`. Responses slower than 200 ms are counted against the same widget.
+
+On the first visit after a day ends, that day is filed to the Log as one `widget_usage` entry, shown as `SITREP:` with weather, users online, actions and lag. Only widget names and counts are stored. Admins can read platform totals at `GET /admin-api/widget-usage?days=30`.
+
+Signals: use `recordSignal` for something the user did, `recordPassiveSignal` when a widget was only shown (counted once per 30 minutes), and neither for ambient display.
+
+Tests: `yarn test:widgets`.
+
 ### Visibility Logic
 
 Widgets use a layered visibility system:

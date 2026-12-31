@@ -74,6 +74,12 @@ export class WidgetErrorBoundary extends React.Component<
         </Block>
       )
     }
-    return this.props.children
+    // display:contents adds no box, so layout is unchanged; the attribute lets
+    // the usage log and lag observer attribute a click to a widget.
+    return (
+      <div data-widget={this.props.name} style={{ display: 'contents' }}>
+        {this.props.children}
+      </div>
+    )
   }
 }

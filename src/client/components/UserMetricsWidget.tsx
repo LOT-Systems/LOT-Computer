@@ -95,7 +95,7 @@ export function UserMetricsWidget() {
   // they only recompute when signals actually change — not on every re-render
   // this mounted widget receives from unrelated intentionEngine writes.
   const userIndex = React.useMemo(() => getUserIndex(), [engineState.signals])
-  const qieCohort = React.useMemo(() => classifyPhysiologicalCohort(), [engineState.signals])
+  const qieCohort = React.useMemo(() => classifyPhysiologicalCohort(engineState.signals, engineState.userState, engineState.recognizedPatterns), [engineState.signals, engineState.userState, engineState.recognizedPatterns])
 
   // Don't render while loading all data
   if (statusLoading && perfLoading && versionLoading) return null
@@ -119,7 +119,7 @@ export function UserMetricsWidget() {
         <div>
           {/* Health meter */}
           <div className="mb-8">
-            <div className="flex items-center gap-8 mb-8">
+            <div className="flex flex-wrap items-center gap-x-8 mb-8">
               <span className="w-[80px]">Health</span>
               <ProgressBars percentage={status.health} barCount={10} />
               <span className="tabular-nums">{status.health}%</span>
@@ -163,22 +163,22 @@ export function UserMetricsWidget() {
         <div>
           {/* Performance dimensions */}
           <div className="flex flex-col gap-8 mb-16">
-            <div className="flex items-center gap-8">
+            <div className="flex flex-wrap items-center gap-x-8">
               <span className="w-[80px] opacity-30">Consistency</span>
               <ProgressBars percentage={performance.overall.consistency} barCount={10} />
               <span className="tabular-nums">{performance.overall.consistency}%</span>
             </div>
-            <div className="flex items-center gap-8">
+            <div className="flex flex-wrap items-center gap-x-8">
               <span className="w-[80px] opacity-30">Velocity</span>
               <ProgressBars percentage={performance.overall.velocity} barCount={10} />
               <span className="tabular-nums">{performance.overall.velocity}%</span>
             </div>
-            <div className="flex items-center gap-8">
+            <div className="flex flex-wrap items-center gap-x-8">
               <span className="w-[80px] opacity-30">Depth</span>
               <ProgressBars percentage={performance.overall.depth} barCount={10} />
               <span className="tabular-nums">{performance.overall.depth}%</span>
             </div>
-            <div className="flex items-center gap-8">
+            <div className="flex flex-wrap items-center gap-x-8">
               <span className="w-[80px] opacity-30">Balance</span>
               <ProgressBars percentage={performance.overall.balance} barCount={10} />
               <span className="tabular-nums">{performance.overall.balance}%</span>
@@ -217,10 +217,10 @@ export function UserMetricsWidget() {
           {/* Progression to next version */}
           {version.nextVersion && (
             <div className="mb-8">
-              <div className="flex items-center gap-8 mb-4">
+              <div className="flex flex-wrap items-center gap-x-8 mb-4">
                 <span className="opacity-30">Progress to {version.nextVersion}</span>
               </div>
-              <div className="flex items-center gap-8">
+              <div className="flex flex-wrap items-center gap-x-8">
                 <ProgressBars percentage={version.progression} barCount={20} />
                 <span className="tabular-nums">{version.progression}%</span>
               </div>
@@ -256,7 +256,7 @@ export function UserMetricsWidget() {
           {/* Archetype: server-derived if available, otherwise client QIE classification */}
           <div className="flex justify-between items-baseline">
             <span className="opacity-30">Archetype</span>
-            <span>{cohortData?.archetype ?? qieCohort.label}</span>
+            <span>{cohortData?.archetype ?? qieCohort.archetype}</span>
           </div>
           {cohortData?.behavioralCohort && (
             <div className="flex justify-between items-baseline">
@@ -266,7 +266,7 @@ export function UserMetricsWidget() {
           )}
           <div className="flex justify-between items-baseline">
             <span className="opacity-30">Dominant</span>
-            <span className="capitalize">{qieCohort.dominant}</span>
+            <span className="capitalize">{qieCohort.dominantModule}</span>
           </div>
           <div className="opacity-30 text-xs mt-4">{qieCohort.directive}</div>
 
@@ -320,32 +320,32 @@ export function UserMetricsWidget() {
       {view === 'qos' && (
         <div>
           <div className="flex flex-col gap-y-8 mb-16">
-            <div className="flex items-center gap-8">
+            <div className="flex flex-wrap items-center gap-x-8">
               <span className="w-[100px] opacity-30 text-xs uppercase tracking-widest">Engagement</span>
               <ProgressBars percentage={userIndex.dimensions.engagement} barCount={10} />
               <span className="tabular-nums">{userIndex.dimensions.engagement}%</span>
             </div>
-            <div className="flex items-center gap-8">
+            <div className="flex flex-wrap items-center gap-x-8">
               <span className="w-[100px] opacity-30 text-xs uppercase tracking-widest">Emotional</span>
               <ProgressBars percentage={userIndex.dimensions.emotional} barCount={10} />
               <span className="tabular-nums">{userIndex.dimensions.emotional}%</span>
             </div>
-            <div className="flex items-center gap-8">
+            <div className="flex flex-wrap items-center gap-x-8">
               <span className="w-[100px] opacity-30 text-xs uppercase tracking-widest">Intentional</span>
               <ProgressBars percentage={userIndex.dimensions.intentional} barCount={10} />
               <span className="tabular-nums">{userIndex.dimensions.intentional}%</span>
             </div>
-            <div className="flex items-center gap-8">
+            <div className="flex flex-wrap items-center gap-x-8">
               <span className="w-[100px] opacity-30 text-xs uppercase tracking-widest">Social</span>
               <ProgressBars percentage={userIndex.dimensions.social} barCount={10} />
               <span className="tabular-nums">{userIndex.dimensions.social}%</span>
             </div>
-            <div className="flex items-center gap-8">
+            <div className="flex flex-wrap items-center gap-x-8">
               <span className="w-[100px] opacity-30 text-xs uppercase tracking-widest">Self-Care</span>
               <ProgressBars percentage={userIndex.dimensions.selfCare} barCount={10} />
               <span className="tabular-nums">{userIndex.dimensions.selfCare}%</span>
             </div>
-            <div className="flex items-center gap-8">
+            <div className="flex flex-wrap items-center gap-x-8">
               <span className="w-[100px] opacity-30 text-xs uppercase tracking-widest">Cognitive</span>
               <ProgressBars percentage={userIndex.dimensions.cognitive} barCount={10} />
               <span className="tabular-nums">{userIndex.dimensions.cognitive}%</span>

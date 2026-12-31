@@ -8,7 +8,6 @@
 
 import React from 'react'
 import { Block } from '#client/components/ui'
-import { recordSignal } from '#client/stores/intentionEngine'
 
 /**
  * QuantumRandomWidget - Real-time quantum-random number generator.
@@ -32,26 +31,22 @@ function pickCountdown(): number {
 
 function useQuantumNumber() {
   const [number, setNumber] = React.useState(() => quantumRandom(0, 99))
-  const [countdown, setCountdown] = React.useState(() => pickCountdown())
-  const [remaining, setRemaining] = React.useState(countdown)
+  const [remaining, setRemaining] = React.useState(() => pickCountdown())
 
+  // Ambient display only: nothing here is a user action, so it must not reach
+  // the signal bus (it used to fill the 1000-signal buffer within hours).
   React.useEffect(() => {
     const iv = setInterval(() => {
-      setRemaining((prev) => {
-        if (prev <= 1) {
-          const next = quantumRandom(0, 99)
-          const nextCountdown = pickCountdown()
-          setNumber(next)
-          setCountdown(nextCountdown)
-          recordSignal('calculator', 'quantum_random', { value: next, interval: nextCountdown })
-          return nextCountdown
-        }
-        return prev - 1
-      })
+      if (!document.hidden) setRemaining((prev) => prev - 1)
     }, 1000)
-
     return () => clearInterval(iv)
   }, [])
+
+  React.useEffect(() => {
+    if (remaining > 0) return
+    setNumber(quantumRandom(0, 99))
+    setRemaining(pickCountdown())
+  }, [remaining])
 
   return { number, remaining }
 }
