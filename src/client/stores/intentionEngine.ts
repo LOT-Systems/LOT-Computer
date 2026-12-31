@@ -3428,6 +3428,39 @@ export function analyzeIntentions(): IntentionPattern[] {
     }
   }
 
+  // Pattern 152: Depletion Forecast Guard — 2+ energy check-ins in 24h carrying depletion tone AND zero self-care
+  // in the same window. Physiological early warning: the body is signaling, no care has been logged.
+  // Precedes P151 (recovery arc) — this is the pre-intervention state. Passive, guard-class.
+  const dayMs152 = 24 * 60 * 60 * 1000
+  const lowTone152 = new Set(['tired', 'exhausted', 'overwhelmed', 'anxious', 'drained', 'low'])
+  const energy152 = signals.filter(s => s.source === 'energy' && now - s.timestamp < dayMs152 && lowTone152.has(s.signal))
+  const care152   = signals.filter(s => s.source === 'selfcare' && now - s.timestamp < dayMs152)
+  if (energy152.length >= 2 && care152.length === 0) {
+    patterns.push({
+      pattern: 'depletion-forecast-guard',
+      confidence: Math.min(0.66 + (energy152.length - 2) * 0.04, 0.80),
+      suggestedWidget: 'interventions',
+      suggestedTiming: 'soon',
+      reason: `DEPLGRD: Depletion forecast guard — ${energy152.length} depletion-tone check-ins in 24h, no self-care logged. Early warning: the body is signaling, no care applied. One small care action closes the gap.`,
+    })
+  }
+
+  // Pattern 153: Care-Energy Coupling — 3+ self-care signals across 3+ distinct days within 5 days,
+  // with energy check-ins present in the same window. Care is habitual and is being read against the body.
+  const fiveDayMs153 = 5 * dayMs152
+  const care153   = signals.filter(s => s.source === 'selfcare' && now - s.timestamp < fiveDayMs153)
+  const energy153 = signals.filter(s => s.source === 'energy' && now - s.timestamp < fiveDayMs153)
+  const careDays153 = new Set(care153.map(s => new Date(s.timestamp).toDateString())).size
+  if (care153.length >= 3 && careDays153 >= 3 && energy153.length >= 2) {
+    patterns.push({
+      pattern: 'care-energy-coupling',
+      confidence: Math.min(0.68 + (careDays153 - 3) * 0.05, 0.84),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'passive',
+      reason: `CARECPL: Care-energy coupling — ${care153.length} care actions over ${careDays153} days, read against ${energy153.length} energy check-ins. Care is habitual and the body is being measured. The cohort loop is closed.`,
+    })
+  }
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
 
@@ -4064,6 +4097,10 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   quantumPresenceCrystalNode: ['qos', 'cohort', 'intentions', 'journal', 'log', 'energy'],
   totalFieldCoherenceNode:    ['mood', 'memory', 'planner', 'intentions', 'selfcare', 'journal', 'energy', 'cohort', 'qos', 'log'],
   recoveryIntelligenceNode:   ['mood', 'selfcare', 'journal', 'energy', 'log'],
+
+  // ── v114 nodes (P152–P153 · Arch52) ─────────────────────────────────────────────
+  depletionForecastGuardNode: ['energy', 'selfcare', 'interventions', 'log'],
+  careEnergyCouplingNode:     ['energy', 'selfcare', 'qos', 'cohort', 'log'],
 }
 
 /**
@@ -4510,6 +4547,16 @@ const PHYSIOLOGICAL_ARCHETYPES: Array<{
     patternConditions: ['quantum-presence-crystallization', 'dimensional-saturation', 'quantum-identity-crystallization'],
     hourRange: [6, 23],
     directive: 'Presence confirmed. Identity crystallized. The field is both inhabited and known. Execute from clarity — no searching required. The OS is operating from its highest confirmed state.',
+  },
+
+  // ── Arch52: Guarded Care Operator (2026-12-31 v114) ──────────────────────────────
+  {
+    archetype: 'Guarded Care Operator',
+    energyBands: ['low', 'moderate'],
+    dominantSources: ['energy', 'selfcare', 'mood', 'log'],
+    patternConditions: ['depletion-forecast-guard', 'care-energy-coupling'],
+    hourRange: [0, 23],
+    directive: 'Body is read against care. Where depletion is forecast, act before the dip: one small care action. Where care is habitual, keep the cadence. Guard first, then output.',
   },
 ]
 
@@ -6498,6 +6545,33 @@ export function recordRecoveryIntelligenceArc(negMoodCount: number, careCount: n
     recoveryVelocityMs,
     arc: 'FELT→TENDED→RECOVERED→REFLECTED',
     loopStatus: 'COMPLETE',
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Record a depletion-forecast-guard event — 2+ depletion-tone energy check-ins in 24h with no
+ * self-care logged. Physiological early warning. Feeds P152 detection and the DEPLGRD: log handler.
+ */
+export function recordDepletionForecastGuard(depletionCheckins: number, careCount: number) {
+  recordSignal('energy', 'depletion_forecast_guard', {
+    depletionCheckins,
+    careCount,
+    state: 'EARLY_WARNING',
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Record a care-energy-coupling event — habitual self-care across 3+ days read against energy
+ * check-ins. Feeds P153 detection and the CARECPL: log handler.
+ */
+export function recordCareEnergyCoupling(careCount: number, careDays: number, energyCheckins: number) {
+  recordSignal('selfcare', 'care_energy_coupling', {
+    careCount,
+    careDays,
+    energyCheckins,
+    state: 'COUPLED',
     hour: new Date().getHours(),
   })
 }

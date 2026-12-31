@@ -1213,6 +1213,9 @@ export default async (fastify: FastifyInstance) => {
       'quantum_presence_crystallization',
       'total_field_coherence',
       'recovery_intelligence_arc',
+      // v114: depletion forecast guard · care-energy coupling (P152/P153)
+      'depletion_forecast_guard',
+      'care_energy_coupling',
     ]
     const logs = await fastify.models.Log.findAll({
       where: {

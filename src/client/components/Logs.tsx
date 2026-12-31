@@ -3629,6 +3629,59 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'depletion_forecast_guard') {
+          const depletionCheckins = log.metadata?.depletionCheckins as number | undefined
+          const careCount = log.metadata?.careCount as number | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="DEPLGRD:" blockView>
+                <div className="uppercase tracking-widest mb-4">DEPLETION FORECAST GUARD</div>
+                {depletionCheckins !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">DEPLETION SIGNALS 24H</span>
+                    <span className="tabular-nums">{depletionCheckins}</span>
+                  </div>
+                )}
+                {careCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">CARE ACTIONS 24H</span>
+                    <span className="tabular-nums">{careCount}</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">STATUS: EARLY WARNING · ACTION: ONE CARE</div>
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'care_energy_coupling') {
+          const careCount = log.metadata?.careCount as number | undefined
+          const careDays = log.metadata?.careDays as number | undefined
+          const energyCheckins = log.metadata?.energyCheckins as number | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="CARECPL:" blockView>
+                <div className="uppercase tracking-widest mb-4">CARE-ENERGY COUPLING</div>
+                {careCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">CARE ACTIONS 5D</span>
+                    <span className="tabular-nums">{careCount}</span>
+                  </div>
+                )}
+                {careDays !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">CARE DAYS</span>
+                    <span className="tabular-nums">{careDays}</span>
+                  </div>
+                )}
+                {energyCheckins !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">ENERGY CHECK-INS</span>
+                    <span className="tabular-nums">{energyCheckins}</span>
+                  </div>
+                )}
+                <div className="opacity-40 tabular-nums">STATUS: COUPLED · CADENCE HELD</div>
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event !== 'note') {
           if (!log.text) return null
           return (

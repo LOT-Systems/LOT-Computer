@@ -182,6 +182,8 @@ export function PatternRecognitionWidget() {
       'quantum-presence-crystallization': 'Quantum presence crystallization — presence field + identity crystallized co-active, maximum clarity (P149)',
       'total-field-coherence':            'Total field coherence — all three meta-seals open simultaneously, absolute convergence (P150)',
       'recovery-intelligence-arc':        'Recovery intelligence arc — depletion → care → restoration → reflection loop completed within 6h (P151)',
+      'depletion-forecast-guard':         'Depletion forecast guard — 2+ depletion check-ins in 24h, no self-care logged (P152)',
+      'care-energy-coupling':             'Care-energy coupling — habitual care across 3+ days read against energy check-ins (P153)',
     }
     return names[pattern] || pattern.replace(/-/g, ' ')
   }

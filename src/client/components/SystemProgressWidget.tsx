@@ -57,7 +57,7 @@ interface FeedbackAnalytics {
 type ProgressView = 'deployment' | 'assembly' | 'feedback' | 'report' | 'os-journal'
 
 // Self-assembly session record — appended after each upgrade session
-const SESSION_REPORTS: { date: string; session: string; assembled: string[] }[] = [
+const SESSION_REPORTS: { date: string; session?: string; version?: string; title?: string; assembled: string[] }[] = [
   {
     date: '2026-04-17',
     session: 'Quantum Engine Upgrade — v2',
@@ -1457,6 +1457,19 @@ const SESSION_REPORTS: { date: string; session: string; assembled: string[] }[] 
       '781 badges · 258 word-turns · 24 secret boss · 151 patterns · 51 archetypes · 48 jobs · 190+ dep nodes · FM v113 · Wiki v87 · Day 1073+. The system is documented through its highest confirmed state.',
     ],
   },
+  {
+    version: 'v114',
+    date: '2026-12-31',
+    title: 'Self-Assembly Report 2026-12-31 — Physiological Cohorts: Depletion Forecast Guard / Care-Energy Coupling',
+    assembled: [
+      'AUDIT: widget dependency map walked (192+ nodes) · log pipeline event whitelist (api.ts) cross-checked against Logs.tsx handlers — no orphan events.',
+      'P152 DEPLGRD: depletion-forecast-guard — 2+ depletion-tone energy check-ins in 24h with zero self-care. Physiological early warning, precedes P151. Confidence 0.66–0.80.',
+      'P153 CARECPL: care-energy-coupling — 3+ care actions over 3+ days read against energy check-ins. Habitual care measured against the body. Confidence 0.68–0.84.',
+      'Arch52 Guarded Care Operator appended to PHYSIOLOGICAL_COHORTS. 2 dep map nodes · 2 record helpers.',
+      'Logs.tsx: DEPLGRD: · CARECPL: military handlers (label / value / status rows, no decoration). api.ts event whitelist +2. PATTERN_DISPLAY + PatternRecognitionWidget names +2.',
+      '153 patterns · 52 archetypes · 48 jobs · 153+ handlers · 192+ dep nodes. QIE v114. Report: docs/benchmark/LOT-SR-20261231-01.md.',
+    ],
+  },
 ]
 
 // Assembly transmissions — the system talking to the person
@@ -1871,7 +1884,7 @@ export function SystemProgressWidget() {
                   {SESSION_REPORTS.map((report) => (
                     <div key={report.date} className="flex flex-col gap-y-4 font-mono text-xs">
                       <div className="flex justify-between items-baseline">
-                        <span className="opacity-50 uppercase tracking-widest">{report.session}</span>
+                        <span className="opacity-50 uppercase tracking-widest">{report.session ?? report.title ?? report.version}</span>
                         <span className="tabular-nums opacity-40">{report.date}</span>
                       </div>
                       <div className="flex flex-col gap-y-2 pl-4">
