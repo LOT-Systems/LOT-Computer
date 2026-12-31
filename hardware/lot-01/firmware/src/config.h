@@ -12,6 +12,7 @@
 #define MSG_HOLD_S          (6 * 3600) // keep last note on screen (memory LCD holds at ~µW)
 #define WIFI_TIMEOUT_MS     8000
 #define HTTP_TIMEOUT_MS     6000
+#define PAIR_WINDOW_MS      120000     // how long an unpaired device looks for the pairing code before it sleeps
 
 // --- Pins (ESP32-S3-PICO-1; GPIO26-37 reserved for in-package flash/PSRAM) --
 #define PIN_BUTTON          7          // "Copy" — RTC GPIO, wake source (active low). Not GPIO 0: held at power-up, that starts the ROM loader (S15)
@@ -42,6 +43,7 @@
 #define PIN_CAM_VSYNC       39
 #define PIN_CAM_HREF        40
 #define PIN_CAM_MCLK        41
+#define CAM_PCLK_INVERT     0          // 1 if the first pictures show speckle: samples on the other clock edge (doc 10, 3.14)
 #define PIN_CHG_CD          47         // BQ25120A /CD: HIGH = I²C on battery, LOW = charge enabled on dock
 #define PIN_NFC_IRQ         42         // PTX30W IRQ (status; dock detect is PIN_CHG_INT)
 // Battery: read BQ25120A VBMON over I2C (Rev 0 VBAT_ADC divider removed in Rev A)

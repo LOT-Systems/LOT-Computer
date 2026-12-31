@@ -14,6 +14,9 @@ type ProfileQRCodeProps = {
   fgColor: string
   bgColor: string
   size?: number
+  /** Empty border in modules. The QR standard asks for 4. */
+  margin?: number
+  errorCorrectionLevel?: 'L' | 'M' | 'Q' | 'H'
 }
 
 export const ProfileQRCode: React.FC<ProfileQRCodeProps> = ({
@@ -21,6 +24,8 @@ export const ProfileQRCode: React.FC<ProfileQRCodeProps> = ({
   fgColor,
   bgColor,
   size = 80,
+  margin = 1,
+  errorCorrectionLevel = 'M',
 }) => {
   const canvasRef = React.useRef<HTMLCanvasElement>(null)
 
@@ -33,19 +38,19 @@ export const ProfileQRCode: React.FC<ProfileQRCodeProps> = ({
 
     QRCode.toCanvas(canvas, url, {
       width: renderSize,
-      margin: 1,
+      margin,
       color: {
         dark: fgColor,
         light: bgColor,
       },
-      errorCorrectionLevel: 'M',
+      errorCorrectionLevel,
     }).then(() => {
       canvas.style.width = `${size}px`
       canvas.style.height = `${size}px`
     }).catch((err: Error) => {
       console.warn('[ProfileQRCode] Generation failed:', err)
     })
-  }, [url, fgColor, bgColor, size])
+  }, [url, fgColor, bgColor, size, margin, errorCorrectionLevel])
 
   return (
     <canvas

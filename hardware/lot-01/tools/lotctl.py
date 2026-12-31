@@ -4,11 +4,12 @@ lotctl — host software that connects a LOT-01 device (firmware) to lot-systems
 
   pair       Pair a device to your LOT account (needs your browser session cookie)
   provision  Write Wi-Fi + device token into the device over USB serial
+  snap       Save one camera picture from the device over USB serial (bench)
   sim        Act as a device without hardware: pull / copy / telemetry / fw
   notify     Queue a pager note for your devices ("Coffee time!")
   list       List paired devices
 
-Only the stdlib is required, except `provision`, which needs pyserial (pip install pyserial).
+Only the stdlib is required, except `provision` and `snap`, which need pyserial (pip install pyserial).
 
 Env:
   LOT_BASE     default https://lot-systems.com
@@ -82,6 +83,45 @@ def cmd_provision(a):
             print(">", line.split(" ")[0], "→", s.read_all().decode(errors="replace").strip())
 
 
+def parse_dump(lines):
+    """Text of the firmware's `camdump` -> (width, height, bytes). Raises ValueError if a row is damaged or missing."""
+    it = iter(lines)
+    for line in it:
+        if line.startswith("ERR cam"):
+            raise ValueError(line.strip())
+        if line.startswith("PGM "):
+            w, h = map(int, line.split()[1:3])
+            rows = [bytes.fromhex(next(it, "").strip()) for _ in range(h)]
+            if any(len(r) != w for r in rows):
+                raise ValueError("incomplete picture, try again")
+            return w, h, b"".join(rows)
+    raise ValueError("no picture received")
+
+
+def cmd_snap(a):
+    try:
+        import serial  # type: ignore
+    except ImportError:
+        sys.exit("pip install pyserial")
+    with serial.Serial(a.port, 115200, timeout=5) as s:
+        time.sleep(0.5)
+        s.reset_input_buffer()
+        s.write(b"camdump\n")
+        lines = []
+        while not lines or not lines[-1].startswith(("OK camdump", "ERR cam")):
+            line = s.readline().decode(errors="replace")
+            if not line:
+                break
+            lines.append(line)
+    try:
+        w, h, px = parse_dump(lines)
+    except ValueError as e:
+        sys.exit(str(e))
+    with open(a.out, "wb") as f:
+        f.write(b"P5\n%d %d\n255\n" % (w, h) + px)
+    print(f"{a.out}: {w} x {h}")
+
+
 def cmd_sim(a):
     token = a.token or os.environ.get("LOT_TOKEN")
     if not token:
@@ -103,6 +143,7 @@ def main():
     x = sp.add_parser("list"); x.set_defaults(f=cmd_list)
     x = sp.add_parser("notify"); x.add_argument("text"); x.add_argument("--ttl", type=int, default=3600); x.add_argument("--priority", type=int, default=1); x.set_defaults(f=cmd_notify)
     x = sp.add_parser("provision"); x.add_argument("--port", required=True); x.add_argument("--ssid"); x.add_argument("--password", default=""); x.add_argument("--token"); x.set_defaults(f=cmd_provision)
+    x = sp.add_parser("snap"); x.add_argument("--port", required=True); x.add_argument("--out", default="lot01.pgm"); x.set_defaults(f=cmd_snap)
     x = sp.add_parser("sim"); x.add_argument("action", choices=["pull", "copy", "telemetry", "fw"]); x.add_argument("--token"); x.add_argument("--text"); x.add_argument("--ai", action="store_true"); x.set_defaults(f=cmd_sim)
     a = p.parse_args()
     a.f(a)

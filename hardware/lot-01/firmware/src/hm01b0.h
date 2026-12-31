@@ -1,0 +1,58 @@
+// Himax HM01B0 camera: identity check and settings for one job, reading the pairing code (FW-07). Header-only, host-testable.
+// Register values: OpenMV driver src/omv/sensors/hm01b0.c (MIT licence, © Ibrahim Abdelkader, Kwabena W. Agyeman), with four changes:
+//   full 324 × 324 frame instead of the QVGA window (0x3010 = 0)
+//   344 lines per frame: OpenMV's 265 for this mode is less than the number of lines in the picture
+//   pixel clock = input clock / 2, about 30 pictures a second with 6.4 MHz
+//   exposure target 0x46 instead of 0x64: around a white code on a dark page the brighter setting burns out (doc 04 §5f)
+// Not run on hardware yet: doc 10, tests 3.14 to 3.17.
+#pragma once
+#include <cstddef>
+#include <cstdint>
+
+namespace hm01b0 {
+constexpr uint8_t ADDR = 0x24;
+constexpr int N = 324;                      // picture is N × N, 8-bit grey
+constexpr uint16_t FRAME_LINES = 344, LINE_PCK = 376;
+constexpr uint16_t MODEL_ID_H = 0x0000, MODEL_ID_L = 0x0001, MODE_SELECT = 0x0100, SW_RESET = 0x0103;
+
+struct Reg { uint16_t a; uint8_t v; };
+constexpr Reg REGS[] = {
+  {0x1003, 0x08}, {0x1007, 0x08}, {0x3044, 0x0A}, {0x3045, 0x00}, {0x3047, 0x0A}, {0x3050, 0xC0}, {0x3051, 0x42},
+  {0x3052, 0x50}, {0x3053, 0x00}, {0x3054, 0x03}, {0x3055, 0xF7}, {0x3056, 0xF8}, {0x3057, 0x29}, {0x3058, 0x1F},
+  {0x3059, 0x1E}, {0x3064, 0x00}, {0x3065, 0x04}, {0x3067, 0x00},
+  {0x1000, 0x43}, {0x1001, 0x43}, {0x1002, 0x43}, {0x0350, 0x7F}, {0x1006, 0x01}, {0x1003, 0x00},
+  {0x1008, 0x01}, {0x1009, 0xA0}, {0x100A, 0x60}, {0x100B, 0x90}, {0x100C, 0x40}, {0x1012, 0x00},
+  {0x2000, 0x07}, {0x2003, 0x00}, {0x2004, 0x1C}, {0x2007, 0x00}, {0x2008, 0x58}, {0x200B, 0x00}, {0x200C, 0x7A},
+  {0x200F, 0x00}, {0x2010, 0xB8}, {0x2013, 0x00}, {0x2014, 0x58}, {0x2017, 0x00}, {0x2018, 0x9B},
+  // auto exposure
+  {0x2100, 0x01}, {0x2101, 0x46}, {0x2102, 0x0A}, {0x2103, 0x03}, {0x2104, 0x05},
+  {0x2105, (FRAME_LINES - 2) >> 8}, {0x2106, (FRAME_LINES - 2) & 0xFF}, {0x2108, 0x04}, {0x2109, 0x04}, {0x210B, 0xC0},
+  {0x0202, 0x01}, {0x0203, 0x08}, {0x0205, 0x00}, {0x210D, 0x20}, {0x020E, 0x01}, {0x020F, 0x00},
+  {0x210E, 0x00}, {0x210F, 0x00}, {0x2110, 0x3C}, {0x2111, 0x00}, {0x2112, 0x32}, {0x2150, 0x00},
+  // frame
+  {0x0340, FRAME_LINES >> 8}, {0x0341, FRAME_LINES & 0xFF}, {0x0342, LINE_PCK >> 8}, {0x0343, LINE_PCK & 0xFF},
+  {0x3010, 0x00}, {0x0383, 0x01}, {0x0387, 0x01}, {0x0390, 0x00}, {0x3011, 0x70}, {0x3059, 0x02}, {0x3060, 0x0A},
+  {0x0101, 0x00}, {0x0104, 0x01}, {0x3068, 0x21},
+};
+
+enum Result : uint8_t { OK = 0, ERR_BUS = 1, ERR_ID = 2, ERR_RESET = 3 };
+
+// Bus: bool read(uint16_t reg, uint8_t& v) · bool write(uint16_t reg, uint8_t v) · void sleepMs(uint32_t)
+template <class Bus>
+Result standby(Bus& bus) { return bus.write(MODE_SELECT, 0x00) ? OK : ERR_BUS; }
+
+template <class Bus>
+Result start(Bus& bus) {
+  uint8_t h, l, mode = 0xFF;
+  if (!bus.read(MODEL_ID_H, h) || !bus.read(MODEL_ID_L, l)) return ERR_BUS;
+  if (h != 0x01 || l != 0xB0) return ERR_ID;
+  for (int i = 0; i < 10 && mode != 0; i++) {
+    if (!bus.write(SW_RESET, 0x01)) return ERR_BUS;
+    bus.sleepMs(2);
+    if (!bus.read(MODE_SELECT, mode)) return ERR_BUS;
+  }
+  if (mode != 0) return ERR_RESET;
+  for (const Reg& r : REGS) if (!bus.write(r.a, r.v)) return ERR_BUS;
+  return bus.write(MODE_SELECT, 0x01) ? OK : ERR_BUS;   // 1 = stream
+}
+}  // namespace hm01b0

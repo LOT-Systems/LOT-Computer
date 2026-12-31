@@ -5,7 +5,7 @@
 // Provisioning (USB-C CDC serial, 115200):
 //   wifi <ssid> <password>
 //   token lot1_<48 hex>          (from POST /api/devices/pair, or tools/lotctl.py pair)
-//   note <text> | buzz | i2c | update   (bench tests, doc 10)
+//   note <text> | buzz | i2c | update | cam | camdump   (bench tests, doc 10)
 //   status | reboot | wipe | ship   (ship: arm BQ25120A ship mode off the dock; wakes on next dock, FW-04)
 
 #include <Arduino.h>
@@ -26,6 +26,11 @@
 #include "haptic.h"
 #include "copy_queue.h"
 #include "ota_key.h"
+#include "camera.h"
+#include "hm01b0.h"
+#include "qr_pair.h"
+
+SET_LOOP_TASK_STACK_SIZE(24 * 1024);   // quirc needs about 10 KB; the default is 8 KB in total
 
 static Adafruit_SharpMem lcd(PIN_LCD_SCK, PIN_LCD_MOSI, PIN_LCD_CS, LCD_W, LCD_H);
 static Preferences nvs;
@@ -167,15 +172,15 @@ static LotTelemetry sense() {
 }
 
 // ---------------------------------------------------------------- network
-static bool wifiUp() {
-  String ssid = nvs.getString(NVS_SSID, "");
+static bool wifiUp(const String& ssid, const String& pass) {
   if (ssid.isEmpty()) return false;
   WiFi.mode(WIFI_STA);
-  WiFi.begin(ssid.c_str(), nvs.getString(NVS_PASS, "").c_str());
+  WiFi.begin(ssid.c_str(), pass.c_str());
   uint32_t t0 = millis();
   while (WiFi.status() != WL_CONNECTED && millis() - t0 < WIFI_TIMEOUT_MS) delay(50);
   return WiFi.status() == WL_CONNECTED;
 }
+static bool wifiUp() { return WiFi.status() == WL_CONNECTED || wifiUp(nvs.getString(NVS_SSID, ""), nvs.getString(NVS_PASS, "")); }
 
 static void wifiDown() {
   WiFi.disconnect(true);
@@ -218,10 +223,59 @@ static void maybeUpdate(const String& offered) {
 }
 
 // ---------------------------------------------------------------- provisioning
-static void serialConsole(uint32_t windowMs) {
-  uint32_t t0 = millis();
-  while (millis() - t0 < windowMs) {
-    if (!Serial.available()) { delay(10); continue; }
+static void storeToken(const String& t) {
+  if (t != nvs.getString(NVS_TOKEN, "")) {   // maybe another account: it must not receive the old owner's notes
+    nvs.remove(NVS_COPYQ); nvs.remove(NVS_LAST_ID); nvs.remove(NVS_LAST_TXT);
+  }
+  nvs.putString(NVS_TOKEN, t);
+}
+
+static const char* cameraOn() {
+  WireBus<bq25120a::ADDR> cb;
+  // ERR_BUS = no charger chip (dev kit): go on, the camera's own identity check decides.
+  if (bq25120a::cameraRail(cb, true) == bq25120a::ERR_VERIFY) return "supply";
+  delay(5);
+  return camera::begin();
+}
+
+static void cameraOff() {
+  camera::end();
+  WireBus<bq25120a::ADDR> cb;
+  bq25120a::cameraRail(cb, false);
+}
+
+// Bench: one picture. Prints brightness and what each view reads; dump = the picture itself as hex, for lotctl snap.
+static void cameraTest(bool dump) {
+  cameraOff();                           // the pairing window may be using it
+  const char* err = cameraOn();
+  const uint8_t* f = err ? nullptr : camera::grab();
+  if (!f) {
+    Serial.printf("ERR cam: %s\n", err ? err : "no picture");
+  } else if (dump) {
+    Serial.printf("PGM %d %d\n", hm01b0::N, hm01b0::N);
+    for (int y = 0; y < hm01b0::N; y++) {
+      char row[hm01b0::N * 2 + 1];
+      for (int x = 0; x < hm01b0::N; x++) snprintf(row + 2 * x, 3, "%02x", f[y * hm01b0::N + x]);
+      Serial.println(row);
+    }
+    Serial.println("OK camdump");
+  } else {
+    uint32_t sum = 0; uint8_t lo = 255, hi = 0;
+    for (int i = 0; i < hm01b0::N * hm01b0::N; i++) { sum += f[i]; lo = min(lo, f[i]); hi = max(hi, f[i]); }
+    Serial.printf("OK cam mean=%u min=%u max=%u read=", (unsigned)(sum / (hm01b0::N * hm01b0::N)), lo, hi);
+    qrpair::Reader qr;
+    PairPayload p;
+    const uint32_t t0 = millis();
+    if (qr.begin(hm01b0::N)) for (const qrpair::View& v : qrpair::VIEWS) Serial.printf("%u", (unsigned)qr.read(f, v, p));
+    Serial.printf(" %u ms stack=%u\n", (unsigned)(millis() - t0), (unsigned)uxTaskGetStackHighWaterMark(nullptr));
+  }
+  cameraOff();
+}
+
+// Handles one console line if there is one.
+static bool consoleLine() {
+  if (!Serial.available()) return false;
+  {
     String line = Serial.readStringUntil('\n');
     line.trim();
     if (line.startsWith("wifi ")) {
@@ -230,11 +284,7 @@ static void serialConsole(uint32_t windowMs) {
       nvs.putString(NVS_PASS, sp > 0 ? line.substring(sp + 1) : "");
       Serial.println("OK wifi");
     } else if (line.startsWith("token ")) {
-      const String t = line.substring(6);
-      if (t != nvs.getString(NVS_TOKEN, "")) {   // maybe another account: it must not receive the old owner's notes
-        nvs.remove(NVS_COPYQ); nvs.remove(NVS_LAST_ID); nvs.remove(NVS_LAST_TXT);
-      }
-      nvs.putString(NVS_TOKEN, t);
+      storeToken(line.substring(6));
       Serial.println("OK token");
     } else if (line == "status") {
       { WireBus<bq25120a::ADDR> cb; chgState = bq25120a::readStatus(cb, chg); }
@@ -254,6 +304,8 @@ static void serialConsole(uint32_t windowMs) {
     } else if (line == "i2c") {
       for (uint8_t a = 8; a < 0x78; a++) { Wire.beginTransmission(a); if (Wire.endTransmission() == 0) Serial.printf("0x%02X ", a); }
       Serial.println("OK i2c");
+    } else if (line == "cam" || line == "camdump") {
+      cameraTest(line == "camdump");
     } else if (line == "update") {
       updateOnBattery = true; nvs.remove(NVS_FW_TRY); Serial.println(OTA_PUBKEY[0] ? "OK update" : "ERR update: no key in this build");
     } else if (line == "wipe") {
@@ -261,8 +313,63 @@ static void serialConsole(uint32_t windowMs) {
     } else if (line == "reboot") {
       ESP.restart();
     }
-    t0 = millis(); // extend window while operator is typing
   }
+  return true;
+}
+
+static void serialConsole(uint32_t windowMs) {
+  uint32_t t0 = millis();
+  while (millis() - t0 < windowMs) {
+    if (consoleLine()) t0 = millis();   // extend window while operator is typing
+    else delay(10);
+  }
+}
+
+// Unpaired device: look for the code on Settings → Devices, and listen to the console, for two minutes.
+// Returns with Wi-Fi up when a code was accepted (rules: qrpair::next).
+static void pairWindow() {
+  drawNote("Pair me.", "HOLD CODE 8 CM AWAY");
+  qrpair::Reader qr;
+  const char* err = qr.begin(hm01b0::N) ? cameraOn() : "memory";
+  bool cam = !err;
+  if (err) { Serial.printf("ERR cam: %s\n", err); cameraOff(); }
+  PairPayload p, refused;
+  bool toldNoWifi = false;
+  uint32_t t0 = millis();
+  for (int i = 0; millis() - t0 < PAIR_WINDOW_MS; i++) {
+    if (consoleLine()) {
+      // Set up over the cable: 5 s for a last command, then start working.
+      const bool ready = nvs.getString(NVS_TOKEN, "").length() && nvs.getString(NVS_SSID, "").length();
+      t0 = millis() - (ready ? PAIR_WINDOW_MS - 5000 : 0);
+      if (cam && Serial.available() == 0) { cameraOff(); cam = !cameraOn(); }   // the cam command switches the camera off
+      continue;
+    }
+    const uint8_t* f = cam ? camera::grab() : nullptr;
+    if (!f) { delay(10); continue; }
+    if (qr.read(f, qrpair::VIEWS[i % qrpair::VIEW_COUNT], p) != qrpair::PAIRED || qrpair::same(p, refused)) continue;
+    const qrpair::Step step = qrpair::next(p, nvs.getString(NVS_SSID, "").length() > 0);
+    if (step == qrpair::WAIT_FOR_WIFI) {
+      if (!toldNoWifi) { drawNote("Add Wi-Fi on the page.", "THEN SHOW THE CODE"); buzz(1); toldNoWifi = true; }
+      continue;
+    }
+    cameraOff();                         // gives back 105 KB before Wi-Fi starts
+    cam = false;
+    drawNote("Code read.", "TRYING WI-FI");
+    buzz(1);
+    if (step == qrpair::TRY_NEW_WIFI ? wifiUp(p.ssid.c_str(), p.pass.c_str()) : wifiUp()) {
+      if (step == qrpair::TRY_NEW_WIFI) { nvs.putString(NVS_SSID, p.ssid.c_str()); nvs.putString(NVS_PASS, p.pass.c_str()); }
+      storeToken(p.token.c_str());
+      drawNote("Paired.", "LOT");
+      return;
+    }
+    wifiDown();
+    refused = p;                         // do not try the same code again; a corrected one is different
+    drawNote("No Wi-Fi. Check the password.", "THEN SHOW THE CODE");
+    buzz(3);
+    cam = !cameraOn();
+    t0 = millis();
+  }
+  if (cam) cameraOff();
 }
 
 // ---------------------------------------------------------------- Copy key (FW-20, rules in copy_queue.h)
@@ -366,8 +473,17 @@ void setup() {
 
   String token = nvs.getString(NVS_TOKEN, "");
   if (token.isEmpty()) {
-    drawNote("Pair me.", "lot-systems.com");
-    serialConsole(120000);
+    // A timer wake does nothing: until 0.1.7 an unpaired device stayed awake for 2 minutes out of every 17.
+    if (cause != ESP_SLEEP_WAKEUP_TIMER) pairWindow();
+    if (nvs.getString(NVS_TOKEN, "").isEmpty()) {
+      if (cause != ESP_SLEEP_WAKEUP_TIMER || !lcdDrawn) drawNote("Pair me.", "PRESS COPY TO START");
+      keyPressed = false;
+      nextPollS = 3600;
+      goToSleep();
+    }
+    nextPollS = DEFAULT_POLL_S;
+    buttonWake = false;                // that press started the pairing, it is not a Copy
+    keyPressed = false;
   }
   api.begin(nvs.getString(NVS_TOKEN, ""));
 

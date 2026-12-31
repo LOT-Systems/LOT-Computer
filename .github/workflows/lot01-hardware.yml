@@ -8,6 +8,7 @@ on:
     paths:
       - 'hardware/lot-01/**'
       - 'src/server/routes/device-*.ts'
+      - 'src/client/components/DevicesSettings.tsx'
       - '.github/workflows/lot01-hardware.yml'
   workflow_dispatch:
 
@@ -43,6 +44,13 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -I hardware/lot-01/firmware/src \
             hardware/lot-01/tests/pair_payload_test.cpp -o /tmp/pp && /tmp/pp
+      - name: Pairing by camera, simulated lens to payload (FW-07, Session 16)
+        run: node hardware/lot-01/tests/qr_camera.test.mjs
+      - name: HM01B0 camera settings (C++) and lotctl snap
+        run: |
+          g++ -std=c++11 -Wall -Wextra -Werror -fsanitize=address,undefined -I hardware/lot-01/firmware/src \
+            hardware/lot-01/tests/hm01b0_test.cpp -o /tmp/hm && /tmp/hm
+          python3 hardware/lot-01/tests/lotctl_snap_test.py
       - name: Connector protocol
         run: node hardware/lot-01/tests/connector.test.mjs
       - name: Connector end to end, simulated device days and firmware offers (Session 14)

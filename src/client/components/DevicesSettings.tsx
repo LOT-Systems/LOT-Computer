@@ -10,13 +10,11 @@
  *   GET /api/devices · POST /api/devices/pair · DELETE /api/devices/:id · POST /api/devices/notify
  *
  * Pairing: the server returns the device token once. The page shows it as text and as a QR code
- * the LOT-01 camera reads (firmware 0.3, FW-07). Wi-Fi details typed here go into the QR code only;
+ * the LOT-01 camera reads (firmware 0.1.8, FW-07). Wi-Fi details typed here go into the QR code only;
  * they are never sent to the server. QR payload format: see buildPairPayload().
  */
 
 import * as React from 'react'
-import { useStore } from '@nanostores/react'
-import * as stores from '#client/stores'
 import { Block, Button, Input } from '#client/components/ui'
 import { ProfileQRCode } from './ProfileQRCode'
 
@@ -39,6 +37,19 @@ export function buildPairPayload(token: string, ssid = '', pass = ''): string {
   return out
 }
 
+/**
+ * How the pairing code is drawn. The LOT-01 camera has a very wide lens and 324 pixels, so this is not decoration:
+ * black on white in every theme (inverted or pale codes are never read), 280 px, the full 4-module border.
+ * Measured with a simulated camera: hardware/lot-01/tests/qr_camera.test.mjs.
+ */
+export const PAIR_QR = {
+  size: 280,
+  margin: 4,
+  errorCorrectionLevel: 'L',
+  fgColor: '#000000',
+  bgColor: '#ffffff',
+} as const
+
 function ago(iso?: string): string {
   if (!iso) return 'never'
   const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000))
@@ -60,8 +71,6 @@ function telemetryLine(t: DeviceRow['last']): string {
 }
 
 export const DevicesSettings = React.memo(function DevicesSettingsInner() {
-  const baseColor = useStore(stores.baseColor)
-  const accentColor = useStore(stores.accentColor)
   const [enabled, setEnabled] = React.useState<boolean | null>(null)
   const [devices, setDevices] = React.useState<DeviceRow[]>([])
   const [name, setName] = React.useState('')
@@ -147,13 +156,13 @@ export const DevicesSettings = React.memo(function DevicesSettingsInner() {
       <Block label="Devices:" blockView>
         {token ? (
           <div className="mb-8">
-            <div className="mb-8">Hold the LOT-01 camera over this code, or use lotctl:</div>
+            <div className="mb-8">Type your Wi-Fi first. Then hold the LOT-01 camera about 8 cm (3 in) from this code, or use lotctl:</div>
             <div className="flex gap-x-8 mb-8">
-              <Input type="text" value={ssid} onChange={setSsid} placeholder="Wi-Fi name (optional)" autoComplete="off" />
+              <Input type="text" value={ssid} onChange={setSsid} placeholder="Wi-Fi name (2.4 GHz)" autoComplete="off" />
               <Input type="password" value={pass} onChange={setPass} placeholder="Wi-Fi password" autoComplete="off" />
             </div>
             <div className="mb-8">
-              <ProfileQRCode url={buildPairPayload(token, ssid, pass)} fgColor={accentColor} bgColor={baseColor} size={160} />
+              <ProfileQRCode url={buildPairPayload(token, ssid, pass)} {...PAIR_QR} />
             </div>
             <div className="mb-8 font-mono break-all opacity-60">
               lotctl provision --port &lt;port&gt; --token {token}
