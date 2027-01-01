@@ -1014,3 +1014,17 @@ export function isSameSky(a: AmbientSky, b: AmbientSky): boolean {
     a.countdown.calendarDaysToEvent === b.countdown.calendarDaysToEvent
   )
 }
+
+// ─────────────────────────────────────────────────────────────────────────
+// Ambient reading v15 (2027-01-01): "Signal Sky". The daily astrology signal
+// in words, for the Signal Bus widget. The zodiac hour is left out: the
+// signal is recorded once a day, so its hour is over by the time it is read.
+// ─────────────────────────────────────────────────────────────────────────
+
+/** "Taian, Full Moon 99%, your day", or null when the signal carries no reading. */
+export function describeAmbientSignal(metadata?: Record<string, any> | null): string | null {
+  const { rokuyo, moonPhase, moonIllumination, personalMatch } = metadata ?? {}
+  if (!rokuyo || !moonPhase) return null
+  const moon = typeof moonIllumination === 'number' ? `${moonPhase} ${moonIllumination}%` : moonPhase
+  return [rokuyo, moon, personalMatch ? 'your day' : null].filter(Boolean).join(', ')
+}

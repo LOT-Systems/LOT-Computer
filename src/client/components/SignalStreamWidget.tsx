@@ -12,6 +12,7 @@ import { useStore } from '@nanostores/react'
 import { intentionEngine, type IntentionSignal } from '#client/stores/intentionEngine'
 import { cn } from '#client/utils'
 import { useLogContext } from '#client/hooks/useLogContext'
+import { describeAmbientSignal } from '#shared/utils/astrology'
 
 /**
  * Signal Stream Widget - Terminal-style live feed of QIE signals + log context
@@ -34,9 +35,6 @@ export function SignalStreamWidget() {
     }
     prevCountRef.current = engine.signals.length
   }, [engine.signals.length])
-
-  // Don't show if fewer than 3 signals
-  if (engine.signals.length < 3) return null
 
   // Get last 12 signals, newest first. Memoized on engine.signals so the
   // full copy+sort of up to 1000 signals only runs when signals actually
@@ -92,6 +90,10 @@ export function SignalStreamWidget() {
     return (daySignals.length / hours).toFixed(1)
   }, [engine.signals])
 
+  // Don't show if fewer than 3 signals. Placed after every hook so the hook
+  // count stays stable when the signal count crosses the threshold.
+  if (engine.signals.length < 3) return null
+
   return (
     <Block label="Signal Bus:" blockView>
       <div>
@@ -115,6 +117,8 @@ export function SignalStreamWidget() {
               key={`${signal.timestamp}-${idx}`}
               className={cn(
                 'flex items-baseline gap-8 transition-opacity duration-[1400ms]',
+                // The reading is longer than other signals: its own line on phones
+                signal.source === 'astrology' && 'flex-wrap gap-y-0 tablet:flex-nowrap',
                 idx === 0 && highlightedIndex === 0 ? 'opacity-100' : 'opacity-30'
               )}
             >
@@ -124,8 +128,9 @@ export function SignalStreamWidget() {
               <span className="shrink-0 whitespace-nowrap w-[64px] capitalize opacity-30">
                 {signal.source}
               </span>
-              <span className="min-w-0">
-                {formatSignal(signal.signal)}
+              <span className={cn('min-w-0', signal.source === 'astrology' && 'basis-full tablet:basis-auto')}>
+                {(signal.source === 'astrology' && describeAmbientSignal(signal.metadata)) ||
+                  formatSignal(signal.signal)}
               </span>
             </div>
           ))}

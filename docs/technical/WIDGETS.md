@@ -205,6 +205,7 @@ A terminal-style live feed of the 12 most recent QIE signals, displayed newest-f
 
 - **Data Source:** `intentionEngine.signals` store; log context
 - **Connection:** Displays the raw signal flow from the Quantum Intention Engine's biofeedback loop
+- **Astrology (v15):** The daily `ambient_reading` row shows the reading itself, e.g. "Taian, Full Moon 99%, your day"
 
 ### Quantum Random Widget
 

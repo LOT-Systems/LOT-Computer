@@ -40,6 +40,12 @@ const echo = getLunarEcho(echoLogs as any,{moonPhase:'Full Moon',dayKey:'2026-12
 console.log(echo)
 assert(echo.phaseCount===3 && echo.lastPhaseDayKey==='2026-11-05','echo phase history')
 assert(echo.todayCount===1 && echo.todayFavoredCount===1,'echo today')
+// ── v15 (2027-01-01): the daily signal in words, for the Signal Bus ──
+import { describeAmbientSignal } from '../../src/shared/utils/astrology'
+assert(describeAmbientSignal({ rokuyo: 'Taian', moonPhase: 'Full Moon', moonIllumination: 99, personalMatch: true }) === 'Taian, Full Moon 99%, your day', 'signal in words')
+assert(describeAmbientSignal({ rokuyo: 'Sensho', moonPhase: 'New Moon', moonIllumination: 0 }) === 'Sensho, New Moon 0%', 'signal in words: 0% is shown, no personal match')
+assert(describeAmbientSignal({ rokuyo: 'Sensho', moonPhase: 'New Moon' }) === 'Sensho, New Moon', 'signal without a percentage')
+assert(describeAmbientSignal(undefined) === null && describeAmbientSignal({ rokuyo: 'Taian' }) === null, 'no reading, no words')
 // ── v13 (2026-12-30): "last" phase is the previous moon, not yesterday ──
 import { getMoonPhase as mp13 } from '../../src/shared/utils/astrology'
 {
