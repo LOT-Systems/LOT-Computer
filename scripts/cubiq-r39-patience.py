@@ -54,9 +54,9 @@ def part_fw(tmp):
 def part_mut(tmp):
     print("MUT. PLANTED FAULTS")
     A, H_, F, L, T = "cubiq_air.c", "cubiq_air.h", "cubiq_fsm.c", "cubiq_loop.c", "cubiq_loop.h"
-    muts = (("sensor just on counts as restless", H_, "now - q->seen_us >= us;", "us >= 0;"),
-            ("still moments not remembered", A, "if (!q->started || q->ok || ", "if (!q->started || "),
-            ("silent sensor: waits for good", H_, "!q->ok && now - q->last_us <= q->cfg.stale_us && ", "!q->ok && "),
+    muts = (("sensor just on counts as restless", H_, "now - q->seen_us >= us", "us >= 0"),
+            ("still moments not remembered", A, "if (!q->started || q->ok) q->seen_us", "if (!q->started) q->seen_us"),
+            ("silent sensor: waits for good", H_, "now - q->seen_us >= us && now - q->last_us <= q->cfg.stale_us", "now - q->seen_us >= us"),
             ("does not notice the calm", L, "    if (L->calm_wanted && !cubiq_still_restless(&L->still, mono, 0)) L->dirty = 1;", "    if (0) L->dirty = 1;"),
             ("no end to the patience", L, "                    wake_at(L, until);\n", ""),
             ("patience starts anew each time", L, "if (!s->restless) { s->restless = 1;", "{ s->restless = 1;"),

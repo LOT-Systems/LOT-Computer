@@ -149,8 +149,11 @@ void cubiq_still_step(cubiq_still *q, const cubiq_air_sample *s) {
     const cubiq_still_cfg *c = &q->cfg;
     const int32_t v[4] = {s->ax_mg, s->ay_mg, s->az_mg, s->pitch_mdps};
     const int64_t bn = q->weight;
-    if (q->started && (s->t_us <= q->last_us || s->t_us - q->last_us > c->gap_us)) still_restart(q);
-    if (!q->started || q->ok || s->t_us <= q->last_us || s->t_us - q->last_us > c->gap_us) q->seen_us = s->t_us; /* R39 */
+    if (!q->started || q->ok) q->seen_us = s->t_us; /* R39 */
+    if (q->started && (s->t_us <= q->last_us || s->t_us - q->last_us > c->gap_us)) {
+        still_restart(q);
+        q->seen_us = s->t_us;
+    }
     if (q->started && (v[0] != q->prev.ax_mg || v[1] != q->prev.ay_mg || v[2] != q->prev.az_mg || v[3] != q->prev.pitch_mdps)) q->alive = 1;
     q->prev = *s;
     q->last_us = s->t_us;

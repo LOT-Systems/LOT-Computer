@@ -165,7 +165,7 @@ static inline int cubiq_still_now(const cubiq_still *q, int64_t now) { return q-
 /* R39: the sensor has watched for at least `us` and seen no still moment in all that time. A sensor that is off, or was
  * switched on less than `us` ago, does not know: 0. */
 static inline int cubiq_still_restless(const cubiq_still *q, int64_t now, int64_t us) {
-    return q->started && !q->ok && now - q->last_us <= q->cfg.stale_us && now - q->seen_us >= us;
+    return q->started && !q->ok && now - q->seen_us >= us && now - q->last_us <= q->cfg.stale_us;
 }
 
 #endif
