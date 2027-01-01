@@ -16,13 +16,18 @@ import {
 } from '../../src/client/utils/logTriggers'
 import {
   buildStoryPrompt,
+  closingQuestion,
   composeOfflineStory,
   describeSignals,
   detectSignals,
+  findLoop,
   formatHeader,
+  markEntry,
   operatorText,
   parseStoryPeriod,
+  selectChapters,
   selectMoments,
+  toChapters,
   toMoments,
   withCurrentEntry,
   type StoryLog,
@@ -38,6 +43,10 @@ const note = (days: number, text: string, context = {}): StoryLog =>
   ({ event: 'note', text, createdAt: ago(days), metadata: {}, context })
 const mood = (days: number, state: string, context = {}): StoryLog =>
   ({ event: 'emotional_checkin', text: '', createdAt: ago(days), metadata: { emotionalState: state }, context })
+const told = (days: number, period: string, text = 'You walked.\n\nWhat did the river sound like?', entry = ''): StoryLog =>
+  ({ event: 'generated_story', text, createdAt: ago(days), metadata: { period, asked: markEntry(entry) }, context: {} })
+const loopOf = (logs: StoryLog[], current = '') =>
+  findLoop(toChapters(logs), withCurrentEntry(toMoments(logs), current, NOW))
 const at = (iso: string): StoryLog => ({ ...mood(0, 'calm'), createdAt: new Date(iso) })
 const narrativeOf = (logs: StoryLog[]) => generateUserNarrative({ timeZone: TZ } as any, logs as any)
 const unlocked = (logs: StoryLog[], id: string) =>
@@ -245,7 +254,7 @@ const tests: Record<string, () => void> = {
     const moments = toMoments(logs)
     const prompt = buildStoryPrompt({
       moments, signals: detectSignals(moments, 'year', NOW, TZ), now: NOW, timeZone: TZ,
-      chapters: Array.from({ length: 6 }, () => ({ at: ago(30), text: words(300) })),
+      chapters: toChapters(Array.from({ length: 6 }, () => told(30, 'month', words(300)))),
       currentEntry: 'Slept badly',
     })
     assert.ok(prompt.length < 14000, String(prompt.length))
@@ -261,6 +270,58 @@ const tests: Record<string, () => void> = {
     assert.equal(count([note(0.1, 'slept well')], 'slept well'), 1)
     assert.equal(count([note(0.1, 'slept well')], 'slept well, then walked'), 1)
     assert.equal(count([note(0.1, 'slept well')], 'tea'), 2)
+  },
+  'a year is fed by months across the year, not by this week'() {
+    const logs = [
+      ...[300, 240, 180, 100, 40].map((d) => told(d, 'month')),
+      ...[6, 5, 4, 3, 2, 1].map((d) => told(d, 'day')),
+      told(200, 'day'), told(20, 'week'),
+    ]
+    const picked = selectChapters(toChapters(logs), 'year', NOW)
+    assert.deepEqual(picked.map((c) => c.period), ['month', 'month', 'month', 'month', 'month'])
+    assert.ok(picked[0].at <= ago(300))
+  },
+  'a week is fed by its days and the last week told, a day by the last day'() {
+    const logs = [told(60, 'month'), told(9, 'week'), told(8, 'day'), told(3, 'day'), told(2, 'year'), told(1, 'day')]
+    const picked = (p: 'day' | 'week') => selectChapters(toChapters(logs), p, NOW).map((c) => c.period)
+    assert.deepEqual(picked('week'), ['week', 'day', 'day'])
+    assert.deepEqual(picked('day'), ['day'])
+  },
+  'the closing question is found, a statement is not'() {
+    assert.equal(closingQuestion('You rested.\n\nWhat helped at St. Mary\'s?'), 'What helped at St. Mary\'s?')
+    assert.equal(closingQuestion(`${words(60)}. What helped?`), 'What helped?')
+    assert.equal(closingQuestion('Week 52. The system held.'), null)
+  },
+  'the next entry is read against the last question'() {
+    const loop = loopOf([note(5, 'before'), told(3, 'week'), note(2, 'Like rain'), note(1, 'tea')])
+    assert.equal(loop?.question, 'What did the river sound like?')
+    assert.equal(loop?.reply, 'Like rain')
+    assert.equal(loopOf([note(1, 'tea')]), null)
+  },
+  'the entry that asked for the story is not taken for the answer'() {
+    const story = told(1, 'week', undefined, 'Long day')
+    // autosaved seconds after the story
+    assert.equal(loopOf([story, note(0.999, 'Long day')])?.reply, null)
+    assert.equal(loopOf([story], 'Long day')?.reply, null)
+    // continued in the same note, saved before or after the story
+    assert.equal(loopOf([story, note(0.999, 'Long day\nLike rain')])?.reply, 'Like rain')
+    assert.equal(loopOf([story, note(1.001, 'Long day\nLike rain')])?.reply, 'Like rain')
+  },
+  'the prompt carries question and answer, and never repeats the question'() {
+    const promptOf = (logs: StoryLog[]) => {
+      const moments = toMoments(logs)
+      return buildStoryPrompt({
+        moments, signals: signalsOf(logs), now: NOW, timeZone: TZ, loop: findLoop(toChapters(logs), moments),
+      })
+    }
+    const answered = promptOf([told(3, 'week'), note(2, 'Like rain')])
+    assert.match(answered, /LAST QUESTION.*What did the river sound like\?"\nWRITTEN NEXT: "Like rain"/)
+    assert.match(promptOf([note(5, 'x'), told(3, 'week')]), /Nothing written since/)
+    assert.ok(!promptOf([note(1, 'x')]).includes('LAST QUESTION'))
+
+    const signals = signalsOf([note(1, 'tea')])
+    const first = closingQuestion(composeOfflineStory(signals))
+    assert.notEqual(closingQuestion(composeOfflineStory(signals, first)), first)
   },
   'header is readings only'() {
     const header = formatHeader(signalsOf([mood(1, 'calm'), mood(3, 'heavy')]), 4)

@@ -39,9 +39,12 @@ import {
   buildStoryPrompt,
   composeOfflineStory,
   detectSignals,
+  findLoop,
   formatHeader,
+  markEntry,
   operatorText,
   parseStoryPeriod,
+  selectChapters,
   withCurrentEntry,
 } from '#server/utils/log-story'
 import { loadStoryRecord } from '#server/utils/log-story-data'
@@ -5555,6 +5558,7 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
       const currentEntry = operatorText(String(logText || ''))
       const moments = withCurrentEntry(saved, currentEntry, now)
       const signals = detectSignals(moments, period, now, timeZone)
+      const loop = findLoop(chapters, moments)
 
       if (signals.entries === 0) {
         return {
@@ -5576,14 +5580,17 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
       let source: 'ai' | 'offline' = 'ai'
       try {
         const { aiEngineManager } = await import('#server/utils/ai-engines')
-        const prompt = buildStoryPrompt({ moments, signals, now, timeZone, currentEntry, chapters, state })
+        const prompt = buildStoryPrompt({
+          moments, signals, now, timeZone, currentEntry, loop, state,
+          chapters: selectChapters(chapters, period, now),
+        })
         const completion = await aiEngineManager.getEngine('together').generateCompletion(prompt, 512)
         story = completion.trim().replace(/^["']|["']$/g, '').trim()
       } catch (error: any) {
         console.error('Story generation failed, composing offline:', error?.message)
       }
       if (!story) {
-        story = composeOfflineStory(signals)
+        story = composeOfflineStory(signals, loop?.question)
         source = 'offline'
       }
 
@@ -5595,7 +5602,11 @@ ${recentPrayers.length > 0 ? `RECENT SCRIPTURES (DO NOT REPEAT):\n${recentPrayer
         text: story,
         event: 'generated_story',
         context: await getLogContext(req.user),
-        metadata: { period, chapter, source, signals, header: formatHeader(signals, chapter) },
+        metadata: {
+          period, chapter, source, signals,
+          header: formatHeader(signals, chapter),
+          asked: markEntry(currentEntry),
+        },
       })
       console.log(`📖 Story: user ${req.user.id}, ${period}, ${signals.entries} entries, ${source}`)
 

@@ -16,6 +16,7 @@
  * scripts/tests/test-log-story.ts.
  */
 
+import { createHash } from 'node:crypto'
 import dayjs from '#server/utils/dayjs'
 import type { LogContext } from '#shared/types'
 import {
@@ -183,6 +184,108 @@ export function withCurrentEntry(moments: Moment[], text: string, now: Date): Mo
     ...moments.filter((m) => m !== draft),
     { at: now, event: 'note', text, words: countWords(text), mood: null, context: draft?.context || {} },
   ]
+}
+
+// ─── Chapters ───────────────────────────────────────────────────────────────
+
+/** An earlier story, as later stories read it. */
+export interface StoryChapter {
+  at: Date
+  text: string
+  period: StoryPeriod
+  asked?: EntryMark | null
+}
+
+/**
+ * How much of the entry existed when the story was told. That entry is often
+ * saved seconds after the story, so its time alone would make it look like the
+ * answer. A hash, so a deleted entry leaves no copy behind.
+ */
+export interface EntryMark {
+  length: number
+  hash: string
+}
+
+export function markEntry(text: string): EntryMark {
+  return { length: text.length, hash: createHash('sha256').update(text).digest('hex') }
+}
+
+export function toChapters(logs: StoryLog[]): StoryChapter[] {
+  return logs
+    .filter((l) => STORY_CHAPTER_EVENTS.includes(l.event) && l.text)
+    .map((l) => ({
+      at: new Date(l.createdAt),
+      text: l.text as string,
+      period: parseStoryPeriod(l.metadata?.period), // the weekly job stores none
+      asked: l.metadata?.asked || null,
+    }))
+    .sort((a, b) => a.at.getTime() - b.at.getTime())
+}
+
+const MAX_FINER_CHAPTERS = 5
+
+/**
+ * The compressed layer under a story: shorter stories from inside the period
+ * (days feed a week, weeks a month, months a year), one per time slice, the
+ * longest-reaching first. Plus the last story of the same length. Taking the
+ * newest would feed a year with six stories from this week.
+ */
+export function selectChapters(chapters: StoryChapter[], period: StoryPeriod, now: Date): StoryChapter[] {
+  const reach = (c: StoryChapter) => STORY_PERIOD_DAYS[c.period]
+  const span = STORY_PERIOD_DAYS[period] * 24 * 60 * 60 * 1000
+  const start = now.getTime() - span
+  const slices = new Map<number, StoryChapter>()
+  for (const c of chapters) {
+    const offset = c.at.getTime() - start
+    if (offset < 0 || offset > span || reach(c) >= STORY_PERIOD_DAYS[period]) continue
+    const slice = Math.min(MAX_FINER_CHAPTERS - 1, Math.floor((offset / span) * MAX_FINER_CHAPTERS))
+    const held = slices.get(slice)
+    if (!held || reach(c) >= reach(held)) slices.set(slice, c)
+  }
+  const picked = new Set(slices.values())
+  const sameLength = chapters.filter((c) => c.period === period).pop()
+  if (sameLength) picked.add(sameLength)
+  return chapters.filter((c) => picked.has(c))
+}
+
+/** The question a story ended with, or null. */
+export function closingQuestion(story: string): string | null {
+  const line = story.trim().split('\n').pop()!.trim().replace(/["'”’]+$/, '')
+  if (!line.endsWith('?')) return null
+  // Normally on its own line; if the model ran it on, keep the last sentence
+  return line.length <= 200 ? line : line.split(/(?<=[.!?…])\s+/).pop()!
+}
+
+export interface OpenLoop {
+  at: Date
+  question: string
+  /** What the operator wrote next. Not always an answer. Null if nothing yet. */
+  reply: string | null
+}
+
+/** The latest story that ended in a question. */
+export function lastAsking(chapters: StoryChapter[]): StoryChapter | undefined {
+  return [...chapters].reverse().find((c) => closingQuestion(c.text))
+}
+
+/** The last question a story asked, and what was written after it. */
+export function findLoop(chapters: StoryChapter[], moments: Moment[]): OpenLoop | null {
+  const last = lastAsking(chapters)
+  if (!last) return null
+  // Entry times are kept to the second
+  const from = Math.floor(last.at.getTime() / 1000) * 1000
+  const { asked } = last
+  const isAskingEntry = (text: string) =>
+    !!asked?.length && markEntry(text.slice(0, asked.length)).hash === asked.hash
+  const reply = moments
+    .filter((m) => m.event === 'note')
+    .map((m) => {
+      // The entry that asked: only what was added to it counts
+      if (isAskingEntry(m.text)) return m.text.slice(asked!.length).trim()
+      return m.at.getTime() >= from ? m.text : ''
+    })
+    .find(Boolean)
+  return { at: last.at, question: closingQuestion(last.text)!, reply: reply || null }
 }
 
 // ─── Moments → signals ──────────────────────────────────────────────────────
@@ -397,8 +500,10 @@ export interface StoryPromptInput {
   timeZone?: string | null
   /** What is in the note right now, commands removed. */
   currentEntry?: string
-  /** Earlier stories, oldest first. */
-  chapters?: Array<{ at: Date; text: string }>
+  /** Earlier stories, oldest first, from selectChapters. */
+  chapters?: StoryChapter[]
+  /** The last question asked, from findLoop. */
+  loop?: OpenLoop | null
   state?: string
 }
 
@@ -420,7 +525,7 @@ export function buildStoryPrompt(input: StoryPromptInput): string {
   ].filter(Boolean)
 
   const chapterLines = (input.chapters || []).map(
-    (c) => `- [${local(c.at, timeZone).format('D MMM')}] ${truncate(c.text, 300)}`
+    (c) => `- [${local(c.at, timeZone).format('D MMM')}, ${c.period}] ${truncate(c.text, 300)}`
   )
 
   const sections = [
@@ -442,6 +547,15 @@ RULES:
   if (chapterLines.length) {
     sections.push(`EARLIER CHAPTERS (written by you, for continuity only; do not repeat them):\n${chapterLines.join('\n')}`)
   }
+  if (input.loop) {
+    const { at, question, reply } = input.loop
+    sections.push(
+      `LAST QUESTION (you asked it on ${local(at, timeZone).format('ddd D MMM')}): "${truncate(question, 200)}"\n` +
+        (reply
+          ? `WRITTEN NEXT: "${truncate(reply, 400)}"\nIf this answers the question, carry the answer into the story and go one step further. If it does not, leave it. Do not ask the same question again.`
+          : `Nothing written since. Do not mention that, and do not ask the same question again.`)
+    )
+  }
   if (input.state) sections.push(`CURRENT STATE: ${input.state}`)
   if (input.currentEntry) sections.push(`WRITING RIGHT NOW: "${truncate(input.currentEntry, 500)}"`)
   return sections.join('\n\n')
@@ -450,7 +564,7 @@ RULES:
 // ─── Offline story ──────────────────────────────────────────────────────────
 
 /** Used when no AI engine answers. States what the record shows, no more. */
-export function composeOfflineStory(s: StorySignals): string {
+export function composeOfflineStory(s: StorySignals, lastQuestion?: string | null): string {
   const lines = [
     `Your last ${s.period} holds ${s.entries} ${s.entries === 1 ? 'entry' : 'entries'}` +
       (s.totalDays > 1 ? ` across ${s.activeDays} ${s.activeDays === 1 ? 'day' : 'days'}.` : '.'),
@@ -462,10 +576,12 @@ export function composeOfflineStory(s: StorySignals): string {
   if (s.spike) lines.push(`On ${s.spike.day} you wrote far more than usual.`)
   if (s.rhythmShift) lines.push(`Your journal was ${s.rhythmShift} than the ${s.period} before.`)
 
-  const question = s.spike
-    ? `What was behind the long entry on ${s.spike.day}?`
-    : s.low
-    ? `What do you remember about ${s.low.day}?`
-    : `Which moment of this ${s.period} would you keep?`
+  const questions = [
+    s.spike && `What was behind the long entry on ${s.spike.day}?`,
+    s.low && `What do you remember about ${s.low.day}?`,
+    `Which moment of this ${s.period} would you keep?`,
+    `What would you like the next ${s.period} to hold?`,
+  ].filter(Boolean)
+  const question = questions.find((q) => q !== lastQuestion)
   return `${lines.join(' ')}\n\n${question}`
 }

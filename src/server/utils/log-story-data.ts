@@ -17,21 +17,39 @@ import {
   STORY_SOURCE_EVENTS,
   describeSignals,
   detectSignals,
+  lastAsking,
+  toChapters,
   toMoments,
   type StoryPeriod,
 } from '#server/utils/log-story'
 
+const DAY_MS = 24 * 60 * 60 * 1000
 const MAX_STORY_LOGS = 4000
+const MAX_CHAPTERS = 400
 
-/** This period plus the one before it, which signals are measured against. */
+/** This period, the one before it (signals are measured against it), and earlier stories. */
 export async function loadStoryRecord(userId: string, period: StoryPeriod, now: Date) {
-  const since = new Date(now.getTime() - 2 * STORY_PERIOD_DAYS[period] * 24 * 60 * 60 * 1000)
+  const stories = await models.Log.findAll({
+    attributes: ['event', 'text', 'metadata', 'createdAt'],
+    where: { userId, event: { [Op.in]: STORY_CHAPTER_EVENTS } },
+    order: [['createdAt', 'DESC']],
+    limit: MAX_CHAPTERS,
+  })
+  const chapters = toChapters(stories)
+
+  // Reach back to the last question too, or "what was written next" would be
+  // the first entry that happened to be loaded
+  const asking = lastAsking(chapters)
+  const since = new Date(Math.min(
+    now.getTime() - 2 * STORY_PERIOD_DAYS[period] * DAY_MS,
+    asking ? asking.at.getTime() : Infinity
+  ))
 
   const logs = await models.Log.findAll({
     attributes: ['event', 'text', 'metadata', 'context', 'createdAt'],
     where: {
       userId,
-      event: { [Op.in]: [...new Set([...STORY_SOURCE_EVENTS, ...STORY_CHAPTER_EVENTS, ...MACHINE_TEXT_EVENTS])] },
+      event: { [Op.in]: [...new Set([...STORY_SOURCE_EVENTS, ...MACHINE_TEXT_EVENTS])] },
       // A note row can be created long before it is written (see momentTime)
       [Op.or]: [{ createdAt: { [Op.gte]: since } }, { updatedAt: { [Op.gte]: since } }],
     },
@@ -39,13 +57,14 @@ export async function loadStoryRecord(userId: string, period: StoryPeriod, now: 
     limit: MAX_STORY_LOGS,
   })
 
-  const chapters = logs
-    .filter((l) => STORY_CHAPTER_EVENTS.includes(l.event) && l.text)
-    .slice(0, 6)
-    .reverse()
-    .map((l) => ({ at: l.createdAt, text: l.text as string }))
-
-  return { moments: toMoments(logs), chapters }
+  let moments = toMoments(logs)
+  if (logs.length === MAX_STORY_LOGS) {
+    // The cap cut the earlier period short. Half a period would read as a
+    // change in rhythm, so compare with nothing instead.
+    const start = now.getTime() - STORY_PERIOD_DAYS[period] * DAY_MS
+    moments = moments.filter((m) => m.at.getTime() >= start)
+  }
+  return { moments, chapters }
 }
 
 /**

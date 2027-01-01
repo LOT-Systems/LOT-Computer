@@ -11,7 +11,7 @@
 ```
 DOCUMENT        LOG-SYSTEM
 STATUS          BUILT AND TESTED ON BRANCH. NOT DEPLOYED.
-REVISION        2026-12-31
+REVISION        2027-01-01
 SCOPE           LOG ENTRY · COMMANDS · /story · /system · FOLLOW-UP LOOP
 AUTHORITY       S-2 // VADIK MARMELADOV
 ```
@@ -100,6 +100,7 @@ DETECT     peak · low · tone · spike · rhythm
    ▼
 COMPRESS   ≤ 24 moments spread over the period
            + up to 6 earlier chapters
+           + the last question and what was written next
    ▼
 WRITE      AI engine (Together AI preferred)
            offline story if no engine answers
@@ -146,10 +147,36 @@ first settings, not tuned on live data.
 ### 4.4 Compression
 
 A long period is cut into 24 slices and the fullest moment is kept from each,
-so a year reads as a year and not as its last two weeks. Earlier stories join
-as chapters: weeks feed months, months feed the year.
+so a year reads as a year and not as its last two weeks.
 
-### 4.5 Where the story appears
+Earlier stories join as chapters (`selectChapters`):
+
+- Shorter stories from inside the period: days feed a week, weeks a month,
+  months a year. One from each fifth of the period, the longest-reaching first.
+- The last story of the same length.
+
+At most 4,000 records are read. If an operator has more, the period before is
+left out of the comparison, so a cut-off period is never read as a change.
+
+### 4.5 The question and the answer
+
+Every story ends in one question. The next story, of any length, receives that
+question and the first entry written after it (`findLoop`).
+
+| Written since the question | The story engine is told |
+|---|---|
+| An entry | If it answers, carry it into the story and go one step further. If not, leave it |
+| Nothing | Do not mention it |
+
+It is always told not to ask the same question twice. The offline story does
+not repeat its last question either.
+
+The entry that asked for a story is often saved a few seconds after it. To keep
+it from being taken for the answer, each story stores the length and a SHA-256
+hash of that entry (`metadata.asked`), not its text. Words added to the same
+entry afterwards do count as an answer.
+
+### 4.6 Where the story appears
 
 The story is its own Log record, shown as `STORY:` directly below the entry
 being written, with its readings (chapter, period, peak, low). It is still
@@ -162,7 +189,7 @@ story still appears and the open editor is not touched.
 Entries written before this revision may contain a story after 📖. They are
 left as they are; the engine removes that text before compressing.
 
-### 4.6 If something fails
+### 4.7 If something fails
 
 | Condition | Result |
 |---|---|
@@ -220,20 +247,21 @@ own records. They are dormant (section 9, item 1).
 ## 7. Verification
 
 ```
-npm run test:log      35 tests, no server, database or key needed
+npm run test:log      41 tests, no server, database or key needed
 ```
 
-Results on 2026-12-31:
+Results on 2027-01-01:
 
 | Check | Result |
 |---|---|
-| `npm run test:log` | 35 of 35 pass |
+| `npm run test:log` | 41 of 41 pass |
 | Server and client builds | Pass |
 | Server type check | 0 errors |
 | Client type check | 103 errors, the same ones as before this revision |
-| Compiled server, temporary PostgreSQL, Chromium, desktop and phone width | `/system`, `/arcade`, `/story` pass |
+| Compiled server, temporary PostgreSQL, Chromium, stand-in AI engine | 9 of 9 pass: `/system`, three stories, question and answer carried between them |
+| Operator with 4,150 records, same rhythm in both years, `/story year` | No false `RHYTHM` |
 
-Level engine on one test operator (827 activities, 4 empty rows, a seven-day
+Level engine on one test operator, 2026-12-31 (827 activities, 4 empty rows, a seven-day
 run 60 days ago), before and after this revision:
 
 | Reading | Before | After |
@@ -242,9 +270,9 @@ run 60 days ago), before and after this revision:
 | `LEVEL` | 90 | 96 |
 | `ACHIEVED` | 1 of 14 | 6 of 14 |
 
-The browser run used the offline story, because no AI key was available. The AI
-path was last run on 2026-12-25 against a stand-in engine. Reload, the owner
-check and Ctrl+Enter were last checked in the browser on 2026-12-30.
+The stand-in engine records the prompt and returns fixed text, so this run
+checks what the AI is given, not how well it writes. `/arcade` and phone width
+were last checked in the browser on 2026-12-31, the owner check on 2026-12-30.
 
 The browser run was done by hand and is not in the repository. **Story quality
 with the live Together AI model has not been checked.**
@@ -275,6 +303,9 @@ with the live Together AI model has not been checked.**
 | "Gentle With Self" read one of the two self-care event names (fixed 2026-12-31) | Practices stored as `self_care_complete` did not count |
 | Check-in quest promised +10 XP (fixed 2026-12-31) | It gives 1. The text now says so |
 | `/story` ignored the entry being written (fixed 2026-12-31) | A first entry was answered with "holds 0 entries" |
+| Earlier stories were cut to 300 characters, which removed the closing question (fixed 2027-01-01) | The engine did not know what it had asked, and could not use the answer |
+| The newest 6 stories were used whatever their length (fixed 2027-01-01) | A year could be built on six stories from the same week |
+| The 4,000-record limit cut the earlier period short (fixed 2027-01-01) | Active operators could be told they were "busier" when nothing had changed |
 
 ## 9. Open items — S-2 decision required
 
@@ -289,11 +320,14 @@ with the live Together AI model has not been checked.**
    without a login. Recommend removing the
    previews or requiring admin access.
 3. **Merge, or this work repeats.** The scheduled task starts from `master` each
-   day and `master` has not changed since 2026-11-17. 149 branches named
+   day and `master` has not changed since 2026-11-17. 150 branches named
    `claude/youthful-ritchie-*` exist, most of them rebuilding this feature.
-   This branch continues 2026-12-30 and takes the separate story record from
+   This branch continues 2026-12-31 and takes the separate story record from
    the 12-27 and 12-28 builds. Those branches need no merge of their own.
-4. **Merge order.** `claude/charming-albattani-70i3ws` repairs the System tab
+4. **Merge order.** `claude/quantum-engine-widgets-RgFfC` holds the other daily
+   work (191 commits ahead of `master`). Against it, this branch conflicts only
+   in `docs/benchmark/LOT-LEDGER.md`: keep the lines from both.
+   `claude/charming-albattani-70i3ws` repairs the System tab
    widgets and overlaps with this branch: conflicts in `RecipeWidget.tsx`,
    `intentionEngine.ts`, `api.ts` and `scheduled-jobs.ts`. On this branch alone,
    the Dashboard and Bioethics widget groups can still show "Failed to load".
