@@ -3595,6 +3595,57 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'physio_sync_lock') {
+          const recoveryVelocityHours = log.metadata?.recoveryVelocityHours as number | undefined
+          const circadianWindows = log.metadata?.circadianWindows as number | undefined
+          const status = log.metadata?.status as string | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="PHYSYNC:" blockView>
+                <div className="uppercase tracking-widest mb-4">PHYSIOLOGICAL SYNC LOCK</div>
+                {recoveryVelocityHours !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">RECOVERY H</span>
+                    <span className="tabular-nums">{recoveryVelocityHours}</span>
+                  </div>
+                )}
+                {circadianWindows !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">CIRCADIAN WINDOWS</span>
+                    <span className="tabular-nums">{circadianWindows}</span>
+                  </div>
+                )}
+                {status !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">STATUS</span>
+                    <span className="tabular-nums">{status}</span>
+                  </div>
+                )}
+              </Block>
+            </LogContainer>
+          )
+        } else if (log.event === 'log_field_density') {
+          const entryCount = log.metadata?.entryCount as number | undefined
+          const typeCount = log.metadata?.typeCount as number | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="LOGDENS:" blockView>
+                <div className="uppercase tracking-widest mb-4">LOG FIELD DENSITY</div>
+                {entryCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">ENTRIES 24H</span>
+                    <span className="tabular-nums">{entryCount}</span>
+                  </div>
+                )}
+                {typeCount !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">EVENT TYPES</span>
+                    <span className="tabular-nums">{typeCount}</span>
+                  </div>
+                )}
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event === 'recovery_intelligence_arc') {
           const velocityHours = log.metadata?.velocityHours as number | undefined
           const negMoodCount = log.metadata?.negMoodCount as number | undefined

@@ -3428,6 +3428,36 @@ export function analyzeIntentions(): IntentionPattern[] {
     }
   }
 
+  // Pattern 152 (v114): physio-sync-lock — recovery-intelligence-arc (P151) + circadian-signal-lock (P143)
+  // both active. Restoration is landing inside a stable circadian rhythm. Physiological cohort sync.
+  const p151 = patterns.find(p => p.pattern === 'recovery-intelligence-arc')
+  const p143 = patterns.find(p => p.pattern === 'circadian-signal-lock')
+  if (p151 && p143) {
+    const syncBonus = Math.min((p151.confidence - 0.65 + p143.confidence - 0.70) * 0.4, 0.1)
+    patterns.push({
+      pattern: 'physio-sync-lock',
+      confidence: Math.min(0.72 + syncBonus, 0.86),
+      suggestedWidget: 'systemProgress',
+      suggestedTiming: 'passive',
+      reason: `PHYSYNC: Physiological sync lock — recovery arc completed inside a stable circadian rhythm. Body and schedule agree. Restoration is durable, not incidental.`
+    })
+  }
+
+  // Pattern 153 (v114): log-field-density — 8+ log-sourced signals across 3+ distinct event types in 24h.
+  const oneDayMs153 = 24 * 60 * 60 * 1000
+  const logSig153 = signals.filter(s => s.source === 'log' && now - s.timestamp < oneDayMs153)
+  const logTypes153 = new Set(logSig153.map(s => s.signal))
+  if (logSig153.length >= 8 && logTypes153.size >= 3) {
+    const densityBonus = Math.min((logSig153.length - 8) * 0.01, 0.08)
+    patterns.push({
+      pattern: 'log-field-density',
+      confidence: Math.min(0.70 + densityBonus, 0.82),
+      suggestedWidget: 'memory',
+      suggestedTiming: 'passive',
+      reason: `LOGDENS: Log field density — ${logSig153.length} log signals across ${logTypes153.size} event types in 24h. The Log is the primary sensor; field entries are feeding the engine directly.`
+    })
+  }
+
   // Compute accumulative user index from all widget signals
   const userIndex = computeUserIndex(signals)
 
@@ -4064,6 +4094,10 @@ export const WIDGET_DEPENDENCY_MAP: Record<string, string[]> = {
   quantumPresenceCrystalNode: ['qos', 'cohort', 'intentions', 'journal', 'log', 'energy'],
   totalFieldCoherenceNode:    ['mood', 'memory', 'planner', 'intentions', 'selfcare', 'journal', 'energy', 'cohort', 'qos', 'log'],
   recoveryIntelligenceNode:   ['mood', 'selfcare', 'journal', 'energy', 'log'],
+
+  // ── v114 nodes (P152–P153) ──────────────────────────────────────────────────────
+  physioSyncLockNode:         ['mood', 'selfcare', 'journal', 'energy', 'log', 'qos'],
+  logFieldDensityNode:        ['log', 'memory', 'journal', 'energy'],
 }
 
 /**
@@ -6498,6 +6532,31 @@ export function recordRecoveryIntelligenceArc(negMoodCount: number, careCount: n
     recoveryVelocityMs,
     arc: 'FELT→TENDED→RECOVERED→REFLECTED',
     loopStatus: 'COMPLETE',
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Record a physio-sync-lock event — recovery arc completed inside a stable circadian rhythm.
+ * Feeds P152 reporting.
+ */
+export function recordPhysioSyncLock(recoveryVelocityHours: number, circadianWindows: number) {
+  recordSignal('selfcare', 'physio_sync_lock', {
+    recoveryVelocityHours,
+    circadianWindows,
+    status: 'SYNCED',
+    hour: new Date().getHours(),
+  })
+}
+
+/**
+ * Record a log-field-density event — dense multi-type Log entry activity in 24h.
+ * Feeds P153 reporting.
+ */
+export function recordLogFieldDensity(entryCount: number, typeCount: number) {
+  recordSignal('log', 'log_field_density', {
+    entryCount,
+    typeCount,
     hour: new Date().getHours(),
   })
 }
