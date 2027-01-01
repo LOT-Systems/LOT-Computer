@@ -23,3 +23,4 @@ Append-only index of every Benchmark session. One line per run.
 | 2026-12-28 | LOT-SR-20261228-01 | VERIFICATION | LOT® Mail v1.4 · adopted jxqtfg, no code change · 39/39 API · 12/12 browser · awaiting merge to master | — |
 | 2026-12-29 | LOT-SR-20261229-01 | ENGINEERING | LOT® Mail v1.5 · adopted g0bgj7, no rebuild · Connect opens the private thread · surnames → initial in Cohort and Connect · suspended members removed from Connect · Patterns member link fixed · 33/33 API · 8/8 browser · awaiting merge to master | — |
 | 2026-12-31 | LOT-SR-20261231-01 | VERIFICATION | LOT® Mail v1.5 · adopted z1lpnf, no code change · migration checked on new and existing table · 23/23 API · 10/10 browser · awaiting merge to master | — |
+| 2027-01-01 | LOT-SR-20270101-01 | VERIFICATION | LOT® Mail v1.5 · adopted jiwua2, no code change · 19/19 API · 13/13 browser · awaiting merge to master | — |
