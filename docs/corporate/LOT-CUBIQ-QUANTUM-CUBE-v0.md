@@ -941,6 +941,18 @@ entry — never editing or removing a prior one.
   NUDGE was felt.
   Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R38.md, Section 08.
 
+  USE CASE 39 — THE WASH DAY                                2027-01-01
+  ─────────────────────────────────────────────────────────────────
+  A retired postal worker, 63, Usership tier, who washes and mends clothes
+  for the neighbours. The folding table stands over the washing machine and
+  shakes for most of the morning. A rare moment arrives while the drum
+  turns: the cube does nothing and keeps its spring relaxed, and jumps when
+  the drum stops to change direction. That is why R39 matters here: before
+  it, the cube gave up after 10 s. Proves that a notification can wait
+  without anyone noticing that it waits. A NUDGE on a shaking table is
+  probably not felt, and the cube still books it as done.
+  Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R39.md, Section 08.
+
 --------------------------------------------------------------------------------
 08 // BRAND
 --------------------------------------------------------------------------------
