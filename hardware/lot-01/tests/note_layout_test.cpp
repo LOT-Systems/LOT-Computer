@@ -10,6 +10,11 @@ static std::string flat(const note::Layout& L) {
   for (int i = 0; i < L.lines; i++) { if (i) s += "|"; s += L.line[i]; }
   return s;
 }
+static std::string cells(const std::string& utf8) {
+  char b[256];
+  note::toCells(utf8.c_str(), b, sizeof b);
+  return b;
+}
 static bool inBox(const note::Layout& L) {
   if (L.lines > note::MAX_LINES || L.y < note::Y0) return false;
   for (int i = 0; i < L.lines; i++) if ((int)strlen(L.line[i]) * 6 * L.size > note::BOX_W) return false;
@@ -32,8 +37,34 @@ int main() {
   is("   ", 3, "");
   is("Rain at 5\xE2\x80\xA6", 3, "Rain|at|5...");              // server ellipsis
   is("Don\xE2\x80\x99t rush \xE2\x80\x94 rest", 3, "Don't|rush -|rest");
-  is("21\xC2\xB0" "C", 3, "21C");
-  is("\xD0\x9A\xD0\xBE", 3, "??");                              // Cyrillic: not in the built-in font (FW-10)
+  // FW-10. want() turns UTF-8 into the cells the screen gets; each letter must be one cell, never '?'.
+  is("21°C", 3, cells("21°C").c_str());
+  is("Время кофе!", 3, (cells("Время") + "|" + cells("кофе!")).c_str());
+  is("Сухой воздух. Выпейте воды.", 2, (cells("Сухой") + "|" + cells("воздух.") + "|" + cells("Выпейте") + "|" + cells("воды.")).c_str());
+  is("Coffee time! ☕️", 3, "Coffee|time!");
+  is("☕", 3, "?");                                               // never an empty screen after a buzz
+  is("日本", 3, "??");
+  const std::string letters = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюяІЇЄҐіїєґ";
+  ok(cells(letters).size() == letters.size() / 2 && cells(letters).find('?') == std::string::npos, "all 74 Russian and Ukrainian letters: one cell each");
+  ok(cells("\xD0\xB8\xCC\x86\xD0\x98\xCC\x86\xD0\xB5\xCC\x88") == cells("йЙе"), "й from two code points; other loose accents dropped");
+  bool distinct = true;
+  for (size_t i = 0; i < letters.size(); i += 2) for (size_t j = 0; j < i; j += 2) {
+    const std::string a = letters.substr(i, 2), b = letters.substr(j, 2);
+    if (cells(a) == cells(b)) { distinct = false; printf("  same cell: %s %s\n", a.c_str(), b.c_str()); }
+  }
+  ok(distinct, "no two of them share a cell");
+  bool latin = true;
+  for (int cp = 0xC0; cp < 0x180; cp++) {
+    const char u[3] = {char(0xC0 | cp >> 6), char(0x80 | (cp & 63)), 0};
+    const std::string c = cells(u);
+    latin = latin && c.size() == 1 && c != "?";
+  }
+  ok(latin, "192 accented Latin letters: one cell each");
+  ok(cells("Żółć À Š") == "Z\xA2lc A S", "accent dropped where the font has none");
+  int px = 0, out = 0;
+  for (const char c : cells("Щ")) note::drawCell((unsigned char)c, 10, 20, 3, [&](int x, int y, int w, int h) {
+    px += w * h; out += x < 10 || y < 20 || x + w > 25 || y + h > 44; }, [&](int, int, unsigned char, int) { out++; });
+  ok(px == 9 * 24 && !out, "own glyph is drawn in full and inside its cell");
   is("bad\xE2\x80", 3, "bad?");                                 // truncated UTF-8 must not read past the end
   is("Supercalifragilisticexpialidocious", 1, "Supercalifragilistic|expialidocious");
 

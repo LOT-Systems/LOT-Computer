@@ -61,7 +61,7 @@ jobs:
           python3 hardware/lot-01/tests/ota_test.py
       - name: Partition table (FW-14)
         run: python3 hardware/lot-01/tools/check_partitions.py
-      - name: RV-3028 CLKOUT driver (FW-03, C++)
+      - name: RV-3028 screen clock and time of day (FW-03, FW-21, C++)
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -I hardware/lot-01/firmware/src \
             hardware/lot-01/tests/rv3028_test.cpp -o /tmp/rv && /tmp/rv
@@ -81,6 +81,8 @@ jobs:
         run: |
           g++ -std=c++11 -Wall -Wextra -Werror -fsanitize=address,undefined -I hardware/lot-01/firmware/src \
             hardware/lot-01/tests/note_layout_test.cpp -o /tmp/nl && /tmp/nl
+      - name: Own letters of the note font match their drawing (FW-10, Session 17)
+        run: python3 hardware/lot-01/tools/gen_font.py --check
       - name: KiCad symbol library vs netlist
         run: python3 hardware/lot-01/tools/gen_kicad_sym.py --check && git diff --exit-code hardware/lot-01/pcb/lib/
       - name: Generated schematic matches the netlist (Session 10)

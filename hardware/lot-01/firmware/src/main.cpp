@@ -77,6 +77,25 @@ static void lcdVcomSetup() {
   }
 }
 
+// The RTC also keeps the time (FW-21). The ESP32 clock is lost with a restart and drifts in deep sleep.
+static bool timeFromRtc = false;
+static void clockFromRtc() {
+  WireBus<rv3028::ADDR> bus;
+  uint32_t t;
+  timeFromRtc = rtcState <= rv3028::OK_WRITTEN && rv3028::readUnix(bus, t) && t >= copyq::CLOCK_SET;
+  if (!timeFromRtc) return;              // keep the ESP32 clock: after deep sleep it is still roughly right
+  const timeval tv = {(time_t)t, 0};
+  settimeofday(&tv, nullptr);
+}
+
+static void clockFromSite(uint32_t t) {
+  if (t < copyq::CLOCK_SET) return;
+  const timeval tv = {(time_t)t, 0};
+  settimeofday(&tv, nullptr);
+  WireBus<rv3028::ADDR> bus;
+  rv3028::setUnix(bus, t);
+}
+
 // ---------------------------------------------------------------- pins that must keep their level in deep sleep
 // A GPIO floats in deep sleep unless it is held. DISP is the one you can see: when it is LOW the Sharp panel shows an
 // all-white screen, so the note would vanish between wakes. The others stop a floating line from running the motor,
@@ -119,10 +138,12 @@ static void drawNote(const String& text, const String& footer) {
   lcd.clearDisplay();
   lcd.setTextColor(0);         // black on reflective silver-white
   lcd.setTextWrap(false);      // note_layout.h has already wrapped the text
-  lcd.setTextSize(L.size);
   for (uint8_t i = 0; i < L.lines; i++) {
-    lcd.setCursor(note::X0, L.y + i * note::pitch(L.size));
-    lcd.print(L.line[i]);
+    int x = note::X0;
+    for (const char* p = L.line[i]; *p; p++, x += 6 * L.size)
+      note::drawCell((unsigned char)*p, x, L.y + i * note::pitch(L.size), L.size,
+                     [](int px, int py, int w, int h) { lcd.fillRect(px, py, w, h, 0); },
+                     [](int px, int py, unsigned char c, int size) { lcd.drawChar(px, py, c, 0, 0, size); });
   }
   lcd.setTextSize(1);
   lcd.setCursor(note::X0, 114);
@@ -288,7 +309,8 @@ static bool consoleLine() {
       Serial.println("OK token");
     } else if (line == "status") {
       { WireBus<bq25120a::ADDR> cb; chgState = bq25120a::readStatus(cb, chg); }
-      Serial.printf("LOT-01 fw=%s boot=%u rtc=%u chg=%s/%u ssid=%s token=%s\n", LOT_FW_VERSION, bootCount, (unsigned)rtcState,
+      Serial.printf("LOT-01 fw=%s boot=%u rtc=%u time=%lu%s chg=%s/%u ssid=%s token=%s\n", LOT_FW_VERSION, bootCount, (unsigned)rtcState,
+                    (unsigned long)time(nullptr), timeFromRtc ? "/rtc" : "",
                     bq25120a::label(chg.charge), (unsigned)chgState,
                     nvs.getString(NVS_SSID, "-").c_str(),
                     nvs.getString(NVS_TOKEN, "").isEmpty() ? "missing" : "set");
@@ -298,7 +320,7 @@ static bool consoleLine() {
       Serial.println(r == bq25120a::OK ? "OK ship (lift off the dock; dock to wake)"
                      : r == bq25120a::ERR_ON_DOCK ? "ERR ship: on dock" : "ERR ship: charger");
     } else if (line.startsWith("note ")) {       // bench: draw without the site
-      drawNote(line.substring(5, 5 + MSG_MAX), "TEST"); Serial.println("OK note");
+      drawNote(line.substring(5), "TEST"); Serial.println("OK note");
     } else if (line == "buzz") {
       buzz(1); Serial.printf("OK buzz %u mV\n", (unsigned)haptic::outputMv(haptic::duty(haptic::DRIVE_MV)));
     } else if (line == "i2c") {
@@ -468,6 +490,7 @@ void setup() {
   digitalWrite(PIN_CHG_CD, HIGH);    // BQ25120A active-battery mode: I²C on (charger pulls it low on the dock)
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
   lcdVcomSetup();                    // FW-03: before the first lcd.refresh()
+  clockFromRtc();                    // FW-21: before keepCopy() dates a press
 
   if (cause == ESP_SLEEP_WAKEUP_UNDEFINED) serialConsole(3000); // cold boot: 3 s provisioning window
 
@@ -504,10 +527,7 @@ void setup() {
       reachedSite = true;
       nextPollS = m.nextPollS;
       update = m.update;
-      if (m.serverTime >= copyq::CLOCK_SET) {   // the clock runs on in deep sleep; it dates presses made offline
-        const timeval tv = {(time_t)m.serverTime, 0};
-        settimeofday(&tv, nullptr);
-      }
+      clockFromSite(m.serverTime);      // dates the presses made offline
       if (m.has && m.id != lastId) {
         takePress();                   // pressed before the new note came: copy the note the finger meant
         lastId = m.id;

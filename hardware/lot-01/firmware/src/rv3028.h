@@ -50,4 +50,50 @@ Result ensureClkout1Hz(Bus& bus) {
   if (r == OK_WRITTEN && (!bus.read(REG_CLKOUT, cur) || cur != want)) r = ERR_VERIFY;
   return r;
 }
+
+// ---- Time of day (FW-21, Session 17) ----
+// 0x1B…0x1E is a free-running 32-bit count of seconds, lowest byte first. PORF (status bit 0) is set when the chip lost
+// its supply and stays set until it is cleared, so it says whether the count means anything. Sources: application manual
+// rev 1.1 (registers, PORF), Linux rtc-rv3028.c (PORF). The calendar registers are not used.
+constexpr uint8_t REG_UNIX0 = 0x1B, ST_PORF = 0x01;
+
+template <class Bus>
+bool readRaw(Bus& bus, uint32_t& t) {
+  t = 0;
+  for (uint8_t i = 0; i < 4; i++) {
+    uint8_t b;
+    if (!bus.read(REG_UNIX0 + i, b)) return false;
+    t |= (uint32_t)b << (8 * i);
+  }
+  return true;
+}
+
+// False if the bus fails or the chip lost its time. The count is not frozen while it is read, so a second can tick
+// between two bytes: only two equal readings in a row are accepted.
+template <class Bus>
+bool readUnix(Bus& bus, uint32_t& t) {
+  uint8_t st;
+  if (!bus.read(REG_STATUS, st) || (st & ST_PORF)) return false;
+  uint32_t a, b;
+  if (!readRaw(bus, a)) return false;
+  for (uint8_t i = 0; i < 3; i++) {
+    if (!readRaw(bus, b)) return false;
+    if (a == b) { t = a; return true; }
+    a = b;
+  }
+  return false;
+}
+
+// PORF is cleared last and only after the time reads back, so the first setting after a power loss
+// cannot be half done and look valid. A later correction cut off half way is repaired by the next pull.
+template <class Bus>
+bool setUnix(Bus& bus, uint32_t t) {
+  uint8_t st;
+  uint32_t now;
+  if (!bus.read(REG_STATUS, st)) return false;
+  if (!(st & ST_PORF) && readUnix(bus, now) && now - t + 1 <= 2) return true;   // within a second: leave it alone
+  for (uint8_t i = 0; i < 4; i++) if (!bus.write(REG_UNIX0 + i, (uint8_t)(t >> (8 * i)))) return false;
+  if (!readRaw(bus, now) || now - t > 2) return false;
+  return bus.write(REG_STATUS, 0);   // these are flags: writing 0 clears them, and we use none of the others
+}
 }  // namespace rv3028
