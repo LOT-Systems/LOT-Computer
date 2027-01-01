@@ -21,7 +21,7 @@ export interface Qi46ReadoutStatView {
 }
 
 export interface Qi46SwitchGate {
-  id: 'migration' | 'copy' | 'flag'
+  id: 'migration' | 'copy' | 'flag' | 'hearing'
   label: string
   done: boolean
 }

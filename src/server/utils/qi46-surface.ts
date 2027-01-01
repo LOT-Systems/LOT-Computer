@@ -72,7 +72,7 @@ export function planQi46MemorySurface(
   const prelude = [
     systemPrompt,
     'Apply this voice only to the tone of one Memory question and its answer options.',
-    'Keep it a self-care question. Do not mention the voice, the registers, or this person’s state.',
+    'Keep it a self-care question, unless this person may be at risk: then the question points to a real person they can reach. Do not mention the voice, the registers, or this person’s state.',
     '',
   ].join('\n')
   return { active: true, vector, calibration, prelude }

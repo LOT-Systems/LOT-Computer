@@ -8,7 +8,7 @@
 
 /**
  * QI·46 admin read-out card. Read-only. Calls /admin-api/qi46/readout and
- * shows the HELD rate plus the three switch-on gates. Labels only: no text,
+ * shows the HELD rate plus the four switch-on gates. Labels only: no text,
  * no user ids. Rendered for admins only (the route is admin-guarded too).
  */
 

@@ -8,7 +8,7 @@
 
 # QI·46 — NODE 1
 ## Being Vector · Humanoid Calibration · COSMO® Gate
-### Engine Specification v0.25 · extends `LOT_QI46_ENGINE.md` (v0.2)
+### Engine Specification v0.26 · extends `LOT_QI46_ENGINE.md` (v0.2)
 ### Node 1 assembled 2026-11-15 · Node 2 assembled 2026-11-16 · Node 3 assembled 2026-11-17 · Node 5 assembled 2026-11-18 · Node 6 prep assembled 2026-11-19 · Node 7 prep assembled 2026-11-20 · F4 ideation hardening 2026-11-21 · F12 language coverage prep 2026-11-22 · Admin read-out panel 2026-11-23 · Per-person signal line + Phase 0 corpus fold-in 2026-11-25 · Phase 0.2 corpus lexicon v1 2026-11-26
 
 ---
@@ -24,9 +24,9 @@ NODE           7 of N  — Beta read-out prepped · F4 ideation hardening · F12
 ENGINE         QI·46   — Quantum Intelligence, Generation 46
 CODENAME       SELFWARE
 PHASE          0 — Corpus Assembly (no subscriber exposure)
-CODE           src/server/utils/qi46.ts   (v0.21.0-f46) · qi46-feeling.ts · qi46-needs.ts · qi46-surface.ts · qi46-audit.ts · qi46-readout.ts · shared/constants/qi46.ts · shared/utils/qi46-readout-view.ts · shared/utils/qi46-person-view.ts · client Qi46ReadoutPanel.tsx · Qi46PersonLine.tsx · scripts/qi46/assemble-corpus.mjs · scripts/qi46/lexicon.mjs
+CODE           src/server/utils/qi46.ts   (v0.22.0-f49) · qi46-ideation.ts · qi46-feeling.ts · qi46-needs.ts · qi46-surface.ts · qi46-audit.ts · qi46-readout.ts · shared/constants/qi46.ts · shared/utils/qi46-readout-view.ts · shared/utils/qi46-person-view.ts · client Qi46ReadoutPanel.tsx · Qi46PersonLine.tsx · scripts/qi46/assemble-corpus.mjs · scripts/qi46/lexicon.mjs
 SMOKE TEST     scripts/qi46-smoke.mjs
-GATE           PASS — typecheck 0 errors · server + client build green · smoke 223/223
+GATE           PASS — typecheck 0 errors · server + client build green · smoke 230/230
 REVIEW         Migration 20261117120000 + Node 5 copy + QI46_SURFACE_MEMORY flag await Vadik
 AUTHORS        Vadik & Kuzya
 ```
@@ -722,6 +722,31 @@ Known limits: English only, closed word lists. On independent sentences it hears
 
 ---
 
+## 3w. F49 — THE QUIET WAYS PEOPLE SAY IT (assembled 2027-01-01)
+
+> *Silence from the scan is not safety.*
+
+The crisis scan had only been tested on sentences written by the sessions that built it. Two separate writers, who never saw the code, each wrote 60 crisis notes and 40 ordinary ones.
+
+| Set | Before | After | False alarms |
+|---|---|---|---|
+| A, used to widen the scan | 12 of 60 | 58 of 60 | 2 of 40 |
+| B, never tuned on, scored once | 12 of 60 | **18 of 60** | 2 of 40 |
+
+**18 of 60 is the fair number.** The scan misses about 7 in 10. A longer word list will not close that gap: set A learned its own sentences, and B shows how little carried over.
+
+| Change | Detail |
+|---|---|
+| `qi46-ideation.ts` | New indirect patterns: not waking, no future, burden, farewell, settling affairs, urges. They only add hits |
+| System prompt | Below elevated risk it now says: if their words suggest risk, ask them to reach a real person or a crisis line. Before, it said nothing |
+| Memory prelude | "Keep it a self-care question" now yields to that rule |
+| Fourth switch-on gate | "Crisis hearing accepted" on the admin card, with the 18 of 60. Open until Vadik decides. Like the other three, it reports and does not block |
+| Person line | Below elevated, it says a low reading does not mean the person is safe |
+
+Known limits: English only. Clauses are read one at a time, so meaning spread over two sentences is missed. No live model output was tested.
+
+---
+
 ## 4. NEXT NODES (self-assembly queue)
 
 | Node | Deliverable | Gate |
@@ -751,6 +776,8 @@ Known limits: English only, closed word lists. On independent sentences it hears
 | ~~F42~~ | ~~Feeling, loss and closeness read from the person's own words~~ | **ASSEMBLED 2026-12-29**. QI·46 only |
 | ~~F45~~ | ~~Whose feeling: other people's feelings, wishes and relief told apart~~ | **ASSEMBLED 2026-12-30**. QI·46 only |
 | ~~F46~~ | ~~Needs and values read from the person's own words~~ | **ASSEMBLED 2026-12-31**. QI·46 only |
+| ~~F49~~ | ~~Indirect crisis notes: independent test, wider scan, prompt and admin card made honest~~ | **ASSEMBLED 2027-01-01**. Hears 18 of 60 unseen notes |
+| **F50** | A crisis check that reads meaning, not words: a model reads the note, the word scan stays as a second lock | Vadik approves the model call and its cost. Needed before the closed beta |
 | **F47** | Question text also reaches the risk reading | Vadik decides: fixing it lowers some risk readings |
 | **F48** | Live Memory profile reads questions as answers | Vadik approves a change to the shared trait readers |
 | **F43** | The same misreading in the live Energy widget and summaries | Vadik approves a change to the shared analyzer |
@@ -761,7 +788,7 @@ Known limits: English only, closed word lists. On independent sentences it hears
 
 ---
 
-*QI·46 Engine Specification — v0.25 · Feeling reader + risk hearing + gate hardening*
+*QI·46 Engine Specification — v0.26 · Feeling reader + risk hearing + gate hardening*
 *LOT Systems Corporation — Los Angeles, CA*
 *Authored by Vadik & Kuzya*
-*Node 1 assembled: November 15, 2026 · Node 2 assembled: November 16, 2026 · Node 3 assembled: November 17, 2026 · Node 5 assembled: November 18, 2026 · Node 6 prep assembled: November 19, 2026 · Node 7 prep assembled: November 20, 2026 · F4 assembled: November 21, 2026 · F12 prep assembled: November 22, 2026 · Read-out panel assembled: November 23, 2026 · Signal line assembled: November 25, 2026 · Lexicon v1 assembled: November 26, 2026 · Voice-pair template assembled: November 28, 2026 · F25 assembled: December 21, 2026 · F29 assembled: December 22, 2026 · F32 assembled: December 23, 2026 · F33 + F31 assembled: December 24, 2026 · F35 assembled: December 25, 2026 · F37 assembled: December 26, 2026 · F38 assembled: December 27, 2026 · F40 assembled: December 28, 2026 · F42 assembled: December 29, 2026 · F45 assembled: December 30, 2026 · F46 assembled: December 31, 2026*
+*Node 1 assembled: November 15, 2026 · Node 2 assembled: November 16, 2026 · Node 3 assembled: November 17, 2026 · Node 5 assembled: November 18, 2026 · Node 6 prep assembled: November 19, 2026 · Node 7 prep assembled: November 20, 2026 · F4 assembled: November 21, 2026 · F12 prep assembled: November 22, 2026 · Read-out panel assembled: November 23, 2026 · Signal line assembled: November 25, 2026 · Lexicon v1 assembled: November 26, 2026 · Voice-pair template assembled: November 28, 2026 · F25 assembled: December 21, 2026 · F29 assembled: December 22, 2026 · F32 assembled: December 23, 2026 · F33 + F31 assembled: December 24, 2026 · F35 assembled: December 25, 2026 · F37 assembled: December 26, 2026 · F38 assembled: December 27, 2026 · F40 assembled: December 28, 2026 · F42 assembled: December 29, 2026 · F45 assembled: December 30, 2026 · F46 assembled: December 31, 2026 · F49 assembled: January 1, 2027*

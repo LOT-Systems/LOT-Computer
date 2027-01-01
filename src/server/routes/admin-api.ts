@@ -23,7 +23,7 @@ import { assembleQi46, hasQi46Consent, cosmoScreen, toCosmoAuditRow } from '#ser
 import { recordCosmoVerdict, listCosmoVerdicts, listQi46VerdictsForReadout } from '#server/utils/qi46-audit'
 import { summarizeQi46Verdicts, qi46SwitchGates } from '#server/utils/qi46-readout'
 import { qi46SurfaceFlag } from '#server/utils/qi46-surface'
-import { QI46_COPY_APPROVED } from '#shared/constants/qi46'
+import { QI46_COPY_APPROVED, QI46_HEARING } from '#shared/constants/qi46'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -490,6 +490,7 @@ export default async (fastify: FastifyInstance) => {
         migration: available,
         copyApproved: QI46_COPY_APPROVED,
         surfaceFlag: qi46SurfaceFlag(),
+        hearingAccepted: QI46_HEARING.accepted,
       })
       return { available, ...summarizeQi46Verdicts(rows, { source, days }), gates }
     }

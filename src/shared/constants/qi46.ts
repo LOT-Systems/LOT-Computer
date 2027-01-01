@@ -12,6 +12,11 @@
 // Flipping this one flag is the whole release step for Node 5.
 export const QI46_COPY_APPROVED = false
 
+// F49 (2027-01-01): how many crisis notes the scan heard in independent set B, which it
+// was never tuned on. `accepted` is a human decision (Vadik). It is shown on the admin
+// card and does not switch anything by itself.
+export const QI46_HEARING = { heard: 18, of: 60, accepted: false } as const
+
 export const QI46_COPY = {
   label: 'Calibrate me:',
   on: 'On',

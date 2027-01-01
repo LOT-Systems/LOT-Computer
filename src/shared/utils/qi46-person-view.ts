@@ -74,6 +74,7 @@ export function qi46PersonView(r: Qi46PersonResponse | null | undefined): Qi46Pe
   return {
     line: `Consent · ${count} ${count === 1 ? 'signal' : 'signals'} · ${conf}% confidence · risk ${risk} · lead ${lead}`,
     signals,
-    note: null,
+    // F49: the scan misses most indirect notes, so silence is never shown as safety.
+    note: risk === 'elevated' ? null : 'The scan misses most indirect signs of crisis. A low reading does not mean this person is safe.',
   }
 }

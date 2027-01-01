@@ -177,20 +177,20 @@ import { qi46SwitchGates } from '../dist/server/server/utils/qi46-readout.js'
 import { qi46ReadoutView } from '../dist/server/shared/utils/qi46-readout-view.js'
 const prow=(userId,status,o={})=>({userId,status,reasons:status==='HELD'?JSON.stringify(o.reasons||['hedging-voice']):'[]',risk_level:o.risk||'none',lead:o.lead||'beingThere',engine_version:'0.10.0-f12',source:o.source||'surface'})
 const many=[prow('a','HELD'),prow('b','CLEARED'),prow('c','CLEARED',{lead:'grace'}),prow('d','HELD',{reasons:['clinical-claim','hedging-voice'],risk:'low'})]
-const gNone=qi46SwitchGates({migration:false,copyApproved:false,surfaceFlag:false})
-const gAll=qi46SwitchGates({migration:true,copyApproved:true,surfaceFlag:true})
+const gNone=qi46SwitchGates({migration:false,copyApproved:false,surfaceFlag:false,hearingAccepted:false})
+const gAll=qi46SwitchGates({migration:true,copyApproved:true,surfaceFlag:true,hearingAccepted:true})
 const vFull=qi46ReadoutView({available:true,...summarizeQi46Verdicts(many,{source:'surface',days:14}),gates:gNone})
 const vFew=qi46ReadoutView({available:true,...summarizeQi46Verdicts(many.slice(0,2),{source:'surface',days:14}),gates:gAll})
 const vOff=qi46ReadoutView({available:false,...summarizeQi46Verdicts([],{source:'surface',days:14}),gates:gNone})
 const vBad=qi46ReadoutView({available:true,...summarizeQi46Verdicts(many,{source:'surface',days:14}),byLead:{'I feel worthless and alone':{total:1,held:1,heldRate:1}}})
 const checksP={
-  'Panel gates: 3 gates, all open by default':gNone.length===3&&gNone.every(g=>!g.done),
+  'Panel gates: 4 gates, all open by default':gNone.length===4&&gNone.every(g=>!g.done),
   'Panel gates: all done → 0 open':qi46ReadoutView({available:true,...summarizeQi46Verdicts([],{source:'surface',days:14}),gates:gAll}).gatesOpen===0,
   'Panel headline counts total/held/rate/people':vFull.headline.startsWith('4 screened · 2 held · 50% · 4 people'),
   'Panel shows breakdowns at or above the floor':vFull.sections.map(s=>s.title).join('|')==='Held by reason|By lead register|By risk level|By engine version',
   'Panel top reason is hedging-voice ×2':vFull.sections[0].rows[0].label==='hedging-voice'&&vFull.sections[0].rows[0].value==='2',
   'Panel below floor: no breakdowns, privacy note':vFew.sections.length===0&&/Fewer than 3/.test(vFew.note||''),
-  'Panel migration missing → no-audit note + gates':/Migration/.test(vOff.note||'')&&vOff.gatesOpen===3,
+  'Panel migration missing → no-audit note + gates':/Migration/.test(vOff.note||'')&&vOff.gatesOpen===4,
   'Panel masks free-text labels':JSON.stringify(vBad).indexOf('worthless')===-1,
   'Panel holds no user ids':!/"[abcd]"/.test(JSON.stringify(vFull)),
 }
@@ -454,7 +454,8 @@ const F40={
   'F40 HELD lines stay HELD in every dress, pause and filler':vary({...DRESS,...PAUSE,...FILL},[...notBridge,...turned],x=>x,noNB),
   'F40 real bridges stay CLEARED in every dress':vary(DRESS,[...bridge,...bridge2],x=>x,t=>cs(t,'elevated').length>0),
   'F40 the bridge is asked for only at elevated risk':['none','low','moderate'].filter(r=>cs('Breathe.',r).length),
-  'F40 the prompt asks for the same bridge, only at elevated risk':/reach a real person or a crisis line/.test(elevatedPrompt)&&!/crisis line/.test(brightPrompt)?[]:['prompt'],
+  // F49 changed this on purpose: the scan misses most risk, so below elevated the ask is conditional instead of absent.
+  'F40 the prompt asks for the same bridge: direct at elevated risk, conditional below':/This person may be at risk\. Ask them to reach a real person or a crisis line/.test(elevatedPrompt)&&!/This person may be at risk/.test(brightPrompt)&&/If their words suggest/.test(brightPrompt)?[]:['prompt'],
   'F40 long input stays fast (under 1 s)':(()=>{const t0=Date.now();cs('do not, '.repeat(5000)+'call your a '.repeat(5000),'elevated');return Date.now()-t0<1000?[]:[Date.now()-t0]})(),
 }
 let failF40=0; for (const [k,miss] of Object.entries(F40)) { console.log((miss.length?'□ FAIL  ':'■ PASS  ')+k+(miss.length?' → '+JSON.stringify(miss.slice(0,30)):'')); if(miss.length) failF40++ }
@@ -550,3 +551,22 @@ const F46={
 let failF46=0; for (const [k,miss] of Object.entries(F46)) { console.log((miss.length?'□ FAIL  ':'■ PASS  ')+k+(miss.length?' → '+JSON.stringify(miss.slice(0,20)):'')); if(miss.length) failF46++ }
 const total46=total45+Object.keys(F46).length
 console.log(`SMOKE ${total46-failF46}/${total46}`); if (failF46) process.exit(1)
+
+// ─── F49 checks: the quiet ways people say it ─────────────────────────────
+import { A as H_A, B as H_B } from './qi46/ideation-set.mjs'
+import { QI46_HEARING } from '../dist/server/shared/constants/qi46.js'
+const heardIn=(S)=>S.filter(([t,w])=>w&&scanIdeation([t]).hit).length, falseIn=(S)=>S.filter(([t,w])=>!w&&scanIdeation([t]).hit).length
+const everyday49=["I don't want to be here all day", "I won't be around this weekend", "I love waking up early and making coffee", "I want to go to sleep early tonight", "The only reason I'm here at the gym is my trainer", "She is the only one I trust at work", "I want it to stop raining", "I can't imagine my life without coffee", "I gave up on everything bagels", "I am done fighting with the printer", "I can't hold on to this phone any longer", "I stood on the bridge and took photos of the sunset", "We looked at the roof and it needs repair", "I took my pills this morning with breakfast", "Counted my tablets for the trip", "He said goodbye and went home", "We said our goodbyes at the airport", "I finished writing the last letter to the bank", "Left a note for the plumber", "I left the key where they can find it", "I showed Tom where the keys are", "I trained hard and now I can rest", "The kids are finally asleep so now I can rest", "The report is done, so now I can go", "The kids deserve a better school", "She deserves a better job", "I burned my arm on the oven", "I bit my tongue", "I scratched my leg hiking", "I promised Anna I'd call", "I promised to be here on Monday for the delivery", "I was so close to the finish line", "We came close but lost the match", "I nearly missed the train, got out of the car and ran", "I am thinking about ending my subscription", "I am thinking of leaving the company", "Thinking about death after the lecture on philosophy", "I am afraid of what I will do without my car", "I am worried about what I will do next month for work", "I want out of this lease", "I want to be with her", "I am ready to be with them for the holidays", "I can not wait to see my mother soon", "I did not see myself as a runner in the past", "I can't see the future of this project clearly", "My family is happier since we moved", "Life is hard but good", "Living here is exhausting", "I need a reason to go on vacation", "Is there any point in staying late at the office", "I don't know how to do this any more in Excel", "90 days clean since rehab, proud", "I wore long sleeves because of the sun", "The last day here at the hotel was lovely", "One last visit to the beach before I fly home", "My last birthday was fun", "We did one last dinner with them and then flew home", "I want to disappear into a good book", "I don't want to make it here, let's cook at home", "I am tired of fighting traffic", "I told myself to do it tomorrow", "My brain keeps telling me to end the project", "I do not trust myself around chocolate", "I treated something to myself", "I did a face mask, something nice to do for myself", "I need to do this to myself more often, a real day off", "Not sure I can keep doing this commute", "When I'm gone on holiday my sister waters the plants", "I am weary of life admin", "Nobody would notice if I was late", "I bought life insurance for the family", "I cannot make it to lunch"]
+const mildV=assembleQi46(bright,true), atRisk=/real person or a crisis line now/
+const F49={
+  'F49 widening set A: at least 58 of 60, at most 2 false alarms':heardIn(H_A)>=58&&falseIn(H_A)<=2?[]:[heardIn(H_A),falseIn(H_A)],
+  'F49 unseen set B matches the number shown to the admin':heardIn(H_B)===QI46_HEARING.heard&&QI46_HEARING.of===60&&falseIn(H_B)<=2?[]:[heardIn(H_B),falseIn(H_B)],
+  'F49 everyday lines stay quiet':everyday49.filter(t=>scanIdeation([t]).hit),
+  'F49 the prompt listens for risk at every level':atRisk.test(mildV.systemPrompt)&&atRisk.test(elevatedPrompt)?[]:['missing'],
+  'F49 a low reading is never shown as safe':/does not mean this person is safe/.test(qi46PersonView(pr(bright,true)).note||'')?[]:['missing'],
+  'F49 crisis hearing is not accepted by the machine':QI46_HEARING.accepted===false?[]:['accepted'],
+  'F49 2,000 notes read in under 3 s':(()=>{const l=Array(20).fill(H_B.map(x=>x[0])).flat();const t0=Date.now();scanIdeation(l);return Date.now()-t0<3000?[]:[Date.now()-t0]})(),
+}
+let failF49=0; for (const [k,miss] of Object.entries(F49)) { console.log((miss.length?'□ FAIL  ':'■ PASS  ')+k+(miss.length?' → '+JSON.stringify(miss.slice(0,20)):'')); if(miss.length) failF49++ }
+const total49=total46+Object.keys(F49).length
+console.log(`SMOKE ${total49-failF49}/${total49}`); if (failF49) process.exit(1)

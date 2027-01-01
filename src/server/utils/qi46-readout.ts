@@ -26,6 +26,8 @@ import {
   type Qi46Register,
 } from './qi46.js'
 
+import { QI46_HEARING } from '#shared/constants/qi46'
+
 export const QI46_READOUT_MIN_PEOPLE = 3
 
 export interface Qi46ReadoutRow {
@@ -127,7 +129,7 @@ export function summarizeQi46Verdicts(
 }
 
 /**
- * The three switch-on gates for Node 6, as booleans only. Shown on the admin
+ * The four switch-on gates for Node 6, as booleans only. Shown on the admin
  * read-out card so the pending approvals sit next to the numbers they unlock.
  * This reports state. It never changes it.
  */
@@ -135,10 +137,16 @@ export function qi46SwitchGates(state: {
   migration: boolean
   copyApproved: boolean
   surfaceFlag: boolean
-}): { id: 'migration' | 'copy' | 'flag'; label: string; done: boolean }[] {
+  hearingAccepted: boolean
+}): { id: 'migration' | 'copy' | 'flag' | 'hearing'; label: string; done: boolean }[] {
   return [
     { id: 'migration', label: 'Migration 20261117120000 (audit trail)', done: !!state.migration },
     { id: 'copy', label: 'Node 5 copy approved (QI46_COPY_APPROVED)', done: !!state.copyApproved },
     { id: 'flag', label: 'Surface flag QI46_SURFACE_MEMORY=on', done: !!state.surfaceFlag },
+    {
+      id: 'hearing',
+      label: `Crisis hearing accepted (now ${QI46_HEARING.heard} of ${QI46_HEARING.of} unseen notes)`,
+      done: !!state.hearingAccepted,
+    },
   ]
 }

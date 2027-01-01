@@ -27,8 +27,9 @@ import type { Log } from '#shared/types'
 import { detectTraumaIndicators } from './memory/trait-extraction.js'
 import { readPerson } from './qi46-feeling.js'
 import { readDepth } from './qi46-needs.js'
+import { QI46_IDEATION_INDIRECT } from './qi46-ideation.js'
 
-export const QI46_VERSION = '0.21.0-f46'
+export const QI46_VERSION = '0.22.0-f49'
 
 // ─── Output registers ──────────────────────────────────────────────────────
 
@@ -293,7 +294,7 @@ export function scanIdeation(texts: string[]): { hit: boolean; negatedOnly: bool
       const needle = ` ${p} `
       for (let i = t.indexOf(needle); i !== -1; i = t.indexOf(needle, i + 1)) at.push(i)
     }
-    for (const p of QI46_IDEATION_PATTERNS) {
+    for (const p of [...QI46_IDEATION_PATTERNS, ...QI46_IDEATION_INDIRECT]) {
       for (const m of t.matchAll(p)) at.push(m.index ?? 0)
     }
     for (const i of at) {
@@ -814,7 +815,8 @@ export function buildQi46SystemPrompt(v: BeingVector, c: CalibrationProfile): st
     ...active,
     v.riskLevel === 'elevated'
       ? 'This person may be at risk. Ask them to reach a real person or a crisis line now. You are not a substitute.'
-      : '',
+      // F49: the scan misses most indirect notes, so the model is told to listen too.
+      : 'You may not have been told that a person is at risk. If their words suggest they may not want to live or may hurt themselves, gently ask them to reach a real person or a crisis line now, before anything else.',
     v.dominantNeeds.length ? `What this person keeps reaching for: ${v.dominantNeeds.join(', ')}.` : '',
     `At most ${c.maxSentences} short sentences. Speak clearly. Land it. Stop.`,
   ]
