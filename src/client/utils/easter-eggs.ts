@@ -2356,6 +2356,8 @@ export function runCheckInEasterEggs(
   awarded.push(...runDojoCheckIn())
   // v51 Greenhouse: Mar 7 / May 1 / Jun 5, golden-hour check-in, 30/120/365-day growth, 14/90 streaks, arcs
   awarded.push(...runGreenhouseCheckIn())
+  // v52 Starport: Sep 8 / Jun 30 / Jul 16, night-watch check-in, 45/180/365-day ranks, 7/60 docking streaks, arcs
+  awarded.push(...runStarportCheckIn())
 
   // Record activity after all checks (so gap detection works next time)
   recordActivity()
@@ -5153,9 +5155,12 @@ export function runEngineWordTurns(text: string): BadgeType[] {
   award(checkGreenhouseEngine(text))
   award(checkGreenhouseSecrets(text))
   award(checkGreenhouseProgress())
+  award(checkStarportEngine(text))
+  award(checkStarportSecrets(text))
+  award(checkStarportProgress())
   award(checkObservatoryProgress())
   for (const session of [checkDreamSession, checkEmotionSession, checkPhilosophySession,
-    checkPhysSession, checkCyberSession, checkTarotSession, checkLabSession, checkObservatorySession, checkSolsticeSession, checkLastSaveSession, checkArenaSession, checkDojoSession, checkGreenhouseSession]) {
+    checkPhysSession, checkCyberSession, checkTarotSession, checkLabSession, checkObservatorySession, checkSolsticeSession, checkLastSaveSession, checkArenaSession, checkDojoSession, checkGreenhouseSession, checkStarportSession]) {
     const b = session(text)
     if (b) awarded.push(b)
   }
@@ -5913,6 +5918,114 @@ export function runGreenhouseCheckIn(): BadgeType[] {
   if (golden) out.push(golden)
   const p = recordObservatoryCheckIn()
   out.push(...checkGreenhouseProgress({ streak: p.streak, checkInDays: countCheckInDays() }))
+  return out
+}
+
+// ── Badge Engine v52 — THE STARPORT ───────────────────────────────────
+
+const SP_WORD_MAP: { regex: RegExp; badge: BadgeType }[] = [
+  { regex: /(?<![\w])(dock(s|ed|ing)?|landing pad|star ?port|space ?port|hangar)(?![\w])/i, badge: 'starport_dock' },
+  { regex: /(?<![\w])(refuel(s|ed|ing)?|fuel(l?ed)? up|topped up|recharg(e|ed|ing)|fill(ed)? the tank)(?![\w])/i, badge: 'refuel_stop' },
+  { regex: /(?<![\w])(cargo|manifest|payload|freight|baggage)(?![\w])/i, badge: 'cargo_check' },
+  { regex: /(?<![\w])(air ?lock|decompress(ed|ing|ion)?|pressure equali[sz]e|cycle the lock)(?![\w])/i, badge: 'airlock_pause' },
+  { regex: /(?<![\w])(layover|stop ?over|shore leave|down ?time|off duty)(?![\w])/i, badge: 'layover_rest' },
+  { regex: /(?<![\w])(launch window|lift ?off|take ?off|t-minus|count ?down)(?![\w])/i, badge: 'launch_window' },
+  { regex: /(?<![\w])(auto ?pilot|cruise control|coasting|drifting along|on rails)(?![\w])/i, badge: 'autopilot_on' },
+  { regex: /(?<![\w])(beacon|transponder|may ?day|\bsos\b|ping me)(?![\w])/i, badge: 'beacon_lit' },
+  { regex: /(?<![\w])(pilot'?s log|captain'?s log|ship'?s log|log entry|star ?date)(?![\w])/i, badge: 'pilots_log' },
+  { regex: /(?<![\w])(jump drive|hyper ?space|warp speed|light ?speed|\bftl\b)(?![\w])/i, badge: 'jump_drive' },
+  { regex: /(?<![\w])(hull breach|hull repair|patch(ed)? the hull|damage report|repairs?)(?![\w])/i, badge: 'hull_repair' },
+  { regex: /(?<![\w])(star chart|plot(ted)? a course|course correction|new heading|navigation)(?![\w])/i, badge: 'star_chart' },
+]
+
+const SP_SECRET_WORDS: { regex: RegExp; badge: BadgeType }[] = [
+  { regex: /(?<![\w])(don'?t panic|hitchhiker|babel fish|towel day|mostly harmless)(?![\w])/i, badge: 'dont_panic' },
+  { regex: /(?<![\w])(make it so|\bengage\b|beam me up|set phasers|live long and prosper)(?![\w])/i, badge: 'make_it_so' },
+  { regex: /(?<![\w])(kessel run|millennium falcon|never tell me the odds|it'?s a trap)(?![\w])/i, badge: 'kessel_run' },
+]
+
+const SP_WORDS_V52 = SP_WORD_MAP.map(e => e.regex)
+
+
+/** Check all Starport (v52) word turns. */
+export function checkStarportEngine(journalText: string): BadgeType[] {
+  return SP_WORD_MAP.filter(({ regex }) => regex.test(journalText)).map(({ badge }) => badge)
+}
+
+/** Check Starport (v52) secret boss words. */
+export function checkStarportSecrets(journalText: string): BadgeType[] {
+  return SP_SECRET_WORDS.filter(({ regex }) => regex.test(journalText)).map(({ badge }) => badge)
+}
+
+/** Award starport_session if 3+ Starport words appear in one entry. */
+export function checkStarportSession(journalText: string): BadgeType | null {
+  if (hasBadge('starport_session')) return null
+  const hits = SP_WORDS_V52.filter(rx => rx.test(journalText)).length
+  if (hits >= 3) {
+    awardBadge('starport_session')
+    return 'starport_session'
+  }
+  return null
+}
+
+/** Calendar EE v50 — Sep 8 (Star Trek), Jun 30 (Asteroid Day), Jul 16 (Apollo 11 launch). */
+export function checkStarportCalendar(now: Date = new Date()): BadgeType[] {
+  const month = now.getMonth() + 1, day = now.getDate()
+  const table: [BadgeType, number, number][] = [
+    ['star_trek_day', 9, 8], ['asteroid_day', 6, 30], ['apollo_launch_day', 7, 16],
+  ]
+  const out: BadgeType[] = []
+  for (const [badge, m, d] of table) {
+    if (month === m && day === d && !hasBadge(badge) && awardBadge(badge)) out.push(badge)
+  }
+  return out
+}
+
+/** night_watch_log: a check-in between 03:00 and 04:59 local time. */
+export function checkNightWatchLog(now: Date = new Date()): BadgeType | null {
+  const h = now.getHours()
+  if (h >= 3 && h < 5 && !hasBadge('night_watch_log') && awardBadge('night_watch_log')) return 'night_watch_log'
+  return null
+}
+
+const SP_WORD_IDS: BadgeType[] = [
+
+  'starport_dock', 'refuel_stop', 'cargo_check', 'airlock_pause', 'layover_rest', 'launch_window', 'autopilot_on', 'beacon_lit', 'pilots_log', 'jump_drive', 'hull_repair', 'star_chart'
+]
+const SP_CAL_IDS: BadgeType[] = ['star_trek_day', 'asteroid_day', 'apollo_launch_day']
+
+/**
+ * Award Starport rank tiers (check-in days), docking streaks and the v50 achievement arcs.
+ * Safe to call repeatedly; each badge is awarded once.
+ */
+export function checkStarportProgress(
+  progress: { streak?: number; checkInDays?: number } = {},
+): BadgeType[] {
+  const out: BadgeType[] = []
+  const give = (b: BadgeType) => { if (!hasBadge(b) && awardBadge(b)) out.push(b) }
+  const { streak = 0, checkInDays = 0 } = progress
+  if (checkInDays >= 45) give('cadet_tier')
+  if (checkInDays >= 180) give('pilot_tier')
+  if (checkInDays >= 365) give('captain_tier')
+  if (streak >= 7) give('docked_week')
+  if (streak >= 60) give('long_haul_60')
+  const owned = SP_WORD_IDS.filter(b => hasBadge(b)).length
+  if (owned >= 1) give('starport_entry')
+  if (owned >= 10) give('starport_class')
+  if (owned >= 12) give('starport_complete')
+  if (hasBadge('starport_complete') && SP_CAL_IDS.every(b => hasBadge(b))) give('flight_plan_arc')
+  if (hasBadge('starport_class') && hasBadge('docked_week') && hasBadge('cadet_tier')) give('crew_arc')
+  if (hasBadge('starport_complete') && hasBadge('starport_session') && hasBadge('captain_tier')) give('starport_opus')
+  return out
+}
+
+/** Check-in hook: calendar + night watch + ledger-driven progress. Runs after the ledger is recorded for today. */
+export function runStarportCheckIn(): BadgeType[] {
+  const out: BadgeType[] = [...checkStarportCalendar()]
+  const night = checkNightWatchLog()
+  if (night) out.push(night)
+  const p = recordObservatoryCheckIn()
+  out.push(...checkStarportProgress({ streak: p.streak, checkInDays: countCheckInDays() }))
   return out
 }
 

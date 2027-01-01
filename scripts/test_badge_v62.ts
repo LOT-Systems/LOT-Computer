@@ -1,0 +1,87 @@
+// Runtime harness for Badge Engine v52 (THE STARPORT). Run: npx tsx scripts/test_badge_v62.ts
+const store: Record<string, string> = {}
+;(globalThis as any).window = globalThis
+;(globalThis as any).localStorage = {
+  getItem: (k: string) => (k in store ? store[k] : null),
+  setItem: (k: string, v: string) => { store[k] = String(v) },
+  removeItem: (k: string) => { delete store[k] },
+}
+;(globalThis as any).fetch = () => Promise.resolve({})
+const reset = () => { for (const k of Object.keys(store)) delete store[k] }
+let pass = 0, fail = 0
+const ok = (n: string, c: boolean) => { c ? pass++ : (fail++, console.log('FAIL', n)); if (c) console.log('PASS', n) }
+;(async () => {
+  const E: any = await import('../src/client/utils/easter-eggs')
+  const B: any = await import('../src/client/utils/badges')
+  const WORD = ['starport_dock','refuel_stop','cargo_check','airlock_pause','layover_rest','launch_window','autopilot_on','beacon_lit','pilots_log','jump_drive','hull_repair','star_chart']
+  const eng = (t: string) => E.checkStarportEngine(t)
+  ok('no false positive', eng('Went for a walk and had soup.').length === 0)
+  ok('dock', eng('We docked at the starport').includes('starport_dock'))
+  ok('no "dockyard"-style substring', !eng('a padlock on the shed').includes('starport_dock'))
+  ok('refuel inflections', eng('I refueled, then fueled up again').includes('refuel_stop'))
+  ok('cargo', eng('checking the cargo manifest').length === 1)
+  ok('airlock', eng('I need to decompress in the airlock').includes('airlock_pause'))
+  ok('layover', eng('a long layover and some downtime').includes('layover_rest'))
+  ok('launch', eng('t-minus ten, launch window open').includes('launch_window'))
+  ok('autopilot', eng('been on autopilot all week').includes('autopilot_on'))
+  ok('beacon/sos', eng('sent an SOS beacon').includes('beacon_lit'))
+  ok('no sos substring', !eng('the person was cautious').includes('beacon_lit'))
+  ok('pilots log', eng("Captain's log, stardate 2027").includes('pilots_log'))
+  ok('jump drive', eng('engaging the jump drive, hyperspace').includes('jump_drive'))
+  ok('hull', eng('damage report: hull breach').includes('hull_repair'))
+  ok('star chart', eng('plot a course, new heading').includes('star_chart'))
+  ok('all 12 reachable', WORD.every((id, i) => {
+    const probes = ['starport','refuel','cargo','airlock','layover','launch window','autopilot','beacon','pilot\'s log','jump drive','hull repair','star chart']
+    return eng(probes[i]).includes(id)
+  }))
+  const sec = (t: string) => E.checkStarportSecrets(t)
+  ok('secrets', sec("Don't panic. Make it so. Kessel run").length === 3)
+  ok('no secret false pos', sec('a calm morning').length === 0)
+  ok('engage only whole word', sec('engaged in conversation').length === 0 && sec('Engage!').includes('make_it_so'))
+  reset()
+  ok('session needs 3', E.checkStarportSession('dock refuel') === null)
+  ok('session at 3', E.checkStarportSession('dock refuel cargo') === 'starport_session')
+  ok('session once', E.checkStarportSession('dock refuel cargo') === null)
+  reset()
+  ok('Sep 8', E.checkStarportCalendar(new Date(2027, 8, 8)).includes('star_trek_day'))
+  ok('Jun 30', E.checkStarportCalendar(new Date(2027, 5, 30)).includes('asteroid_day'))
+  ok('Jul 16', E.checkStarportCalendar(new Date(2027, 6, 16)).includes('apollo_launch_day'))
+  ok('off day', E.checkStarportCalendar(new Date(2027, 6, 17)).length === 0)
+  reset()
+  ok('night watch 03:00', E.checkNightWatchLog(new Date(2027, 2, 3, 3, 0)) === 'night_watch_log')
+  reset()
+  ok('night watch 04:59', E.checkNightWatchLog(new Date(2027, 2, 3, 4, 59)) === 'night_watch_log')
+  reset()
+  ok('no night 05:00', E.checkNightWatchLog(new Date(2027, 2, 3, 5, 0)) === null)
+  ok('no night 02:59', E.checkNightWatchLog(new Date(2027, 2, 3, 2, 59)) === null)
+  reset()
+  ok('no early tiers', E.checkStarportProgress({ streak: 6, checkInDays: 44 }).length === 0)
+  const p = E.checkStarportProgress({ streak: 7, checkInDays: 45 })
+  ok('docked week + cadet', p.includes('docked_week') && p.includes('cadet_tier'))
+  ok('no pilot early', !p.includes('pilot_tier'))
+  const p2 = E.checkStarportProgress({ streak: 60, checkInDays: 365 })
+  ok('long haul/pilot/captain', ['long_haul_60', 'pilot_tier', 'captain_tier'].every((x: string) => p2.includes(x)))
+  reset()
+  for (const id of WORD) B.awardBadge(id)
+  const p3 = E.checkStarportProgress()
+  ok('entry/class/complete', ['starport_entry', 'starport_class', 'starport_complete'].every((x: string) => p3.includes(x)))
+  for (const id of ['star_trek_day','asteroid_day','apollo_launch_day']) B.awardBadge(id)
+  ok('flight_plan_arc', E.checkStarportProgress().includes('flight_plan_arc'))
+  B.awardBadge('starport_session'); B.awardBadge('docked_week'); B.awardBadge('cadet_tier')
+  ok('crew_arc', E.checkStarportProgress().includes('crew_arc'))
+  B.awardBadge('captain_tier')
+  ok('starport_opus', E.checkStarportProgress().includes('starport_opus'))
+  reset()
+  ok('run hook returns array', Array.isArray(E.runStarportCheckIn()))
+  ok('greenhouse still works', E.checkGreenhouseEngine('sow and prune').length === 2)
+  ok('dojo still works', E.checkDojoEngine('kata and kiai').length === 2)
+  reset()
+  const viaJournal: string[] = E.runEngineWordTurns('We docked at the starport to refuel. Make it so.')
+  ok('wired into runEngineWordTurns', ['starport_dock','refuel_stop','make_it_so'].every(x => viaJournal.includes(x)))
+  const all: string[] = []
+  for (const g of ['starport_dock','star_trek_day','starport_session','starport_opus','dont_panic','captain_tier','docked_week','night_watch_log','crew_arc','long_haul_60','kessel_run','flight_plan_arc']) all.push(g)
+  ok('records exist', all.every(i => B.BADGES[i] && B.BADGES[i].symbol && B.BADGES[i].unlockMessage))
+  ok('secrets hidden', ['dont_panic','make_it_so','kessel_run'].every(i => B.BADGES[i].hidden))
+  console.log(`\n${pass} PASS / ${fail} FAIL`)
+  process.exit(fail ? 1 : 0)
+})()

@@ -1869,6 +1869,44 @@ export type BadgeType =
   | 'audrey_two'  // ▼ FEED ME  LEGENDARY [HIDDEN]
   | 'i_am_groot'  // I AM GROOT  MYTHIC [HIDDEN]
   | 'mars_botanist'  // ▲ SOL ▲  MYTHIC [HIDDEN]
+  // ── Badge Engine v52 — THE STARPORT (Word Turn v52) ────────────
+  // Word Turn v52
+  | 'starport_dock'  // [=|=]  UNCOMMON
+  | 'refuel_stop'  // [F]▮▮▯  COMMON
+  | 'cargo_check'  // [▪▪]  COMMON
+  | 'airlock_pause'  // |o|  UNCOMMON
+  | 'layover_rest'  // ~zz~  UNCOMMON
+  | 'launch_window'  // ^|^  RARE
+  | 'autopilot_on'  // [AP]  RARE
+  | 'beacon_lit'  // ·))  RARE
+  | 'pilots_log'  // [LOG]>  RARE
+  | 'jump_drive'  // »»»  EPIC
+  | 'hull_repair'  // [+]  EPIC
+  | 'star_chart'  // *·*  EPIC
+  // Calendar EE v50
+  | 'star_trek_day'  // ▲·9/8  LEGENDARY
+  | 'asteroid_day'  // ◦·6/30  LEGENDARY
+  | 'apollo_launch_day'  // ↑·7/16  LEGENDARY
+  // Behavioral v46
+  | 'starport_session'  // [=|=]x3  RARE
+  | 'docked_week'  // [=|=] 7d  RARE
+  | 'night_watch_log'  // ☾ 03:00  EPIC
+  // Achievement RPG v50
+  | 'starport_entry'  // [S]  COMMON
+  | 'starport_class'  // [S][S]  UNCOMMON
+  | 'starport_complete'  // [S][S][S]  RARE
+  | 'flight_plan_arc'  // ▲◦↑  EPIC
+  | 'crew_arc'  // [S]··[=|=]  EPIC
+  | 'starport_opus'  // [S]·∞·*  MYTHIC
+  // Mastery Tier v52
+  | 'cadet_tier'  // ★ 45  RARE
+  | 'pilot_tier'  // ★★ 180  EPIC
+  | 'captain_tier'  // ★★★ 365  LEGENDARY
+  | 'long_haul_60'  // »» 60d  LEGENDARY
+  // Secret Boss v49
+  | 'dont_panic'  // DON'T PANIC  LEGENDARY [HIDDEN]
+  | 'make_it_so'  // ENGAGE  MYTHIC [HIDDEN]
+  | 'kessel_run'  // 12 PARSECS  MYTHIC [HIDDEN]
 
 export interface Badge {
   id: BadgeType
@@ -16925,6 +16963,321 @@ export const BADGES: Record<BadgeType, Badge> = {
     name: 'Mars Botanist',
     description: 'Write "greatest botanist", "potatoes on mars", "grow potatoes", "science the", "botanist" in any entry',
     unlockMessage: '↳ Problem, solve it, next problem. Mark Watney grew dinner on Mars; you can manage Tuesday. ▲ SOL ▲',
+    rarity: 'mythic',
+    category: 'secret_boss',
+  },
+
+  // ── Badge Engine v52 — THE STARPORT ────────────────────────────
+
+  starport_dock: {
+    id: 'starport_dock',
+    symbol: '[=|=]',
+    name: 'Docking Bay',
+    description: 'Write "dock", "docked", "landing pad", "starport", "spaceport", "hangar" in any entry',
+    unlockMessage: '↳ Clamps engaged. Nothing is chasing you in here. You are allowed to stop. [=|=]',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+
+  refuel_stop: {
+    id: 'refuel_stop',
+    symbol: '[F]▮▮▯',
+    name: 'Refuel Stop',
+    description: 'Write "refuel", "fuel up", "topped up", "recharge", "fill the tank" in any entry',
+    unlockMessage: '↳ No ship flies on fumes for long. Food, water, sleep are fuel, not rewards. [F]▮▮▯',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+
+  cargo_check: {
+    id: 'cargo_check',
+    symbol: '[▪▪]',
+    name: 'Cargo Check',
+    description: 'Write "cargo", "manifest", "payload", "freight", "baggage" in any entry',
+    unlockMessage: '↳ Read the manifest. Some of what you haul was never yours to carry. [▪▪]',
+    rarity: 'common',
+    category: 'word_turn',
+  },
+
+  airlock_pause: {
+    id: 'airlock_pause',
+    symbol: '|o|',
+    name: 'Airlock',
+    description: 'Write "airlock", "decompress", "decompression", "pressure equalize", "cycle the lock" in any entry',
+    unlockMessage: '↳ Between work and home, a small room where the pressure evens out. Use it. |o|',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+
+  layover_rest: {
+    id: 'layover_rest',
+    symbol: '~zz~',
+    name: 'Layover',
+    description: 'Write "layover", "stopover", "shore leave", "downtime", "off duty" in any entry',
+    unlockMessage: '↳ Crews get shore leave for a reason. Rested pilots land softer. ~zz~',
+    rarity: 'uncommon',
+    category: 'word_turn',
+  },
+
+  launch_window: {
+    id: 'launch_window',
+    symbol: '^|^',
+    name: 'Launch Window',
+    description: 'Write "launch window", "liftoff", "lift off", "takeoff", "t-minus", "countdown" in any entry',
+    unlockMessage: '↳ Windows open and close. You noticed this one opening. Go. ^|^',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  autopilot_on: {
+    id: 'autopilot_on',
+    symbol: '[AP]',
+    name: 'Autopilot',
+    description: 'Write "autopilot", "cruise control", "coasting", "drifting along", "on rails" in any entry',
+    unlockMessage: '↳ Autopilot is fine for a stretch. Just check the heading now and then. [AP]',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  beacon_lit: {
+    id: 'beacon_lit',
+    symbol: '·))',
+    name: 'Beacon',
+    description: 'Write "beacon", "transponder", "mayday", "sos", "ping me" in any entry',
+    unlockMessage: '↳ You sent a signal. Asking for company is navigation, not failure. ·))',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  pilots_log: {
+    id: 'pilots_log',
+    symbol: '[LOG]>',
+    name: 'Pilot\'s Log',
+    description: 'Write "pilot\'s log", "captain\'s log", "ship\'s log", "log entry", "stardate" in any entry',
+    unlockMessage: '↳ Stardate: today. The log exists so future-you can see how the trip went. [LOG]>',
+    rarity: 'rare',
+    category: 'word_turn',
+  },
+
+  jump_drive: {
+    id: 'jump_drive',
+    symbol: '»»»',
+    name: 'Jump Drive',
+    description: 'Write "jump drive", "hyperspace", "warp speed", "lightspeed", "ftl" in any entry',
+    unlockMessage: '↳ Some days you cover a year\'s distance. Rest afterwards. The drive needs cooling. »»»',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+
+  hull_repair: {
+    id: 'hull_repair',
+    symbol: '[+]',
+    name: 'Hull Repair',
+    description: 'Write "hull breach", "hull repair", "patch the hull", "damage report", "repairs" in any entry',
+    unlockMessage: '↳ Damage report: survivable. Patch now, refit later. Both count. [+]',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+
+  star_chart: {
+    id: 'star_chart',
+    symbol: '*·*',
+    name: 'Star Chart',
+    description: 'Write "star chart", "plot a course", "course correction", "new heading", "navigation" in any entry',
+    unlockMessage: '↳ A small course correction now saves a planet-sized miss later. *·*',
+    rarity: 'epic',
+    category: 'word_turn',
+  },
+
+  star_trek_day: {
+    id: 'star_trek_day',
+    symbol: '▲·9/8',
+    name: 'Star Trek Day',
+    description: 'Check in on Sep 8 (Star Trek premiered, 1966)',
+    unlockMessage: '↳ Sep 8, 1966. A future where the crew looks after each other. Infinite diversity, infinite combinations. ▲·9/8',
+    rarity: 'legendary',
+    category: 'calendar_easter_egg',
+  },
+
+  asteroid_day: {
+    id: 'asteroid_day',
+    symbol: '◦·6/30',
+    name: 'Asteroid Day',
+    description: 'Check in on Jun 30 (Tunguska, 1908; UN International Asteroid Day)',
+    unlockMessage: '↳ Jun 30. Look up. Some risks can be spotted early and deflected. ◦·6/30',
+    rarity: 'legendary',
+    category: 'calendar_easter_egg',
+  },
+
+  apollo_launch_day: {
+    id: 'apollo_launch_day',
+    symbol: '↑·7/16',
+    name: 'T-Minus Zero',
+    description: 'Check in on Jul 16 (Apollo 11 launched, 1969)',
+    unlockMessage: '↳ Jul 16, 1969. Four days to the Moon. One small step first: the countdown. ↑·7/16',
+    rarity: 'legendary',
+    category: 'calendar_easter_egg',
+  },
+
+  starport_session: {
+    id: 'starport_session',
+    symbol: '[=|=]x3',
+    name: 'Starport Session',
+    description: 'Write 3 or more Starport words in a single journal entry',
+    unlockMessage: '↳ Dock, refuel, check the manifest. A whole port call in one entry. [=|=]x3',
+    rarity: 'rare',
+    category: 'behavioral',
+  },
+
+  docked_week: {
+    id: 'docked_week',
+    symbol: '[=|=] 7d',
+    name: 'Seven Days Docked',
+    description: '7 consecutive daily check-ins',
+    unlockMessage: '↳ Seven nights on station. The crew knows your name. [=|=] 7d',
+    rarity: 'rare',
+    category: 'behavioral',
+  },
+
+  night_watch_log: {
+    id: 'night_watch_log',
+    symbol: '☾ 03:00',
+    name: 'Night Watch',
+    description: 'Check in between 3:00 and 4:59 AM local time',
+    unlockMessage: '↳ Graveyard shift. Quiet decks, blinking lights. Someone has to keep watch. ☾ 03:00',
+    rarity: 'epic',
+    category: 'behavioral',
+  },
+
+  starport_entry: {
+    id: 'starport_entry',
+    symbol: '[S]',
+    name: 'Starport Entry',
+    description: 'Any 1 Word Turn v52 badge earned',
+    unlockMessage: '↳ The bay doors are open. [S]',
+    rarity: 'common',
+    category: 'achievement_rpg',
+  },
+
+  starport_class: {
+    id: 'starport_class',
+    symbol: '[S][S]',
+    name: 'Starport Class',
+    description: 'Any 10 Word Turn v52 badges earned',
+    unlockMessage: '↳ Ten kinds of port call in the logbook. [S][S]',
+    rarity: 'uncommon',
+    category: 'achievement_rpg',
+  },
+
+  starport_complete: {
+    id: 'starport_complete',
+    symbol: '[S][S][S]',
+    name: 'Starport Complete',
+    description: 'All 12 Word Turn v52 badges earned',
+    unlockMessage: '↳ Dock to departure: the full turnaround. [S][S][S]',
+    rarity: 'rare',
+    category: 'achievement_rpg',
+  },
+
+  flight_plan_arc: {
+    id: 'flight_plan_arc',
+    symbol: '▲◦↑',
+    name: 'The Flight Plan Arc',
+    description: 'starport_complete AND all 3 Calendar v50 badges',
+    unlockMessage: '↳ Star Trek, the asteroid belt and the Moon launch: your calendar is charted. ▲◦↑',
+    rarity: 'epic',
+    category: 'achievement_rpg',
+  },
+
+  crew_arc: {
+    id: 'crew_arc',
+    symbol: '[S]··[=|=]',
+    name: 'The Crew Arc',
+    description: 'starport_class AND docked_week AND cadet_tier',
+    unlockMessage: '↳ Words, a week on station and six weeks aboard. You are crew now. [S]··[=|=]',
+    rarity: 'epic',
+    category: 'achievement_rpg',
+  },
+
+  starport_opus: {
+    id: 'starport_opus',
+    symbol: '[S]·∞·*',
+    name: 'The Starport Opus',
+    description: 'starport_complete AND starport_session AND captain_tier',
+    unlockMessage: '↳ A year of port calls. The station runs on your schedule. [S]·∞·*',
+    rarity: 'mythic',
+    category: 'achievement_rpg',
+  },
+
+  cadet_tier: {
+    id: 'cadet_tier',
+    symbol: '★ 45',
+    name: 'Cadet',
+    description: '45 distinct check-in days',
+    unlockMessage: '↳ Forty-five days. You know where the airlocks are. ★ 45',
+    rarity: 'rare',
+    category: 'mastery_tier',
+  },
+
+  pilot_tier: {
+    id: 'pilot_tier',
+    symbol: '★★ 180',
+    name: 'Pilot',
+    description: '180 distinct check-in days',
+    unlockMessage: '↳ Half a year of flight hours. Your hands know the controls. ★★ 180',
+    rarity: 'epic',
+    category: 'mastery_tier',
+  },
+
+  captain_tier: {
+    id: 'captain_tier',
+    symbol: '★★★ 365',
+    name: 'Captain',
+    description: '365 distinct check-in days',
+    unlockMessage: '↳ A year of days. The chair fits. ★★★ 365',
+    rarity: 'legendary',
+    category: 'mastery_tier',
+  },
+
+  long_haul_60: {
+    id: 'long_haul_60',
+    symbol: '»» 60d',
+    name: 'Long Haul',
+    description: '60 consecutive daily check-ins',
+    unlockMessage: '↳ Sixty days on the long haul. Supplies holding. Crew steady. »» 60d',
+    rarity: 'legendary',
+    category: 'mastery_tier',
+  },
+
+  dont_panic: {
+    id: 'dont_panic',
+    symbol: 'DON\'T PANIC',
+    hidden: true,
+    name: 'Don\'t Panic',
+    description: 'Write "don\'t panic", "hitchhiker", "babel fish", "towel day", "mostly harmless" in any entry',
+    unlockMessage: '↳ Large friendly letters on the cover. Good advice for a Tuesday. Bring a towel. DON\'T PANIC',
+    rarity: 'legendary',
+    category: 'secret_boss',
+  },
+
+  make_it_so: {
+    id: 'make_it_so',
+    symbol: 'ENGAGE',
+    hidden: true,
+    name: 'Make It So',
+    description: 'Write "make it so", "engage", "beam me up", "set phasers", "live long and prosper" in any entry',
+    unlockMessage: '↳ Decision made, crew aligned, course set. Engage. ENGAGE',
+    rarity: 'mythic',
+    category: 'secret_boss',
+  },
+
+  kessel_run: {
+    id: 'kessel_run',
+    symbol: '12 PARSECS',
+    hidden: true,
+    name: 'Kessel Run',
+    description: 'Write "kessel run", "millennium falcon", "never tell me the odds", "it\'s a trap" in any entry',
+    unlockMessage: '↳ Less than twelve parsecs, rough landing, good company. Never tell me the odds. 12 PARSECS',
     rarity: 'mythic',
     category: 'secret_boss',
   },
