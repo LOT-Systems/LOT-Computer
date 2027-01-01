@@ -182,7 +182,7 @@ export const PublicProfile = () => {
     .join(' ') || 'Anonymous'
 
   // Format current date
-  const currentDate = `Week ${Math.ceil(dayjs().dayOfYear() / 7)}, ${dayjs().format('dddd, MMMM D')}`
+  const currentDate = `Week ${dayjs().isoWeek()}, ${dayjs().format('dddd, MMMM D')}`
 
   // Check if profile is private
   if (profile.isPrivate) {
@@ -379,7 +379,7 @@ export const PublicProfile = () => {
                 {profile.psychologicalProfile.archetype && (
                   <div className="mb-24">
                     <div className="flex">
-                      <span className="w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Soul archetype:</span>
+                      <span className="min-w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Soul archetype:</span>
                       <span className="flex-1">
                         {profile.psychologicalProfile.archetype}
                         {profile.psychologicalProfile.archetypeDescription && (
@@ -395,7 +395,7 @@ export const PublicProfile = () => {
                 {/* Self-Awareness Level */}
                 {profile.psychologicalProfile.selfAwarenessLevel !== undefined && (
                   <div className="flex mb-24">
-                    <span className="w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Self-awareness:</span>
+                    <span className="min-w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Self-awareness:</span>
                     <span className="flex-1">{(profile.psychologicalProfile.selfAwarenessLevel / 10).toFixed(1)}%</span>
                   </div>
                 )}
@@ -403,7 +403,7 @@ export const PublicProfile = () => {
                 {/* Level (Aquatic Evolution Badge) */}
                 {profile.psychologicalProfile.streak !== undefined && profile.psychologicalProfile.streak >= 7 && (
                   <div className="flex mb-24">
-                    <span className="w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Level:</span>
+                    <span className="min-w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Level:</span>
                     <span className="flex-1">{getLevelSymbol(profile.psychologicalProfile.streak)}</span>
                   </div>
                 )}
@@ -411,7 +411,7 @@ export const PublicProfile = () => {
                 {/* Core Values */}
                 {profile.psychologicalProfile.coreValues && profile.psychologicalProfile.coreValues.length > 0 && (
                   <div className="flex">
-                    <span className="w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Core values:</span>
+                    <span className="min-w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Core values:</span>
                     <span className="flex-1">{joinWithDots(profile.psychologicalProfile.coreValues)}</span>
                   </div>
                 )}
@@ -419,7 +419,7 @@ export const PublicProfile = () => {
                 {/* Emotional Patterns */}
                 {profile.psychologicalProfile.emotionalPatterns && profile.psychologicalProfile.emotionalPatterns.length > 0 && (
                   <div className="flex">
-                    <span className="w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Emotional patterns:</span>
+                    <span className="min-w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Emotional patterns:</span>
                     <span className="flex-1">{joinWithDots(profile.psychologicalProfile.emotionalPatterns)}</span>
                   </div>
                 )}
@@ -427,7 +427,7 @@ export const PublicProfile = () => {
                 {/* Behavioral Cohort */}
                 {profile.psychologicalProfile.behavioralCohort && (
                   <div className="flex">
-                    <span className="w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Behavioral cohort:</span>
+                    <span className="min-w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Behavioral cohort:</span>
                     <span className="flex-1">{profile.psychologicalProfile.behavioralCohort}</span>
                   </div>
                 )}
@@ -435,7 +435,7 @@ export const PublicProfile = () => {
                 {/* Behavioral Traits */}
                 {profile.psychologicalProfile.behavioralTraits && profile.psychologicalProfile.behavioralTraits.length > 0 && (
                   <div className="flex mb-24">
-                    <span className="w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Behavioral traits:</span>
+                    <span className="min-w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Behavioral traits:</span>
                     <span className="flex-1">{joinWithDots(profile.psychologicalProfile.behavioralTraits)}</span>
                   </div>
                 )}
@@ -444,12 +444,12 @@ export const PublicProfile = () => {
                 {profile.psychologicalProfile.patternStrength && profile.psychologicalProfile.patternStrength.length > 0 && (
                   <div>
                     <div className="flex mb-24">
-                      <span className="w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Pattern strength:</span>
+                      <span className="min-w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Pattern strength:</span>
                       <span className="flex-1">{(profile.psychologicalProfile.patternStrengthIndex || profile.psychologicalProfile.patternStrength.reduce((sum: number, item: { count: number }) => sum + item.count, 0)).toLocaleString()}</span>
                     </div>
                     {profile.psychologicalProfile.patternStrength.map((item: { trait: string; count: number }, idx: number) => (
                       <div key={idx} className="flex">
-                        <span className="w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">↳ {item.trait}:</span>
+                        <span className="min-w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">↳ {item.trait}:</span>
                         <span className="flex-1">{item.count.toLocaleString()}</span>
                       </div>
                     ))}
@@ -461,13 +461,13 @@ export const PublicProfile = () => {
                   <div>
                     {profile.psychologicalProfile.answerCount !== undefined && (
                       <div className="flex">
-                        <span className="w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Answers:</span>
+                        <span className="min-w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Answers:</span>
                         <span className="flex-1">{profile.psychologicalProfile.answerCount.toLocaleString()}</span>
                       </div>
                     )}
                     {profile.psychologicalProfile.noteCount !== undefined && (
                       <div className="flex">
-                        <span className="w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Notes:</span>
+                        <span className="min-w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Notes:</span>
                         <span className="flex-1">{profile.psychologicalProfile.noteCount.toLocaleString()}</span>
                       </div>
                     )}
@@ -484,28 +484,28 @@ export const PublicProfile = () => {
             <Block label="Indexes:" blockView>
               <div className="flex flex-col gap-8">
                 <div className="flex">
-                  <span className="w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Self-awareness:</span>
+                  <span className="min-w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Self-awareness:</span>
                   <span className="flex-1">{profile.correlatedIndexes.selfAwareness.toFixed(1)}</span>
                 </div>
                 <div className="flex">
-                  <span className="w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">User score:</span>
+                  <span className="min-w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">User score:</span>
                   <span className="flex-1">{profile.correlatedIndexes.userScore.toFixed(1)}</span>
                 </div>
                 <div className="flex">
-                  <span className="w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Person score:</span>
+                  <span className="min-w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Person score:</span>
                   <span className="flex-1">{profile.correlatedIndexes.personScore.toFixed(1)}</span>
                 </div>
                 <div className="flex">
-                  <span className="w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Longevity score:</span>
+                  <span className="min-w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Longevity score:</span>
                   <span className="flex-1">{profile.correlatedIndexes.longevityScore.toFixed(1)}</span>
                 </div>
                 <div className="flex mt-8">
-                  <span className="w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Composite:</span>
+                  <span className="min-w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Composite:</span>
                   <span className="flex-1">{profile.correlatedIndexes.composite.toFixed(1)}</span>
                 </div>
                 {profile.correlatedIndexes.correlationStrength > 0 && (
                   <div className="flex">
-                    <span className="w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Correlation:</span>
+                    <span className="min-w-[170px] sm:w-[150px] mr-24 sm:mr-12 -ml-4 px-4">Correlation:</span>
                     <span className="flex-1">{(profile.correlatedIndexes.correlationStrength * 100).toFixed(0)}%</span>
                   </div>
                 )}
@@ -587,7 +587,7 @@ export const PublicProfile = () => {
                   <div className="flex flex-col gap-4">
                     {profile.wallet.transactions.map((tx) => (
                       <div key={tx.id} className="flex justify-between gap-8">
-                        <span className="w-[80px] opacity-50">{tx.date.slice(5)}</span>
+                        <span className="min-w-[80px] opacity-50">{tx.date.slice(5)}</span>
                         <span className="flex-1">{tx.description}</span>
                         <span className={tx.type === 'credit' ? '' : 'opacity-50'}>
                           {tx.type === 'credit' ? '↑' : '↓'}{tx.amount.toFixed(2)}

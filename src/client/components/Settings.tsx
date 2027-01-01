@@ -482,7 +482,7 @@ export const Settings = React.memo(function SettingsInner() {
             {privacySettings.isPublicProfile && userTagIds.includes(UserTag.Usership) && (
               <div className="mb-8">
                 <Block label="QR Code:" blockView>
-                  <div className="flex items-center gap-x-12">
+                  <div className="flex flex-wrap items-center gap-x-12">
                     <ProfileQRCode
                       url={`https://lot-systems.com/u/${privacySettings.customUrl || me?.id}`}
                       fgColor={accentColor}

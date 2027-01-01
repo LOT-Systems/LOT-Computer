@@ -138,7 +138,7 @@ export function ArchitectWidget() {
             <span className="opacity-30">System Phase</span>
             <span>{phaseSymbol(assembly.phase)} {phaseLabel(assembly.phase)}</span>
           </div>
-          <div className="flex items-center gap-8 mb-8">
+          <div className="flex flex-wrap items-center gap-x-8 mb-8">
             <ProgressBars percentage={assembly.overallAssembly} barCount={17} />
             <span className="tabular-nums">{assembly.overallAssembly}%</span>
           </div>
@@ -216,7 +216,7 @@ export function ArchitectWidget() {
                       </span>
                     </div>
                     {module.phase !== 'dormant' && (
-                      <div className="flex items-center gap-8 mt-4">
+                      <div className="flex flex-wrap items-center gap-x-8 mt-4">
                         <ProgressBars percentage={module.density} barCount={10} />
                         <span className="opacity-20 tabular-nums">
                           {signalAge(module.lastSignal)}
@@ -280,7 +280,7 @@ export function ArchitectWidget() {
         {/* Assembly Transmission Run */}
         <div className="border-t border-acc-400/30 pt-16 text-xs leading-relaxed">
           <div className="opacity-30 mb-4 uppercase tracking-widest">Transmission:</div>
-          <div className="flex flex-col gap-y-1">
+          <div className="flex flex-col gap-y-1 [overflow-wrap:anywhere]">
             {USERSHIP_TRANSMISSION.message.map((line, i) => (
               <div key={i} className={i === 0 ? 'opacity-50' : 'opacity-30'}>
                 {line}

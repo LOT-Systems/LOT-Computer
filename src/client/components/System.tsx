@@ -782,13 +782,13 @@ export const System = React.memo(function SystemInner() {
       <WidgetErrorBoundary name="Context">
         <div className={cn('flex flex-col', density.sectionGap)}>
           {/* Contextual Prompts - Show pattern-based suggestions based on current context */}
-          <ContextualPromptsWidget />
+          <WidgetErrorBoundary name="Contextual Prompts"><ContextualPromptsWidget /></WidgetErrorBoundary>
 
           {/* Chat Catalyst - Prompts to connect with cohort members when online */}
-          <ChatCatalystWidget />
+          <WidgetErrorBoundary name="Chat Catalyst"><ChatCatalystWidget /></WidgetErrorBoundary>
 
           {/* Interventions - Compassionate care based on semantic struggle detection */}
-          <InterventionsWidget />
+          <WidgetErrorBoundary name="Interventions"><InterventionsWidget /></WidgetErrorBoundary>
         </div>
       </WidgetErrorBoundary>
 
@@ -796,25 +796,25 @@ export const System = React.memo(function SystemInner() {
       <WidgetErrorBoundary name="Bioethics">
         <div className={cn('flex flex-col', density.stackGap)}>
           {/* Biofield Capacitor - Track ATP energy depletion/replenishment */}
-          <EnergyCapacitor />
+          <WidgetErrorBoundary name="Energy"><EnergyCapacitor /></WidgetErrorBoundary>
 
           {/* Chakra Ergonomics - Seven-chakra energy map + session ergonomics */}
-          <ChakraErgonomicsWidget />
+          <WidgetErrorBoundary name="Chakra"><ChakraErgonomicsWidget /></WidgetErrorBoundary>
 
           {/* Narrative - Story progression and achievements */}
-          <NarrativeWidget />
+          <WidgetErrorBoundary name="Narrative"><NarrativeWidget /></WidgetErrorBoundary>
 
           {/* Goal Journey - Detected goals, journey stages, and narrative arc */}
-          <GoalJourneyWidget />
+          <WidgetErrorBoundary name="Goal Journey"><GoalJourneyWidget /></WidgetErrorBoundary>
 
           {/* Citizen Index - CQGS growth indicators */}
-          <EvolutionWidget />
+          <WidgetErrorBoundary name="Citizen Index"><EvolutionWidget /></WidgetErrorBoundary>
 
           {/* Interface Evolution - Progression & feature unlocks */}
-          <InterfaceEvolutionWidget />
+          <WidgetErrorBoundary name="Interface Evolution"><InterfaceEvolutionWidget /></WidgetErrorBoundary>
 
           {/* Evolution Milestone Toast - Subtle notifications for progression milestones */}
-          <EvolutionMilestoneToast />
+          <WidgetErrorBoundary name="Milestone"><EvolutionMilestoneToast /></WidgetErrorBoundary>
         </div>
       </WidgetErrorBoundary>
 
@@ -976,13 +976,13 @@ export const System = React.memo(function SystemInner() {
       <WidgetErrorBoundary name="Community">
         <div className={cn('flex flex-col', density.stackGap)}>
           {/* Pattern Insights - Show user's discovered patterns and cohort matches */}
-          <PatternInsightsWidget />
+          <WidgetErrorBoundary name="Pattern Insights"><PatternInsightsWidget /></WidgetErrorBoundary>
 
           {/* Mood Analytics - Mood-time and mood-selfcare correlations from check-ins */}
-          <MoodAnalytics />
+          <WidgetErrorBoundary name="Mood Analytics"><MoodAnalytics /></WidgetErrorBoundary>
 
           {/* Cohort Connect - Browse and connect with cohort members */}
-          <CohortConnectWidget />
+          <WidgetErrorBoundary name="Cohort Connect"><CohortConnectWidget /></WidgetErrorBoundary>
         </div>
       </WidgetErrorBoundary>
 
@@ -990,18 +990,18 @@ export const System = React.memo(function SystemInner() {
       <WidgetErrorBoundary name="Planning">
         <div className={cn('flex flex-col', density.stackGap)}>
           {/* Planner - Show occasionally for daily/weekly planning */}
-          <PlannerWidget />
+          <WidgetErrorBoundary name="Planner"><PlannerWidget /></WidgetErrorBoundary>
 
-          <MemoryWidget />
+          <WidgetErrorBoundary name="Memory"><MemoryWidget /></WidgetErrorBoundary>
 
           {/* Micro Calculator - appears at magical number times */}
-          <MicroCalculatorWidget />
+          <WidgetErrorBoundary name="Calculator"><MicroCalculatorWidget /></WidgetErrorBoundary>
 
           {/* Micro Game - 2×2cm monochromatic pixel game screen */}
-          <MicroGameWidget />
+          <WidgetErrorBoundary name="Game"><MicroGameWidget /></WidgetErrorBoundary>
 
           {/* Micro Image - 2×2cm procedural pixel image, responds to user's punctuation */}
-          <MicroImageWidget />
+          <WidgetErrorBoundary name="Micro Image"><MicroImageWidget /></WidgetErrorBoundary>
         </div>
       </WidgetErrorBoundary>
 
@@ -1023,10 +1023,10 @@ export const System = React.memo(function SystemInner() {
       {/* Investor stack — Visible when Investment switch is On in Settings */}
       <WidgetErrorBoundary name="Investor">
         <div className={cn('flex flex-col', density.stackGap)}>
-          <AngelInvestorWidget />
-          <CorporatePlanWidget />
-          <DemoDayWidget />
-          <FourDimensionalUI />
+          <WidgetErrorBoundary name="Angel Investor"><AngelInvestorWidget /></WidgetErrorBoundary>
+          <WidgetErrorBoundary name="Corporate Plan"><CorporatePlanWidget /></WidgetErrorBoundary>
+          <WidgetErrorBoundary name="Demo Day"><DemoDayWidget /></WidgetErrorBoundary>
+          <WidgetErrorBoundary name="4D"><FourDimensionalUI /></WidgetErrorBoundary>
         </div>
       </WidgetErrorBoundary>
 
@@ -1040,11 +1040,11 @@ export const System = React.memo(function SystemInner() {
       {/* CQGS Biofield Engine Widgets */}
       <WidgetErrorBoundary name="Biofield Engine">
         <div className={cn('flex flex-col', density.sectionGap)}>
-          <QuantumStateWidget />
-          <PatternRecognitionWidget />
-          <AIFeedbackWidget />
-          <SignalStreamWidget />
-          <IntegrityWidget />
+          <WidgetErrorBoundary name="Biofield State"><QuantumStateWidget /></WidgetErrorBoundary>
+          <WidgetErrorBoundary name="Pattern Recognition"><PatternRecognitionWidget /></WidgetErrorBoundary>
+          <WidgetErrorBoundary name="AI Feedback"><AIFeedbackWidget /></WidgetErrorBoundary>
+          <WidgetErrorBoundary name="Signal Bus"><SignalStreamWidget /></WidgetErrorBoundary>
+          <WidgetErrorBoundary name="Integrity"><IntegrityWidget /></WidgetErrorBoundary>
         </div>
       </WidgetErrorBoundary>
 
@@ -1052,10 +1052,10 @@ export const System = React.memo(function SystemInner() {
       <WidgetErrorBoundary name="Dashboard">
         <div className={cn('flex flex-col', density.stackGap)}>
           {/* CQGS Dashboard - Bioethics health, performance, version */}
-          <UserMetricsWidget />
+          <WidgetErrorBoundary name="CQGS Health"><UserMetricsWidget /></WidgetErrorBoundary>
 
           {/* Correlated Indexes - Four-dimensional weekly tracking */}
-          <CorrelatedIndexesWidget />
+          <WidgetErrorBoundary name="Correlated Indexes"><CorrelatedIndexesWidget /></WidgetErrorBoundary>
 
           {/* System Progress - Deployment info with feedback */}
           {/* Own boundary: a failed chunk fetch must not take the Dashboard group down */}
@@ -1068,7 +1068,7 @@ export const System = React.memo(function SystemInner() {
           </WidgetErrorBoundary>
 
           {/* System Pulse - Real-time system metrics */}
-          <SystemPulseWidget />
+          <WidgetErrorBoundary name="System Pulse"><SystemPulseWidget /></WidgetErrorBoundary>
         </div>
       </WidgetErrorBoundary>
 
@@ -1085,12 +1085,12 @@ export const System = React.memo(function SystemInner() {
       <WidgetErrorBoundary name="Stats">
         <LazyMount>
         <div className={cn('flex flex-col', density.sectionGap)}>
-          <IntentionPatterns />
-          <CollectiveConsciousness />
-          <WellnessPulse />
-          <MemoryEngineStats />
-          <GrowthMilestones />
-          <BadgeUnlockFeed />
+          <WidgetErrorBoundary name="Intention Patterns"><IntentionPatterns /></WidgetErrorBoundary>
+          <WidgetErrorBoundary name="Collective"><CollectiveConsciousness /></WidgetErrorBoundary>
+          <WidgetErrorBoundary name="Wellness"><WellnessPulse /></WidgetErrorBoundary>
+          <WidgetErrorBoundary name="Memory Engine"><MemoryEngineStats /></WidgetErrorBoundary>
+          <WidgetErrorBoundary name="Growth"><GrowthMilestones /></WidgetErrorBoundary>
+          <WidgetErrorBoundary name="Badge Feed"><BadgeUnlockFeed /></WidgetErrorBoundary>
         </div>
         </LazyMount>
       </WidgetErrorBoundary>

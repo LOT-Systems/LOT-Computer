@@ -8,6 +8,7 @@
 
 import * as React from 'react'
 import { useStore } from '@nanostores/react'
+import { useQueryClient } from 'react-query'
 import { plannerWidget, cycleValue, navigateCategory, dismissPlannerWidget } from '#client/stores/plannerWidget'
 import { Block, Button } from '#client/components/ui'
 import { useCreateLog } from '#client/queries'
@@ -34,6 +35,7 @@ import { getPlanningPrompt, getCompletionPhrase } from '#client/utils/narrative'
  */
 export const PlannerWidget: React.FC = () => {
   const state = useStore(plannerWidget)
+  const queryClient = useQueryClient()
   const { mutate: createLog } = useCreateLog()
   const [isShown, setIsShown] = React.useState(false)
   const [isFading, setIsFading] = React.useState(false)
@@ -62,7 +64,11 @@ export const PlannerWidget: React.FC = () => {
     const planText = `Intent: ${state.values.intent} • Today: ${state.values.today} • How: ${state.values.how} • Feeling: ${state.values.feeling}`
     createLog({
       text: planText,
-      event: 'plan_set'
+      event: 'plan_set',
+      // The Log renders PLAN entries from metadata, not from text
+      metadata: { ...state.values }
+    }, {
+      onSuccess: () => { queryClient.refetchQueries(['/api/logs']) }
     })
 
     // Show completion

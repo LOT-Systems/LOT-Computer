@@ -363,7 +363,7 @@ export function EmotionalCheckIn() {
                   if (dayCheckIns.length === 0) {
                     return (
                       <div key={date} className="flex items-center gap-8">
-                        <span className="w-[60px]">{dayLabel}</span>
+                        <span className="min-w-[60px]">{dayLabel}</span>
                         <span className="opacity-30">−</span>
                       </div>
                     )
@@ -388,8 +388,8 @@ export function EmotionalCheckIn() {
 
                   return (
                     <div key={date} className="flex items-center gap-8">
-                      <span className="w-[60px]">{dayLabel}</span>
-                      <span className="w-[40px]">{indicators}</span>
+                      <span className="min-w-[60px]">{dayLabel}</span>
+                      <span className="min-w-[40px]">{indicators}</span>
                       <span className="capitalize">{dominantMood}</span>
                     </div>
                   )

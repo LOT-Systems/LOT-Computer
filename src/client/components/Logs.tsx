@@ -292,7 +292,7 @@ export const Logs: React.FC = React.memo(function LogsInner() {
           return (
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
               <Block label="CARE:" blockView>
-                <div className="uppercase tracking-widest">{action || practice || '— protocol executed'}</div>
+                <div className="uppercase tracking-widest">{action || practice || log.text || '— protocol executed'}</div>
               </Block>
             </LogContainer>
           )
@@ -306,6 +306,8 @@ export const Logs: React.FC = React.memo(function LogsInner() {
                 {intent && <div>&gt; {intent}</div>}
                 {today && <div className="opacity-60">{today}</div>}
                 {how && <div className="opacity-40">{how}</div>}
+                {/* Entries saved before metadata was recorded */}
+                {!intent && !today && !how && <div>{log.text}</div>}
               </Block>
             </LogContainer>
           )
@@ -1909,7 +1911,7 @@ export const Logs: React.FC = React.memo(function LogsInner() {
             <LogContainer key={id} log={log} dateFormat={dateFormat}>
               <Block label="CARE [SKIP]:" blockView>
                 <div className="uppercase tracking-widest opacity-40">
-                  {reason || 'Protocol skipped'}
+                  {reason || (log.metadata?.action as string) || log.text || 'Protocol skipped'}
                 </div>
               </Block>
             </LogContainer>

@@ -23,20 +23,20 @@ export function CollectiveConsciousness() {
       <div>
         {/* Dimensional metrics with text-based bars */}
         <div className="flex flex-col gap-8 mb-16">
-          <div className="flex items-center gap-8">
-            <span className="w-[80px] opacity-30">Energy</span>
+          <div className="flex flex-wrap items-center gap-x-8">
+            <span className="min-w-[80px] opacity-30">Energy</span>
             <ProgressBars percentage={stats.energyLevel} barCount={10} />
             <span className="tabular-nums">{stats.energyLevel}%</span>
           </div>
 
-          <div className="flex items-center gap-8">
-            <span className="w-[80px] opacity-30">Clarity</span>
+          <div className="flex flex-wrap items-center gap-x-8">
+            <span className="min-w-[80px] opacity-30">Clarity</span>
             <ProgressBars percentage={stats.clarityIndex} barCount={10} />
             <span className="tabular-nums">{stats.clarityIndex}%</span>
           </div>
 
-          <div className="flex items-center gap-8">
-            <span className="w-[80px] opacity-30">Alignment</span>
+          <div className="flex flex-wrap items-center gap-x-8">
+            <span className="min-w-[80px] opacity-30">Alignment</span>
             <ProgressBars percentage={stats.alignmentScore} barCount={10} />
             <span className="tabular-nums">{stats.alignmentScore}%</span>
           </div>

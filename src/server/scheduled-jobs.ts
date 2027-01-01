@@ -857,7 +857,7 @@ async function executeWeeklyLOTAIStory(): Promise<JobResult> {
 
     const sevenDaysAgo = dayjs().subtract(7, 'day').toDate()
     const weekNumber = dayjs().isoWeek()
-    const weekYear = dayjs().year()
+    const weekYear = dayjs().isoWeekYear() // 1 January can belong to week 53 of the old year
 
     // Gather all logs from the past 7 days
     const recentLogs = await Log.findAll({

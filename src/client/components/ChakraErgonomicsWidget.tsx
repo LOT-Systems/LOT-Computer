@@ -16,7 +16,7 @@ import {
   formatDuration,
 } from '#client/stores/chakraErgonomics'
 import type { ChakraLevel } from '#client/stores/chakraErgonomics'
-import { recordSignal } from '#client/stores/intentionEngine'
+import { recordPassiveSignal } from '#client/stores/intentionEngine'
 import { isRouteActive } from '#client/stores/router'
 
 type ChakraView = 'status' | 'session' | 'recommendations'
@@ -63,7 +63,7 @@ export function ChakraErgonomicsWidget() {
     const snap = chakraErgonomics.get()
     const weakest = [...snap.chakras].sort((a, b) => a.charge - b.charge)[0]
     if (weakest) {
-      recordSignal('selfcare', `chakra_scan_${weakest.id}`, {
+      recordPassiveSignal('selfcare', `chakra_scan_${weakest.id}`, {
         weakestCharge: weakest.charge,
         coherence: snap.session.coherence,
         durationMinutes: snap.session.durationMinutes,
@@ -97,7 +97,7 @@ export function ChakraErgonomicsWidget() {
       {view === 'status' && (
         <div>
           {primaryChakras.map(chakra => (
-            <div key={chakra.id} className="mb-4 flex items-center gap-8">
+            <div key={chakra.id} className="mb-4 flex flex-wrap items-center gap-x-8">
               <span className="uppercase" style={{ minWidth: 110 }}>{chakra.label}</span>
               <span className="opacity-50">{formatCharge(chakra.charge)}</span>
               <span className="uppercase opacity-70">{STATUS_LABELS[chakra.status] || chakra.status}</span>

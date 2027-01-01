@@ -138,7 +138,7 @@ function Row({
 }) {
   return (
     <div className="flex text-sm mb-8">
-      <span className="text-acc/40 w-[180px] shrink-0">{label}</span>
+      <span className="text-acc/40 min-w-[180px] shrink-0">{label}</span>
       <span className={dim ? 'text-acc/60' : 'text-acc/90'}>{value}</span>
     </div>
   )

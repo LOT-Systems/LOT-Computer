@@ -94,7 +94,7 @@ export const Layout: React.FC<Props> = ({ children, hideNav = false }) => {
   }, [layoutView, isLoggedIn])
 
   return (
-    <div className="min-h-[100dvh] grid leading-[1.5rem]" data-lot-genesis="true">
+    <div className="min-h-[100dvh] grid grid-cols-[minmax(0,1fr)] leading-[1.5rem]" data-lot-genesis="true">
       <Page>{children}</Page>
       {!hideNav && (
         <div

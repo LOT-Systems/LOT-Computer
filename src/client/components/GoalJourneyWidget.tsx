@@ -9,7 +9,7 @@
 import React from 'react'
 import { Block } from '#client/components/ui'
 import { useGoalProgression } from '#client/queries'
-import { recordSignal } from '#client/stores/intentionEngine'
+import { recordPassiveSignal } from '#client/stores/intentionEngine'
 import { useSignalOnce } from '#client/hooks/useSignalOnce'
 
 type GoalView = 'journey' | 'goals' | 'narrative'
@@ -28,7 +28,7 @@ export function GoalJourneyWidget() {
   useSignalOnce(!isLoading && !data?.message && !!data?.progression, () => {
     const { goals, overallJourney } = data!.progression!
     const activeGoals = goals?.filter((g: any) => g.state === 'active' || g.state === 'progressing') || []
-    recordSignal('intentions', 'goals_viewed', {
+    recordPassiveSignal('intentions', 'goals_viewed', {
       activeGoalCount: activeGoals.length,
       primaryGoal: overallJourney?.primaryGoal?.title || null,
       hour: new Date().getHours()

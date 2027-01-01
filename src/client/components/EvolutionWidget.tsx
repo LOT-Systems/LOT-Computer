@@ -188,7 +188,7 @@ export const EvolutionWidget: React.FC = () => {
             <span className="tabular-nums">{unlockedAchievements}/{totalAchievements}</span>
           </div>
           {consistency > 0 && (
-            <div className="flex items-center gap-8 mt-4">
+            <div className="flex flex-wrap items-center gap-x-8 mt-4">
               <span className="opacity-30">Consistency</span>
               <ProgressBars percentage={consistency} barCount={10} />
               <span className="tabular-nums">{consistency}%</span>
@@ -202,7 +202,7 @@ export const EvolutionWidget: React.FC = () => {
             <div>↳ Total XP</div>
             <div>{totalXP}</div>
           </div>
-          <div className="flex items-center gap-8">
+          <div className="flex flex-wrap items-center gap-x-8">
             <ProgressBars percentage={Math.min(100, xpProgress)} barCount={10} />
             <div>{getStoicProgressLabel(xpProgress)}</div>
           </div>

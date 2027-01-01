@@ -379,14 +379,14 @@ export function IntegrityWidget() {
 
                   return (
                     <div key={date} className="flex items-center gap-8">
-                      <span className="w-[40px]">{dayLabel}</span>
-                      <span className="w-[60px] opacity-60">
+                      <span className="min-w-[40px]">{dayLabel}</span>
+                      <span className="min-w-[60px] opacity-60">
                         {'█'.repeat(moodBar)}{'░'.repeat(5 - moodBar)}
                       </span>
-                      <span className="w-[12px] text-center">
+                      <span className="min-w-[12px] text-center">
                         {ratio}
                       </span>
-                      <span className="w-[60px] opacity-60">
+                      <span className="min-w-[60px] opacity-60">
                         {'█'.repeat(actionBar)}{'░'.repeat(5 - actionBar)}
                       </span>
                       <span className="opacity-40 text-sm">

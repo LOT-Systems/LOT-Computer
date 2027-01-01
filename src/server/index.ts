@@ -53,7 +53,7 @@ const fastify = Fastify({
   trustProxy: Math.max(0, Number.parseInt(process.env.TRUST_PROXY_HOPS || '0', 10) || 0),
 })
 
-const KNOWN_CLIENT_ROUTES = ['/', '/settings', '/sync', '/log']
+const KNOWN_CLIENT_ROUTES = ['/', '/settings', '/sync', '/log', '/api']
 
 // ==============================================================================
 // SECURITY PLUGINS

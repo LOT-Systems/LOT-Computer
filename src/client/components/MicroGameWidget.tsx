@@ -830,7 +830,7 @@ export function MicroGameWidget() {
       // Never hijack keys while the user is typing (Log, Memory, chat fields)
       const t = e.target as HTMLElement | null
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return
-      if (!inViewport) return
+      if (!inViewport || pausedRef.current) return
 
       if (gameId === 'tetris') {
         if (e.key === 'ArrowLeft') { tetrisRef.current = moveTetris(tetrisRef.current, 'left'); playMoveSound() }

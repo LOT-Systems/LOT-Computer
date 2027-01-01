@@ -9,7 +9,7 @@
 import * as React from 'react'
 import { Block, Button } from '#client/components/ui'
 import { cn } from '#client/utils'
-import { recordSignal } from '#client/stores/intentionEngine'
+import { recordSignal, recordPassiveSignal } from '#client/stores/intentionEngine'
 import { useSignalOnce } from '#client/hooks/useSignalOnce'
 import { shouldShowRewardWidget } from '#client/stores/rewardWidgets'
 import { usePunctuationContext } from '#client/hooks/usePunctuationContext'
@@ -246,7 +246,7 @@ export const MicroImageWidget: React.FC = () => {
 
   // Record a signal once when the widget mounts with meaningful context
   useSignalOnce(punctuation.sampleSize > 0, () => {
-    recordSignal('intentions', 'microimage_rendered', {
+    recordPassiveSignal('intentions', 'microimage_rendered', {
       composition,
       tone: punctuation.aggregate.tone,
       intent: punctuation.aggregate.intent,

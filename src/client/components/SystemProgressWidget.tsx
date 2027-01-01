@@ -1760,7 +1760,7 @@ export function SystemProgressWidget() {
                 <span className="tabular-nums">{assembly.assembledCount}/{assembly.totalModules} modules</span>
               </div>
 
-              <div className="flex items-center gap-8">
+              <div className="flex flex-wrap items-center gap-x-8">
                 <ProgressBars percentage={assembly.overallAssembly} barCount={15} />
                 <span className="tabular-nums">{assembly.overallAssembly}%</span>
               </div>
@@ -1897,7 +1897,7 @@ export function SystemProgressWidget() {
                 <span className="opacity-30">System Phase</span>
                 <span>{phaseSymbol(assembly.phase)} {phaseLabel(assembly.phase)}</span>
               </div>
-              <div className="flex items-center gap-8 mb-8">
+              <div className="flex flex-wrap items-center gap-x-8 mb-8">
                 <ProgressBars percentage={assembly.overallAssembly} barCount={15} />
                 <span className="tabular-nums">{assembly.overallAssembly}%</span>
               </div>
@@ -1916,7 +1916,7 @@ export function SystemProgressWidget() {
                       <span className="opacity-30 tabular-nums">{phaseLabel(module.phase)}</span>
                     </div>
                     {module.phase !== 'dormant' && (
-                      <div className="flex items-center gap-8">
+                      <div className="flex flex-wrap items-center gap-x-8">
                         <ProgressBars percentage={module.density} barCount={10} />
                         <span className="opacity-30 tabular-nums">{module.density}%</span>
                       </div>

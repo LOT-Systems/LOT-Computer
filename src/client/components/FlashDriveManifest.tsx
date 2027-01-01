@@ -86,7 +86,7 @@ export function FlashDriveManifest() {
         <div className="flex flex-col gap-2">
           {manifestData.contains.map((item, idx) => (
             <div key={idx} className="flex gap-8">
-              <span className="opacity-30 w-[16px]">{idx + 1}</span>
+              <span className="opacity-30 min-w-[16px]">{idx + 1}</span>
               <span>{item}</span>
             </div>
           ))}

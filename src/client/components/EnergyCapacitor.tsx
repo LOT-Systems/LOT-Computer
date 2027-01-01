@@ -11,7 +11,7 @@ import { Block } from '#client/components/ui'
 import { useEnergy } from '#client/queries'
 import { cn } from '#client/utils'
 import { getEnergyNarrative, getRomanticNarrative } from '#client/utils/narrative'
-import { recordSignal } from '#client/stores/intentionEngine'
+import { recordPassiveSignal } from '#client/stores/intentionEngine'
 import { useSignalOnce } from '#client/hooks/useSignalOnce'
 import { useLogContext } from '#client/hooks/useLogContext'
 
@@ -31,7 +31,7 @@ export function EnergyCapacitor() {
   // Record energy signal once per mount
   useSignalOnce(!isLoading && !data?.message && !!data?.energyState, () => {
     const energyState = data!.energyState!
-    recordSignal('selfcare', `energy_${energyState.status}`, {
+    recordPassiveSignal('selfcare', `energy_${energyState.status}`, {
       level: energyState.currentLevel,
       trajectory: energyState.trajectory,
       hour: new Date().getHours()
@@ -101,7 +101,7 @@ export function EnergyCapacitor() {
           </div>
 
           {/* Energy level */}
-          <div className="mb-8 flex items-center gap-8">
+          <div className="mb-8 flex flex-wrap items-center gap-x-8">
             <span>
               {energyState.currentLevel}%
             </span>

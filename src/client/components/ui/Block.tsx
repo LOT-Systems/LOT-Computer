@@ -125,7 +125,8 @@ export const Block: React.FC<Props> = ({ blockView = false, ...props }) => {
           </div>
           <div
             className={cn(
-              'flex-1',
+              // min-w-0: a long word wraps here instead of widening the whole page
+              'flex-1 min-w-0 break-words',
               props.contentClassName
             )}
           >
