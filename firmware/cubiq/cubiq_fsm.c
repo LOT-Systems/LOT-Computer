@@ -50,6 +50,7 @@ static void go(cubiq_fsm *f, cubiq_state nxt, int64_t dur) {
     }
     if ((nxt == S_ARM || nxt == S_LOCK) && f->fall_latch) f->fwd_after_fall++;
     if (nxt == S_FIRE) f->fired = 1;
+    if (nxt == S_SAFE_HOLD) f->calm_t = f->t;
     if (f->first_motion < 0 && (nxt == S_SETTLE || nxt == S_NUDGE || nxt == S_HOP_STROKE || nxt == S_FIRE))
         f->first_motion = f->t;
     if (f->state == S_ARMED) {
@@ -514,6 +515,7 @@ static void complete(cubiq_fsm *f, const cubiq_inputs *in) {
 static int preempt(cubiq_fsm *f, const cubiq_inputs *in) {
     cubiq_state s = f->state;
     int ballistic = s == S_HOP_STROKE || s == S_FIRE || s == S_FLIGHT || s == S_LAND;
+    if (s == S_SAFE_HOLD && (in->fall || in->lifted)) f->calm_t = f->t;
     if (in->fall && !ballistic) { /* F97: masked while ballistic */
         if (!f->fall_latch) {
             f->fall_latch = 1;
@@ -542,7 +544,8 @@ static int preempt(cubiq_fsm *f, const cubiq_inputs *in) {
         }
     }
     if (in->fall) return 0;
-    if (s == S_SAFE_HOLD && f->end < 0 && f->cam > 0 && in->imu_still) { /* F96 */
+    if (s == S_SAFE_HOLD && f->end < 0 && f->cam > 0 &&
+        (in->imu_still || (f->hold_relax_us > 0 && f->t - f->calm_t >= f->hold_relax_us))) { /* F96; R39 D162 */
         f->safe_decock = 1;
         start_decock(f, 0);
         return 1;

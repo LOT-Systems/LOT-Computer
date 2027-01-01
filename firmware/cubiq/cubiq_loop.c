@@ -559,6 +559,7 @@ static void report_wait(cubiq_loop *L, cubiq_slot *s, cubiq_out_kind k, const ch
 static void pass_begin(cubiq_loop *L) {
     L->passes++;
     L->dirty = 0;
+    L->calm_wanted = 0;
     L->wake = -1;
     L->pass_on = 1;
     L->pass_started = 0;
@@ -635,6 +636,20 @@ static int pass_step(cubiq_loop *L, int budget) {
                 wake_at(L, ready);
                 if (L->pass_wait_end < 0) L->pass_wait_end = ready;
                 break;
+            }
+            if (L->still_on && L->patience_us > 0 && d.gesture >= G_LEAP && /* R39: no still moment lately, do not wind */
+                cubiq_still_restless(&L->still, L->mono, L->restless_us)) {
+                if (!s->restless) { s->restless = 1; s->restless_t = L->mono; }
+                int64_t until = s->restless_t + L->patience_us, last = L->mono + (s->exp_us - now) - CUBIQ_LAST_CALL_US;
+                if (last < until) until = last;
+                if (L->mono < until) {
+                    report_wait(L, s, OUT_DEFERRED, "G2_restless");
+                    L->calm_wanted = 1;
+                    wake_at(L, until);
+                    break;
+                }
+                d.gesture = G_NUDGE;
+                d.reason = "G2_restless";
             }
             start(L, s, d, wall, now);
             L->pass_started = 1;
@@ -795,6 +810,7 @@ void cubiq_loop_tick(cubiq_loop *L, const cubiq_inputs *in, int64_t mono) {
     }
     L->was_rest = rest;
     L->tick_decides = 0;
+    if (L->calm_wanted && !cubiq_still_restless(&L->still, mono, 0)) L->dirty = 1; /* R39: still now, or the sensor fell silent */
     if (!L->pass_on && (L->dirty || (L->wake >= 0 && mono >= L->wake))) pass_begin(L);
     if (L->pass_on) {
         pass_step(L, L->pol.pass_k);

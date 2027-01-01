@@ -153,6 +153,7 @@ typedef struct {
     cubiq_still_cfg cfg;
     int64_t click_t;                        /* the last click; INT64_MIN = none */
     int64_t last_us, own_until;             /* newest sample; own_until: the cube's own motor may shake it up to here */
+    int64_t seen_us;                        /* R39: the last still sample, or the first sample after a gap if none since */
     cubiq_air_sample prev;
     int64_t acc[4], sum[CUBIQ_STILL_MAX][4]; /* ax, ay, az, gyroscope */
     int32_t k, weight;                      /* weight: sum of the weights */
@@ -161,5 +162,10 @@ typedef struct {
 void cubiq_still_init(cubiq_still *q, const cubiq_still_cfg *cfg); /* cfg NULL = CUBIQ_STILL_R38 */
 void cubiq_still_step(cubiq_still *q, const cubiq_air_sample *s);  /* every sample, in order */
 static inline int cubiq_still_now(const cubiq_still *q, int64_t now) { return q->ok && now - q->last_us <= q->cfg.stale_us; }
+/* R39: the sensor has watched for at least `us` and seen no still moment in all that time. A sensor that is off, or was
+ * switched on less than `us` ago, does not know: 0. */
+static inline int cubiq_still_restless(const cubiq_still *q, int64_t now, int64_t us) {
+    return q->started && !q->ok && now - q->last_us <= q->cfg.stale_us && now - q->seen_us >= us;
+}
 
 #endif

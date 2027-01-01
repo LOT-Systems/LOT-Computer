@@ -49,6 +49,9 @@
  *   R37: with a configuration that covers HOP (CUBIQ_AIR_R37) the end of a HOP comes from the samples too.
  * R38 (D161): timeout_nudge. A cube that found no still moment in 10 s relaxed its spring and went IDLE without moving: the
  *   signal was lost, against R03 (a guard that fails downgrades). With 1 it relaxes the spring, then gives a NUDGE. 0 = as before.
+ * R39 (D162): hold_relax_us. After a fall the spring is relaxed once the cube is still (F96); on a floor that never stops
+ *   moving it stayed wound for good. With a value > 0 it is also relaxed after that long in SAFE_HOLD without a fall and
+ *   without being lifted. 0 = as before.
  */
 #ifndef CUBIQ_FSM_H
 #define CUBIQ_FSM_H
@@ -173,6 +176,8 @@ struct cubiq_fsm {
     cubiq_trim *trim;        /* R35: NULL = off (default). Set after init */
     cubiq_air *air;          /* R36: NULL = off (default). Set after init */
     uint8_t timeout_nudge;   /* R38: 0 = off (default). Set after init */
+    int64_t hold_relax_us;   /* R39: 0 = off (default). Set after init */
+    int64_t calm_t;          /* R39: SAFE_HOLD entered, or last fall or lift seen in it */
     int32_t trim_ppm;        /* correction frozen at the start of the gesture; CUBIQ_TRIM_ONE when off */
     cubiq_enter_hook hook;
     void *hook_ctx;

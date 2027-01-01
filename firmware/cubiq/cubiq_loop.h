@@ -132,6 +132,8 @@ typedef struct {
     int64_t nb_us, exp_us;
     int64_t rx_mono;     /* when it was queued (F104b gather counts from here) */
     int64_t skew_us;     /* R14 SHIFT: how far the clock has stepped back, net, since this slot arrived */
+    uint8_t restless;    /* R39: waiting for a still moment since restless_t */
+    int64_t restless_t;
     char id[CUBIQ_ID_MAX + 1];
     char wire[CUBIQ_WIRE_MAX];
 } cubiq_slot;
@@ -200,6 +202,8 @@ typedef struct {
     cubiq_air air;                     /* R37: in use if fsm.air points here */
     cubiq_still still;                 /* R38: in use if still_on */
     uint8_t still_on;
+    uint8_t calm_wanted;               /* R39: a queued LEAP waits for a still moment */
+    int64_t restless_us, patience_us;  /* R39: patience_us 0 = off */
     uint32_t turns_no_flight;          /* R37: turns not booked because the cube never left the table */
 
     cj_node nodes[160];
@@ -258,6 +262,19 @@ static inline void cubiq_loop_set_still(cubiq_loop *L, const cubiq_still_cfg *cf
     cubiq_still_init(&L->still, cfg);
     L->still_on = 1;
     L->fsm.timeout_nudge = 1;
+}
+/* R39 (…-v0-R39.md) — patience. After set_still. If the sensor has seen no still moment for restless_us, a LEAP or JUMP stays
+ * in the queue with the spring relaxed (DEFERRED, "G2_restless") and starts at the next still moment. After patience_us, or
+ * CUBIQ_LAST_CALL_US before it expires, it is performed as a NUDGE instead. Other signals do not wait for it.
+ * patience_us 1 = a NUDGE at once. relax_us: see hold_relax_us in cubiq_fsm.h. Off by default. */
+#define CUBIQ_RESTLESS_US 3000000LL
+#define CUBIQ_PATIENCE_US 60000000LL
+#define CUBIQ_RELAX_US 60000000LL
+#define CUBIQ_LAST_CALL_US 5000000LL /* longer than any SETTLE, NUDGE or HOP that may be running then */
+static inline void cubiq_loop_set_patience(cubiq_loop *L, int64_t restless_us, int64_t patience_us, int64_t relax_us) {
+    L->restless_us = restless_us;
+    L->patience_us = patience_us;
+    L->fsm.hold_relax_us = relax_us;
 }
 /* F147: the largest turn a budget allows on a flight of nominal length flight_us, mdeg (>= 0). */
 int32_t cubiq_turn_energy_limit_mdeg(int64_t budget_uj, int32_t km_unm, int64_t flight_us);
