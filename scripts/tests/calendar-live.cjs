@@ -3,7 +3,7 @@
  *
  * Creates throwaway users, so run it against a DISPOSABLE local database only:
  *   DATABASE_URL=postgres://…@127.0.0.1/lot BASE_URL=http://127.0.0.1:4455 \
- *     [SHOTS=dir] node scripts/tests/calendar-live.cjs [api|alerts|devices|clock|repeat|series|lead|v10|v11|v12|waiting|hidden|longterm|v14|widgets|phone …]
+ *     [SHOTS=dir] node scripts/tests/calendar-live.cjs [api|alerts|devices|clock|repeat|series|lead|v10|v11|v12|waiting|hidden|longterm|v14|v15|widgets|phone …]
  * Needs the built server running (NODE_ENV not "production") and Playwright installed.
  */
 const { randomUUID } = require('crypto')
@@ -17,7 +17,7 @@ const SHOTS = process.env.SHOTS
 // server start, or wait a minute between parts.
 const OTHER_FEEDS =
   /\/api\/(stats|community-emotion|memory|narrative|weather|user-stats|quantum-intent|os\/|system\/|cohorts|patterns|pattern-evolution|user-profile|emotional-checkins|theme-change)/
-const PARTS = process.argv.length > 2 ? process.argv.slice(2) : ['api', 'alerts', 'devices', 'clock', 'repeat', 'series', 'lead', 'v10', 'v11', 'v12', 'waiting', 'hidden', 'longterm', 'v14', 'widgets', 'phone']
+const PARTS = process.argv.length > 2 ? process.argv.slice(2) : ['api', 'alerts', 'devices', 'clock', 'repeat', 'series', 'lead', 'v10', 'v11', 'v12', 'waiting', 'hidden', 'longterm', 'v14', 'v15', 'widgets', 'phone']
 const dbUrl = new URL(process.env.DATABASE_URL)
 if (!['127.0.0.1', 'localhost'].includes(dbUrl.hostname)) throw new Error('Refusing: DATABASE_URL is not local')
 
@@ -633,7 +633,9 @@ async function ui(part) {
       // Reply lost after the server saved the entry: the retry must not add it twice.
       let lost = 0
       await page.route('**/api/logs', async (r) => {
-        if (r.request().method() !== 'POST' || !/Lost reply/.test(r.request().postData() || '') || lost++) return r.fallback()
+        const body = r.request().postData() || ''
+        // Only the entry itself: its ROUTINE alert carries the same text.
+        if (!/calendar_entry/.test(body) || !/Lost reply/.test(body) || lost++) return r.fallback()
         await r.fetch()
         return r.abort()
       })
@@ -892,6 +894,49 @@ async function ui(part) {
       check('blocked in the browser: the setting says so', await w.page.getByText('System alerts: Blocked by browser').isVisible())
       check('no page errors', !w.page.errors.length, w.page.errors)
       await w.ctx.close()
+    }
+    if (part === 'v15') {
+      const u = await makeUser()
+      const make = (text, at) =>
+        post(u.token, { text, event: 'calendar_entry', metadata: { date: dateKey(at), time: timeKey(at), at: at.toISOString(), text, entryType: 'call' } })
+      await make('Already held', inMin(-20))
+      await make('Starts now', inMin(0))
+      const { ctx, page } = await open(browser, u, { width: 1280, height: 900 })
+      await page.addInitScript(() => {
+        // Chosen earlier, then reset in the browser's site settings.
+        if (!sessionStorage.seeded) localStorage.setItem('lot_calendar_system_alerts', '1')
+        sessionStorage.seeded = '1'
+        window.__asked = 0
+        window.Notification = class {
+          static permission = 'default'
+          static async requestPermission() {
+            window.__asked++
+            return (this.permission = window.__answer)
+          }
+          close() {}
+        }
+      })
+      await page.goto(BASE)
+      const cards = page.locator('.lot-cal-in')
+      await cards.first().waitFor({ timeout: 20000 })
+      check('entry for now: FLASH', /Starts now/.test(await cards.first().innerText()))
+      await until(async () => (await rows(u.id, 'calendar_alert')).length)
+      const logged = await rows(u.id, 'calendar_alert')
+      check('entry for 20 minutes ago: no alert on screen or in the Log', (await cards.count()) === 1 && logged.length === 1 && logged[0].metadata.text === 'Starts now', logged)
+      await page.getByRole('button', { name: 'Add date' }).click()
+      const setting = (v) => page.getByRole('button', { name: `System alerts: ${v}` })
+      check('… it is still in the list', await page.getByText('Already held').first().isVisible())
+      check('permission reset in the browser: the setting says Off', await setting('Off').isVisible())
+      await page.evaluate(() => (window.__answer = 'granted'))
+      await setting('Off').click()
+      check('one click asks again and turns it On', await until(async () => (await setting('On').isVisible()) && (await page.evaluate(() => window.__asked)) === 1, 3000))
+      await setting('On').click()
+      check('… and one more turns it Off', await until(() => setting('Off').isVisible(), 3000))
+      await page.evaluate(() => { window.Notification.permission = 'default'; window.__answer = 'denied' })
+      await setting('Off').click()
+      check('refused: says Blocked at once', await until(() => setting('Blocked by browser').isVisible(), 3000))
+      check('no page errors', !page.errors.length, page.errors)
+      await ctx.close()
     }
     if (part === 'hidden') {
       // Playwright keeps every tab visible, so a hidden tab is simulated: the page reports itself

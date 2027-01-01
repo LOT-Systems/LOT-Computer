@@ -33,6 +33,8 @@
  *
  * v14: monthly and yearly series. A month too short for the day uses its last day.
  *
+ * v15: an entry whose time had already passed when it was set raises no T-0 alert.
+ *
  * v11: a one-off timed entry is a fixed moment (`at`). Its date and time are shown in the zone the
  * device is in now, so the row always matches the alert. A repeat stays on the wall clock.
  *
@@ -86,6 +88,8 @@ export const DAY_ALERT_HOUR = 8 // all-day entries alert at 08:00 local
 export const LEADS = [0, 5, 15, 60] // early alert choices, minutes before
 export const DEFAULT_LEAD = 15
 export const T0_GRACE_MS = 60 * 60 * 1000 // T-0 still fires up to 60 min late
+/** An entry set for longer ago than this was written down afterwards. Less may be two clocks that differ. */
+export const PAST_ENTRY_MS = 5 * 60 * 1000
 export const ALERT_STAGES: AlertStage[] = ['day', 't15', 't0', 'missed', 'clock']
 export const MISSED_LOOKBACK_MS = 7 * 24 * 3600 * 1000 // MISSED / OVERDUE look back 7 days
 export const SNOOZE_MS = 10 * 60 * 1000 // SNOOZE re-arms T-0 ten minutes out
@@ -428,6 +432,7 @@ export function getDueAlerts(
     if (e.status !== 'open') continue
     for (const stage of ['missed', 't0', 't15', 'day'] as AlertStage[]) {
       if (stage === 't15' && e.snoozed) continue // snoozed: only the re-armed T-0
+      if (stage === 't0' && e.at !== null && e.scheduledAt - e.at > PAST_ENTRY_MS) continue
       if (stage === 'missed') {
         // Only a real miss: scheduled before it happened, and T-0 never fired for this rev.
         if (e.at === null || e.at <= e.scheduledAt || superseded.has(e.id)) continue
@@ -604,6 +609,8 @@ export function buildRuns(logs: CalendarLogLike[]): Run[] {
   const runs = new Map<string, Run>()
   const closings: { entryId: string; at: number }[] = []
   const stopped = new Set<string>()
+  /** When each run reached the server. Closings are compared with this: device clocks can be minutes off. */
+  const loggedAt = new Map<string, number>()
   for (const log of logs) {
     const m = log.metadata || {}
     if (log.event === 'calendar_status' && (m.status === 'done' || m.status === 'cancelled')) {
@@ -617,6 +624,7 @@ export function buildRuns(logs: CalendarLogLike[]): Run[] {
     const endedAt = isStop ? Date.parse(m.endedAt) : null
     if (!Number.isFinite(startedAt) || (isStop && !Number.isFinite(endedAt))) continue
     if (isStop) stopped.add(id)
+    else loggedAt.set(id, ms(log.createdAt))
     runs.set(id, {
       id,
       entryId: m.entryId,
@@ -630,7 +638,7 @@ export function buildRuns(logs: CalendarLogLike[]): Run[] {
   const list = [...runs.values()].sort((a, b) => a.startedAt - b.startedAt)
   list.forEach((run, i) => {
     if (run.endedAt !== null) return
-    const ends = closings.filter((c) => (c.entryId === run.entryId || c.entryId === seriesIdOf(run.entryId)) && c.at >= run.startedAt).map((c) => c.at)
+    const ends = closings.filter((c) => (c.entryId === run.entryId || c.entryId === seriesIdOf(run.entryId)) && c.at >= (loggedAt.get(run.id) ?? run.startedAt)).map((c) => Math.max(c.at, run.startedAt))
     if (list[i + 1]) ends.push(list[i + 1].startedAt)
     if (ends.length) run.endedAt = Math.min(...ends)
   })

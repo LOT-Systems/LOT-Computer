@@ -42,6 +42,10 @@ export function notificationsSupported(): boolean {
 export const notificationsBlocked = () =>
   notificationsSupported() && Notification.permission === 'denied'
 
+/** System alerts reach the desktop: chosen here, and still allowed by the browser, which can take it back. */
+export const systemAlertsActive = (chosen: boolean) =>
+  chosen && notificationsSupported() && Notification.permission === 'granted'
+
 const NOTIFICATION_TAG = 'lot-cal-'
 /** Notifications raised without a service worker. Those of a worker are listed by the browser. */
 const pageNotifications = new Map<string, Notification>()
@@ -93,7 +97,7 @@ export async function closeNotifications(keep: (key: string) => boolean): Promis
 
 /** Toggle OS alerts. Must be called from a click handler so the permission prompt is allowed. */
 export async function toggleCalendarSystemAlerts(): Promise<void> {
-  if ($calendarSystemAlerts.get()) {
+  if (systemAlertsActive($calendarSystemAlerts.get())) {
     $calendarSystemAlerts.set(false)
     return
   }

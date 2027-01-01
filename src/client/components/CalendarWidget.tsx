@@ -18,6 +18,7 @@ import {
   $calendarSystemAlerts,
   notificationsBlocked,
   notificationsSupported,
+  systemAlertsActive,
   toggleCalendarSystemAlerts,
 } from '#client/stores/calendar'
 import {
@@ -339,6 +340,8 @@ export function CalendarWidget() {
   const editSeries = useEditSeries()
   const endSeries = useEndSeries()
   const systemAlerts = useStore($calendarSystemAlerts)
+  // The browser's permission is not in the store: read it again once the prompt is answered.
+  const [, rereadPermission] = React.useReducer((n: number) => n + 1, 0)
 
   const [isCalendarOpen, setIsCalendarOpen] = React.useState(false)
   const [viewMonth, setViewMonth] = React.useState(() => {
@@ -783,9 +786,9 @@ export function CalendarWidget() {
               <div className="mt-16">
                 <button
                   className="text-acc/40 hover:text-acc transition-opacity"
-                  onClick={() => toggleCalendarSystemAlerts()}
+                  onClick={() => toggleCalendarSystemAlerts().then(rereadPermission)}
                 >
-                  System alerts: {notificationsBlocked() ? 'Blocked by browser' : systemAlerts ? 'On' : 'Off'}
+                  System alerts: {notificationsBlocked() ? 'Blocked by browser' : systemAlertsActive(systemAlerts) ? 'On' : 'Off'}
                 </button>
               </div>
             )}

@@ -591,4 +591,34 @@ ok('alerts that hide by themselves: counted from when they are seen, gone once t
   assert.equal(alertExpired(e, 't15', fired, null, +L(2026, 12, 12, 16)), true) // the FLASH takes over
 })
 
+ok('v15: an entry for a time already past raises no FLASH; minutes of clock difference never silence one', () => {
+  const now = L(2026, 12, 12, 16, 40)
+  const stages = (logs: CalendarLogLike[], at = now) =>
+    getDueAlerts(buildEntries(logs, at), at, new Set()).map((d) => d.stage)
+  assert.deepEqual(stages([entry('2026-12-12', '16:00', now)]), []) // written down afterwards
+  assert.deepEqual(stages([entry('2026-12-12', '16:40', now)]), ['t0'])
+  // The server clock may run a few minutes ahead of the device the entry was made on.
+  assert.deepEqual(stages([entry('2026-12-12', '16:37', now)]), ['t0'])
+  assert.deepEqual(stages([entry('2026-12-12', '16:00', L(2026, 12, 12, 15, 50))]), ['t0']) // a late page load
+  // A day of a series whose time had passed when it was made; the next day alerts.
+  const daily = entry('2026-12-12', '16:00', now, { repeat: 'daily' })
+  assert.deepEqual(stages([daily]), [])
+  assert.deepEqual(stages([daily], L(2026, 12, 13, 16)), ['t0'])
+})
+ok('v15: a clock started after a Restore keeps running on a device whose own clock is behind', () => {
+  const track = (id: string, at: Date, createdAt: Date): CalendarLogLike => ({
+    id, event: 'calendar_track', text: null, createdAt: iso(createdAt),
+    metadata: { action: 'start', entryId: 'A', at: iso(at), text: 'A', entryType: 'task' },
+  })
+  const close = (status: string, at: Date): CalendarLogLike => ({
+    id: `s${++seq}`, event: 'calendar_status', text: null, createdAt: iso(at), metadata: { entryId: 'A', status },
+  })
+  const done = close('done', L(2026, 12, 22, 9, 10))
+  const start = track('behind', L(2026, 12, 22, 9, 7), L(2026, 12, 22, 9, 12)) // device 5 min behind
+  assert.equal(getActiveRun(buildRuns([done, close('open', L(2026, 12, 22, 9, 11)), start]))?.id, 'behind')
+  // Ahead: Done on another device still ends it.
+  const ahead = track('ahead', L(2026, 12, 22, 9, 14), L(2026, 12, 22, 9, 9))
+  assert.equal(getActiveRun(buildRuns([ahead, done])), null)
+})
+
 console.log(`\n${n}/${n} PASS`)
