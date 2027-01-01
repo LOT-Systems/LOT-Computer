@@ -1,0 +1,52 @@
+diff --git a/src/client/components/Logs.tsx b/src/client/components/Logs.tsx
+index 5a17f3db..df4eb5b1 100644
+--- a/src/client/components/Logs.tsx
++++ b/src/client/components/Logs.tsx
+@@ -154,6 +154,8 @@ export const Logs: React.FC = React.memo(function LogsInner() {
+       if (stores.router.get()?.route !== 'logs') return
+       const nav = document.querySelector('#nav')
+       if (!nav) return
++      // Keep the nav while the pointer rests on it, or the next click is lost.
++      if (!isMoving && nav.matches(':hover')) return
+       if (isMoving) {
+         setIsMouseActive(true)
+         nav.classList.remove('opacity-0', 'pointer-events-none')
+diff --git a/src/client/hooks/useLogContext.ts b/src/client/hooks/useLogContext.ts
+index 494a041f..06e50fb8 100644
+--- a/src/client/hooks/useLogContext.ts
++++ b/src/client/hooks/useLogContext.ts
+@@ -21,9 +21,24 @@ import type { Log } from '#shared/types'
+  * and session-aware biofeedback from the log history.
+  */
+ export function useLogContext() {
+-  const { data: logs = [] } = useLogs()
++  const { data: logs = EMPTY } = useLogs()
++  return React.useMemo(() => shared(logs), [logs])
++}
++
++// One result per log list, shared by every widget and refreshed at most once a
++// minute. Without this each widget re-parsed all logs whenever System opened.
++const EMPTY: Log[] = []
++let cache: { logs: Log[]; minute: number; value: ReturnType<typeof compute> } | null = null
++
++function shared(logs: Log[]) {
++  const minute = Math.floor(Date.now() / 60000)
++  if (!cache || cache.logs !== logs || cache.minute !== minute) {
++    cache = { logs, minute, value: compute(logs) }
++  }
++  return cache.value
++}
+ 
+-  return React.useMemo(() => {
++function compute(logs: Log[]) {
+     const now = dayjs()
+     const currentHour = now.hour()
+ 
+@@ -356,7 +371,6 @@ export function useLogContext() {
+       engagementLevel,
+       getContextualDirective,
+     }
+-  }, [logs])
+ }
+ 
+ function formatTimeAgo(time: dayjs.Dayjs): string {
