@@ -169,12 +169,12 @@ export const validateRoster = (
   const start = typeof input.cadenceStart === 'string' ? input.cadenceStart : ''
   const m = /^\d{4}-(0[1-9]|1[0-2])-01$/.test(start)
   const firstOfNextMonth = nextFirstOfMonth(now)
-  if (!m) errors.push('CADENCE START: 1ST OF A MONTH, YYYY-MM-01')
-  else if (start < firstOfNextMonth) errors.push('CADENCE START: MUST BE FUTURE')
+  if (!m) errors.push('FIRST ISSUE: 1ST OF A MONTH, YYYY-MM-01')
+  else if (start < firstOfNextMonth) errors.push(`FIRST ISSUE: NO EARLIER THAN ${firstOfNextMonth}`)
   else {
     let last = firstOfNextMonth
     for (let i = 1; i < CADENCE_HORIZON_MONTHS; i++) last = addMonth(last)
-    if (start > last) errors.push(`CADENCE START: NO LATER THAN ${last}`)
+    if (start > last) errors.push(`FIRST ISSUE: NO LATER THAN ${last}`)
   }
 
   if (errors.length) return { ok: false, errors }

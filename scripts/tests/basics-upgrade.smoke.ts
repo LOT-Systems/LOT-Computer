@@ -192,6 +192,23 @@ srv.listen(0, async () => {
     else if (load().state !== 'PENDING') fail(`3 empty roster changed state to ${load().state}`)
     else step('3 empty roster rejected, state PENDING')
 
+    // 3b. the form is left open past month end: the refusal names a valid date and the form offers it
+    {
+      const late = await browser.newPage()
+      await late.goto(base + '/basics')
+      const field = late.getByLabel('FIRST ISSUE (YYYY-MM-01)', { exact: true })
+      const shown = await field.inputValue() // the earliest date today
+      const earliest = addMonth(shown)
+      clock = new Date(shown + 'T00:10:00Z')
+      await late.clock.setFixedTime(clock)
+      await btn(late, 'CONFIRM — ON STRENGTH').click()
+      await expectText(late, `FIRST ISSUE: NO EARLIER THAN ${earliest}`, '3b month rolled over: refusal names the earliest date')
+      if ((await field.inputValue()) !== earliest) fail(`3b form still offers ${await field.inputValue()}`)
+      else step('3b form offers the new earliest date')
+      await late.close()
+      clock = new Date()
+    }
+
     // 4. valid roster
     await page.getByLabel('NAME', { exact: true }).fill('Smoke Operator')
     await page.getByLabel('ADDRESS 1', { exact: true }).fill('1 Main St')

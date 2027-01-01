@@ -19,7 +19,7 @@ const unsized = validateRoster({ shipping: roster.shipping, cadenceStart: '2026-
 assert(!unsized.ok && (unsized as any).errors.length === 3)
 assert(!validateRoster({ shipping: roster.shipping, sizing: { tee: 'XL', brief: 'M', sock: 'XXL' }, cadenceStart: '2026-11-01' }, now).ok)
 assert(!validateRoster({ shipping: {}, cadenceStart: '2026-10-01' }, now).ok)
-assert.deepEqual((validateRoster({ shipping: roster.shipping, sizing: roster.sizing, cadenceStart: '2026-10-01' }, now) as any).errors, ['CADENCE START: MUST BE FUTURE'])
+assert.deepEqual((validateRoster({ shipping: roster.shipping, sizing: roster.sizing, cadenceStart: '2026-10-01' }, now) as any).errors, ['FIRST ISSUE: NO EARLIER THAN 2026-11-01'])
 
 // full path: USERSHIP -> PENDING -> ON_STRENGTH -> STEADY -> STAND DOWN -> USERSHIP
 let r = emptyRecord('USERSHIP')

@@ -56,7 +56,9 @@ export const Enroll: React.FC<{
   const [f, setF] = React.useState({
     name: '', line1: '', line2: '', city: '', region: '', postal: '',
   })
-  const [start, setStart] = React.useState(() => nextFirstOfMonth(new Date()))
+  /** Null until typed: a form left open past month end must not keep offering a date that has passed. */
+  const [typedStart, setStart] = React.useState<string | null>(null)
+  const start = typedStart ?? nextFirstOfMonth(new Date())
   const [sizing, setSizing] = React.useState<Partial<Sizing>>({})
   const [confirmDown, setConfirmDown] = React.useState(false)
   const [amending, setAmending] = React.useState(false)
