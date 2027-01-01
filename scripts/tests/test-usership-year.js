@@ -15,6 +15,7 @@ import { test } from 'node:test'
 import * as Y from '../../dist/server/shared/constants/usership-year.js'
 import { buildUsershipYear, cleanFold, cleanStory, composeLocalStory, storeStory } from '../../dist/server/server/utils/usership-year.js'
 import { MACHIAVELLI_YEAR } from '../../dist/server/server/utils/demo-usership-year.js'
+import { renderYearBook } from '../../dist/server/server/utils/usership-book.js'
 
 const d = (s) => new Date(s)
 const log = (event, at, extra = {}) => ({ event, text: 'x', metadata: {}, createdAt: d(at), ...extra })
@@ -168,4 +169,35 @@ test('the demo gets shorter at every layer', () => {
   assert.ok(words(MACHIAVELLI_YEAR.chapters) > words(seasons) && words(seasons) > words([year]))
   assert.equal(year.entries, seasons.reduce((sum, f) => sum + f.entries, 0))
   for (const f of MACHIAVELLI_YEAR.folds) assert.ok(cleanFold(f.story), f.id)
+})
+
+const nonce = { script: 's', style: 't' }
+const pages = (html) => html.split('<section>').length - 1
+
+test('the book gains a page when a month closes, and holds no raw entries', () => {
+  const secret = wholeYear.map((l) => ({ ...l, text: 'RAW-ENTRY' }))
+  const book = (now) => renderYearBook({ name: 'A', year: at(now, secret).year, start: START, timeZone: 'UTC', nonce })
+  // cover + closing, then months, then folds
+  assert.equal(pages(book('2026-01-20T00:00:00Z')), 2)
+  assert.equal(pages(book('2026-02-01T00:00:00Z')), 3)
+  assert.equal(pages(book('2026-04-01T00:00:00Z')), 2 + 3 + 1)
+  assert.equal(pages(book('2027-01-01T00:00:00Z')), 2 + 12 + 5)
+  assert.match(book('2026-02-01T00:00:00Z'), /January 1, 2026 to January 31, 2026/)
+  assert.match(book('2026-02-01T00:00:00Z'), /Pages written: 1\/12[\s\S]*Page 2 is being written\. It arrives in 28 days\./)
+  // Month 12 is open but has no countdown
+  assert.match(book('2026-12-20T00:00:00Z'), /Page 12 is being written\.<\/div>/)
+  assert.doesNotMatch(book('2027-01-01T00:00:00Z'), /RAW-ENTRY/)
+})
+
+test('names and stories cannot inject markup into the book', () => {
+  const { year } = at('2026-02-01T00:00:00Z', wholeYear, { start: START.toISOString(), months: { 1: '<img src=x onerror=1>' } })
+  const html = renderYearBook({ name: '<script>x</script>', year, start: START, nonce })
+  assert.doesNotMatch(html, /<img|<script>x/)
+  assert.match(html, /&lt;img src=x/)
+})
+
+test('the demo book is complete and undated', () => {
+  const html = renderYearBook({ name: 'Niccolò Machiavelli', year: MACHIAVELLI_YEAR, nonce })
+  assert.equal(pages(html), 19)
+  assert.doesNotMatch(html, /undefined|null|NaN| 20\d\d to /)
 })

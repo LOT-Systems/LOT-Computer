@@ -198,6 +198,14 @@ export function monthLength(start: Date, index: number, timeZone?: string | null
   return monthStartDay(start, index + 1, timeZone) - monthStartDay(start, index, timeZone)
 }
 
+/** First and last calendar day of a month index, as UTC dates for display. */
+export function monthRange(start: Date, index: number, timeZone?: string | null) {
+  return {
+    first: new Date(monthStartDay(start, index, timeZone) * 864e5),
+    last: new Date((monthStartDay(start, index + 1, timeZone) - 1) * 864e5),
+  }
+}
+
 export function daysUntilNextMonth(start: Date, now: Date, timeZone?: string | null): number {
   const [y, m, d] = localDay(now, timeZone)
   const next = monthStartDay(start, monthsElapsed(start, now, timeZone) + 1, timeZone)

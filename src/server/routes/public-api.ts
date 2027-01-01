@@ -7,6 +7,7 @@
  */
 
 import { MACHIAVELLI_YEAR } from '#server/utils/demo-usership-year'
+import { renderYearBook } from '#server/utils/usership-book'
 import { FastifyInstance } from 'fastify'
 import { Op } from 'sequelize'
 import { sequelize } from '#server/utils/db'
@@ -375,6 +376,16 @@ let analyticsLastCheck = 0
 const ANALYTICS_CACHE_DURATION = 60 * 1000 // 1 minute
 
 export default async (fastify: FastifyInstance) => {
+  // The demo's finished Year Book. Members' own books are private: /api/usership/book
+  fastify.get('/demo/year-book', async (req, reply) => {
+    const html = renderYearBook({
+      name: 'Niccolò Machiavelli',
+      year: MACHIAVELLI_YEAR,
+      nonce: reply.cspNonce,
+    })
+    return reply.type('text/html').send(html)
+  })
+
   fastify.get('/analytics', async (req, reply) => {
     const now = Date.now()
     if (analyticsCache && (now - analyticsLastCheck) < ANALYTICS_CACHE_DURATION) {

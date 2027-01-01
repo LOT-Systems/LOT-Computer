@@ -55,6 +55,8 @@ import {
   storeStory,
 } from '#server/utils/usership-year'
 
+import { renderYearBook } from '#server/utils/usership-book'
+
 // One AI compression per person at a time (several open tabs, one paragraph)
 const usershipStoryInFlight = new Map<string, Promise<StoredStories | undefined>>()
 const USERSHIP_STORY_TIMEOUT_MS = 20_000
@@ -2726,13 +2728,11 @@ export default async (fastify: FastifyInstance) => {
     }
   })
 
-  // The Usership Year: unlocked months, practice counts, one paragraph per month
-  fastify.get('/usership/year', async (req, reply) => {
-    const user = req.user
-    if (!user.tags.some((tag) => tag.toLowerCase() === 'usership')) {
-      return reply.status(403).send({ error: 'Usership required' })
-    }
+  const hasUsership = (user: FastifyRequest['user']) =>
+    user.tags.some((tag) => tag.toLowerCase() === 'usership')
 
+  // Everything the Usership Year is built from
+  const readUsershipYear = async (user: FastifyRequest['user']) => {
     const metadata = user.metadata || {}
     const start = new Date(metadata.usershipStartedAt || user.joinedAt || user.createdAt)
     const logs = await fastify.models.Log.findAll({
@@ -2754,7 +2754,35 @@ export default async (fastify: FastifyInstance) => {
     })
 
     const stored = metadata.usershipStories as StoredStories | undefined
-    const input = { start, now: new Date(), timeZone: user.timeZone, logs }
+    return { stored, input: { start, now: new Date(), timeZone: user.timeZone, logs } }
+  }
+
+  // The Year Book: every finished page, as one printable document. Reads the
+  // stories already kept; writing them stays with /usership/year.
+  fastify.get('/usership/book', async (req, reply) => {
+    const user = req.user
+    if (!hasUsership(user)) {
+      return reply.status(403).send({ error: 'Usership required' })
+    }
+    const { stored, input } = await readUsershipYear(user)
+    const html = renderYearBook({
+      name: [user.firstName, user.lastName].filter(Boolean).join(' ') || 'Your year',
+      year: buildUsershipYear({ ...input, stored }).year,
+      start: input.start,
+      timeZone: input.timeZone,
+      nonce: reply.cspNonce,
+    })
+    return reply.header('Cache-Control', 'private, no-store').type('text/html').send(html)
+  })
+
+  // The Usership Year: unlocked months, practice counts, one paragraph per month
+  fastify.get('/usership/year', async (req, reply) => {
+    const user = req.user
+    if (!hasUsership(user)) {
+      return reply.status(403).send({ error: 'Usership required' })
+    }
+    const { stored, input } = await readUsershipYear(user)
+    const { start } = input
     const first = buildUsershipYear({ ...input, stored })
     if (!first.pending) return first.year
 

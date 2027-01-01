@@ -1,7 +1,7 @@
 # The Usership Year
 
 Twelve months from a barebone UI to LOT® AI.
-S-2: VADIK MARMELADOV · 2026-12-30, revised 2026-12-31
+S-2: VADIK MARMELADOV · 2026-12-30, revised 2027-01-01
 
 ## The idea
 
@@ -98,6 +98,27 @@ The visit that closes the year makes three AI calls in order: month 12, Mastery,
 
 For an existing member, AI writes only the latest completed month, the latest completed season and, once complete, the year. Earlier ones use the factual version, which avoids up to fourteen AI calls on a first visit.
 
+## The Year Book
+
+The year as an object. One printable A5 document that gains a page every time a month closes.
+
+| When | What the member holds |
+|---|---|
+| Month 1 | A cover, and "Page 1 is being written." The button to open it appears with the first story |
+| Months 2 and 3 | Their first two month pages |
+| Month 4 | Three month pages, and the first season page in front of them |
+| Months 5 to 12 | One more page a month, one more season page after months 6 and 9 |
+| Year closed | 19 sheets: cover, the year, four seasons, twelve months, a closing line |
+
+Each month page carries its name, badge, dates, affirmation, story and, at the foot, what was practiced. It reads from the top down, like the demo: the year, a season, its months.
+
+- **Opened from** the Story and Year views of the Month widget. The monthly greeting says "Page 3 of 12 is in your book."
+- **Private.** Served only to its owner at `GET /api/usership/book`, never cached. It contains stories and counts, no journal entry.
+- **Demo:** the button under Year One on `/u/machiavelli`, or `/api/public/demo/year-book`.
+- **No AI call.** It prints the stories already kept.
+
+Code: `src/server/utils/usership-book.ts`.
+
 Endpoint: `GET /api/usership/year`, Usership only. Stories are private to their owner.
 
 ## Who starts barebone
@@ -121,6 +142,5 @@ Admins can preview any month of the layout at `/?month=1` to `/?month=12`.
 ## Next steps, in order
 
 1. **Read real AI folds.** Only stand-in text has been through the pipeline.
-2. **The year as an object.** A printable page: the year, four seasons, twelve months.
-3. **Email.** Send the same monthly paragraph, so mail and widget tell one story.
-4. **Memory questions that know the month.** Pass the month's theme to the question generator.
+2. **Email.** Send the same monthly paragraph, so mail and widget tell one story.
+3. **Memory questions that know the month.** Pass the month's theme to the question generator.

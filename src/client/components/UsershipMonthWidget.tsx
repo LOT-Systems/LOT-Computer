@@ -44,6 +44,13 @@ function describeFold(fold: UsershipFold): string {
   return `${names.join(', ')}. ${names.length} stories, folded to ${words} words.`
 }
 
+/** The finished pages as one printable document */
+const OpenBook: React.FC<{ className?: string }> = ({ className }) => (
+  <Button href="/api/usership/book" target="_blank" className={className}>
+    Open the book
+  </Button>
+)
+
 const Pager: React.FC<{ index: number; count: number; onChange: (index: number) => void }> = ({
   index,
   count,
@@ -158,6 +165,11 @@ export const UsershipMonth: React.FC<{ data: UsershipYear }> = ({ data }) => {
             <div>{closedSeason.story}</div>
           </div>
         )}
+        {last?.story && (
+          <div className="mb-16 opacity-60">
+            Page {last.month} of {USERSHIP_YEAR_MONTHS} is in your book.
+          </div>
+        )}
         <div className="mb-16 opacity-60">Opens: {month.opens}.</div>
         <Button
           disabled={isOpening}
@@ -230,6 +242,7 @@ export const UsershipMonth: React.FC<{ data: UsershipYear }> = ({ data }) => {
             compressed to {countWords(story.story!)} words.
           </div>
           <Pager index={storyIndex} count={stories.length} onChange={setPage} />
+          <OpenBook className="mt-16" />
         </div>
       )}
 
@@ -254,6 +267,7 @@ export const UsershipMonth: React.FC<{ data: UsershipYear }> = ({ data }) => {
               </div>
             )
           })}
+          {stories.length > 0 && <OpenBook className="mt-16" />}
         </div>
       )}
     </Block>

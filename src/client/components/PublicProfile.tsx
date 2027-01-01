@@ -92,6 +92,11 @@ const UsershipYearBlock: React.FC<{ year: UsershipYear }> = ({ year }) => {
           <div className="mt-8">{chapter.story}</div>
         </Block>
       )}
+      <Block label="Book:" blockView className="mb-24">
+        <Button href="/api/public/demo/year-book" target="_blank">
+          Open the book
+        </Button>
+      </Block>
     </div>
   )
 }
