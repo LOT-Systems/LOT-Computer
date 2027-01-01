@@ -45,6 +45,8 @@ Press **Copy** to save the note to your Log.
 
 From 22:00 to 06:30 LOT-01 sends no notes of its own. Notes you send yourself from the site still arrive.
 
+Notes can be in English, Russian, Ukrainian and most other European languages. Emoji are left out.
+
 The note stays on screen while LOT-01 sleeps. The screen uses almost no power to do this.
 
 ## Charging

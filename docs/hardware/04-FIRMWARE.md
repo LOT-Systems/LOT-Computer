@@ -1,6 +1,6 @@
 # 04 · Firmware: LOT-01
 
-Source: `hardware/lot-01/firmware/` (PlatformIO, Arduino-ESP32 on ESP-IDF). Version **0.1.8** (Session 16: pairing with the camera).
+Source: `hardware/lot-01/firmware/` (PlatformIO, Arduino-ESP32 on ESP-IDF). Version **0.1.9** (Session 17: notes in Russian, clock that survives a restart).
 
 ## 1. Build and flash
 
@@ -57,9 +57,10 @@ Each wake sends **one** compact telemetry packet and receives **at most one** no
 | `config.h` | Pin map, timing, NVS keys, server host |
 | `lot_api.h/.cpp` | LOT API connector client: `pull()`, `copy()`, `telemetry()` |
 | `main.cpp` | Wake cycle, display, haptic, sensing, provisioning console, sleep |
-| `rv3028.h` | RTC CLKOUT 1 Hz for the LCD VCOM (FW-03), header-only, host-tested |
+| `rv3028.h` | RTC CLKOUT 1 Hz for the LCD VCOM (FW-03) and the time of day (FW-21, Session 17), header-only, 15 host tests |
 | `bq25120a.h` | Charger: charge state, dock detect, VBMON battery mV/%, ship mode (FW-04, Session 06), camera supply (S11), header-only, 23 host tests |
 | `note_layout.h` | Text size and word wrap for the 128 × 128 screen (Session 08), header-only, host-tested |
+| `font_extra.h` | Our own letters (Session 17). Generated from `firmware/font/extra.txt` by `tools/gen_font.py` |
 | `haptic.h` | Motor voltage and buzz timing (Session 13), header-only, 7 host tests |
 | `copy_queue.h` | Copy presses that wait for Wi-Fi, key bounce (Session 15), header-only, 33 host checks |
 | `hm01b0.h` | Camera identity check and settings (Session 16), header-only, 11 host tests |
@@ -127,8 +128,7 @@ The Sharp panel needs its VCOM polarity inverted about once a second, or the ima
 - **Whole words.** `note_layout.h` picks the largest of three text sizes at which every word fits on a line.
   "Coffee time!" is now two large lines; 0.1.2 would have drawn "Coffee tim" and "e!". Notes up to the server's
   64-character limit are tested to keep all their text inside the box.
-- **Characters.** The built-in font is ASCII. Ellipsis, dashes and curly quotes are converted, the degree sign is dropped,
-  and everything else (Cyrillic, emoji) shows as `?` until FW-10 adds a real font.
+- **Characters.** See §5g.
 - **Rotation.** The panel lies on its side, so `LCD_ROTATION` is 1. It may have to be 3: that depends on the side the LCD
   cable leaves, which needs the Sharp drawing or a sample (FW-16).
 
@@ -205,6 +205,36 @@ An unpaired device looks for the code on **Settings → Devices** for 2 minutes 
   After the 2 minutes it now sleeps and shows "Pair me. PRESS COPY TO START".
 - The picture (105 KB) lives only in memory. It is never stored or sent.
 
+## 5g. Letters on the screen (FW-10, Session 17, 0.1.9)
+
+Until 0.1.8 every Russian letter was shown as `?`. The pictures below are drawn by the firmware's own layout code.
+
+![Notes in English and Russian, and the alphabet](../../hardware/lot-01/firmware/font/preview.png)
+
+| In the note | On the screen |
+|-------------|---------------|
+| Russian and Ukrainian | All 74 letters. 52 are our own drawings, the rest look the same as a Latin letter and use it |
+| German, French, Spanish and similar | As written where the built-in font has the letter; otherwise without the accent (Ż → Z) |
+| 21°C, №, €, → | 21°C, No, EUR, -> |
+| Emoji | Left out. A note of emoji only shows `?`, so a buzz never ends in an empty screen |
+| Other scripts (Chinese, Arabic, …) | `?` for each character |
+
+- The letters use the same 5 × 7 grid as the built-in font, so the layout rules and sizes did not change.
+- To change a letter: edit its picture in `firmware/font/extra.txt`, run `tools/gen_font.py`, and look at it with
+  `tools/note_picture.sh out.png "Время кофе!"`. CI checks that the drawing and the header match.
+- This is a working font, not the LOT typeface. That one waits for the brand site (Q5) and can replace it letter by letter.
+
+## 5h. Time of day (FW-21, Session 17, 0.1.9)
+
+Copy presses made without Wi-Fi carry the time of the press. It came from the ESP32's own clock, which drifts in deep sleep and is lost
+with a restart. The RV-3028 was on the board only to run the screen.
+
+- Every `/pull` now also sets the seconds counter in the RV-3028, if it is more than a second off. Every wake reads it back first.
+- The chip keeps a flag (PORF) for "I lost my supply". While it is set, the time is not used, and the device falls back to its own clock.
+- The 1 Hz screen clock is not touched by this.
+- `status` shows the time in seconds since 1970, with `/rtc` behind it when it came from the RV-3028.
+- Limit: a unit in ship mode, or with an empty battery, still loses the time until the next `/pull`.
+
 ## 6. Backlog
 
 | ID | Item | Version |
@@ -216,7 +246,7 @@ An unpaired device looks for the code on **Settings → Devices** for 2 minutes 
 | FW-05 | PTX30W NFC WLC listener: charging indicator ("Charging 63 %") | 0.3 |
 | FW-06 | ✅ **Done in code (Session 14)**: §5d. Off until the release key exists (Q17); to prove on the dev kit | 0.1.6 |
 | FW-20 | ✅ **Done in code (Session 15)**: §5e, 33 host checks and 5 end-to-end checks. To prove on the dev kit: tests 3.10 to 3.13 | 0.1.7 |
-| FW-21 | (S15) Keep the time in the RV-3028 clock chip. The ESP32 clock drifts in deep sleep and is lost with the power; the RV-3028 is only used for the screen today | 0.3 |
+| FW-21 | ✅ **Done in code (Session 17)**: §5h, 8 host tests. To prove on the dev kit: test 3.18 | 0.1.9 |
 | FW-07 | ✅ **Done in code (Session 16)**: §5f, 20 simulated-camera checks and 11 camera checks. To prove on hardware: tests 3.14 to 3.17 | 0.1.8 |
 | FW-22 | (S16) New Wi-Fi without a cable: today a paired device needs `lotctl provision` when the router or password changes (Q19) | 0.2 |
 | FW-08 | Long-press COPY → 320×320 mono snapshot → Log | 0.4 |
@@ -229,4 +259,4 @@ An unpaired device looks for the code on **Settings → Devices** for 2 minutes 
 | FW-17 | BQ25120A EVM: confirm SYS is on by default on battery, enables U8, and drops in ship mode. Measure < 1 µA | 0.2 |
 | FW-18 | (S12) Dev kit: camera standby current and IO voltage, 3V3 at the screen, EXTCOMIN high level, screen at 1 Hz. The camera has no power-down pin: standby is register 0x0100 = 0 | 0.2 |
 | FW-19 | (S13) Measure the motor drive: 1.70 V RMS across 25 Ω, before a motor is soldered (doc 10, test 4.4) | 0.2 |
-| FW-10 | Fonts: LOT typeface bitmap at 16 px and 24 px (brand.lot-systems.com) | 0.3 |
+| FW-10 | ✅ **Letters done (Session 17)**: §5g. Still open: the LOT typeface (brand.lot-systems.com, Q5) | 0.1.9 |

@@ -36,6 +36,7 @@ The console listens for 2 minutes while the device has no token.
 | 2.3 | Look at the direction of the text with the cable on the **left** of the screen, as in the body | Upright. If upside down, set `LCD_ROTATION` to 3 (FW-16) | |
 | 2.4 | Look at the cable: which face has the metal contacts, seen from the front of the screen? | Noted, with a photo. Measure cable width, length and thickness (expected 0.3 mm) | |
 | 2.5 | Type `status` | `rtc=0` or `rtc=1`: the clock chip answers and runs at 1 Hz | |
+| 2.6 | Type `note Сухой воздух. Выпейте воды.` | Four lines, every letter readable at arm's length, no `?` | |
 
 ## 3. Sleep, clock and website
 
@@ -54,8 +55,9 @@ The console listens for 2 minutes while the device has no token.
 | 3.11 | Same, and cut the power between the presses and the router | The presses are still sent | |
 | 3.12 | Hold the button for 5 minutes, then release it. Watch the current or the serial port | One Log entry. It sleeps while the button is held and wakes once, briefly, at the release | |
 | 3.13 | Hold the button while connecting the power | It starts normally | |
+| 3.18 | After one poll, switch the router off. Press the reset button, wait an hour, press Copy, switch the router on | `status` after the reset shows `time=…/rtc`. The `COPY:` entry has the time of the press, within 2 s (FW-21) | |
 
-3.1, 3.2 and 3.7 to 3.12 need the connector running on a server: it is only on the hardware branch today (Q8).
+3.1, 3.2, 3.7 to 3.12 and 3.18 need the connector running on a server: it is only on the hardware branch today (Q8).
 
 ## 4. Charger and motor (kit 2)
 

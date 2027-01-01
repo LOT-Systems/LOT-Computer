@@ -53,9 +53,9 @@ Ship **100 working LOT-01 units** that:
 
 ## 5. Roadmap analysis (critical path and risks)
 
-**Status on 31 December 2026: P0 ends today without meeting its exit.** The documents are done. The dev kit is not ordered (Q4) and
-the connector is not merged (Q8). Every later date counts from the day the kit is ordered, so ship in July or August holds only if that
-happens in the first days of January. Each week of waiting moves the shipping date by about a week.
+**Status on 1 January 2027: P0 has overrun.** It ended on 31 December without its exit: the dev kit is not ordered (Q4) and the connector
+is not merged (Q8). P1 cannot start without the kit, so every later date now moves day by day. Shipping in July or August holds only if the kit is
+ordered in the first days of January.
 
 **Critical path:** custom battery cell (6–8 weeks of tooling) → DVT stack-up freeze → stainless CNC (2–3 weeks plus polish) → certification (4–8 weeks). Order the battery samples in P1, not in P3.
 
@@ -86,6 +86,7 @@ happens in the first days of January. Each week of waiting moves the shipping da
 | R26: key held down (found Session 15) | Medium → **Low** | A key pressed in a bag woke the device again and again: one Log entry every few seconds until the battery is empty | Firmware 0.1.7 waits for the release. Test 3.12 |
 | R27: pairing code not readable by our camera (found Session 16) | High → **Medium** | On a dark theme no unit could have been paired without a cable; on a light one only at very short distance | Code redrawn on the site, lens correction in the firmware, a simulated camera in CI. Stays Medium until a real module has taken a picture (3.14, 3.15) |
 | R28: camera optics not from our own part (Session 16) | Medium | The lens figures are from another product with the same family of module | The firmware tries several lens curves. Read the drawing (Q14) or measure (3.14) |
+| R29: notes unreadable in Russian (found Session 15, fixed Session 17) | Medium → **Low** | Every Russian letter was shown as `?` | Own letters in firmware 0.1.9, a test for all 74. Check readability on the real screen (2.6) |
 | R9: Pin map errors reaching the PCB order | Medium → **Low** | A respin costs ≈ 3 weeks and ≈ $1.5k | Session 03 found 3 (camera on USB pins, no tap-wake pin, no charger /CD pin). `check_pinmap.py` now gates every change |
 | R7: lot-systems.com brand pages not reachable from the build sandbox | Low | Brand alignment is not yet verified against brand.lot-systems.com | Allow those domains in the session's network settings; revisit the docs in Session 02 |
 
