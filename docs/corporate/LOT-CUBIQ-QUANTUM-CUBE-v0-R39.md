@@ -189,10 +189,10 @@ measured.
   python3 -I scripts/cubiq-r38-still.py        (all but "old")      PASS
   python3 -I scripts/cubiq-r37-loop.py         (all but "old")      PASS
   python3 -I scripts/cubiq-r36-air.py          (all but "old")      PASS
-  python3 -I scripts/cubiq-r35-trim.py                              PENDING
-  python3 -I scripts/cubiq-r34-stride-25.py                         PENDING
-  python3 -I scripts/cubiq-r33-two-sided.py                         PENDING
-  python3 -I scripts/cubiq-r14-clock-pass.py   (R12, R13, R14)      PENDING
+  python3 -I scripts/cubiq-r35-trim.py                              PASS
+  python3 -I scripts/cubiq-r34-stride-25.py                         PASS
+  python3 -I scripts/cubiq-r33-two-sided.py                         PASS
+  python3 -I scripts/cubiq-r14-clock-pass.py   (R12, R13, R14)      PASS
   The "old" parts of R37 and R38 run inside R39's.
 
     · 20 of 20 scenarios pass, built with gcc, clang and memory checks.
