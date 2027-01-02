@@ -22,6 +22,18 @@ function toWallClockDate(moment: dayjs.Dayjs): Date {
   return new Date(moment.year(), moment.month(), moment.date(), moment.hour(), moment.minute(), moment.second())
 }
 
+// Cached: context is captured on every log write, the count need not be exact
+let usersOnlineCache: { value: number; at: number } | null = null
+async function getUsersOnline(): Promise<number | null> {
+  if (usersOnlineCache && Date.now() - usersOnlineCache.at < 60_000) return usersOnlineCache.value
+  try {
+    usersOnlineCache = { value: await models.User.countOnline(), at: Date.now() }
+    return usersOnlineCache.value
+  } catch {
+    return null // never block a log write on the counter
+  }
+}
+
 export async function getLogContext(user: User): Promise<LogContext> {
   const localMoment = user.timeZone ? dayjs().tz(user.timeZone) : dayjs()
   const localDate = toWallClockDate(localMoment)
@@ -42,6 +54,7 @@ export async function getLogContext(user: User): Promise<LogContext> {
     astroMoonIllumination: moonPhase.illumination,
     astroHourlyZodiac: getHourlyZodiac(localDate),
     astroWesternZodiac: getWesternZodiac(localDate),
+    usersOnline: await getUsersOnline(),
   }
   if (user.country && user.city) {
     const cachedWeather = await models.WeatherResponse.findOne({

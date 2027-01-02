@@ -8,7 +8,6 @@
 
 import React from 'react'
 import { Block } from '#client/components/ui'
-import { recordSignal } from '#client/stores/intentionEngine'
 
 /**
  * QuantumRandomWidget - Real-time quantum-random number generator.
@@ -43,7 +42,8 @@ function useQuantumNumber() {
           const nextCountdown = pickCountdown()
           setNumber(next)
           setCountdown(nextCountdown)
-          recordSignal('calculator', 'quantum_random', { value: next, interval: nextCountdown })
+          // Not recorded: a timer tick is not user behaviour, and it pushed real
+          // signals out of the 1000-slot QIE buffer.
           return nextCountdown
         }
         return prev - 1

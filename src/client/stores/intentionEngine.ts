@@ -26,7 +26,7 @@ import { atom } from 'nanostores'
 // Intention signals collected from all widgets and background monitors
 export type IntentionSignal = {
   timestamp: number
-  source: 'mood' | 'memory' | 'planner' | 'intentions' | 'selfcare' | 'journal' | 'calculator' | 'log' | 'energy' | 'cohort' | 'recipe' | 'goals' | 'qos' | 'medical' | 'resilience' | 'badges' | 'astrology'
+  source: 'mood' | 'memory' | 'planner' | 'intentions' | 'selfcare' | 'journal' | 'calculator' | 'log' | 'energy' | 'cohort' | 'recipe' | 'goals' | 'qos' | 'medical' | 'resilience' | 'badges' | 'astrology' | 'micro_game'
   signal: string
   metadata?: Record<string, any>
 }
@@ -108,10 +108,17 @@ export const intentionEngine = atom<IntentionEngineState>({
   lastSyncedTimestamp: 0
 })
 
+// Persisted so a reload does not re-send (and duplicate) up to 7 days of signals
+const LAST_SYNCED_KEY = 'intention-last-synced'
+
 // Load signals and user index from localStorage on init
 if (typeof window !== 'undefined') {
   const stored = localStorage.getItem('intention-signals')
   const storedIndex = localStorage.getItem('user-index')
+  const lastSyncedTimestamp = Number(localStorage.getItem(LAST_SYNCED_KEY)) || 0
+  if (lastSyncedTimestamp > 0) {
+    intentionEngine.set({ ...intentionEngine.get(), lastSyncedTimestamp })
+  }
   let loadedIndex = DEFAULT_USER_INDEX
 
   if (storedIndex) {
@@ -127,7 +134,11 @@ if (typeof window !== 'undefined') {
       const parsed = JSON.parse(stored)
       // Filter out old signals (keep last 7 days)
       const cutoff = Date.now() - SIGNAL_RETENTION
-      const recentSignals = parsed.filter((s: IntentionSignal) => s.timestamp > cutoff)
+      // Ascending order: readers take signals[length - 1] as the newest
+      const recentSignals = parsed
+        // Also drop legacy number-widget ticks, which are no longer recorded
+        .filter((s: IntentionSignal) => s.timestamp > cutoff && s.signal !== 'quantum_random')
+        .sort((a: IntentionSignal, b: IntentionSignal) => a.timestamp - b.timestamp)
 
       if (recentSignals.length > 0) {
         intentionEngine.set({
@@ -218,9 +229,7 @@ export function recordSignal(
 
   // Enforce MAX_SIGNALS limit (keep most recent)
   if (recentSignals.length > MAX_SIGNALS) {
-    recentSignals = recentSignals
-      .sort((a, b) => b.timestamp - a.timestamp)
-      .slice(0, MAX_SIGNALS)
+    recentSignals = recentSignals.slice(-MAX_SIGNALS) // already oldest-first
   }
 
   intentionEngine.set({
@@ -250,6 +259,24 @@ export function recordSignal(
   if (shouldSync) {
     syncToServer()
   }
+}
+
+/**
+ * Record that a widget was seen. A view is passive, and the System tab remounts
+ * on every tab switch, so an identical view counts once per cooldown — otherwise
+ * tab switching alone inflates the User Index. Call from an effect, not render.
+ */
+const VIEW_SIGNAL_COOLDOWN = 3 * 60 * 60 * 1000
+export function recordViewSignal(
+  source: IntentionSignal['source'],
+  signal: string,
+  metadata?: Record<string, any>
+) {
+  const cutoff = Date.now() - VIEW_SIGNAL_COOLDOWN
+  const seen = intentionEngine.get().signals.some(
+    s => s.timestamp > cutoff && s.source === source && s.signal === signal
+  )
+  if (!seen) recordSignal(source, signal, metadata)
 }
 
 /**
@@ -2220,7 +2247,7 @@ export function analyzeIntentions(): IntentionPattern[] {
       pattern: 'intent-to-action-gap',
       confidence: Math.min(0.60 + p95Intentions.length * 0.06, 0.78),
       suggestedWidget: 'planner',
-      suggestedTiming: 'active',
+      suggestedTiming: 'soon',
       reason: `INTENT GAP: ${p95Intentions.length} intention(s) set — no plan or goal in 24h. Gap: ${gapMinutes}m. Bridge intention to structure now.`,
     })
   }
@@ -2237,7 +2264,7 @@ export function analyzeIntentions(): IntentionPattern[] {
       pattern: 'recovery-initiation',
       confidence: 0.72,
       suggestedWidget: 'selfcare',
-      suggestedTiming: 'active',
+      suggestedTiming: 'soon',
       reason: `RECOVERY ARC: First selfcare signal detected after depleted/low energy today. Arc begins — ${p96TodaySelfcare.length} signal(s). Support the re-entry.`,
     })
   }
@@ -3709,14 +3736,15 @@ export function getUserState(): UserState {
 /**
  * Sync signals to server for persistence and cross-device continuity
  */
-export async function syncToServer(): Promise<boolean> {
-  if (typeof window === 'undefined') return false
+let syncInFlight = false
+export async function syncToServer(force = false): Promise<boolean> {
+  if (typeof window === 'undefined' || syncInFlight) return false
 
   const state = intentionEngine.get()
   const now = Date.now()
 
   // Don't sync too frequently
-  if (now - state.lastSyncedTimestamp < SYNC_COOLDOWN) {
+  if (!force && now - state.lastSyncedTimestamp < SYNC_COOLDOWN) {
     return false
   }
 
@@ -3729,6 +3757,7 @@ export async function syncToServer(): Promise<boolean> {
     return false
   }
 
+  syncInFlight = true
   try {
     console.log(`Syncing ${unsyncedSignals.length} Quantum Intent signals to server...`)
 
@@ -3752,17 +3781,28 @@ export async function syncToServer(): Promise<boolean> {
 
     const result = await response.json()
 
-    // Update last synced timestamp
+    // The server reports a failed bulk insert as savedSignals: 0. Keep the
+    // signals pending so the next sync retries them.
+    if (!result.savedSignals) throw new Error('Server saved no signals')
+
+    // Merge into the CURRENT state: signals recorded while the request was in
+    // flight would be erased by writing back the pre-request snapshot.
+    const lastSyncedTimestamp = Math.max(...unsyncedSignals.map(s => s.timestamp))
     intentionEngine.set({
-      ...state,
-      lastSyncedTimestamp: now
+      ...intentionEngine.get(),
+      lastSyncedTimestamp
     })
+    try {
+      localStorage.setItem(LAST_SYNCED_KEY, String(lastSyncedTimestamp))
+    } catch { /* non-critical */ }
 
     console.log(`Synced ${result.savedSignals}/${result.totalSignals} signals successfully`)
     return true
   } catch (error: any) {
     console.error('Failed to sync Quantum Intent signals:', error.message)
     return false
+  } finally {
+    syncInFlight = false
   }
 }
 
@@ -3770,13 +3810,9 @@ export async function syncToServer(): Promise<boolean> {
  * Manually trigger sync (useful for debugging or before logout)
  */
 export function forceSyncToServer(): Promise<boolean> {
-  const state = intentionEngine.get()
-  // Reset lastSyncedTimestamp to allow immediate sync
-  intentionEngine.set({
-    ...state,
-    lastSyncedTimestamp: 0
-  })
-  return syncToServer()
+  // Skips the cooldown only. Resetting lastSyncedTimestamp would re-send
+  // signals the server already has.
+  return syncToServer(true)
 }
 
 // ─── Widget Dependency Map ─────────────────────────────────────────────────

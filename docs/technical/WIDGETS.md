@@ -208,10 +208,10 @@ A terminal-style live feed of the 12 most recent QIE signals, displayed newest-f
 
 ### Quantum Random Widget
 
-Generates random numbers (0–99) at randomized countdown intervals between 1 and 72 seconds. Each generation event is recorded as a signal.
+Generates random numbers (0–99) at randomized countdown intervals between 1 and 72 seconds. Display only.
 
 - **Data Source:** Client-side randomization via `Math.random()`
-- **Connection:** Records `quantum_random` signals to the Quantum Intention Engine for pattern analysis
+- **Connection:** None. Ticks are not user behaviour, so they are not sent to the Quantum Intention Engine
 
 ---
 

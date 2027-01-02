@@ -12,7 +12,7 @@ import { useOSStatus, useOSVersion, useOSPerformance } from '#client/queries'
 import { ProgressBars } from '#client/utils/progressBars'
 import { useLogContext } from '#client/hooks/useLogContext'
 import { useStore } from '@nanostores/react'
-import { intentionEngine, getUserIndex, classifyPhysiologicalCohort, recordOSSignal } from '#client/stores/intentionEngine'
+import { intentionEngine, getUserIndex, classifyPhysiologicalCohort, recordViewSignal } from '#client/stores/intentionEngine'
 
 type MetricsView = 'status' | 'performance' | 'version' | 'physiology' | 'qos'
 
@@ -88,7 +88,7 @@ export function UserMetricsWidget() {
   React.useEffect(() => {
     if (!status || hasRecordedOSRef.current) return
     hasRecordedOSRef.current = true
-    recordOSSignal('health_check', { health: status.health, state: status.state, uptime: status.uptime })
+    recordViewSignal('energy', 'os_health_check', { health: status.health, state: status.state, uptime: status.uptime })
   }, [status])
 
   // Memoize the heavy derivations BEFORE the early returns (Rules of Hooks) so

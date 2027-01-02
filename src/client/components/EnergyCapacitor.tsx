@@ -11,7 +11,7 @@ import { Block } from '#client/components/ui'
 import { useEnergy } from '#client/queries'
 import { cn } from '#client/utils'
 import { getEnergyNarrative, getRomanticNarrative } from '#client/utils/narrative'
-import { recordSignal } from '#client/stores/intentionEngine'
+import { recordViewSignal } from '#client/stores/intentionEngine'
 import { useLogContext } from '#client/hooks/useLogContext'
 
 type EnergyView = 'overview' | 'romantic' | 'needs' | 'correlation'
@@ -26,7 +26,16 @@ export function EnergyCapacitor() {
   const [view, setView] = React.useState<EnergyView>('overview')
   const { data, isLoading } = useEnergy()
   const logCtx = useLogContext()
-  const hasRecordedRef = React.useRef(false)
+
+  const loadedEnergy = data?.energyState
+  React.useEffect(() => {
+    if (!loadedEnergy) return
+    recordViewSignal('selfcare', `energy_${loadedEnergy.status}`, {
+      level: loadedEnergy.currentLevel,
+      trajectory: loadedEnergy.trajectory,
+      hour: new Date().getHours()
+    })
+  }, [loadedEnergy])
 
   const cycleView = () => {
     setView(prev => {
@@ -45,16 +54,6 @@ export function EnergyCapacitor() {
   if (!data.energyState) return null
 
   const { energyState, suggestions } = data
-
-  // Record energy signal once per mount
-  if (!hasRecordedRef.current && energyState) {
-    recordSignal('selfcare', `energy_${energyState.status}`, {
-      level: energyState.currentLevel,
-      trajectory: energyState.trajectory,
-      hour: new Date().getHours()
-    })
-    hasRecordedRef.current = true
-  }
 
   // Correlate energy with mood
   const getMoodEnergyCorrelation = (): string | null => {

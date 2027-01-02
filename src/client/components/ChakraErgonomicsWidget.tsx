@@ -16,7 +16,7 @@ import {
   formatDuration,
 } from '#client/stores/chakraErgonomics'
 import type { ChakraLevel } from '#client/stores/chakraErgonomics'
-import { recordSignal } from '#client/stores/intentionEngine'
+import { recordViewSignal } from '#client/stores/intentionEngine'
 import { isRouteActive } from '#client/stores/router'
 
 type ChakraView = 'status' | 'session' | 'recommendations'
@@ -44,11 +44,19 @@ const STATUS_LABELS: Record<string, string> = {
 export function ChakraErgonomicsWidget() {
   const [view, setView] = React.useState<ChakraView>('status')
   const state = useStore(chakraErgonomics)
-  const hasInitRef = React.useRef(false)
 
   // Recompute on mount and every 2 minutes
   React.useEffect(() => {
     recomputeChakras()
+    const fresh = chakraErgonomics.get()
+    const weakest = [...fresh.chakras].sort((a, b) => a.charge - b.charge)[0]
+    if (weakest) {
+      recordViewSignal('selfcare', `chakra_scan_${weakest.id}`, {
+        weakestCharge: weakest.charge,
+        coherence: fresh.session.coherence,
+        durationMinutes: fresh.session.durationMinutes,
+      })
+    }
     const interval = setInterval(() => {
       // recomputeChakras() writes the chakraErgonomics atom → re-renders
       // subscribers. Skip while this widget's tab is not the one being viewed.
@@ -57,19 +65,6 @@ export function ChakraErgonomicsWidget() {
     }, 2 * 60 * 1000)
     return () => clearInterval(interval)
   }, [])
-
-  // Record signal once per mount
-  if (!hasInitRef.current) {
-    const weakest = [...state.chakras].sort((a, b) => a.charge - b.charge)[0]
-    if (weakest) {
-      recordSignal('selfcare', `chakra_scan_${weakest.id}`, {
-        weakestCharge: weakest.charge,
-        coherence: state.session.coherence,
-        durationMinutes: state.session.durationMinutes,
-      })
-    }
-    hasInitRef.current = true
-  }
 
   const cycleView = () => {
     setView(prev =>

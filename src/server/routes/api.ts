@@ -1079,7 +1079,20 @@ export default async (fastify: FastifyInstance) => {
     }
   })
 
-  fastify.get('/logs', async (req: FastifyRequest, reply) => {
+  fastify.get('/logs', async (req: FastifyRequest<{ Querystring: { events?: string; limit?: string } }>, reply) => {
+    // ?events=a,b — read-only slice of the user's own log (OS Journal view).
+    // Returns before the empty-note logic below, so it never writes.
+    if (req.query.events) {
+      if (req.user.hideActivityLogs) return []
+      const events = String(req.query.events).split(',').map((e) => e.trim()).filter(Boolean).slice(0, 20)
+      const limit = Math.min(Math.max(parseInt(String(req.query.limit)) || 50, 1), 500)
+      return fastify.models.Log.findAll({
+        where: { userId: req.user.id, event: { [Op.in]: events as any } },
+        order: [['createdAt', 'DESC']],
+        limit,
+      })
+    }
+
     // Only return user-facing log events (exclude raw QIE signal events)
     const displayableEvents = [
       'note', 'answer', 'chat_message', 'chat_message_like',

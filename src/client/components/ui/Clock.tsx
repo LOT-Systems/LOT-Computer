@@ -19,18 +19,23 @@ export const Clock: React.FC<Props> = ({ format, interval }) => {
   const loop = React.useRef<number>()
   React.useEffect(() => {
     if (loop.current) {
-      clearInterval(loop.current)
+      clearTimeout(loop.current)
     }
     if (interval) {
-      // @ts-ignore
-      loop.current = setInterval(
-        () => setState(dayjs().format(format)),
-        interval
-      )
+      // Re-arm on the interval boundary, so a 1s clock ticks exactly with the
+      // second instead of polling 10x per second to hide drift.
+      const schedule = () => {
+        loop.current = window.setTimeout(() => {
+          setState(dayjs().format(format))
+          schedule()
+        }, interval - (Date.now() % interval))
+      }
+      setState(dayjs().format(format))
+      schedule()
     }
     return () => {
       if (loop.current) {
-        clearInterval(loop.current)
+        clearTimeout(loop.current)
       }
     }
   }, [format, interval])

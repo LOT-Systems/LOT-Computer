@@ -13,7 +13,7 @@ import { Block, Button } from '#client/components/ui'
 import { useCohorts, useEnergy, useProfile } from '#client/queries'
 import { useLogContext } from '#client/hooks/useLogContext'
 import { usePunctuationContext } from '#client/hooks/usePunctuationContext'
-import { recordSignal, getUserState } from '#client/stores/intentionEngine'
+import { recordSignal, recordViewSignal, getUserState } from '#client/stores/intentionEngine'
 
 /**
  * Cohort Connect Widget - Find and connect with cohort members
@@ -30,7 +30,6 @@ export const CohortConnectWidget: React.FC = () => {
   const [expandedMemberId, setExpandedMemberId] = React.useState<string | null>(null)
   const logCtx = useLogContext()
   const punctuation = usePunctuationContext()
-  const hasRecordedRef = React.useRef(false)
 
   // Resolved physiological classification from profile (server-derived archetype)
   const physiologicalArchetype = profileData?.archetype
@@ -41,16 +40,17 @@ export const CohortConnectWidget: React.FC = () => {
   // Record cohort widget view signal once. Include punctuation tone
   // so the intent engine can correlate cohort engagement with the
   // user's current intonation.
-  if (!hasRecordedRef.current && cohortData?.matches?.length) {
-    recordSignal('mood', 'cohort_widget_viewed', {
-      matchCount: cohortData.matches.length,
+  const matchCount = cohortData?.matches?.length ?? 0
+  React.useEffect(() => {
+    if (!matchCount) return
+    recordViewSignal('mood', 'cohort_widget_viewed', {
+      matchCount,
       hour: new Date().getHours(),
       punctuationTone: punctuation.aggregate.tone,
       punctuationIntensity: punctuation.aggregate.intensity,
       callForHelp: punctuation.callForHelp,
     })
-    hasRecordedRef.current = true
-  }
+  }, [matchCount])
 
   if (isLoading || !cohortData?.matches || cohortData.matches.length === 0) {
     return null

@@ -23,11 +23,11 @@ import dayjs from '#client/utils/dayjs'
 import { getUserTagByIdCaseInsensitive } from '#shared/constants'
 import { toCelsius, toFahrenheit } from '#shared/utils'
 import { getHourlyZodiac, getWesternZodiac, getMoonPhase, getRokuyo } from '#shared/utils/astrology'
-import { useBreathe } from '#client/utils/breathe'
 import { useProfile, useLogs, EMPTY_LOGS, useCommunityEmotion } from '#client/queries'
 import { useEvolutionSync } from '#client/hooks/useEvolutionSync'
 import { UserTag } from '#shared/types'
 import { TimeWidget } from './TimeWidget'
+import { SystemControls } from './SystemControls'
 import { QuantumRandomWidget } from './QuantumRandomWidget'
 import { MemoryWidget } from './MemoryWidget'
 import { RecipeWidget } from './RecipeWidget'
@@ -120,20 +120,12 @@ export const System = React.memo(function SystemInner() {
   const isTempFahrenheit = useStore(stores.isTempFahrenheit)
   const isTimeFormat12h = useStore(stores.isTimeFormat12h)
   const isMirrorOn = useStore(stores.isMirrorOn)
-  const isSoundOn = useStore(stores.isSoundOn)
-  const soundDescription = useStore(stores.soundDescription)
-  const isRadioOn = useStore(stores.isRadioOn)
-  const radioTrackName = useStore(stores.radioTrackName)
 
   // Layout density — progressive condensation from breathable to instrument
   const density = useStore($layoutDensity)
 
-  const [isBreatheOn, setIsBreatheOn] = React.useState(false)
-  const breatheState = useBreathe(isBreatheOn)
-  const [showRadio, setShowRadio] = React.useState(false)
   const [astrologyView, setAstrologyView] = React.useState<'astrology' | 'psychology' | 'journey' | 'quantum'>('astrology')
   const [showWeatherSuggestion, setShowWeatherSuggestion] = React.useState(false)
-  const [isSoundToggling, setIsSoundToggling] = React.useState(false)
   const [showSharedEmotion, setShowSharedEmotion] = React.useState(false)
   const [selectedQuantumCell, setSelectedQuantumCell] = React.useState(0)
 
@@ -376,6 +368,12 @@ export const System = React.memo(function SystemInner() {
 
   const optimalWidget = React.useMemo(() => getOptimalWidget(), [logs])
 
+  // Once shown, these stay until the tab is left. Showing Intentions stamps its
+  // own cooldown, and finishing Self-care starts one — re-checking on the next
+  // render hid the widget mid-use (and cut off the completion message).
+  const selfCareShown = React.useRef(false)
+  const intentionsShown = React.useRef(false)
+
   // Community pulse — atmosphere layer
   const convergence = React.useMemo(() => getConvergenceSignal(), [])
   const ambientIntensity = React.useMemo(() => getAmbientIntensity(), [])
@@ -470,46 +468,7 @@ export const System = React.memo(function SystemInner() {
           </Block>
         </div>
 
-        <div>
-          <Block
-            label="Mirror:"
-            onClick={() => stores.isMirrorOn.set(!isMirrorOn)}
-          >
-            {isMirrorOn ? 'On' : 'Off'}
-          </Block>
-          <Block
-            label={showRadio ? 'Radio:' : 'Sound:'}
-            onLabelClick={() => {
-              setShowRadio(!showRadio)
-              if (showRadio) {
-                stores.isRadioOn.set(false)
-              } else {
-                stores.isSoundOn.set(false)
-              }
-            }}
-            onChildrenClick={() => {
-              if (isSoundToggling) return
-              setIsSoundToggling(true)
-              try {
-                if (showRadio) {
-                  stores.isRadioOn.set(!isRadioOn)
-                } else {
-                  stores.isSoundOn.set(!isSoundOn)
-                }
-              } finally {
-                setTimeout(() => setIsSoundToggling(false), 300)
-              }
-            }}
-          >
-            {showRadio
-              ? (isRadioOn ? (radioTrackName ? `On (${radioTrackName})` : 'On') : 'Off')
-              : (isSoundOn ? (soundDescription ? `On (${soundDescription})` : 'On') : 'Off')
-            }
-          </Block>
-          <Block label="Breathe:" onClick={() => setIsBreatheOn(!isBreatheOn)}>
-            {isBreatheOn ? breatheState.display : 'Off'}
-          </Block>
-        </div>
+        <SystemControls />
 
         {!!liveMessage && (
           <div>
@@ -772,48 +731,7 @@ export const System = React.memo(function SystemInner() {
         </div>
       </WidgetErrorBoundary>
 
-      <div>
-        <Block
-          label="Mirror:"
-          onClick={() => stores.isMirrorOn.set(!isMirrorOn)}
-        >
-          {isMirrorOn ? 'On' : 'Off'}
-        </Block>
-        <Block
-          label={showRadio ? 'Radio:' : 'Sound:'}
-          onLabelClick={() => {
-            // Toggle between Sound and Radio view
-            setShowRadio(!showRadio)
-            // Turn off the mode we're switching away from
-            if (showRadio) {
-              stores.isRadioOn.set(false)
-            } else {
-              stores.isSoundOn.set(false)
-            }
-          }}
-          onChildrenClick={() => {
-            if (isSoundToggling) return
-            setIsSoundToggling(true)
-            try {
-              if (showRadio) {
-                stores.isRadioOn.set(!isRadioOn)
-              } else {
-                stores.isSoundOn.set(!isSoundOn)
-              }
-            } finally {
-              setTimeout(() => setIsSoundToggling(false), 300)
-            }
-          }}
-        >
-          {showRadio
-            ? (isRadioOn ? (radioTrackName ? `On (${radioTrackName})` : 'On') : 'Off')
-            : (isSoundOn ? (soundDescription ? `On (${soundDescription})` : 'On') : 'Off')
-          }
-        </Block>
-        <Block label="Breathe:" onClick={() => setIsBreatheOn(!isBreatheOn)}>
-          {isBreatheOn ? breatheState.display : 'Off'}
-        </Block>
-      </div>
+      <SystemControls />
 
       {!!liveMessage && (
         <div>
@@ -842,7 +760,7 @@ export const System = React.memo(function SystemInner() {
             (Date.now() - parseInt(lastInteraction)) >= threeHoursMs
 
           // Don't show if cooldown hasn't passed
-          if (!cooldownPassed) return null
+          if (!cooldownPassed && !selfCareShown.current) return null
 
           // Check if completed self-care today
           const today = new Date().toDateString()
@@ -862,7 +780,7 @@ export const System = React.memo(function SystemInner() {
           // Show if:
           // 1. Intention engine detects anxiety/overwhelm patterns, OR
           // 2. During key times, especially if haven't done self-care yet
-          const shouldShow = intentionSuggestsSelfCare || isMidMorning || isAfternoon || isEvening || completedToday === 0
+          const shouldShow = selfCareShown.current || intentionSuggestsSelfCare || isMidMorning || isAfternoon || isEvening || completedToday === 0
 
           if (!shouldShow) return null
 
@@ -873,6 +791,7 @@ export const System = React.memo(function SystemInner() {
             localStorage.removeItem('selfcare-quantum-reason')
           }
 
+          selfCareShown.current = true
           return <div><SelfCareMoments /></div>
         })()}
       </WidgetErrorBoundary>
@@ -897,7 +816,7 @@ export const System = React.memo(function SystemInner() {
           // 1. User has an existing intention to display, OR
           // 2. Intention engine detects seeking-direction or morning-clarity patterns, OR
           // 3. Cooldown passed (fallback for periodic prompting)
-          if (hasIntention || intentionSuggestsIntentions || cooldownPassed) {
+          if (intentionsShown.current || hasIntention || intentionSuggestsIntentions || cooldownPassed) {
             // Update last shown time
             if (!lastShown || cooldownPassed || intentionSuggestsIntentions) {
               localStorage.setItem('intentions-last-shown', Date.now().toString())
@@ -910,6 +829,7 @@ export const System = React.memo(function SystemInner() {
               localStorage.removeItem('intentions-quantum-reason')
             }
 
+            intentionsShown.current = true
             return <div><IntentionsWidget /></div>
           }
 

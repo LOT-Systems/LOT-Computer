@@ -20,8 +20,13 @@ export async function listenSSE<T>(
   let sse: EventSource
   let retryTime = 1000
   const maxRetryTime = 16000
+  let retryTimer: ReturnType<typeof setTimeout> | undefined
 
   function connect() {
+    // One connection at a time: a pending retry and a tab-visible reconnect
+    // used to both fire, leaking an EventSource and doubling every event.
+    clearTimeout(retryTimer)
+    sse?.close()
     sse = new EventSource(url)
 
     sse.onopen = () => {
@@ -33,7 +38,8 @@ export async function listenSSE<T>(
       sse.close()
       options?.onError?.()
       // exponential backoff
-      setTimeout(connect, retryTime)
+      clearTimeout(retryTimer)
+      retryTimer = setTimeout(connect, retryTime)
       retryTime = Math.min(maxRetryTime, retryTime * 2)
     }
 
@@ -54,6 +60,7 @@ export async function listenSSE<T>(
         connect()
       }
     } else {
+      clearTimeout(retryTimer)
       if (sse) {
         sse.close()
       }

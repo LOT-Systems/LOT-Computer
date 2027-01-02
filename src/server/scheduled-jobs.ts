@@ -6,6 +6,7 @@
  * Made in the USA | brand.lot-systems.com
  */
 
+import { getLogContext } from '#server/utils/logs'
 import dayjs from '#server/utils/dayjs'
 
 /**
@@ -3575,7 +3576,7 @@ async function executeDailyOSSnapshotJob(): Promise<JobResult> {
           event: 'system_snapshot' as any,
           text: `OS midnight snapshot — ${dayjs().format('YYYY-MM-DD')}`,
           metadata: snapshotMeta,
-          context: {},
+          context: await getLogContext(user as any),
         })
         created++
       } catch (err: any) {

@@ -103,10 +103,9 @@ export const MonthlyPulseWidget: React.FC = () => {
 
   if (!visible) return null
 
-  const message = MONTH_MESSAGES[Math.min(monthNumber, 12)] ??
+  const message = MONTH_MESSAGES[monthNumber] ??
     `Month ${monthNumber}. The journey continues.`
-  const capped = Math.min(monthNumber, 12)
-  const label = `Month ${capped}:`
+  const label = `Month ${monthNumber}:`
 
   return (
     <div
@@ -130,9 +129,11 @@ export const MonthlyPulseWidget: React.FC = () => {
               )}
             >
               <div>{message}</div>
-              <div className="opacity-30 mt-4 text-sm">
-                {capped} / 12 months
-              </div>
+              {monthNumber <= 12 && (
+                <div className="opacity-30 mt-4 text-sm">
+                  {monthNumber} / 12 months
+                </div>
+              )}
             </div>
           )}
         </div>

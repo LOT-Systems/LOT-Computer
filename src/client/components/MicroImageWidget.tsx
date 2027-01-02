@@ -9,7 +9,7 @@
 import * as React from 'react'
 import { Block, Button } from '#client/components/ui'
 import { cn } from '#client/utils'
-import { recordSignal } from '#client/stores/intentionEngine'
+import { recordSignal, recordViewSignal } from '#client/stores/intentionEngine'
 import { shouldShowRewardWidget } from '#client/stores/rewardWidgets'
 import { usePunctuationContext } from '#client/hooks/usePunctuationContext'
 
@@ -189,7 +189,6 @@ export const MicroImageWidget: React.FC = () => {
   const canvasRef = React.useRef<HTMLCanvasElement>(null)
   const punctuation = usePunctuationContext()
   const [seed, setSeed] = React.useState(() => Math.floor(Math.random() * 1e6) + 1)
-  const hasRecordedRef = React.useRef(false)
 
   // Pick composition from punctuation context
   const composition: Composition = React.useMemo(() => {
@@ -245,8 +244,10 @@ export const MicroImageWidget: React.FC = () => {
   }, [composition, density, seed])
 
   // Record a signal once when the widget mounts with meaningful context
-  if (!hasRecordedRef.current && punctuation.sampleSize > 0) {
-    recordSignal('intentions', 'microimage_rendered', {
+  const hasSample = punctuation.sampleSize > 0
+  React.useEffect(() => {
+    if (!hasSample) return
+    recordViewSignal('intentions', 'microimage_rendered', {
       composition,
       tone: punctuation.aggregate.tone,
       intent: punctuation.aggregate.intent,
@@ -254,8 +255,7 @@ export const MicroImageWidget: React.FC = () => {
       callForHelp: punctuation.callForHelp,
       hour: new Date().getHours(),
     })
-    hasRecordedRef.current = true
-  }
+  }, [hasSample])
 
   const handleRegenerate = () => {
     setSeed(Math.floor(Math.random() * 1e6) + 1)
