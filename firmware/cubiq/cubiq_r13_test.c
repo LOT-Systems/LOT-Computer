@@ -1,7 +1,7 @@
 /*
  * CUBIQ(tm) — R13 host driver for the main loop (cubiq_loop.c). Host-only: uses stdio and stdlib.
  *   r13 scen          named scenarios, one JSON line each (checked by scripts/cubiq-r13-loop.py)
- *   r13 fuzz SEED N   N random runs of 48 simulated hours, invariants L1-L8 checked here
+ *   r13 fuzz SEED N   N random runs of 48 simulated hours, invariants L1-L9 checked here
  *   r13 ts SEED N     N random instants: "<us> <formatted>" for the Python cross-check
  *   r13 bench N       decide() cost through the loop, host ns per decision
  */
@@ -434,6 +434,8 @@ static int fuzz_run(uint64_t seed, long *n_sig, long *n_perf, long *n_dec, long 
     int rejected_untracked = 0; /* damaged lines may be rejected with an id we cannot match */
     (void)rejected_untracked;
     if (q > pending) { snprintf(why, wcap, "L6 queue %d > pending %d", q, pending); return 0; }
+    /* L9 (R40 F290): a gesture is under way, but the cube rests: no signal will ever move it again */
+    if (L.has_active && cubiq_fsm_at_rest(&L.fsm)) { snprintf(why, wcap, "L9 stuck"); return 0; }
     *n_sig += ns;
     *n_dec += L.decides;
     fz_displaced += L.seen_displaced;

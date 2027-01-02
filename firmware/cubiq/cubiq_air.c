@@ -228,7 +228,8 @@ static void shake_hit(cubiq_shake *q, int64_t t) {
 void cubiq_shake_step(cubiq_shake *q, const cubiq_air_sample *s, int skip) {
     const cubiq_shake_cfg *c = &q->cfg;
     const int64_t v[3] = {s->ax_mg, s->ay_mg, s->az_mg};
-    if (!q->started || s->t_us <= q->last_us || s->t_us - q->last_us > c->gap_us) {
+    const int64_t gap = s->t_us - q->last_us;
+    if (!q->started || gap <= 0 || gap > c->gap_us) {
         shake_restart(q);
         q->watch_us = s->t_us;
     }

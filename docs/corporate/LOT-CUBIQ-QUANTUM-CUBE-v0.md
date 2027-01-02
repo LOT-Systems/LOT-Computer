@@ -953,6 +953,18 @@ entry — never editing or removing a prior one.
   probably not felt, and the cube still books it as done.
   Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R39.md, Section 08.
 
+  USE CASE 40 — THE LEATHER TABLE                           2027-01-02
+  ─────────────────────────────────────────────────────────────────
+  A nurse, 35, Usership tier, who makes belts and wallets at the dining
+  table on days off. Punching holes with a mallet takes five minutes, the
+  seam takes an hour. A rare moment arrives between two blows: the cube does
+  nothing, and jumps two minutes after the mallet is put away. That is why
+  R40 matters here: before it, the cube took the pause between two blows for
+  a calm table. Proves that a cube can share a table with a tool. A signal
+  that expires during the work is lost without a trace, so rare moments must
+  live for hours.
+  Full narrative: LOT-CUBIQ-QUANTUM-CUBE-v0-R40.md, Section 09.
+
 --------------------------------------------------------------------------------
 08 // BRAND
 --------------------------------------------------------------------------------

@@ -5,12 +5,13 @@ CUBIQ(tm) Quantum Cube — R40: is somebody working on this table? Guard G9 (R06
 And a correction that is always on: a LEAP that arrives in a hand no longer blocks the cube (F290).
 Spec: docs/corporate/LOT-CUBIQ-QUANTUM-CUBE-v0-R40.md
 
-    python3 -I scripts/cubiq-r40-work.py [part ...]     parts: fw mut old hand table limit look power (default: all)
+    python3 -I scripts/cubiq-r40-work.py [part ...]     parts: fw mut old old35 hand table limit look power (default: all)
     Parts do not depend on each other and may run side by side.
 
   fw      cubiq_shake against an independent reference; scenarios and random work in the main loop; gcc, clang, sanitizers
   mut     faults planted on purpose must be found
-  old     switched off: R39's driver, and through R39's script every earlier one, prints what it printed before
+  old     switched off and without F290's line: every earlier driver prints what it printed before; how often had F290 been met?
+  old35   the same for the scripts of R33 and R35
   hand    F290 on the code of R13, R32 and R39, and now
   table   four rules on the same moments
   limit   which limit tells work from typing?
@@ -21,6 +22,8 @@ Needs numpy (through R37's script), gcc, clang. Deterministic. Exits 0 only if a
 import importlib.util
 import os
 import random
+import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -30,6 +33,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 _s = importlib.util.spec_from_file_location("r39", os.path.join(HERE, "cubiq-r39-patience.py"))
 r39 = importlib.util.module_from_spec(_s)
 _s.loader.exec_module(r39)
+r37 = r39.r38.r37
 check, cc, run, FAIL, FW, ROOT = r39.check, r39.cc, r39.run, r39.FAIL, r39.FW, r39.ROOT
 LOOP = r39.LOOP[:-1] + ["cubiq_r40_test.c"]
 R39 = "92b96bfc9"
@@ -175,22 +179,68 @@ def part_mut(tmp):
 
 
 def checkout(tmp, rev):
-    d = os.path.join(tmp, "at_" + rev)
-    os.mkdir(d)
+    d = tempfile.mkdtemp(prefix=rev + "_", dir=tmp)
     for f in run("git", "-C", ROOT, "ls-tree", "--name-only", rev + ":firmware/cubiq").stdout.split():
         open(os.path.join(d, f), "w").write(run("git", "-C", ROOT, "show", rev + ":firmware/cubiq/" + f).stdout)
     return d
 
 
+FIX = ("cubiq_loop.c", "L->was_rest = !L->has_active && ", "L->was_rest = ")
+
+
+def without_f290(tmp):
+    root = tempfile.mkdtemp(prefix="root_", dir=tmp)
+    shutil.copytree(FW, os.path.join(root, "firmware", "cubiq"))
+    shutil.copytree(os.path.join(ROOT, "docs", "corporate", "cubiq"), os.path.join(root, "docs", "corporate", "cubiq"))
+    shutil.copytree(HERE, os.path.join(root, "scripts"), ignore=lambda d, fs: [f for f in fs if not f.startswith("cubiq")])
+    open(os.path.join(root, ".git"), "w").write("gitdir: " + os.path.abspath(os.path.join(ROOT, run("git", "-C", ROOT, "rev-parse", "--git-dir").stdout.strip())) + "\n")
+    f, a, b = FIX
+    q = os.path.join(root, "firmware", "cubiq", f)
+    x = open(q).read()
+    check(x.count(a) == 1, "text to take out: " + f)
+    open(q, "w").write(x.replace(a, b))
+    t = "firmware/cubiq/cubiq_r13_test.c" # and R13's driver as it was before it looked for stuck cubes (L9)
+    open(os.path.join(root, t), "w").write(run("git", "-C", ROOT, "show", R39 + ":" + t).stdout)
+    return root
+
+
+def part_old35(tmp):
+    """R33's and R35's scripts compare with the code before them, so they too can only pass without F290's line."""
+    root = without_f290(tmp)
+    for nm in ("cubiq-r33-two-sided.py", "cubiq-r35-trim.py"):
+        r = subprocess.run([sys.executable, "-I", os.path.join(root, "scripts", nm)], capture_output=True, text=True)
+        check(r.returncode == 0 and "RESULT: PASS" in r.stdout, nm + " without F290's line\n" + r.stdout[-600:])
+        print("   WITHOUT F290'S LINE: %-26s %s" % (nm, [x for x in r.stdout.splitlines() if "RESULT" in x]))
+
+
 def part_old(tmp):
-    r39.part_old(tmp)
-    a, b = cc(os.path.join(tmp, "o39"), r39.LOOP, inc=checkout(tmp, R39)), cc(os.path.join(tmp, "n39"), r39.LOOP)
+    """F290 is a correction and changes R13's and R14's random runs. So: a copy of today's code without that one line must print
+    what every earlier code printed; and the runs that differ must be runs in which the old cube got stuck."""
+    root = without_f290(tmp)
+    chain = subprocess.Popen([sys.executable, "-I", os.path.join(root, "scripts", "cubiq-r39-patience.py"), "old"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    at = checkout(tmp, R39)
+    a, b = cc(os.path.join(tmp, "o39"), r39.LOOP, inc=at), cc(os.path.join(tmp, "n39"), r39.LOOP)
     jobs = [("loop",), ("fuzz", 5, 800), ("hold", 5, 1000), ("table", "tap", 200, 5, 60, 15, 60, 3, 3000000, 60000000),
             ("table", "hum", 50, 20, 40, 10, 60, 3, 3000000, 60000000), ("table", "hum", 50, 20, 40, 10, 60, 3, 3000000, 0)]
-    with ThreadPoolExecutor(4) as ex:
+    with ThreadPoolExecutor(2) as ex:
         res = list(ex.map(lambda j: (run(a, *j), run(b, *j)), jobs))
     n = sum(check(x.stdout == y.stdout and len(x.stdout) > 0 and x.returncode == y.returncode == 0, "R39's driver %s prints the same" % (j,)) for j, (x, y) in zip(jobs, res))
-    print("   identical to R39: %d/%d runs of R39's own driver" % (n, len(jobs)))
+    # how many of R13's random runs (48 hours each) got stuck?
+    q = os.path.join(at, "cubiq_r13_test.c")
+    x = open(q).read()
+    m = "    *n_sig += ns;\n"
+    check(x.count(m) == 1, "text to count stuck runs")
+    open(q, "w").write(x.replace(m, '    if (L.has_active && cubiq_fsm_at_rest(&L.fsm)) fprintf(stderr, "stuck\\n");\n' + m))
+    e = cc(os.path.join(tmp, "stuck"), r37.LOOP[:-1] + ["cubiq_r13_test.c"], inc=at)
+    stuck = [run(e, "fuzz", s, 400).stderr.count("stuck") for s in (1, 2, 3)]
+    now = cc(os.path.join(tmp, "unstuck"), r37.LOOP[:-1] + ["cubiq_r13_test.c"])
+    check(all(run(now, "fuzz", s, 400).returncode == 0 for s in (1, 2, 3)), "R13's random runs, now with the check L9")
+    out = chain.communicate()[0]
+    check(chain.returncode == 0 and "RESULT: PASS" in out, "without F290's line: everything as before")
+    print("   TODAY'S CODE WITHOUT F290'S LINE:\n" + "\n".join("   " + x for x in out.splitlines()))
+    print("   identical to R39, with that line: %d/%d runs of R39's own driver" % (n, len(jobs)))
+    print("   R13's random runs that ended stuck on R39's code: %d of 1200; now none" % sum(stuck))
+    check(sum(stuck) > 0, "R13's random runs had met F290")
 
 
 HAND = r"""
@@ -310,7 +360,7 @@ def part_power(_):
 
 
 def main():
-    P = dict(fw=part_fw, mut=part_mut, old=part_old, hand=part_hand, table=part_table, limit=part_limit, look=part_look, power=part_power)
+    P = dict(fw=part_fw, mut=part_mut, old=part_old, old35=part_old35, hand=part_hand, table=part_table, limit=part_limit, look=part_look, power=part_power)
     with tempfile.TemporaryDirectory(prefix="cubiq-r40-") as tmp:
         for nm in sys.argv[1:] or P:
             t0 = time.time()
