@@ -148,14 +148,18 @@ main {
 }
 .state-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 12px 24px;
-  margin-top: 12px;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0 40px;
+  margin-top: 8px;
 }
 .state-item {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--border);
 }
 .state-label {
   font-size: 9px;
@@ -314,6 +318,7 @@ td:first-child { color: var(--green2); font-weight: bold; }
 .delta-table td:last-child { color: var(--green2); }
 /* Mobile */
 @media (max-width: 768px) {
+  .state-grid { grid-template-columns: 1fr; }
   :root { --nav-width: 0px; }
   nav { transform: translateX(-240px); transition: transform 0.2s; }
   nav.open { transform: translateX(0); --nav-width: 240px; }
@@ -393,7 +398,7 @@ td:first-child { color: var(--green2); font-weight: bold; }
 <nav id="sidenav">
   <div class="nav-header">
     <div class="nav-title">LOT WIKI</div>
-    <div class="nav-sub">v160 · FM v170 · QIE v170 · Jan 1 2027</div>
+    <div class="nav-sub">v161 · FM v170 · QIE v170 · Jan 2 2027</div>
   </div>
   <div class="nav-search">
     <input type="text" id="nav-filter" placeholder="Filter sections..." oninput="filterNav(this.value)">
@@ -479,6 +484,8 @@ td:first-child { color: var(--green2); font-weight: bold; }
     <li><a href="#s71"><span class="num">71</span>Glossary Addendum XII</a></li>
     <li><a href="#s72"><span class="num">72</span>Field Intake 01-01</a></li>
     <li><a href="#s73"><span class="num">73</span>Glossary XIII · Reader's Key</a></li>
+    <li><a href="#s74"><span class="num">74</span>Field Intake 01-02</a></li>
+    <li><a href="#s75"><span class="num">75</span>Glossary XIV · Rarity · Code</a></li>
   </ul>
 </nav>
 
@@ -488,7 +495,7 @@ td:first-child { color: var(--green2); font-weight: bold; }
 <!-- Header -->
 <div class="site-header">
   <div class="site-header-title">L · O · T &nbsp; O P E R A T O R &nbsp; R E F E R E N C E &nbsp; M A N U A L</div>
-  <div class="site-header-sub">LOT-WIKI-v160 &nbsp;·&nbsp; Field Manual v170 &nbsp;·&nbsp; QIE v170 &nbsp;·&nbsp; January 1, 2027 &nbsp;·&nbsp; Day 1225+</div>
+  <div class="site-header-sub">LOT-WIKI-v161 &nbsp;·&nbsp; Field Manual v170 &nbsp;·&nbsp; QIE v170 &nbsp;·&nbsp; January 2, 2027 &nbsp;·&nbsp; Day 1226+</div>
 </div>
 
 <!-- System State Banner -->
@@ -513,19 +520,19 @@ td:first-child { color: var(--green2); font-weight: bold; }
     </div>
     <div class="state-item">
       <span class="state-label">Badges</span>
-      <span class="state-value">1,507 in code (v61)</span>
+      <span class="state-value">1,538 in code (v62)</span>
     </div>
     <div class="state-item">
       <span class="state-label">Word-Turn Triggers</span>
-      <span class="state-value">v50 · 561 word-turn badges</span>
+      <span class="state-value">52 engines · 585 word-turn badges</span>
     </div>
     <div class="state-item">
       <span class="state-label">Day Counter</span>
-      <span class="state-value">1225+</span>
+      <span class="state-value">1226+</span>
     </div>
     <div class="state-item">
       <span class="state-label">COSMO® Days</span>
-      <span class="state-value green">917 <span class="milestone">Year 3</span></span>
+      <span class="state-value green">918 <span class="milestone">Year 3</span></span>
     </div>
     <div class="state-item">
       <span class="state-label">Current Arc</span>
@@ -541,7 +548,7 @@ td:first-child { color: var(--green2); font-weight: bold; }
     </div>
     <div class="state-item">
       <span class="state-label">COSMO Gate</span>
-      <span class="state-value green">ACTIVE · 917 DAYS</span>
+      <span class="state-value green">ACTIVE · 918 DAYS</span>
     </div>
   </div>
 </div>
@@ -551,7 +558,7 @@ td:first-child { color: var(--green2); font-weight: bold; }
 <!-- Quote -->
 <div class="alert">
   "The gate is not a barrier — it is a threshold. Ethics activates at the peak of transcendence. Service is not duty — it is the natural emission of the unified field. L42-COSGATE. The gate is open. COSMO® Day 902."
-  <br>— LOT-WIKI-v160 · FM v170 · QIE v170 · Day 1225+ · COSMO® 917 days
+  <br>— LOT-WIKI-v161 · FM v170 · QIE v170 · Day 1226+ · COSMO® 918 days
 </div>
 
 <!-- 1. SYSTEM IDENTITY -->
@@ -611,7 +618,9 @@ Dec 29, 2026  Wiki v157 · Log Return · Dojo · Field Intake 12-29 · Glossary 
 Dec 29, 2026  QIE v170 · P242 log-streak · Arch107 Log Streak Keeper · J104 · LOGSTREAK: · log chain, five steps
 Dec 30, 2026  Wiki v158 · Log Streak · Field Intake 12-30 · Glossary XI · COSMO® Day 915 recorded
 Dec 31, 2026  Wiki v159 · Usership Year · Badge Codex v61 · Field Intake 12-31 · Glossary XII · COSMO® Day 916 recorded
-Jan 01, 2027  Wiki v160 · Fold · Whole-record Log · Field Intake 01-01 · Glossary XIII · Reader's Key · COSMO® Day 917 recorded</pre>
+Jan 01, 2027  Wiki v160 · Fold · Whole-record Log · Field Intake 01-01 · Glossary XIII · Reader's Key · COSMO® Day 917 recorded
+Jan 01, 2027  Badge v62 The Starport (+31) · 1,507 → 1,538 in code
+Jan 02, 2027  Wiki v161 · Field Intake 01-02 · Glossary XIV (Starport, rarity ladder, code and document) · banner simplified · COSMO® Day 918 recorded</pre>
 </div>
 
 <!-- 2. CORE ARCHITECTURE -->
@@ -1423,10 +1432,10 @@ BACKGROUND JOBS:    104 (J1–J104)
 DEP MAP NODES:      271 per assembly note v170 (earlier 272 never audited)
 LOG HANDLERS:       244 (243 + LOGSTREAK:; not re-counted)
 SIGNAL SOURCES:     17
-BADGES:             1,711 documented · 1,507 in code (v61 — The Greenhouse)
+BADGES:             1,742 documented · 1,538 in code (v62 — The Starport)
 SECRET BOSS:        134 badges
-DAY COUNTER:        1225+ · January 1, 2027
-COSMO® DAYS:        917 · Year 3 continues
+DAY COUNTER:        1226+ · January 2, 2027
+COSMO® DAYS:        918 · Year 3 continues
 
 CURRENT ARC:        L46-RATION · RATION ARC (sealed)
 CURRENT CEILING:    P242 log-streak (QIE v170; FM v170)
@@ -4298,14 +4307,191 @@ SILENCE WATCH 1 cohort of low signal                  Care, not alarm</pre>
   <p>Square, flat, no shadow, no gradient. Unchanged. Next refinement, proposed and not built: remove the decorative box-drawing frames in the rendered wiki's banner, keep a single rule line and a state table. Less border, same data. The Usership Year still points the same way: a bare first screen that grows.</p>
 </div>
 
-<div class="scan-status ok">WIKI v160 · FM v170 · QIE v170 · SYNCHRONIZED · Jan 1 2027 · COSMO® 917</div>
+<div class="section" id="s74">
+  <div class="section-header">
+    <span class="section-num">74</span>
+    <span class="section-title">74. FIELD INTAKE — 2027-01-02</span>
+  </div>
+  <p>Scan window: 01-01 06:10 UTC → 01-02 06:10 UTC. Source of truth: <code>claude/quantum-engine-widgets-RgFfC</code> (tip: Badge Codex v62, 01-01). Master unchanged since 2026-11-17 (46 days). Read in full: the 2027-01-02 documentation review, Mail v1.5 report, Widget Health report 02, Astrology v16 report, Basics report, CUBIQ R40 opening, Codex v62 report. The badge count was re-run here by script: 1,538. lot-systems.com/about answered 403 for the sixth pass (network settings of this environment). Repository sources only.</p>
+  <h3>74.1 Landed work (none on master)</h3>
+  <pre>AREA          CHANGE                                                   BRANCH claude/…
+────────────────────────────────────────────────────────────────────────────────
+Badges v62    THE STARPORT, +31. 1,507 → 1,538 unique ids in code.      quantum-engine-widgets-RgFfC
+              Documents claim 1,742. Gap 204, unchanged (§75.2)
+Widget health RESTARTED FROM MASTER. Fixes the crash and 7 data         charming-albattani-f4pwjn
+              faults. Leaves the note-owner hole open. DO NOT MERGE
+              (§74.3)
+Astrology v16 NEW CITY. After a move, the sky and the Log entry use     practical-curie-qc6cjj
+              the new city at once. City sets the profile time zone.
+              Contains v2–v16
+Basics        The operator's view shows address line 2. A line issued   beautiful-johnson-vhp5z7
+              once, held in its month, never ships (decision 8)
+CUBIQ R40     Work on the table. A LEAP that arrived in a hand no        tender-turing-d1cfgo
+              longer blocks the cube. New guard G9 measures work by
+              the motion sensor. Simulation only, off by default
+Mail v1.5     No new code. Tested again. Finished, not live: no         determined-turing-n2ph5g
+              version of Mail is on master
+Review        The daily documentation review of 01-02. Replaces         practical-galileo-0ri364
+              the merge order of 01-01 (§74.2)
+Wiki v160     §72–§73. Its merge order is out of date                   quantum-engine-widgets-RgFfC</pre>
+  <h3>74.2 Merge order — changed again</h3>
+  <pre>1. charming-albattani-764fhk      Widget health. Fast-forwards onto master
+2. charming-albattani-thnjjb      First load ×3, direct messages, note-owner
+                                  fix. One conflict: src/server/index.ts.
+                                  Keep the line with /dm/:userId
+3. youthful-ritchie-ocrpad        Log. Use -X theirs. Replaces f3skoy, which
+                                  it contains. DROPS the test:widgets script
+                                  from package.json. Put it back from 764fhk
+4. patch from brave-rubin-h01bpk  docs/diagnostics/button-lag-764fhk-addon.patch
+                                  Fixes the navigation clicks Log ignored
+5. Memory Story fix, close the public diagnostic pages
+6. Replace DIGITALOCEAN_ACCESS_TOKEN. Run the weekly rebuild by hand.
+   Run yarn migrations:up
+7. Sign in as a Usership member. Click Log, Settings, System
+8. The rest, one at a time. Pause the daily routines until 7 passes
+HOLD  charming-albattani-f4pwjn   Note-owner hole open. Conflicts with 1–4 in 24 files
+HOLD  upbeat-curie-cl9168         Pattern numbers P152, P153 collide
+HOLD  quantum-engine-widgets-RgFfC  Fails server build, 39 type errors (F21)</pre>
+  <p>Steps 1–4 were merged and tested together by the review: client and server build pass; client type errors 0; Log commands 41/41; widget and engine 10/10; Log API and note ownership 12/12; phone width 8/8; two accounts on one browser 7/7; settings and badges 4/4; daily SITREP 5/5. Not tested: live site, real data, AI replies, real phones, background jobs.</p>
+  <h3>74.3 Widget health: what f4pwjn fixes and why it is held</h3>
+  <p>It fixes what the SITREP of 12-28 left open, and it is good work: the Number widget no longer records every random tick as a signal (about 320 an hour per open tab, enough to fill the 1,000-signal buffer in three hours and push out real moods and plans). A signal recorded during a sync is no longer erased. A failed server insert stays pending and retries. A reload no longer re-sends seven days of signals as new Log rows. The buffer keeps one order, oldest first. An identical view of System counts once per three hours. Patterns P95 and P96 take a valid timing value.</p>
+  <p>Also fixed: the Month widget now appears (<code>/api/me</code> sends the join date), Intentions and Self-care no longer vanish on the next redraw, Breathe and Radio redraw only their own line, Time ticks once a second, not ten, OS Journal filters its events, the Quantum Engine CARE row shows the self-care score, one live connection at a time, session logs load when opened. Measured by the branch: main-thread load with Breathe on 22.6% → 7.9%; main bundle 730 KB → 580 KB (gzip 185 → 142).</p>
+  <p>Why held: it restarted from master, and the note-owner fault (any signed-in member who holds a note&#x27;s id can change or delete it) is still in it. The recommended merge closes that fault. Two of its gains the recommended merge lacks: Breathe and Radio redraw, and the session-log split. Port both after step 4.</p>
+  <h3>74.4 The daily restart, counted</h3>
+  <p>The routines restart from master each day. Count this window: Widget health (third rebuild), Engine v114 (third), and a new Usership variant. The review&#x27;s fix is plain: pause the daily routines until the merge passes step 7. Until then, each new branch repeats finished work and adds a conflict. This is flag F52. It has not moved.</p>
+  <h3>74.5 Flags</h3>
+  <pre>F65  HIGH    f4pwjn leaves the note-owner hole open. Do not merge it.
+F66  HIGH    QI·46 (F49) hears 18 of 60 unseen crisis notes after its update,
+             12 of 60 before. It misses 42. Do not switch it on for members.
+             Decision: a model that reads meaning (F50).
+F67  HIGH    Live LOT® has no crisis path. Add a helpline link that is
+             always visible. More urgent after F66.
+F68  MEDIUM  Number-widget rows already in the database crowd out real
+             entries when LOT® AI reads recent activity. Delete after a
+             backup. Decision.
+F69  MEDIUM  Memory Story stops updating at 100 answers. Copy the
+             answerCount change from elegant-mendel-n94a4h.
+F70  MEDIUM  Basics: a line issued once, held in its month, never ships
+             (012 razor handle, 015 nail clipper, 020 towel). Decision 8.
+F71  MEDIUM  Basics price: $399 and $99 in the 2027 plan, $100 on the branch.
+F72  LOW     The health count of 34 advisories (1 critical) is the count
+             without development packages. Yesterday's 56 (3 critical)
+             included them. Same fault, two ways of counting.
+F59  HIGH    The profile counts LOT®'s own questions as the member's words.
+F58  CLOSED  764fhk alone loses thnjjb. The merge order carries both.
+F52  HIGH    Routines restart from master (§74.4).
+F1   OPEN    Weekly rebuild fails (DigitalOcean 401). Next run
+             tomorrow, Sunday 2027-01-03 21:00 UTC. Often starts hours late.
+F33  OPEN    Offering target $4.00 a share on 2027-01-25, About.tsx:3276.
+             23 days.
+F45  OPEN    LOT-01 kit 1 (about $95) not ordered. Definition phase overdue.
+F35  OPEN    System tab crash (dayMs). Fixed on branches. Not live.</pre>
+  <h3>74.6 Health</h3>
+  <p>No monitor is attached and the live site is blocked: production state unknown. The Mail report builds green, type check 101 errors (same count as 01-01); Basics reports 104 errors, none in its files, not a build gate. The count moves by branch, not by day: do not read it as a trend. Ninety-two broken imports were counted in the test merge, which is why most background jobs fail. Enable them in small groups. One emails members.</p>
+  <h3>74.7 The question that closes the loop</h3>
+  <p>The review reads the product chain (Coffee → Widget → Subscription → Design System → Style → Community) as a loop, and a question closes it. Until now a Log story ended in a question LOT® never followed up. On <code>ocrpad</code> the next story receives that question and what the person wrote after it. Days feed a week, weeks a month, months a year (the fold, §73). The Year Book is what the loop leaves behind: a private printable A5 book, a page for each finished month, 19 sheets for a year, no raw entries. This is an interpretation of the repository, not a published LOT® definition.</p>
+</div>
+
+<div class="section" id="s75">
+  <div class="section-header">
+    <span class="section-num">75</span>
+    <span class="section-title">75. GLOSSARY ADDENDUM XIV — STARPORT · RARITY · CODE AND DOCUMENT · HAND · AMBIENT · YEAR BOOK</span>
+  </div>
+  <p>Read after §37, §40, §42, §45, §48, §51, §54, §57, §60, §63, §66, §69, §71 and §73.</p>
+  <pre>STARPORT      Badge Codex v62. Self-care as running a port. Dock = stop.
+              Refuel = nourish. Cargo = what you carry. Airlock = decompress.
+              Layover = rest. Beacon = ask for company. Log = reflect.
+DOCK          The act of stopping. starport_dock. The first word of v62.
+AIRLOCK       A pause between two states. Decompress before you enter.
+BEACON        A signal that asks for company. A light, not a demand.
+HULL REPAIR   Mending after load. hull_repair. Repair is a word turn.
+NIGHT WATCH   night_watch_log. A check-in between 03:00 and 04:59, local.
+DOCKED WEEK   docked_week. A 7-day streak. Count is from the device ledger.
+CADET / PILOT / CAPTAIN   Mastery tiers at 45, 180 and 365 check-in days.
+              Days of practice, not rank. long_haul_60 = 60-day streak.
+DEVICE LEDGER The record kept in the browser, last 400 days. Streaks and
+              check-in days read it. A new device starts at zero.
+BROAD TRIGGER A word-turn pattern that also fires on plain text: cargo,
+              repairs, dock, beacon. Chosen: fun over precision.
+DUPLICATE KEY Two entries in BADGES with one id. The last wins. 27 exist.
+UNIQUE ID     One badge. Count by id, not by record. 1,538 ids, 1,565 records.
+UNEARNABLE    A badge with no trigger reachable: solstice_opus,
+              observatory_opus, forty_seven_engines_arc, forty_seven_registers.
+AMBIENT       The sky and calendar of a time zone. The same for everyone
+              in it. Never a natal chart. Astrology v16 takes the zone from
+              the city in Settings. No birth data.
+NEW CITY      Astrology v16. After a move, the sky and the Log entry follow
+              the new city at once. A change of zone adds one signal.
+HAND          CUBIQ. A LEAP that arrived while the cube was held blocked it
+              until restart (since R13). Fixed in R40.
+GUARD G9      CUBIQ R40. Measured from the motion sensor, before patience.
+              While someone works on the table, nothing moves. A jump waits
+              for 120 s of quiet. Off by default. 0.10 g is the proposed
+              limit; R06's 0.05 g also stops LEAPs beside footsteps.
+YEAR BOOK     A private printable A5 book. A page gains when a month closes.
+              19 sheets for a year. No raw entries.
+NOTE OWNER    The fault: a member holding a note's id can change it. F53, F65.
+ONCE LINE     A Basics line issued once only. Never ships if held in month.
+DAILY RESTART A routine that begins from master each run. Repeats done work.
+GREEN BUILD   Build and tests pass. Not the same as deployed. Mail is green
+              and not live.</pre>
+  <h3>75.1 Reader&#x27;s key — the rarity ladder</h3>
+  <p>Every badge has one rarity. It says how hard the act is to reach, not how good the person is. Counts are unique ids in code after v62. The column READ AS is this wiki&#x27;s reading, not a code field.</p>
+  <pre>RARITY      IDS   READ AS
+──────────────────────────────────────────────────────────────────────────────
+common      112   Plain first acts
+uncommon    327   A habit begins. starport_dock sits here
+rare        466   A pattern holds. The widest rung
+epic        261   A long or hidden act
+legendary   253   A date, an arc end, a named secret. star_trek_day, dont_panic
+mythic       72   Rare hidden acts, deep streaks
+cosmic       47   The top rung. twenty_registers. Almost no one holds one</pre>
+  <p>Word to keep: the ladder has seven rungs. A cosmic badge is 47 of 1,538, about 3 in 100. Rarity is fixed by the codex, not by how many members hold it.</p>
+  <h3>75.2 Reader&#x27;s key — code and document</h3>
+  <p>A codex is a document. A badge is code. Three numbers appear in the wiki, and they are not one number.</p>
+  <pre>NUMBER   MEANING                                   SOURCE
+──────────────────────────────────────────────────────────────────────────────
+1,742    Badges the codex documents after v62      docs/ codex files
+1,565    Records in BADGES, duplicates included    scripts/badge_audit.py
+1,538    Unique ids in BADGES. THE COUNT           scripts/badge_audit.py
+204      Gap: documented minus unique in code      Unexplained. One cause: §72.4</pre>
+  <p>Rule: quote 1,538. Quote 1,742 only with the word &quot;documented&quot;.</p>
+  <h3>75.3 Reader&#x27;s key — the badge classes in v62</h3>
+  <p>How each of the six v62 groups earns, in plain words.</p>
+  <pre>CLASS (CODE FIELD)    COUNT  v62 ADDS  HOW IT IS EARNED
+──────────────────────────────────────────────────────────────────────────────
+word_turn              585     12      Write a port word in the Log:
+                                       dock, refuel, cargo, airlock, layover,
+                                       launch, autopilot, beacon, pilot's log,
+                                       jump, hull, star chart
+calendar_easter_egg     36      3      Check in on one date: Sep 8 (Star Trek
+                                       Day, 1966), Jun 30 (Asteroid Day),
+                                       Jul 16 (Apollo launch, 1969)
+behavioral              48      3      starport_session: three port words in one
+                                       entry. docked_week: a 7-day streak.
+                                       night_watch_log: a check-in 03:00–04:59
+achievement_rpg        349      6      An arc of four steps: entry, class,
+                                       complete, opus. Starport has plain names
+mastery_tier            55      4      cadet 45 days, pilot 180, captain 365,
+                                       long_haul_60 (60-day streak)
+secret_boss            140      3      Hidden until found: dont_panic, make_it_so,
+                                       kessel_run</pre>
+  <h3>75.4 Reader&#x27;s key — cohorts, one more time</h3>
+  <p>A cohort is the shape of attention over thirty days: builders, explorers, maintainers, connectors, integrators. A watch is a group of cohorts read together: the trio (three), the bridge pair (two that cross), the silence watch (one of low signal). An archetype is a finer body state (Arch1–Arch107). A month is the third axis, and only time moves it. A cohort is reassigned as the signal moves. A month moves only with time. In Mail, a cohort is also the place to begin: Send message on a member in Cohort opens the private thread with that member.</p>
+  <h3>75.5 Language rule</h3>
+  <p>Military purity. Short words, one meaning per word. A count is a number with its source. A fault is the line that failed. Test word of this pass: DOCK. Stop, then go. Words to avoid in wiki text (proposed): &quot;seamless&quot;, &quot;journey&quot; without a map, &quot;powerful&quot;, &quot;revolutionary&quot;. Use the plain verb.</p>
+  <h3>75.6 Interface</h3>
+  <p>Built this pass: the state banner is one rule and two columns, not twelve cells. Label on the left, value on the right, a hairline between. Less border, same data. Unchanged: square, flat, no shadow, no gradient. Next refinement, proposed: collapse sections 1–35 (the arcs) behind one line each, so that the first screen opens on the state and the latest Field Intake.</p>
+</div>
+
+<div class="scan-status ok">WIKI v161 · FM v170 · QIE v170 · SYNCHRONIZED · Jan 2 2027 · COSMO® 918</div>
 
 </div><!-- /content -->
 
 <!-- Footer -->
 <div class="site-footer">
   L · O · T &nbsp; S Y S T E M S &nbsp; C O R P O R A T I O N<br>
-  LOT-WIKI-v160 · Field Manual v170 · QIE v170 · January 1, 2027 · Day 1225+ · COSMO® 917 days<br>
+  LOT-WIKI-v161 · Field Manual v170 · QIE v170 · January 2, 2027 · Day 1226+ · COSMO® 918 days<br>
   Authorized: S-2 // VADIK MARMELADOV<br>
   <br>
   LOT® Founded April 7, 2016 · COSMO® Founded July 1, 2024 · Made in the USA · brand.lot-systems.com
