@@ -310,6 +310,7 @@ static int run_hold(uint64_t sd, int n) {
     return 0;
 }
 
+#ifndef CUBIQ_R39_PART /* R40's driver includes this file */
 int main(int argc, char **argv) {
     (void)r38_main;
     if (argc == 2 && !strcmp(argv[1], "loop")) return run_loop39();
@@ -319,3 +320,4 @@ int main(int argc, char **argv) {
     fprintf(stderr, "usage: see the top of %s\n", __FILE__);
     return 2;
 }
+#endif

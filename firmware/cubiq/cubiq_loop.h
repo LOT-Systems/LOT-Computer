@@ -204,6 +204,14 @@ typedef struct {
     uint8_t still_on;
     uint8_t calm_wanted;               /* R39: a queued LEAP waits for a still moment */
     int64_t restless_us, patience_us;  /* R39: patience_us 0 = off */
+    cubiq_shake shake;                 /* R40: in use if shake_on */
+    uint8_t shake_on, shake_was, in_hand; /* shake_was: the level the last pass knew */
+    int64_t moving_until;              /* the cube's own motion, and the ringing after it */
+    uint8_t again_on;                  /* R40: a LEAP whose 10 s ran out goes back to the queue */
+    uint32_t again_n;                  /* how often that happened */
+    int64_t active_t;                  /* when the active gesture started, and what to restore if it never moved: */
+    int64_t undo_ballistic, undo_leap, undo_class;
+    int undo_head, undo_n;
     uint32_t turns_no_flight;          /* R37: turns not booked because the cube never left the table */
 
     cj_node nodes[160];
@@ -245,6 +253,14 @@ static inline void cubiq_loop_set_air(cubiq_loop *L, const cubiq_air_cfg *cfg) {
     L->fsm.air = &L->air;
 }
 static inline void cubiq_loop_imu(cubiq_loop *L, const cubiq_air_sample *s, int n) {
+    if (L->shake_on) { /* R40: only what shakes the cube from outside. 300 ms for the board to stop ringing (EST) */
+        cubiq_state f = L->fsm.state;
+        int own = L->in_hand || !(f == S_IDLE || f == S_ARMED || f == S_SAFE_HOLD) || (L->wheel.on && L->yaw.phase != Y_OFF);
+        for (int i = 0; i < n; i++) {
+            if (own) L->moving_until = s[i].t_us + 300000;
+            cubiq_shake_step(&L->shake, &s[i], s[i].t_us < L->moving_until);
+        }
+    }
     if (L->still_on) {
         cubiq_state f = L->fsm.state; /* the motor turns and the latch clicks in these; 20 ms for samples that come late */
         int own = f == S_ARM || f == S_LOCK || f == S_UNLOCK || f == S_DECOCK;
@@ -276,6 +292,19 @@ static inline void cubiq_loop_set_patience(cubiq_loop *L, int64_t restless_us, i
     L->patience_us = patience_us;
     L->fsm.hold_relax_us = relax_us;
 }
+/* R40 (…-v0-R40.md) — guard G9 from the samples, before patience. env.machine_vibration still works and is added to it. While
+ * somebody works on the table nothing moves; HOP, LEAP and JUMP wait for 120 s of quiet (DEFERRED, "G9_machine_vibration").
+ * Waiting is never turned into another gesture: a signal that expires first expires (R06). cfg NULL = CUBIQ_SHAKE_R40. */
+static inline void cubiq_loop_set_shake(cubiq_loop *L, const cubiq_shake_cfg *cfg) {
+    cubiq_shake_init(&L->shake, cfg);
+    L->shake_on = 1;
+    L->shake_was = 0;
+    L->moving_until = INT64_MIN;
+}
+/* R40 — after set_patience. A LEAP or JUMP that was wound and found no still moment in 10 s goes back to the queue (PERFORMED is
+ * then followed by DEFERRED, not DONE) and starts again at the next still moment, until its patience, counted from its first
+ * start, is used up; then it is a NUDGE as in R38. Limits that count jumps do not count it. */
+static inline void cubiq_loop_set_again(cubiq_loop *L, int on) { L->again_on = (uint8_t)on; }
 /* F147: the largest turn a budget allows on a flight of nominal length flight_us, mdeg (>= 0). */
 int32_t cubiq_turn_energy_limit_mdeg(int64_t budget_uj, int32_t km_unm, int64_t flight_us);
 /* F142: copper energy of a planned turn, uJ: T^2 * tau / Km^2. */

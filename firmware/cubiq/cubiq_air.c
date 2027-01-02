@@ -198,3 +198,59 @@ void cubiq_still_step(cubiq_still *q, const cubiq_air_sample *s) {
     }
     q->ok = (uint8_t)ok;
 }
+
+/* ---- R40: is somebody working on this table? Spec in cubiq_air.h. */
+const cubiq_shake_cfg CUBIQ_SHAKE_R40 = {50, 160, 5000, 20000, 2000000, 30000000, 30000000, 120000000, 1000000};
+
+static void shake_restart(cubiq_shake *q) {
+    q->n = q->i = 0;
+    q->k = 0;
+}
+
+void cubiq_shake_init(cubiq_shake *q, const cubiq_shake_cfg *cfg) {
+    cubiq_shake z = {0};
+    *q = z;
+    q->cfg = cfg ? *cfg : CUBIQ_SHAKE_R40;
+    if (q->cfg.block_n < 1) q->cfg.block_n = 1;
+    q->hit_us = q->group_us = q->before_us = q->work_us = INT64_MIN;
+}
+
+static void shake_hit(cubiq_shake *q, int64_t t) {
+    const cubiq_shake_cfg *c = &q->cfg;
+    if (q->hit_us == INT64_MIN || t - q->hit_us >= c->pair_min_us) { /* a new group */
+        q->before_us = q->hit_us;
+        q->group_us = t;
+    }
+    q->hit_us = t;
+    if (t - q->group_us >= c->pair_min_us || (q->before_us != INT64_MIN && t - q->before_us <= c->pair_max_us)) q->work_us = t;
+}
+
+void cubiq_shake_step(cubiq_shake *q, const cubiq_air_sample *s, int skip) {
+    const cubiq_shake_cfg *c = &q->cfg;
+    const int64_t v[3] = {s->ax_mg, s->ay_mg, s->az_mg};
+    if (!q->started || s->t_us <= q->last_us || s->t_us - q->last_us > c->gap_us) {
+        shake_restart(q);
+        q->watch_us = s->t_us;
+    }
+    q->started = 1;
+    q->last_us = s->t_us;
+    if (skip) { shake_restart(q); return; }
+    if (q->k == 0) {
+        for (int a = 0; a < 3; a++) q->sum[q->i][a] = 0;
+        q->sq[q->i] = 0;
+    }
+    for (int a = 0; a < 3; a++) q->sum[q->i][a] += v[a];
+    q->sq[q->i] += sq(v[0]) + sq(v[1]) + sq(v[2]);
+    if (++q->k < c->block_n) return;
+    q->k = 0;
+    q->i = (uint8_t)((q->i + 1) % CUBIQ_SHAKE_BLOCKS);
+    if (q->n < CUBIQ_SHAKE_BLOCKS) q->n++;
+    if (q->n < CUBIQ_SHAKE_BLOCKS) return;
+    int64_t m[3] = {0, 0, 0}, e = 0;
+    const int64_t n = (int64_t)CUBIQ_SHAKE_BLOCKS * c->block_n;
+    for (int j = 0; j < CUBIQ_SHAKE_BLOCKS; j++) {
+        for (int a = 0; a < 3; a++) m[a] += q->sum[j][a];
+        e += q->sq[j];
+    }
+    if (n * e - sq(m[0]) - sq(m[1]) - sq(m[2]) > sq(n * c->limit_mg)) shake_hit(q, s->t_us);
+}

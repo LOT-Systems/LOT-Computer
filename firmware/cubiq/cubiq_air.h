@@ -168,4 +168,39 @@ static inline int cubiq_still_restless(const cubiq_still *q, int64_t now, int64_
     return q->started && !q->ok && now - q->seen_us >= us && now - q->last_us <= q->cfg.stale_us;
 }
 
+/* ---- R40 (docs/corporate/LOT-CUBIQ-QUANTUM-CUBE-v0-R40.md): is somebody working on this table? Guard G9 (R06 F38), until now a
+ * flag that only test programs set. Loud = the last second of samples varies by more than limit_mg, rms about its own mean, all
+ * three axes together. One loud second is a cup put down; a second one, pair_min_us to pair_max_us after it, is work.
+ *   level 2  work within the last nudge_us: nothing moves
+ *   level 1  work within the last jump_us, or one loud second just now, or the sensor has watched for less than look_us:
+ *            SETTLE and NUDGE only
+ *   level 0  quiet
+ * Samples taken while the cube itself moves, or is held, are left out (skip). pair_min_us 0 = R06 to the letter: one loud second counts. */
+#define CUBIQ_SHAKE_BLOCKS 10
+typedef struct {
+    int32_t limit_mg, block_n;              /* the window is CUBIQ_SHAKE_BLOCKS x block_n samples */
+    int32_t gap_us, stale_us;               /* as in cubiq_still_cfg */
+    int64_t pair_min_us, pair_max_us, nudge_us, jump_us, look_us;
+} cubiq_shake_cfg;
+extern const cubiq_shake_cfg CUBIQ_SHAKE_R40; /* for 1600 samples per second */
+typedef struct {
+    cubiq_shake_cfg cfg;
+    int64_t last_us, watch_us;              /* newest sample; the first one since the last gap */
+    int64_t hit_us, group_us, before_us;    /* the last loud moment; the first of its group; the last one of the group before. INT64_MIN = none */
+    int64_t work_us;                        /* the last moment of work; INT64_MIN = none */
+    int64_t sum[CUBIQ_SHAKE_BLOCKS][3], sq[CUBIQ_SHAKE_BLOCKS];
+    int32_t k;
+    uint8_t i, n, started;
+} cubiq_shake;
+void cubiq_shake_init(cubiq_shake *q, const cubiq_shake_cfg *cfg); /* cfg NULL = CUBIQ_SHAKE_R40 */
+void cubiq_shake_step(cubiq_shake *q, const cubiq_air_sample *s, int skip); /* every sample, in order */
+static inline int cubiq_shake_since(int64_t then, int64_t now, int64_t us) { return then != INT64_MIN && now - then < us; }
+static inline int cubiq_shake_work(const cubiq_shake *q, int64_t now) { return cubiq_shake_since(q->work_us, now, q->cfg.jump_us); }
+static inline int cubiq_shake_level(const cubiq_shake *q, int64_t now) {
+    if (cubiq_shake_since(q->work_us, now, q->cfg.nudge_us)) return 2;
+    if (cubiq_shake_work(q, now)) return 1;
+    if (q->cfg.pair_min_us > 0 && cubiq_shake_since(q->hit_us, now, q->cfg.pair_min_us + 1000000)) return 1;
+    return q->started && now - q->last_us <= q->cfg.stale_us && now - q->watch_us < q->cfg.look_us;
+}
+
 #endif

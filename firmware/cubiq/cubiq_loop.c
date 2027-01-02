@@ -150,7 +150,7 @@ static cubiq_decision decide_wire(cubiq_loop *L, const char *wire, size_t len, i
     at = cat(L->buf, at, cap, ",\"hush\":");
     at = cat(L->buf, at, cap, TF(e->hush));
     at = cat(L->buf, at, cap, ",\"machine_vibration\":");
-    at = cat(L->buf, at, cap, TF(e->machine_vibration));
+    at = cat(L->buf, at, cap, TF(e->machine_vibration || (L->shake_on && cubiq_shake_level(&L->shake, L->mono) == 2))); /* R40 */
     at = cat(L->buf, at, cap, ",\"fall_recent\":");
     at = cat(L->buf, at, cap, TF(L->fsm.fall_latch));
     at = cat(L->buf, at, cap, ",\"call_live_opt_in\":");
@@ -521,6 +521,12 @@ static void start(cubiq_loop *L, cubiq_slot *s, cubiq_decision d, int64_t wall, 
         emit(L, OUT_FAULT, s->id, G_NONE, "loop_fsm_busy");
         return;
     }
+    L->active_t = L->mono; /* R40: what give_back() needs */
+    L->undo_ballistic = L->last_ballistic;
+    L->undo_head = L->leap_head;
+    L->undo_n = L->leap_n;
+    L->undo_leap = L->leap_t[(L->leap_head + L->leap_n) % CUBIQ_LEAP_PER_H];
+    L->undo_class = s->cls < CUBIQ_N_CLASS ? L->class_last_wall[s->cls] : 0;
     if (d.gesture >= G_HOP) L->last_ballistic = L->mono;
     if (d.gesture >= G_LEAP) {
         L->leap_t[(L->leap_head + L->leap_n) % CUBIQ_LEAP_PER_H] = L->mono;
@@ -549,6 +555,54 @@ static void report_wait(cubiq_loop *L, cubiq_slot *s, cubiq_out_kind k, const ch
     if (s->last_kind == k) return; /* once per change: a held signal does not spam the uplink */
     s->last_kind = (uint8_t)k;
     emit(L, k, s->id, G_NONE, why);
+}
+
+/* R40: the moment a signal's patience ends, on the monotonic clock. */
+static int64_t patience_end(const cubiq_loop *L, const cubiq_slot *s, int64_t since, int64_t now) {
+    int64_t until = since + L->patience_us, last = L->mono + (s->exp_us - now) - CUBIQ_LAST_CALL_US;
+    return last < until ? last : until;
+}
+
+/* R40: the spring is wound and waits. If the 10 s run out, may the signal go back to the queue, or is this its end (a NUDGE)? */
+static int may_wait_again(const cubiq_loop *L) {
+    int64_t wall = cubiq_loop_wall(L, L->mono);
+    const cubiq_slot *s = &L->active;
+    if (!L->has_active || wall == INT64_MIN) return 0;
+    if (L->shake_on && cubiq_shake_work(&L->shake, L->mono)) return 1; /* G9: no NUDGE either */
+    if (L->patience_us <= 0 || L->mono - L->still.last_us > L->still.cfg.stale_us) return 0;
+    return L->mono + T_UNLOCK_US + L->fsm.cam < patience_end(L, s, s->restless ? s->restless_t : L->active_t, wall + s->skew_us);
+}
+
+/* R40: the gesture ended without any motion. Put its signal back as if it had never started. */
+static void give_back(cubiq_loop *L) {
+    cubiq_slot n = L->active;
+    L->again_n++;
+    L->has_active = 0;
+    L->turn_req = 0;
+    L->dirty = 1;
+    L->last_ballistic = L->undo_ballistic;
+    L->leap_t[(L->undo_head + L->undo_n) % CUBIQ_LEAP_PER_H] = L->undo_leap;
+    L->leap_head = L->undo_head;
+    L->leap_n = L->undo_n;
+    if (n.cls < CUBIQ_N_CLASS) L->class_last_wall[n.cls] = L->undo_class;
+    for (int i = 0; i < CUBIQ_SEEN_N; i++)
+        if (strcmp(L->seen[i], n.id) == 0) L->seen[i][0] = 0;
+    if (!n.restless) { n.restless = 1; n.restless_t = L->active_t; }
+    n.used = 1;
+    n.last_kind = 255;
+    int at = -1;
+    for (int i = 0; i < CUBIQ_Q_N && at < 0; i++)
+        if (!L->q[i].used) at = i;
+    if (at < 0) { /* the queue filled up meanwhile: F109 decides who goes */
+        int64_t wall = cubiq_loop_wall(L, L->mono);
+        at = 0;
+        for (int i = 1; i < CUBIQ_Q_N; i++)
+            if (evict_worse(&L->q[i], &L->q[at], wall)) at = i;
+        if (!evict_worse(&L->q[at], &n, wall)) { retire(L, &n, OUT_EVICTED, G_NONE, "queue_full"); return; }
+        retire(L, &L->q[at], OUT_EVICTED, G_NONE, "queue_full");
+    }
+    L->q[at] = n;
+    report_wait(L, &L->q[at], OUT_DEFERRED, L->shake_on && cubiq_shake_work(&L->shake, L->mono) ? "G9_machine_vibration" : "G2_restless");
 }
 
 /* A pass visits every queued signal once, best first. R13 ran it in one go. R14 F119 lets it run k
@@ -607,7 +661,9 @@ static int pass_step(cubiq_loop *L, int budget) {
         case EV_EXPIRED:
         case EV_REJECTED: retire(L, s, d.event == EV_EXPIRED ? OUT_EXPIRED : OUT_REJECTED, G_NONE, d.reason); break;
         case EV_HELD: report_wait(L, s, OUT_HELD, NULL); wake_at(L, L->mono + (s->nb_us - now)); break;
-        case EV_DEFERRED: report_wait(L, s, OUT_DEFERRED, d.reason); wake_at(L, L->mono + (s->exp_us - now) + 1); break;
+        case EV_DEFERRED:
+            if (L->shake_on) s->restless = 0; /* R40: its patience with G2 begins when G9 lets go */
+            report_wait(L, s, OUT_DEFERRED, d.reason); wake_at(L, L->mono + (s->exp_us - now) + 1); break;
         case EV_SAFE_HOLD: report_wait(L, s, OUT_SAFE_HOLD, d.reason); wake_at(L, L->mono + (s->exp_us - now) + 1); break;
         case EV_FAULT:
             if (s->last_kind != OUT_FAULT) L->faults++;
@@ -623,6 +679,10 @@ static int pass_step(cubiq_loop *L, int budget) {
                 break;
             }
             int ballistic = d.gesture >= G_HOP;
+            if (ballistic && L->shake_on && cubiq_shake_level(&L->shake, L->mono) > 0) { /* R40: G9 before G2 */
+                if (cubiq_shake_work(&L->shake, L->mono)) report_wait(L, s, OUT_DEFERRED, "G9_machine_vibration");
+                break; /* a change of level starts a new pass */
+            }
             int64_t ready = L->mono;
             if (L->pol.gather && ballistic && s->rx_mono + CUBIQ_GATHER_US > ready)
                 ready = s->rx_mono + CUBIQ_GATHER_US;                         /* F104b */
@@ -766,12 +826,15 @@ int cubiq_loop_self_test(cubiq_loop *L) {
 void cubiq_loop_tick(cubiq_loop *L, const cubiq_inputs *in, int64_t mono) {
     if (mono < L->mono) mono = L->mono; /* monotonic by contract */
     L->mono = mono;
+    L->in_hand = in->lifted;
     cubiq_inputs felt;
     if (L->still_on) { /* R38: G2 from the samples */
         felt = *in;
         felt.imu_still = (uint8_t)cubiq_still_now(&L->still, mono);
+        if (L->shake_on && L->fsm.state == S_ARMED && cubiq_shake_work(&L->shake, mono)) felt.imu_still = 0; /* R40: work began */
         in = &felt;
     }
+    if (L->again_on && L->still_on && L->fsm.state == S_ARMED) L->fsm.timeout_nudge = (uint8_t)!may_wait_again(L); /* R40 */
     cubiq_fsm_poll(&L->fsm, in, mono);
     if (L->fsm.redecide && L->has_active) {
         /* the pad credit went away mid-gesture: decide the SAME signal again against the state as it is now.
@@ -794,6 +857,8 @@ void cubiq_loop_tick(cubiq_loop *L, const cubiq_inputs *in, int64_t mono) {
      * and the next turn request) waits for the wheel. */
     if (wheel_moving(L)) rest = 0;
 #endif
+    if (L->again_on && rest && !L->was_rest && L->has_active && L->moved == G_NONE && L->fsm.state == S_IDLE && !L->fsm.timeout_nudge &&
+        L->fsm.reason && !strcmp(L->fsm.reason, "armed_timeout")) give_back(L); /* R40 */
     if (rest && !L->was_rest && L->has_active) {
         cubiq_out_kind k = OUT_DONE;
         emit(L, k, L->active.id, (cubiq_gesture)L->moved, L->fsm.reason);
@@ -811,11 +876,16 @@ void cubiq_loop_tick(cubiq_loop *L, const cubiq_inputs *in, int64_t mono) {
     L->was_rest = rest;
     L->tick_decides = 0;
     if (L->calm_wanted && !cubiq_still_restless(&L->still, mono, 0)) L->dirty = 1; /* R39: still now, or the sensor fell silent */
+    if (L->shake_on) { /* R40: a new level, a new decision */
+        uint8_t lv = (uint8_t)cubiq_shake_level(&L->shake, mono);
+        if (lv != L->shake_was) { L->shake_was = lv; L->dirty = 1; }
+    }
     if (!L->pass_on && (L->dirty || (L->wake >= 0 && mono >= L->wake))) pass_begin(L);
     if (L->pass_on) {
         pass_step(L, L->pol.pass_k);
         cubiq_fsm_poll(&L->fsm, in, mono);
-        L->was_rest = cubiq_fsm_at_rest(&L->fsm) && !wheel_moving(L);
+        /* R40 F290: a gesture that started and ended in this same tick (a LEAP in a hand) has not been reported yet */
+        L->was_rest = !L->has_active && cubiq_fsm_at_rest(&L->fsm) && !wheel_moving(L);
     }
     if (L->tick_decides > L->max_tick_decides) L->max_tick_decides = L->tick_decides;
 }
