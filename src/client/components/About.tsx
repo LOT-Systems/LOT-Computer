@@ -4003,7 +4003,8 @@ Ecosystem Synchrony signal: ecosystem_full_sync (all 5 nodes)`}</CodeBlock>
             system events. "Last logged" means the previous time this phase
             came round; tap it to open that entry in Logs, however old. No birth data is asked for or stored. The widget, Logs
             and Quantum Sign share one live reading, in the time zone of the city
-            saved in Settings. The Signal Bus lists the reading recorded that day.
+            saved in Settings. Change the city and the reading moves with you. The
+            Signal Bus lists the reading recorded that day.
           </P>
 
           {/* ── WEATHER SOUND SYSTEM ────────────────────────────────── */}

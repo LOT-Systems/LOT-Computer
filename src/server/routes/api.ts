@@ -33,6 +33,7 @@ import {
 } from '#shared/constants'
 import { sync } from '../sync.js'
 import * as weather from '#server/utils/weather'
+import { updateProfileTimeZone } from '#server/utils/profile-time-zone'
 import { getLogContext } from '#server/utils/logs'
 import { getAstroRhythm } from '#server/utils/astrology-rhythm'
 import { PERSONAL_EVENTS } from '#shared/utils/astrology'
@@ -583,31 +584,13 @@ export default async (fastify: FastifyInstance) => {
       }
       await req.user.set(body).save()
       sync.emit('settings_updated', { userId: req.user.id })
-      process.nextTick(async () => {
-        try {
-          let newTimeZone = null
-          if (body.city && body.country) {
-            const coordinates = await weather.getCoordinates(
-              body.city,
-              body.country
-            )
-            if (coordinates) {
-              newTimeZone = await weather.getTimeZone(
-                coordinates.lat,
-                coordinates.lon
-              )
-            }
-          }
-          // An empty lookup must not erase the zone of someone who has not moved
-          const moved = prevValues.city !== body.city || prevValues.country !== body.country
-          if (newTimeZone || moved) {
-            await req.user.set({ timeZone: newTimeZone }).save()
-          }
-        } catch (err) {
-          console.error('Error updating timezone:', err)
-        }
+      // Astrology v16: find the new city's zone first, so that the page which
+      // loads next and the entry below both use it.
+      const moved = prevValues.city !== body.city || prevValues.country !== body.country
+      const zoneUpdate = updateProfileTimeZone(req.user, moved).then((zoneChanged) => {
+        if (zoneChanged) sync.emit('settings_updated', { userId: req.user.id })
       })
-      process.nextTick(async () => {
+      zoneUpdate.then(async () => {
         try {
           const changes = USER_SETTING_NAMES.reduce((acc, x) => {
             if (prevValues[x] !== body[x]) {
@@ -629,6 +612,10 @@ export default async (fastify: FastifyInstance) => {
           console.error('Error logging settings change:', err)
         }
       })
+      if (moved) {
+        // A slow lookup finishes in the background
+        await Promise.race([zoneUpdate, new Promise((resolve) => setTimeout(resolve, 2500))])
+      }
       reply.ok()
     }
   )

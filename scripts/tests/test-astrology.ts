@@ -233,6 +233,16 @@ import { getEffectiveTimeZone, parseTimeZone, rememberDeviceTimeZone } from '../
   assert(getEffectiveTimeZone(saved) === 'America/New_York', 'a saved zone wins')
 }
 
+// ── v16: the daily signal follows a change of time zone ──
+import { needsAmbientSignal } from '../../src/shared/utils/astrology'
+{
+  const day = { dayKey: '2027-01-02', timeZone: 'Asia/Tokyo' }
+  assert(needsAmbientSignal(day, null, null) && needsAmbientSignal(day, '2027-01-01', day), 'a new day is recorded')
+  assert(!needsAmbientSignal(day, day.dayKey, day), 'same day and zone: recorded once')
+  assert(needsAmbientSignal(day, day.dayKey, { ...day, timeZone: 'Europe/Paris' }), 'another zone is recorded again')
+  assert(!needsAmbientSignal(day, day.dayKey, null) && !needsAmbientSignal(day, day.dayKey, { dayKey: day.dayKey }), 'nothing to compare with: left alone')
+}
+
 // ── v6: the QIE really runs, and the astrology bus reaches it ──
 // From QIE v112 to astrology v5, analyzeIntentions() threw a ReferenceError
 // whenever the bus held a signal (and crashed the dashboard on reload),

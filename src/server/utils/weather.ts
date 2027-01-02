@@ -166,6 +166,7 @@ export async function getCoordinates(
     lon: match.longitude,
     country: match.country_code || country.alpha2,
     state: match.admin1 || '',
+    timeZone: match.timezone || null,
   }
 }
 
@@ -198,6 +199,7 @@ interface OpenMeteoGeocodingResponse {
     country_code: string
     admin1?: string
     admin2?: string
+    timezone?: string
   }>
 }
 
@@ -207,4 +209,5 @@ interface GeoResponse {
   lon: number
   country: string
   state: string
+  timeZone: string | null
 }

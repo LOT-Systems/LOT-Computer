@@ -23,7 +23,7 @@ import dayjs from '#client/utils/dayjs'
 import { getUserTagByIdCaseInsensitive } from '#shared/constants'
 import { toCelsius, toFahrenheit } from '#shared/utils'
 import { useAmbientSky } from '#client/hooks/useAmbientSky'
-import { getDaysUntilRokuyo, formatLunarCountdown, buildAstroRhythm, rhythmMatches } from '#shared/utils/astrology'
+import { getDaysUntilRokuyo, formatLunarCountdown, buildAstroRhythm, needsAmbientSignal, rhythmMatches } from '#shared/utils/astrology'
 import { useBreathe } from '#client/utils/breathe'
 import { getLog, useProfile, useLogs, useAstroRhythm, useCommunityEmotion } from '#client/queries'
 import { useEvolutionSync } from '#client/hooks/useEvolutionSync'
@@ -56,7 +56,7 @@ import { MicroCalculatorWidget } from './MicroCalculatorWidget'
 import { MicroImageWidget } from './MicroImageWidget'
 import { checkRecipeWidget } from '#client/stores/recipeWidget'
 import { checkPlannerWidget } from '#client/stores/plannerWidget'
-import { getOptimalWidget, shouldShowWidget, getUserState, getUserIndex, analyzeIntentions, classifyPhysiologicalCohort, intentionEngine, recordAstrologySignal, getCircadianPhase } from '#client/stores/intentionEngine'
+import { getOptimalWidget, shouldShowWidget, getUserState, getUserIndex, analyzeIntentions, classifyPhysiologicalCohort, intentionEngine, recordAstrologySignal, getLatestAstrologyReading, getCircadianPhase } from '#client/stores/intentionEngine'
 import { QuantumStateWidget } from './QuantumStateWidget'
 import { SignalStreamWidget } from './SignalStreamWidget'
 import { PatternRecognitionWidget } from './PatternRecognitionWidget'
@@ -304,7 +304,8 @@ export const System = React.memo(function SystemInner() {
     if (!logsFetched || !rhythmFetched) return
     const lastRecordedKey = 'astrology_signal_date'
     try {
-      if (localStorage.getItem(lastRecordedKey) === astrology.dayKey) return
+      // v16: again if the city, and so the time zone, changed since
+      if (!needsAmbientSignal(astrology, localStorage.getItem(lastRecordedKey), getLatestAstrologyReading())) return
     } catch { /* storage unavailable — record anyway */ }
     recordAstrologySignal(
       astrology.rokuyo,
@@ -337,7 +338,7 @@ export const System = React.memo(function SystemInner() {
       }
     )
     try { localStorage.setItem(lastRecordedKey, astrology.dayKey) } catch { /* ignore */ }
-  }, [logsFetched, rhythmFetched, astrology.dayKey, astrology.rokuyo, astroAffinity.topRokuyo, lunarEcho.phaseCount, lunarEcho.lastPhaseDayKey, lunarMood.phaseTopState])
+  }, [logsFetched, rhythmFetched, astrology.dayKey, astrology.timeZone, astrology.rokuyo, astroAffinity.topRokuyo, lunarEcho.phaseCount, lunarEcho.lastPhaseDayKey, lunarMood.phaseTopState])
 
   const answerLogs = React.useMemo(() => {
     return logs.filter(log => log.event === 'answer')

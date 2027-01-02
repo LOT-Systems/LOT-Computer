@@ -6,7 +6,10 @@ import { Op } from 'sequelize'
 import { sequelize } from '../../src/server/utils/db'
 import { User } from '../../src/server/models/user'
 import { Log } from '../../src/server/models/log'
+import { WeatherResponse } from '../../src/server/models/weather-response'
 import { getAstroRhythm } from '../../src/server/utils/astrology-rhythm'
+import { updateProfileTimeZone } from '../../src/server/utils/profile-time-zone'
+import { getLogContext } from '../../src/server/utils/logs'
 import { executeDailyOSSnapshotJob } from '../../src/server/scheduled-jobs'
 import { getAmbientReading } from '../../src/shared/utils/astrology'
 
@@ -15,7 +18,7 @@ const DAY = 86400000
 
 ;(async () => {
   if (!/_test$/.test(sequelize.config.database || '')) throw new Error('refusing: database name must end in _test')
-  await User.sync(); await Log.sync()
+  await User.sync(); await Log.sync(); await WeatherResponse.sync()
   const now = new Date('2026-12-23T18:00:00Z')
   const user = { id: randomUUID(), timeZone: 'America/Los_Angeles', hideActivityLogs: false }
   const other = { ...user, id: randomUUID() }
@@ -92,7 +95,23 @@ const DAY = 86400000
   assert((await snap(silent)).timeZone === null, 'no zone anywhere: none is claimed')
   assert((await User.findByPk(noZone))!.timeZone === null, 'the zone is not written to the profile')
 
-  const testIds = [user.id, other.id, past.id, noZone, saved, silent]
+  // v16: the zone follows the city
+  const mover = randomUUID()
+  await User.create({ id: mover, email: `${mover}@example.test`, city: 'Tokyo', country: 'JPN', timeZone: 'America/New_York' } as any)
+  const zoneOf = async () => (await User.findByPk(mover))!.timeZone
+  const me = (await User.findByPk(mover))!
+  assert(await updateProfileTimeZone(me, true, async () => 'Asia/Tokyo') && await zoneOf() === 'Asia/Tokyo', 'a move saves the new zone')
+  assert((await getLogContext(me)).timeZone === 'Asia/Tokyo' && !me.changed('timeZone'), 'the entry about the move is stamped in the new zone')
+  assert(!await updateProfileTimeZone(me, false, async () => 'Asia/Tokyo'), 'same zone: nothing to announce')
+  assert(!await updateProfileTimeZone(me, false, async () => { throw new Error('offline') }) && await zoneOf() === 'Asia/Tokyo', 'not moved: a failed lookup keeps the zone')
+  const slow = (await User.findByPk(mover))!
+  await User.update({ city: 'Paris', country: 'FRA', timeZone: 'Europe/Paris' }, { where: { id: mover } })
+  await updateProfileTimeZone(slow, true, async () => 'Asia/Seoul')
+  assert(await zoneOf() === 'Europe/Paris', 'a late answer does not overwrite a newer city')
+  const stuck = (await User.findByPk(mover))!
+  assert(await updateProfileTimeZone(stuck, true, () => new Promise(() => {}), 50) && await zoneOf() === null, 'moved and no answer: the old zone is cleared')
+
+  const testIds = [user.id, other.id, past.id, noZone, saved, silent, mover]
   await User.destroy({ where: { id: testIds } })
   assert(await Log.count({ where: { userId: testIds } }) === 0, 'test rows removed')
   console.log('ALL ASTROLOGY DB TESTS PASSED')

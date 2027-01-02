@@ -1028,3 +1028,22 @@ export function describeAmbientSignal(metadata?: Record<string, any> | null): st
   const moon = typeof moonIllumination === 'number' ? `${moonPhase} ${moonIllumination}%` : moonPhase
   return [rokuyo, moon, personalMatch ? 'your day' : null].filter(Boolean).join(', ')
 }
+
+// ─────────────────────────────────────────────────────────────────────────
+// Ambient reading v16 (2027-01-02): "New City". The daily signal follows a
+// change of time zone, so the patterns built on it use the hour shown.
+// ─────────────────────────────────────────────────────────────────────────
+
+/**
+ * Whether today's signal still has to be recorded: none for this day yet, or
+ * the one on the bus was read in another time zone.
+ */
+export function needsAmbientSignal(
+  reading: Pick<AmbientReading, 'dayKey' | 'timeZone'>,
+  recordedDayKey: string | null,
+  latest: Record<string, any> | null
+): boolean {
+  if (recordedDayKey !== reading.dayKey) return true
+  // Signals from before v2 carry no zone: nothing to compare
+  return !!latest && latest.timeZone !== undefined && latest.timeZone !== reading.timeZone
+}
