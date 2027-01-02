@@ -8,7 +8,7 @@ No application code was changed. This commit adds this report and two patch file
 1. **`master` is still broken, and unchanged since 2026-11-17.** For Usership users the app crashes, or the tab buttons change the URL while the screen stays on System.
 2. **The fix is ready; it only needs merging.** [`button-lag-small-fix.patch`](./button-lag-small-fix.patch) changes 9 files and passed every test below again today.
 3. **The new branch `f4pwjn` also fixes the crash and the tabs,** but misses causes E and F below. [`button-lag-f4pwjn-addon.patch`](./button-lag-f4pwjn-addon.patch) adds both.
-4. **The fix branches now compete.** `f4pwjn` and yesterday's `764fhk` conflict with each other in 24 files. Merge only one of them.
+4. **The fix branches now compete.** `f4pwjn` and yesterday's `764fhk` conflict with each other in 23 files. Merge only one of them.
 
 ## Test results
 
