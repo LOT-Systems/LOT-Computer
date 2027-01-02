@@ -6891,6 +6891,26 @@ export const Logs: React.FC = React.memo(function LogsInner() {
               </Block>
             </LogContainer>
           )
+        } else if (log.event === 'log_streak_break') {
+          const priorDays = log.metadata?.priorStreakDays as number | undefined
+          return (
+            <LogContainer key={id} log={log} dateFormat={dateFormat}>
+              <Block label="LOGBREAK:" blockView>
+                <div className="uppercase tracking-widest mb-4">LOG STREAK BREAK</div>
+                {priorDays !== undefined && (
+                  <div className="flex justify-between items-baseline mb-4">
+                    <span className="opacity-30">PRIOR STREAK DAYS</span>
+                    <span className="tabular-nums">{priorDays}</span>
+                  </div>
+                )}
+                <div className="flex justify-between items-baseline mb-4">
+                  <span className="opacity-30">LOG ENTRIES TODAY</span>
+                  <span className="tabular-nums">0</span>
+                </div>
+                <div className="opacity-40 tabular-nums">CHAIN OPEN · ONE LINE REPAIRS</div>
+              </Block>
+            </LogContainer>
+          )
         } else if (log.event !== 'note') {
           if (!log.text) return null
           return (

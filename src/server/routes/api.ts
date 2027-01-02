@@ -1361,6 +1361,8 @@ export default async (fastify: FastifyInstance) => {
       'log_return',
       // v170: log streak (P242) · J104
       'log_streak',
+      // v171: log streak break (P243) · J105
+      'log_streak_break',
       // v165 fix: written by the 06:00 UTC intention audit (v33) and rendered by Logs.tsx, but was missing from this list
       'intention_decay_notice',
     ]

@@ -2097,6 +2097,23 @@ const SESSION_REPORTS: { date: string; session?: string; version?: string; title
       'Report: docs/benchmark/LOT-SR-20261229-01.md · docs/assembly/2026-12-29_LOT-assembly_qie-v170.md',
     ],
   },
+  {
+    version: 'v171',
+    date: '2027-01-02',
+    title: 'QIE Engineering — Log Streak Break (Self-Assembly Report 2027-01-02)',
+    assembled: [
+      'WIDGET DEPENDENCIES: logStreakBreakNode added to WIDGET_DEPENDENCY_MAP (log + planner · mood · energy · selfcare · qos).',
+      'LOG DEPENDENCIES: new log_streak_break event wired through the api.ts display list, LOG_DERIVED_EVENTS (J100–J105) and a Logs.tsx handler. The log chain is now closed both ways: bridge · gap · run · return · streak · break.',
+      'P243 log-streak-break: 3 logged 24h windows (1–3 days ago), none in the last 24h. Confidence 0.60–0.82. Widget: planner · timing: soon. Mutually exclusive with P242.',
+      'Arch108 Log Chain Repairer: energy low/moderate · dominant log/planner/mood/energy. PHYSIOLOGICAL COHORT REPORT: 108 archetypes; a broken logging chain with a low-energy body is now a named cohort, surfaced in the QOS widget and System report.',
+      'J105 daily-log-streak-break-check: 21:00 UTC. 3+ consecutive UTC days ending yesterday, no note today → log_streak_break. 105 jobs.',
+      'LOG UPDATE (minimalist/military): LOGBREAK: — PRIOR STREAK DAYS / LOG ENTRIES TODAY / CHAIN OPEN · ONE LINE REPAIRS.',
+      'COUNTERS: About.tsx synced v170 → v171 (243 patterns · 108 archetypes · 105 jobs · 272 dep nodes).',
+      'COMPANY/SITE: .MD corpus read (ledger, v170 report, wiki v161 session). Site copy limited to counters and phase row.',
+      'Provisional: thresholds untested on live data. Not done: server tsc baseline, QOS expansion, broader site copy.',
+      'Report: docs/benchmark/LOT-SR-20270102-01.md · docs/assembly/2027-01-02_LOT-assembly_qie-v171.md',
+    ],
+  },
 ]
 
 // Assembly transmissions — the system talking to the person
@@ -2917,8 +2934,12 @@ const ASSEMBLY_TRANSMISSIONS: {
 // ─── Usership Transmission — appended after each assembly run ───────────────
 // This is the system talking to the person. Terse, technical, alive.
 export const USERSHIP_TRANSMISSION = {
-  date: '2026-12-29',
+  date: '2027-01-02',
   message: [
+    'SELF-ASSEMBLY REPORT — 2027-01-02 · QIE v171 · P243 LOGBREAK · Arch108 · J105 21:00 UTC.',
+    'Dependencies: logStreakBreakNode added; J100–J105 share one derived-event list. 243 patterns · 108 archetypes · 105 jobs. Status: DEPLOYED.',
+    'Next: calibrate P238–P243 thresholds on live log density; fix server tsc baseline.',
+    '--- previous run ---',
     'SELF-ASSEMBLY REPORT — 2026-12-29 · QIE v170 · P242 LOGSTREAK · Arch107 · J104 20:00 UTC.',
     'Dependencies: logStreakNode added; J100–J104 share one derived-event list. 242 patterns · 107 archetypes · 104 jobs. Status: DEPLOYED.',
     'Next: calibrate P238–P242 thresholds on live log density; fix server tsc baseline.',

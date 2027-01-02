@@ -80,3 +80,4 @@ ID             | CLASS        | SUMMARY                                         
 20261226-01    | ENGINEERING | QIE v168: P240 log-silence-run · Arch105 · J102 · LOGSILENCE handler · About counters synced · System widget report | GREEN(client) | pending | WORDS: ~270
 20261228-01    | ENGINEERING | QIE v169: P241 log-return · Arch106 · J103 · LOGRETURN handler · derived-event list unified J100–J103 · About counters synced · System widget report | GREEN(client) | pending | WORDS: ~250
 20261229-01    | ENGINEERING | QIE v170: P242 log-streak · Arch107 · J104 · LOGSTREAK handler · LOG_DERIVED_EVENTS J100–J104 · About counters synced · System widget report | GREEN(client) | pending | WORDS: ~300
+20270102-01    | ENGINEERING | QIE v171: P243 log-streak-break · Arch108 · J105 · LOGBREAK handler · LOG_DERIVED_EVENTS J100–J105 · About counters synced · System widget report | GREEN(client) | pending | WORDS: ~330

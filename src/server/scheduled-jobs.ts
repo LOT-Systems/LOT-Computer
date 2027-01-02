@@ -1999,6 +1999,10 @@ export async function checkAndRunScheduledJobs(): Promise<void> {
   if (shouldRunDailyLogGapCheck()) {
     await executeDailyLogGapCheck()
   }
+  // Check daily log-streak-break check (21:00 UTC) — J105
+  if (shouldRunDailyLogStreakBreakCheck()) {
+    await executeDailyLogStreakBreakCheck()
+  }
   // Check daily log-streak check (20:00 UTC) — J104
   if (shouldRunDailyLogStreakCheck()) {
     await executeDailyLogStreakCheck()
@@ -9646,8 +9650,8 @@ async function executeDailyLogGapCheck(): Promise<JobResult> {
   }
 }
 
-// Log events written by the log-chain jobs (J100–J104). Never counted as widget activity.
-const LOG_DERIVED_EVENTS = ['log_gap', 'log_widget_bridge', 'log_silence_run', 'log_return', 'log_streak']
+// Log events written by the log-chain jobs (J100–J105). Never counted as widget activity.
+const LOG_DERIVED_EVENTS = ['log_gap', 'log_widget_bridge', 'log_silence_run', 'log_return', 'log_streak', 'log_streak_break']
 
 // ─── J102: Daily Log-Silence Run Check (22:00 UTC) ───────────────────────────
 // Escalation of J101. Yesterday AND today (UTC days): each has 3+ distinct non-note event types
@@ -9846,6 +9850,70 @@ async function executeDailyLogStreakCheck(): Promise<JobResult> {
   } catch (error: any) {
     console.error('Daily log streak check failed:', error.message)
     isDailyLogStreakRunning = false
+    return { jobName, executedAt, success: false, error: error.message }
+  }
+}
+
+// ─── J105: Daily Log-Streak-Break Check (21:00 UTC) ──────────────────────────
+// Negative closure of J104. 3+ consecutive UTC days of notes ending YESTERDAY and none today → log_streak_break (P243).
+// Once per user per day. Users who already received log_streak today are skipped (cannot both hold).
+
+let isDailyLogStreakBreakRunning = false
+let lastDailyLogStreakBreakRun: Date | null = null
+
+function shouldRunDailyLogStreakBreakCheck(): boolean {
+  const now = dayjs()
+  if (isDailyLogStreakBreakRunning) return false
+  if (lastDailyLogStreakBreakRun && dayjs(lastDailyLogStreakBreakRun).isSame(now, 'day')) return false
+  return now.hour() === 21 // 21:00 UTC daily
+}
+
+async function executeDailyLogStreakBreakCheck(): Promise<JobResult> {
+  const jobName = 'daily-log-streak-break-check'
+  const executedAt = new Date().toISOString()
+  if (isDailyLogStreakBreakRunning) return { jobName, executedAt, success: false, error: 'Already running' }
+  isDailyLogStreakBreakRunning = true
+  console.log('DAILY LOG-STREAK-BREAK CHECK — 21:00 UTC')
+  try {
+    const { User } = await import('#server/models/user.js')
+    const { Log } = await import('#server/models/log.js')
+    const { Op } = await import('sequelize')
+    const windowStart = dayjs().subtract(7, 'day').startOf('day')
+    const activeUsers = await User.findAll({
+      where: { lastSeenAt: { [Op.gte]: dayjs().subtract(1, 'day').toDate() } },
+      order: [['lastSeenAt', 'DESC']],
+      limit: 2000,
+    })
+    let written = 0
+    for (const user of activeUsers) {
+      try {
+        const userId = (user as any).id
+        const rows = await (Log as any).findAll({
+          where: { userId, event: 'note', createdAt: { [Op.gte]: windowStart.toDate() } },
+          attributes: ['createdAt'],
+        })
+        const days = new Set(rows.map((l: any) => dayjs(l.createdAt).format('YYYY-MM-DD')))
+        if (days.has(dayjs().format('YYYY-MM-DD'))) continue
+        let prior = 0
+        while (prior < 7 && days.has(dayjs().subtract(prior + 1, 'day').format('YYYY-MM-DD'))) prior++
+        if (prior >= 3) {
+          await (Log as any).create({
+            userId,
+            event: 'log_streak_break',
+            text: `Log streak break: ${prior} consecutive days, none today.`,
+            metadata: { priorStreakDays: prior, window: '24h', hour: 21 },
+          })
+          written++
+        }
+      } catch {}
+    }
+    console.log(`  Log-streak-break events written: ${written}`)
+    lastDailyLogStreakBreakRun = new Date()
+    isDailyLogStreakBreakRunning = false
+    return { jobName, executedAt, success: true, signalsCreated: written }
+  } catch (error: any) {
+    console.error('Daily log streak break check failed:', error.message)
+    isDailyLogStreakBreakRunning = false
     return { jobName, executedAt, success: false, error: error.message }
   }
 }
