@@ -8,7 +8,7 @@
 
 import * as React from 'react'
 import { Block } from '#client/components/ui'
-import { useLogs } from '#client/queries'
+import { useLogs, EMPTY_LOGS } from '#client/queries'
 import { getUserState, getUserIndex } from '#client/stores/intentionEngine'
 import dayjs from '#client/utils/dayjs'
 
@@ -96,7 +96,7 @@ function computeBenchmark(logs: any[]): { tier: BenchmarkTier; score: number } {
 }
 
 export function BenchmarkWidget() {
-  const { data: logs = [] } = useLogs()
+  const { data: logs = EMPTY_LOGS } = useLogs()
 
   const { tier, score } = React.useMemo(() => computeBenchmark(logs), [logs])
 

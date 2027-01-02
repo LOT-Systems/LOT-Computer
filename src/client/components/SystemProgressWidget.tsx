@@ -12,7 +12,7 @@ import { useStore } from '@nanostores/react'
 import * as stores from '#client/stores'
 import { ProgressBars } from '#client/utils/progressBars'
 import { selfAssembly, phaseSymbol, phaseLabel, recomputeAssembly, type AssembledModule } from '#client/stores/selfAssembly'
-import { useEnergy, useLogs } from '#client/queries'
+import { useEnergy, useLogs, EMPTY_LOGS } from '#client/queries'
 import {
   getPhysiologicalReport,
   getEnrichedPhysiologicalReport,
@@ -1533,7 +1533,7 @@ export function SystemProgressWidget() {
 
   const assembly = useStore(selfAssembly)
   const { data: energyData } = useEnergy()
-  const { data: logs = [] } = useLogs()
+  const { data: logs = EMPTY_LOGS } = useLogs()
   const [cohortData, setCohortData] = React.useState<{ archetype?: string; behavioralCohort?: string } | null>(null)
 
   // Last 3 non-empty user-written note entries for OS Journal field surface
@@ -1644,7 +1644,11 @@ export function SystemProgressWidget() {
   // Load latest deployment info
   React.useEffect(() => {
     fetch('/api/system/deployment-status')
-      .then(res => res.json())
+      .then(res => {
+        // A 500 body ({ error }) stored as data crashes the Dashboard stack
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        return res.json()
+      })
       .then(data => setDeployment(data))
       .catch(err => console.error('Failed to load deployment status:', err))
   }, [])
@@ -1668,7 +1672,11 @@ export function SystemProgressWidget() {
     if (!deployment) return
 
     fetch('/api/system/feedback-analytics')
-      .then(res => res.json())
+      .then(res => {
+        // A 500 body ({ error }) stored as data crashes the Dashboard stack
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        return res.json()
+      })
       .then(data => setAnalytics(data))
       .catch(err => console.error('Failed to load analytics:', err))
   }, [deployment])

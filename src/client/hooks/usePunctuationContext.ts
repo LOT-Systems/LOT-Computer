@@ -8,7 +8,7 @@
 
 import * as React from 'react'
 import { useStore } from '@nanostores/react'
-import { useLogs } from '#client/queries'
+import { useLogs, EMPTY_LOGS } from '#client/queries'
 import {
   punctuationContext,
   updatePunctuationFromLogs,
@@ -28,7 +28,7 @@ import {
  * callForHelp flag, etc.).
  */
 export function usePunctuationContext(): PunctuationContextState {
-  const { data: logs = [] } = useLogs()
+  const { data: logs = EMPTY_LOGS } = useLogs()
   const snapshot = useStore(punctuationContext)
 
   // Recompute whenever logs change. The store short-circuits on no-op

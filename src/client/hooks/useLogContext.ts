@@ -7,7 +7,7 @@
  */
 
 import * as React from 'react'
-import { useLogs } from '#client/queries'
+import { useLogs, EMPTY_LOGS } from '#client/queries'
 import dayjs from '#client/utils/dayjs'
 import type { Log } from '#shared/types'
 
@@ -21,7 +21,7 @@ import type { Log } from '#shared/types'
  * and session-aware biofeedback from the log history.
  */
 export function useLogContext() {
-  const { data: logs = [] } = useLogs()
+  const { data: logs = EMPTY_LOGS } = useLogs()
 
   return React.useMemo(() => {
     const now = dayjs()

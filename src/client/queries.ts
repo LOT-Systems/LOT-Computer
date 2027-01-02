@@ -136,6 +136,10 @@ export const useLogs = createQuery<Log[]>('/api/logs', {
   staleTime: 5 * 60 * 1000, // Cache for 5 minutes — /api/logs has no LIMIT so keep fetches infrequent
 })
 
+// Stable fallback while /api/logs is loading. `data: logs = []` creates a new
+// array each render, so every [logs] memo and effect re-runs on every render.
+export const EMPTY_LOGS: Log[] = []
+
 export const useCreateLog = createMutation<{ text: string; event?: string; metadata?: Record<string, any> }, Log>(
   'post',
   '/api/logs'

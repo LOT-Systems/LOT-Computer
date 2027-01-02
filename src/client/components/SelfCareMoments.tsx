@@ -10,7 +10,7 @@ import React from 'react'
 import { useStore } from '@nanostores/react'
 import * as stores from '#client/stores'
 import { Block, Button } from '#client/components/ui'
-import { useProfile, useEmotionalCheckIns, useCreateLog, useLogs } from '#client/queries'
+import { useProfile, useEmotionalCheckIns, useCreateLog, useLogs, EMPTY_LOGS } from '#client/queries'
 import { cn } from '#client/utils'
 import { recordSignal } from '#client/stores/intentionEngine'
 import { ProgressBars } from '#client/utils/progressBars'
@@ -48,7 +48,7 @@ export function SelfCareMoments() {
   const weather = useStore(stores.weather)
   const { data: profile } = useProfile()
   const { data: checkInsData } = useEmotionalCheckIns(7) // Last 7 days
-  const { data: logs = [] } = useLogs()
+  const { data: logs = EMPTY_LOGS } = useLogs()
   const { mutate: createLog } = useCreateLog()
   const logCtx = useLogContext()
 

@@ -10,7 +10,7 @@ import React from 'react'
 import { Block } from '#client/components/ui'
 import { useStore } from '@nanostores/react'
 import { intentionEngine, getUserState, type UserState } from '#client/stores/intentionEngine'
-import { useLogs } from '#client/queries'
+import { useLogs, EMPTY_LOGS } from '#client/queries'
 import { ProgressBars } from '#client/utils/progressBars'
 import { useLogContext } from '#client/hooks/useLogContext'
 
@@ -25,7 +25,7 @@ type QuantumView = 'state' | 'dimensions' | 'history'
 export function QuantumStateWidget() {
   const [view, setView] = React.useState<QuantumView>('state')
   const engine = useStore(intentionEngine)
-  const { data: logs = [] } = useLogs()
+  const { data: logs = EMPTY_LOGS } = useLogs()
   const logCtx = useLogContext()
 
   const userState = getUserState()
@@ -40,9 +40,6 @@ export function QuantumStateWidget() {
       }
     })
   }
-
-  // Don't render if no signals have been recorded
-  if (engine.signals.length === 0) return null
 
   const label =
     view === 'state' ? 'Biofield State:' :
@@ -113,6 +110,10 @@ export function QuantumStateWidget() {
       .sort((a, b) => b.timestamp - a.timestamp)
       .slice(0, 8)
   }, [engine.signals])
+
+  // Early return sits BELOW every hook: signals go 0 → 1 while mounted, and a
+  // return above the useMemos changes the hook count and crashes the widget.
+  if (engine.signals.length === 0) return null
 
   const formatTimeAgo = (timestamp: number): string => {
     const minutes = Math.floor((Date.now() - timestamp) / 60000)

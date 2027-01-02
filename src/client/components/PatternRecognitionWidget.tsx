@@ -17,7 +17,7 @@ import {
   type IntentionPattern,
   type QOSSnapshot,
 } from '#client/stores/intentionEngine'
-import { useLogs } from '#client/queries'
+import { useLogs, EMPTY_LOGS } from '#client/queries'
 import { ProgressBars } from '#client/utils/progressBars'
 import { cn } from '#client/utils'
 import { useLogContext } from '#client/hooks/useLogContext'
@@ -47,7 +47,7 @@ const HEALTH_SYMBOL: Record<QOSSnapshot['systemHealth'], string> = {
 export function PatternRecognitionWidget() {
   const [view, setView] = React.useState<PatternView>('active')
   const engine = useStore(intentionEngine)
-  const { data: logs = [] } = useLogs()
+  const { data: logs = EMPTY_LOGS } = useLogs()
   const logCtx = useLogContext()
 
   // Key on recognizedPatterns (a stable reference that only changes when an

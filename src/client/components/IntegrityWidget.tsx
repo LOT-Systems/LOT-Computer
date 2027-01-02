@@ -8,7 +8,7 @@
 
 import React from 'react'
 import { Block } from '#client/components/ui'
-import { useLogs } from '#client/queries'
+import { useLogs, EMPTY_LOGS } from '#client/queries'
 import { cn } from '#client/utils'
 import { intentionEngine, type IntentionSignal, analyzeIntentions, getUserState, getUserIndex, hasCurrentIntention } from '#client/stores/intentionEngine'
 
@@ -224,7 +224,7 @@ function analyzeIntegrity(signals: IntentionSignal[]): IntegrityVerdict {
 
 export function IntegrityWidget() {
   const [view, setView] = React.useState<IntegrityView>('verdict')
-  const { data: logs = [] } = useLogs()
+  const { data: logs = EMPTY_LOGS } = useLogs()
 
   const integrity = React.useMemo(() => {
     const state = intentionEngine.get()

@@ -122,6 +122,11 @@ export function updatePunctuationFromLogs(
     .slice(0, 20) // analyze the last 20 texted entries — enough signal, bounded cost
 
   if (withText.length === 0) {
+    // Already empty — writing a fresh object here re-renders every subscriber,
+    // whose effect calls back in: an infinite loop (React #185).
+    const current = punctuationContext.get()
+    if (current.sampleSize === 0) return current
+
     const next: PunctuationContextState = {
       ...DEFAULT_STATE,
       lastUpdated: Date.now(),

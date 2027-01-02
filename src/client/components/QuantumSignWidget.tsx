@@ -10,7 +10,7 @@ import React from 'react'
 import { Block } from '#client/components/ui'
 import { useStore } from '@nanostores/react'
 import * as stores from '#client/stores'
-import { useLogs } from '#client/queries'
+import { useLogs, EMPTY_LOGS } from '#client/queries'
 
 /**
  * Quantum Sign Widget — For subscribers whose payment is their last money
@@ -22,7 +22,7 @@ import { useLogs } from '#client/queries'
  */
 export function QuantumSignWidget() {
   const me = useStore(stores.me)
-  const { data: logs = [] } = useLogs()
+  const { data: logs = EMPTY_LOGS } = useLogs()
   const [view, setView] = React.useState<'sign' | 'actions' | 'patches'>('sign')
   const [dismissed, setDismissed] = React.useState(false)
 

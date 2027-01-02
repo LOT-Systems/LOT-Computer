@@ -9,7 +9,7 @@
 import React from 'react'
 import { useStore } from '@nanostores/react'
 import { Block } from '#client/components/ui'
-import { useEmotionalCheckIns, useLogs } from '#client/queries'
+import { useEmotionalCheckIns, useLogs, EMPTY_LOGS } from '#client/queries'
 import { $featureUnlocks } from '#client/stores/evolution'
 
 type AnalyticsView = 'time' | 'selfcare' | 'summary'
@@ -24,7 +24,7 @@ export function MoodAnalytics() {
   const featureUnlocks = useStore($featureUnlocks)
 
   const { data: checkInsData } = useEmotionalCheckIns(30) // Last 30 days
-  const { data: logs = [] } = useLogs()
+  const { data: logs = EMPTY_LOGS } = useLogs()
 
   const hasMoodPatterns = featureUnlocks?.moodPatterns ?? false
 

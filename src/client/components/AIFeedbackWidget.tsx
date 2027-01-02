@@ -10,7 +10,7 @@ import React from 'react'
 import { Block } from '#client/components/ui'
 import { useStore } from '@nanostores/react'
 import { intentionEngine, getUserState, type UserState } from '#client/stores/intentionEngine'
-import { useOSDiagnostics, useProfile, useLogs } from '#client/queries'
+import { useOSDiagnostics, useProfile, useLogs, EMPTY_LOGS } from '#client/queries'
 import { useLogContext } from '#client/hooks/useLogContext'
 
 type FeedbackView = 'insight' | 'diagnostics' | 'guidance'
@@ -26,7 +26,7 @@ export function AIFeedbackWidget() {
   const engine = useStore(intentionEngine)
   const { data: diagnostics } = useOSDiagnostics()
   const { data: profile } = useProfile()
-  const { data: logs = [] } = useLogs()
+  const { data: logs = EMPTY_LOGS } = useLogs()
   const logCtx = useLogContext()
 
   const userState = getUserState()

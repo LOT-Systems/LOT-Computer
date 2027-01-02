@@ -10,7 +10,7 @@ import * as React from 'react'
 import { useStore } from '@nanostores/react'
 import * as stores from '#client/stores'
 import { Block, Button, ResizibleGhostInput, Unknown } from '#client/components/ui'
-import { useLogs, useUpdateLog } from '#client/queries'
+import { useLogs, useUpdateLog, EMPTY_LOGS } from '#client/queries'
 import { useDebounce, useMouseInactivity } from '#client/utils/hooks'
 import dayjs from '#client/utils/dayjs'
 import * as fp from '#shared/utils/fp'
@@ -54,7 +54,7 @@ export const Logs: React.FC = React.memo(function LogsInner() {
   const [isMouseActive, setIsMouseActive] = React.useState(true)
   const pendingPushRef = React.useRef<NodeJS.Timeout | null>(null)
 
-  const { data: loadedLogs = [], refetch: refetchLogs } = useLogs()
+  const { data: loadedLogs = EMPTY_LOGS, refetch: refetchLogs } = useLogs()
 
   const { mutate: updateLog } = useUpdateLog({
     onSuccess: (log: any) => {

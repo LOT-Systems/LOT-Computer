@@ -10,7 +10,7 @@ import React from 'react'
 import { useStore } from '@nanostores/react'
 import * as stores from '#client/stores'
 import { Block, Button } from '#client/components/ui'
-import { useCreateEmotionalCheckIn, useEmotionalCheckIns, useLogs } from '#client/queries'
+import { useCreateEmotionalCheckIn, useEmotionalCheckIns, useLogs, EMPTY_LOGS } from '#client/queries'
 import { cn } from '#client/utils'
 import { recordSignal } from '#client/stores/intentionEngine'
 
@@ -98,7 +98,7 @@ export function EmotionalCheckIn() {
 
   const weather = useStore(stores.weather)
   const { data: checkInsData } = useEmotionalCheckIns(30) // Last 30 days
-  const { data: logs = [] } = useLogs()
+  const { data: logs = EMPTY_LOGS } = useLogs()
 
   // Check visibility based on time and cooldown
   React.useEffect(() => {
