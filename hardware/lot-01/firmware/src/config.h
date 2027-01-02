@@ -5,7 +5,7 @@
 #define LOT_HOST            "lot-systems.com"
 #define LOT_API_BASE        "/api/device/v1"
 #define LOT_PULL_AI         1          // ask server for AI note when no rule/queue msg
-#define LOT_TAP_WAKE        0          // 1 after FW-09 configures LIS2DUX12 INT1 active-low
+#define LOT_TAP_WAKE        1          // double tap = check for a note now (motion.h). 0 switches it off
 
 // --- Timing ---------------------------------------------------------------
 #define DEFAULT_POLL_S      900        // 15 min; server may override with "n"
@@ -29,7 +29,7 @@
 #define PIN_I2C_SCL         3
 #define PIN_CHG_INT         9          // BQ25120A /INT
 #define PIN_CAM_TRIG        10         // HM01B0 frame trigger, keep LOW. The module has no power-down pin (S12)
-#define PIN_ACC_INT         11         // LIS2DUX12 INT1 — RTC GPIO, tap / pick-up wake (FW-09)
+#define PIN_ACC_INT         11         // LIS2DUX12 INT1 — RTC GPIO, active low, double-tap wake (FW-09)
 // HM01B0 8-bit DVP on the LCD_CAM peripheral (Rev A; GPIO19/20 stay USB test pads)
 #define PIN_CAM_D0          12
 #define PIN_CAM_D1          13

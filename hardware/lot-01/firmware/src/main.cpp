@@ -5,7 +5,7 @@
 // Provisioning (USB-C CDC serial, 115200):
 //   wifi <ssid> <password>
 //   token lot1_<48 hex>          (from POST /api/devices/pair, or tools/lotctl.py pair)
-//   note <text> | buzz | i2c | update | cam | camdump   (bench tests, doc 10)
+//   note <text> | buzz | i2c | update | cam | camdump | motion   (bench tests, doc 10)
 //   status | reboot | wipe | ship   (ship: arm BQ25120A ship mode off the dock; wakes on next dock, FW-04)
 
 #include <Arduino.h>
@@ -29,6 +29,7 @@
 #include "camera.h"
 #include "hm01b0.h"
 #include "qr_pair.h"
+#include "motion.h"
 
 SET_LOOP_TASK_STACK_SIZE(24 * 1024);   // quirc needs about 10 KB; the default is 8 KB in total
 
@@ -43,6 +44,11 @@ RTC_DATA_ATTR static uint8_t probationWakes = 0;   // wakes of a new image that 
 RTC_DATA_ATTR static bool lcdDrawn = false;   // false after power-on: the panel memory is undefined until the first refresh
 RTC_DATA_ATTR static bool keyHeld = false;    // Copy was still down when we went to sleep: the next key wake is its release
 RTC_DATA_ATTR static bool sendsLater = false; // the footer on screen says that a Copy is waiting for Wi-Fi
+RTC_DATA_ATTR static uint8_t tapsLeft = motion::TAP_BUDGET;
+static motion::Result accState = motion::ERR_BUS;
+static bool tapAllowed = false;                // paired, and I²C is up
+static uint32_t lastBuzzMs = 0;
+static uint8_t draws = 0;                      // notes drawn in this wake
 static rv3028::Result rtcState = rv3028::ERR_BUS;
 static bq25120a::Status chg = {bq25120a::READY, false, false, 0};
 static bq25120a::Result chgState = bq25120a::ERR_BUS;
@@ -151,6 +157,7 @@ static void drawNote(const String& text, const String& footer) {
   lcd.refresh();
   digitalWrite(PIN_LCD_DISP, HIGH);
   lcdDrawn = true;
+  draws++;
 }
 
 static void buzz(uint8_t pulses) {
@@ -165,6 +172,44 @@ static void buzz(uint8_t pulses) {
   }
   ledcDetachPin(PIN_HAPTIC_PWM);
   pinMode(PIN_HAPTIC_PWM, OUTPUT); digitalWrite(PIN_HAPTIC_PWM, LOW);
+  lastBuzzMs = millis();
+}
+
+// ---------------------------------------------------------------- motion sensor (FW-09, rules in motion.h)
+// Without an answer from the sensor the device counts as face-up, so a fault never silences it.
+static bool lyingFaceDown() {
+  WireBus<motion::ADDR> bus;
+  motion::Mg a;
+  return accState <= motion::OK_WRITTEN && motion::readMg(bus, a) && motion::faceDown(a);
+}
+
+// Last thing before sleep: forget taps made while awake, then decide whether the next one may wake us.
+static bool tapArmed() {
+#if LOT_TAP_WAKE
+  if (!tapAllowed || accState > motion::OK_WRITTEN || !tapsLeft) return false;
+  if (lastBuzzMs) while (millis() - lastBuzzMs < motion::SETTLE_MS) delay(5);
+  WireBus<motion::ADDR> bus;
+  motion::clearEvents(bus);
+  delay(1);
+  return motion::armTap(accState, tapsLeft, digitalRead(PIN_ACC_INT) == HIGH);
+#else
+  return false;
+#endif
+}
+
+// Bench: position, then ten seconds of taps.
+static void motionTest() {
+  WireBus<motion::ADDR> bus;
+  accState = motion::begin(bus);
+  motion::Mg a = {0, 0, 0};
+  const bool got = accState <= motion::OK_WRITTEN && motion::readMg(bus, a);
+  Serial.printf("%s motion=%u x=%d y=%d z=%d mg %s\n", got ? "OK" : "ERR", (unsigned)accState, a.x, a.y, a.z,
+                motion::faceDown(a) ? "FACE-DOWN" : "not face-down");
+  if (!got) return;
+  motion::clearEvents(bus);
+  for (const uint32_t t0 = millis(); millis() - t0 < 10000; delay(20))
+    if (digitalRead(PIN_ACC_INT) == LOW) Serial.printf("double tap, source=0x%02X\n", motion::clearEvents(bus));
+  Serial.println("OK motion");
 }
 
 // ---------------------------------------------------------------- sensing
@@ -328,6 +373,8 @@ static bool consoleLine() {
       Serial.println("OK i2c");
     } else if (line == "cam" || line == "camdump") {
       cameraTest(line == "camdump");
+    } else if (line == "motion") {
+      motionTest();
     } else if (line == "update") {
       updateOnBattery = true; nvs.remove(NVS_FW_TRY); Serial.println(OTA_PUBKEY[0] ? "OK update" : "ERR update: no key in this build");
     } else if (line == "wipe") {
@@ -448,8 +495,10 @@ static void showCopyState() {
 }
 
 static void goToSleep() {
+  bool tap;
   // Read the key first: a press after this line either sets keyPressed or is still down and wakes us at once.
   for (;;) {
+    tap = tapArmed();              // can take 0.6 s, so before the key; again after every buzz
     keyHeld = digitalRead(PIN_BUTTON) == LOW;
     if (!keyPressed) break;
     takePress();
@@ -460,13 +509,10 @@ static void goToSleep() {
   // The wake is on the level, not the edge. A key that stays down would wake the device again and again and fill the
   // Log tab, so then we wait for the release instead.
   esp_sleep_enable_ext0_wakeup((gpio_num_t)PIN_BUTTON, keyHeld ? 1 : 0);
-  // Dock: BQ25120A /INT pulses low on a status change. Tap wake (LIS2DUX12 INT1) joins the mask only
-  // once FW-09 sets INT1 active-low: its power-on default is push-pull active-high, idle LOW, which
-  // would wake the device at once in a loop.
+  // Dock: BQ25120A /INT pulses low on a status change. The tap line joins only while it idles high (tapArmed): a low
+  // line, such as the sensor's power-on default, would wake the device at once in a loop.
   uint64_t ext1 = 1ULL << PIN_CHG_INT;
-#if LOT_TAP_WAKE
-  ext1 |= 1ULL << PIN_ACC_INT;
-#endif
+  if (tap) ext1 |= 1ULL << PIN_ACC_INT;
   // ANY_LOW is the S3 mode (ALL_LOW is ESP32-only and deprecated); verified by the first CI compile, Session 04.
   esp_sleep_enable_ext1_wakeup(ext1, ESP_EXT1_WAKEUP_ANY_LOW);
   holdSleepPins();
@@ -480,10 +526,14 @@ void setup() {
   Serial.begin(115200);
   nvs.begin(NVS_NS, false);
   pinMode(PIN_BUTTON, INPUT_PULLUP);
+  pinMode(PIN_ACC_INT, INPUT);
   releaseSleepPins();
 
   esp_sleep_wakeup_cause_t cause = esp_sleep_get_wakeup_cause();
   bool buttonWake = cause == ESP_SLEEP_WAKEUP_EXT0;
+  const bool tapWake = cause == ESP_SLEEP_WAKEUP_EXT1 && (esp_sleep_get_ext1_wakeup_status() >> PIN_ACC_INT & 1);
+  if (tapWake) tapsLeft = motion::afterTap(tapsLeft);
+  if (cause == ESP_SLEEP_WAKEUP_TIMER) tapsLeft = motion::afterTimer(tapsLeft);
   if (buttonWake && keyHeld && digitalRead(PIN_BUTTON) == HIGH) goToSleep();   // only the release of a long press
   attachInterrupt(PIN_BUTTON, onKeyEdge, CHANGE);
 
@@ -491,6 +541,7 @@ void setup() {
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
   lcdVcomSetup();                    // FW-03: before the first lcd.refresh()
   clockFromRtc();                    // FW-21: before keepCopy() dates a press
+  { WireBus<motion::ADDR> bus; accState = motion::begin(bus); }
 
   if (cause == ESP_SLEEP_WAKEUP_UNDEFINED) serialConsole(3000); // cold boot: 3 s provisioning window
 
@@ -509,11 +560,15 @@ void setup() {
     keyPressed = false;
   }
   api.begin(nvs.getString(NVS_TOKEN, ""));
+  tapAllowed = true;
 
   lastId = nvs.getString(NVS_LAST_ID, "");
   lastTxt = nvs.getString(NVS_LAST_TXT, "");
   copies.loaded(nvs.getBytes(NVS_COPYQ, copies.data(), copyq::Queue::capacity()));
   if (buttonWake) keepCopy();          // first of all, so the buzz answers the finger
+  // A double tap is answered on the screen only: a bag can tap too, and it should not make the device buzz.
+  if (tapWake) drawNote(lastTxt.length() ? lastTxt : "Ready.", "CHECKING");
+  const uint8_t drawsBefore = draws;
 
   LotTelemetry tel = sense();
   bool reachedSite = false;
@@ -538,7 +593,9 @@ void setup() {
         copyFooter = nullptr;
         notSaved = false;
         sendsLater = false;
-        buzz(m.priority >= 2 ? 2 : 1);  // pager buzz
+        const bool onDock = chgState == bq25120a::OK && chg.onDock;
+        const uint8_t pulses = motion::pulses(m.priority, lyingFaceDown(), onDock);
+        if (pulses) buzz(pulses);      // pager buzz; none when it lies on its face (do not disturb)
       }
       judgeNewImage(true);
     }
@@ -552,6 +609,10 @@ void setup() {
   }
   takePress();
   showCopyState();
+  if (tapWake && draws == drawsBefore) {   // nothing new was drawn: say how the check ended
+    drawNote(lastTxt.length() ? lastTxt : "Ready.", copies.size() ? "SAVED, SENDS LATER" : reachedSite ? "NO NEW NOTE" : "OFFLINE");
+    sendsLater = copies.size() > 0;
+  }
 
   if (!reachedSite) judgeNewImage(false);   // may go back to the previous firmware and restart
 
