@@ -16,7 +16,7 @@ PCBWay PCBA (110) ─► flash + functional test (jig) ─► FPC loop + LCD + c
 | 3V3 rail | 3.30 V ± 2 %. **Measure on the first board before fitting anything else:** 1.8 V means the wrong R12 |
 | Flash firmware over USB pads | CRC OK. The build **must** contain the release key in `ota_key.h`, or the unit can never update itself (05 §8). Check: console `update` prints `OK update`, not `ERR` |
 | BME688 read | T within 2 °C of reference; RH within 5 % |
-| LIS2DUX12 WHO_AM_I | OK |
+| Motion sensor (Session 18) | Console `motion` prints `OK`, and `FACE-DOWN` with the unit on its face. A wrong sign means the chip or the sign in `motion.h` is turned |
 | Camera frame | Non-blank 320×320 |
 | LCD pattern | Operator eye check, checkerboard |
 | LCD VCOM (Session 05) | 1.00 Hz ± 1 % on the EXTCOMIN net after first boot (RTC CLKOUT rewritten from the 32 kHz factory value); console `status` shows `rtc=0`. High level within 0.1 V of 3V3 (S12) |

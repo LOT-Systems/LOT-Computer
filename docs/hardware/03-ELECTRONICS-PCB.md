@@ -41,7 +41,7 @@ The source of truth is [`hardware/lot-01/pcb/rev-a-pinmap.csv`](../../hardware/l
 | LCD EXTCOMIN (backup only) | 8 | Behind R15 10 k. An input while the RV-3028 CLKOUT runs (S12) |
 | CHG_INT | 9 | BQ25120A /INT, EXT1 wake (placed on the dock) |
 | CAM_TRIG | 10 | Keep low. The camera has no power-down pin (S12) |
-| ACC_INT | 11 | LIS2DUX12 INT1, EXT1 tap wake (enabled by `LOT_TAP_WAKE` after FW-09) |
+| ACC_INT | 11 | LIS2DUX12 INT1, EXT1 double-tap wake, active low (on since S18, 04 §5i) |
 | CAM D0–D6 / D7 | 12–18 / 21 | HM01B0 8-bit DVP on the LCD_CAM peripheral |
 | CAM PCLK / VSYNC / HREF / MCLK | 38 / 39 / 40 / 41 | MCLK from LEDC, 6–24 MHz |
 | NFC_IRQ | 42 | PTX30W status |

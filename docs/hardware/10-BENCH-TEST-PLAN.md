@@ -18,6 +18,7 @@ Board: ESP32-S3-DevKitC-1-**N8R8**, version **1.1**. Version 1.0 has its colour 
 | 3V3 | Screen VDD, VDDA, EXTMODE | 1 µF from VDD to GND, close to the adapter |
 | GND | Screen VSS, VSSA | |
 | GPIO 9 | 3V3 through 10 kΩ | **Do not skip.** Left open, the board wakes up again as soon as it goes to sleep |
+| GPIO 11 | INT1 of the LIS2DUX12 board (STEVAL-MKI238A) | Same SDA and SCL as above, CS to 3V3, **SA0 to GND** (address `0x18`). Without the board, leave GPIO 11 open |
 | GPIO 7 | A push button to GND, and 10 kΩ to 3V3 | This is the Copy key since Session 15. **Do not press the BOOT button while the device runs:** it is on GPIO 0, which now drives the screen, so it would short an output |
 
 **Screen cable.** The adapter's pin 1 may sit at the wrong end, depending on which side of the cable has the contacts.
@@ -31,7 +32,7 @@ The console listens for 2 minutes while the device has no token.
 
 | # | Do | Pass | Result |
 |---|----|------|--------|
-| 2.1 | Type `i2c` | `0x76` (weather) and `0x52` (clock) are listed. `0x77` instead: the BME688 board's address jumper must be changed | |
+| 2.1 | Type `i2c` | `0x76` (weather), `0x52` (clock) and `0x18` (motion) are listed. `0x77` instead: the BME688 board's address jumper must be changed | |
 | 2.2 | Type `note Coffee time!` | Two large lines, black on silver, words whole | |
 | 2.3 | Look at the direction of the text with the cable on the **left** of the screen, as in the body | Upright. If upside down, set `LCD_ROTATION` to 3 (FW-16) | |
 | 2.4 | Look at the cable: which face has the metal contacts, seen from the front of the screen? | Noted, with a photo. Measure cable width, length and thickness (expected 0.3 mm) | |
@@ -56,8 +57,12 @@ The console listens for 2 minutes while the device has no token.
 | 3.12 | Hold the button for 5 minutes, then release it. Watch the current or the serial port | One Log entry. It sleeps while the button is held and wakes once, briefly, at the release | |
 | 3.13 | Hold the button while connecting the power | It starts normally | |
 | 3.18 | After one poll, switch the router off. Press the reset button, wait an hour, press Copy, switch the router on | `status` after the reset shows `time=…/rtc`. The `COPY:` entry has the time of the press, within 2 s (FW-21) | |
+| 3.19 | Type `motion` with the sensor board flat, then upside down, then on edge | `z` near +1000 or −1000 mg when flat, near 0 on edge. `FACE-DOWN` **only when the top of the chip looks up** (in LOT-01 the chip looks at the back) | |
+| 3.20 | `motion`, then tap the board twice, ten times. Then knock on the table, put a cup down, type on a keyboard | At least 8 of 10 found, none of the others. If not, change the peak limit in `TAP_CFG0 + 4` (`motion.h`) one step at a time. Repeat in the steel body | |
+| 3.21 | Asleep: tap twice. Then send a note with the sensor's chip side up, and one with `--priority 2` | "CHECKING", then the answer. First note without a buzz, second with two. It goes back to sleep and stays asleep after each buzz | |
+| 3.22 | PPK2 on the sensor board's supply alone | Below 15 µA. Above: consider 200 Hz, or switching tap off at night | |
 
-3.1, 3.2, 3.7 to 3.12 and 3.18 need the connector running on a server: it is only on the hardware branch today (Q8).
+3.1, 3.2, 3.7 to 3.12, 3.18 and 3.21 need the connector running on a server: it is only on the hardware branch today (Q8).
 
 ## 4. Charger and motor (kit 2)
 

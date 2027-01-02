@@ -44,7 +44,7 @@ Ship **100 working LOT-01 units** that:
 
 | Phase | Window | Exit criteria | Spend (est.) |
 |-------|--------|---------------|--------------|
-| **P0 Definition** | 15–31 Dec 2026 | This doc set; server connector merged to staging; dev-kit parts ordered | $0 + dev kit about $240 (02 §A, S13) |
+| **P0 Definition** | 15–31 Dec 2026 | This doc set; server connector merged to staging; dev-kit parts ordered | $0 + dev kit about $256 (02 §A, S18) |
 | **P1 Proto-0 (dev kit)** | Jan 2027, 3 weeks | ESP32-S3-DevKitC-1 + the real Sharp screen + BME688 board run this firmware against **staging**. The [bench test plan](10-BENCH-TEST-PLAN.md) is filled in | in P0 |
 | **P2 EVT** | Feb–Mar 2027, 6 weeks | Rev A 4-layer 0.6 mm PCB from PCBWay (10 assembled). Aluminium CNC mock body. NFC charging working on the eval kit. Firmware 0.2 (BSEC2 IAQ, RTC VCOM, OTA) | about $2.5k |
 | **P3 DVT** | Apr–May 2027, 8 weeks | Rev B PCB. **316L stainless** two-part body from PCBWay CNC, 10 sets, mirror-polished back. Antenna tuned inside the metal. Custom 2.0 mm cell qualified. FCC/CE pre-scan. Dock rev A | about $9k |
@@ -53,7 +53,7 @@ Ship **100 working LOT-01 units** that:
 
 ## 5. Roadmap analysis (critical path and risks)
 
-**Status on 1 January 2027: P0 has overrun.** It ended on 31 December without its exit: the dev kit is not ordered (Q4) and the connector
+**Status on 2 January 2027: P0 has overrun.** It ended on 31 December without its exit: the dev kit is not ordered (Q4) and the connector
 is not merged (Q8). P1 cannot start without the kit, so every later date now moves day by day. Shipping in July or August holds only if the kit is
 ordered in the first days of January.
 
@@ -87,6 +87,8 @@ ordered in the first days of January.
 | R27: pairing code not readable by our camera (found Session 16) | High → **Medium** | On a dark theme no unit could have been paired without a cable; on a light one only at very short distance | Code redrawn on the site, lens correction in the firmware, a simulated camera in CI. Stays Medium until a real module has taken a picture (3.14, 3.15) |
 | R28: camera optics not from our own part (Session 16) | Medium | The lens figures are from another product with the same family of module | The firmware tries several lens curves. Read the drawing (Q14) or measure (3.14) |
 | R29: notes unreadable in Russian (found Session 15, fixed Session 17) | Medium → **Low** | Every Russian letter was shown as `?` | Own letters in firmware 0.1.9, a test for all 74. Check readability on the real screen (2.6) |
+| R30: false double taps (Session 18) | Medium | In a bag, or on a desk, LOT-01 could check for notes again and again and empty its battery | Tap checks are limited to about one per poll, so at worst 3 days instead of 6. Tap strength to be set on the real body (3.20) |
+| R31: software far ahead of hardware (Session 18) | **High** | Seven features have never run on a chip. Each one can hide a fault that only the bench shows, and they will all show up in the same week | Order kit 1 (Q4). Until it arrives, sessions should add tests and documents rather than features |
 | R9: Pin map errors reaching the PCB order | Medium → **Low** | A respin costs ≈ 3 weeks and ≈ $1.5k | Session 03 found 3 (camera on USB pins, no tap-wake pin, no charger /CD pin). `check_pinmap.py` now gates every change |
 | R7: lot-systems.com brand pages not reachable from the build sandbox | Low | Brand alignment is not yet verified against brand.lot-systems.com | Allow those domains in the session's network settings; revisit the docs in Session 02 |
 

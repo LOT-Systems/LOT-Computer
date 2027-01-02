@@ -31,12 +31,14 @@ Press **Copy** to save the note to your Log.
 |-----------------|---------|
 | One buzz + a new note | A new note from LOT |
 | Two buzzes | A priority note |
+| Tap the screen twice | LOT-01 looks for a new note now. "CHECKING", then the note or "NO NEW NOTE" |
+| Lay it on its face | Do not disturb: new notes arrive without a buzz. Priority notes still buzz. On the dock it buzzes as usual |
 | Press **Copy** → one buzz | The note is saved. A moment later the screen says "COPIED > LOG": it is in your Log tab |
 | "SAVED, SENDS LATER" | No Wi-Fi now. LOT-01 sends it by itself later, with the time you pressed. Up to 8 can wait |
 | Three buzzes, "NOT SAVED: 8 WAITING" | 8 notes are already waiting for Wi-Fi. This one was not saved |
 | "NOT PAIRED" | LOT-01 was removed from your account. Pair it again |
 | "COPY FAILED" | The site could not take this note |
-| "OFFLINE" | Wi-Fi not found |
+| "OFFLINE" | Wi-Fi or lot-systems.com not reachable |
 | "Pair me. PRESS COPY TO START" | Not paired yet. Press Copy: the camera looks for the code for 2 minutes |
 | "Add Wi-Fi on the page." | The code has no Wi-Fi in it. Type the name and password on the page, then show the code again |
 | Three buzzes, "No Wi-Fi. Check the password." | The code was read, but the Wi-Fi did not work. Only 2.4 GHz networks work. Correct it on the page and show the code again |
@@ -52,7 +54,7 @@ The note stays on screen while LOT-01 sleeps. The screen uses almost no power to
 ## Charging
 
 Place LOT-01 face-down in the dock. The dock light breathes while charging and stays solid when full (about 100 minutes).
-A full charge lasts about 6 days at the default settings.
+A full charge lasts about 6 days at the default settings. Many double taps shorten it, to about 3 days at worst.
 
 ## Updates
 

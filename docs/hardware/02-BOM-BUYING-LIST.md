@@ -4,13 +4,13 @@ Prices are **estimates in USD as of December 2026** at the quantities shown. Con
 Links marked ✓ were checked this session. Links marked 🔎 are distributor searches, so you choose the reel or tape.
 Quantity for the run = 110 (100 units + 10 % spare/yield).
 
-## A. Phase 1 dev kit (corrected in Session 13)
+## A. Phase 1 dev kit (corrected in Session 13, motion sensor added in Session 18)
 
 **Do not order the earlier list.** Its XIAO ESP32-S3 Sense cannot run our firmware: its own camera already uses GPIO 10–18, 38–40, 47 and 48,
 which LOT-01 needs for other things. Its Adafruit screen #3502 has 168 × 144 pixels, not 128 × 128, so it would not test our panel.
 What each part is for: [10 · Bench test plan](10-BENCH-TEST-PLAN.md).
 
-**Kit 1: screen, sensor, website, battery life (about $95, plus $100 for the power meter if you do not own one)**
+**Kit 1: screen, sensor, website, battery life (about $111, plus $100 for the power meter if you do not own one)**
 
 | Item | Why | Link | Est. |
 |------|-----|------|------|
@@ -19,6 +19,7 @@ What each part is for: [10 · Bench test plan](10-BENCH-TEST-PLAN.md).
 | 10-pin 0.5 mm FPC adapter to 2.54 mm, **with connector** | Connects the screen to a breadboard | 🔎 [DigiKey "FPC 0.5mm 10 adapter"](https://www.digikey.com/en/products/result?keywords=FPC%200.5mm%2010%20position%20adapter) | $5 |
 | Bosch BME688 breakout | Weather and AI gas | [adafruit.com/product/5046](https://www.adafruit.com/product/5046) | $20 |
 | RV-3028 clock breakout | Drives the screen clock. Ask the seller whether CLKOUT is brought out | [pishop.us](https://www.pishop.us/product/rv3028-real-time-clock-rtc-breakout/) | $15 |
+| ST **STEVAL-MKI238A** (LIS2DUX12 adapter, added in S18) | Motion sensor: double tap and face-down | [ST eStore](https://estore.st.com/en/steval-mki238a-cpn.html), also DigiKey and Mouser | $16 |
 | Breadboard, jumper wires, one push button, 10 kΩ, 1 µF | Wiring. The button is the Copy key (S15) | any | $8 |
 | Nordic PPK2 (if not owned) | Current measurement | 🔎 [DigiKey "PPK2"](https://www.digikey.com/en/products/result?keywords=nRF-PPK2) | $100 |
 

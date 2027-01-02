@@ -34,7 +34,7 @@ When you press **Copy**, the note is written to the **Log** tab on lot-systems.c
 | 08 | [Manufacturing: 100-unit run](08-MANUFACTURING-100.md) | Test jig, QA, certification, logistics |
 | 09 | [User manual](09-USER-MANUAL.md) | The manual that ships in the box |
 | 10 | [Bench test plan](10-BENCH-TEST-PLAN.md) | What to test with the dev kit, and the pass limits (Session 13) |
-| — | [Session reports](sessions/) | One compressed report after every session (latest: [S17](sessions/LOT-HW-SR-20270101-17.md)) |
+| — | [Session reports](sessions/) | One compressed report after every session (latest: [S18](sessions/LOT-HW-SR-20270102-18.md)) |
 | — | [Schematic Rev A (PDF)](pdf/LOT-01-SCHEMATIC-REV-A.pdf) | One A2 sheet, generated from the netlist (Session 10) |
 | — | [PDF manuals](pdf/) | PDFs built from these documents |
 
@@ -72,6 +72,7 @@ When you press **Copy**, the note is written to the **Log** tab on lot-systems.c
 | `hardware/lot-01/firmware/src/ota.h` | Update rules and signature check on the device, 30 host checks (Session 14) |
 | `hardware/lot-01/firmware/src/copy_queue.h` | Copy presses that wait for Wi-Fi, 33 host checks (Session 15) |
 | `hardware/lot-01/firmware/src/camera.cpp` · `hm01b0.h` · `qr_pair.h` | Camera capture, settings, lens correction and code reading (Session 16) |
+| `hardware/lot-01/firmware/src/motion.h` | Double tap and face-down, 21 host checks (Session 18) |
 | `hardware/lot-01/tests/qr_camera.test.mjs` · `camera_sim.h` | The site's pairing code seen through a simulated camera, 20 checks (Session 16) |
 | `hardware/lot-01/firmware/font/extra.txt` · `tools/gen_font.py` · `tools/note_picture.sh` | Our own letters for the screen, and a tool that draws any note as the screen shows it (Session 17) |
 | `hardware/lot-01/tests/connector.e2e.test.mjs` | Whole simulated days of a device against the real site routes (Session 14) |

@@ -1,6 +1,6 @@
 # 04 · Firmware: LOT-01
 
-Source: `hardware/lot-01/firmware/` (PlatformIO, Arduino-ESP32 on ESP-IDF). Version **0.1.9** (Session 17: notes in Russian, clock that survives a restart).
+Source: `hardware/lot-01/firmware/` (PlatformIO, Arduino-ESP32 on ESP-IDF). Version **0.1.10** (Session 18: double tap checks for a note, face-down is "do not disturb").
 
 ## 1. Build and flash
 
@@ -33,16 +33,17 @@ At 0.1.0 the image was 931,645 B, i.e. 29.6 % of a 3 MB slot.
 ## 2. Wake cycle (one session = one wake)
 
 ```
- deep sleep ──(timer n s | COPY press | tap via LIS2DUX12 INT)──► boot
+ deep sleep ──(timer n s | COPY press | double tap, §5i | dock)──► boot
    │
    ├─ cold boot? → 3 s serial console (provisioning)
    ├─ no token?  → 2 minutes of camera + console, then sleep until Copy or the dock (§5f)
    ├─ COPY wake  → store the press, buzz once (three times if 8 are already waiting), see §5e
+   ├─ tap wake   → footer "CHECKING", no buzz; ends as a new note, "NO NEW NOTE" or "OFFLINE" (§5i)
    ├─ sense()    → BME688 T/RH/P (+ gas), battery %
    ├─ Wi-Fi up (8 s timeout)
    │    ├─ stored presses → POST /copy {id, t, c, at}, oldest first → "COPIED > LOG"
    │    ├─ POST /telemetry {t,h,p,iaq,b,fw}
-   │    ├─ GET  /pull?last=<id on screen> → new id? → draw note, buzz (2× if priority 2), store id+text in NVS
+   │    ├─ GET  /pull?last=<id on screen> → new id? → draw note, buzz (2× if priority 2, none if face-down), store id+text in NVS
    │    └─ newer firmware offered and on the dock? → §5d
    ├─ Wi-Fi off
    └─ deep sleep for n s (60…3600, server-suggested; default 900)
@@ -63,6 +64,7 @@ Each wake sends **one** compact telemetry packet and receives **at most one** no
 | `font_extra.h` | Our own letters (Session 17). Generated from `firmware/font/extra.txt` by `tools/gen_font.py` |
 | `haptic.h` | Motor voltage and buzz timing (Session 13), header-only, 7 host tests |
 | `copy_queue.h` | Copy presses that wait for Wi-Fi, key bounce (Session 15), header-only, 33 host checks |
+| `motion.h` | Motion sensor: double tap, face-down, tap limit (Session 18), header-only, 21 host tests |
 | `hm01b0.h` | Camera identity check and settings (Session 16), header-only, 11 host tests |
 | `camera.h/.cpp` | Picture capture over the LCD_CAM peripheral and DMA (Session 16). Compiled, not run |
 | `qr_pair.h` | Lens correction, QR decoding, pairing rules (Session 16), header-only, 20 host checks with simulated pictures |
@@ -84,6 +86,7 @@ Each wake sends **one** compact telemetry packet and receives **at most one** no
 | `i2c` | List the chips that answer on the I²C bus |
 | `cam` | One picture: brightness, what each lens setting reads (3 = pairing code), time, free stack (Session 16) |
 | `camdump` | The picture itself. `lotctl snap --port <port>` saves it as a file |
+| `motion` | Position in mg and whether it counts as face-down, then 10 seconds of double taps (Session 18) |
 | `update` | Bench: install an offered update without the dock, and forget earlier failed tries (Session 14) |
 | `wipe` | Clear NVS (factory reset) |
 | `reboot` | Restart |
@@ -235,6 +238,32 @@ with a restart. The RV-3028 was on the board only to run the screen.
 - `status` shows the time in seconds since 1970, with `/rtc` behind it when it came from the RV-3028.
 - Limit: a unit in ship mode, or with an empty battery, still loses the time until the next `/pull`.
 
+## 5i. Double tap and face-down (FW-09, Session 18, 0.1.10)
+
+| You do | LOT-01 does |
+|--------|-------------|
+| Tap the glass twice within about 0.3 s | Asks the site for a note at once instead of at the next 15-minute poll. The screen says "CHECKING", then shows the note, "NO NEW NOTE" or "OFFLINE" |
+| Lay it on its face | New notes arrive without a buzz. A note sent as urgent (priority 2) still buzzes twice |
+| Put it on the dock | Buzzes as usual. It always lies on its face there, so this had to be an exception |
+
+- **Battery.** Each tap check costs as much as a normal poll (about 0.08 mAh). Taps are limited: four saved up, one given back at each
+  timed wake. In the worst case, a bag that taps all day, the battery lasts about 3 days instead of 6. The sensor itself adds
+  roughly 10 µA all day, about 3 % (estimated from ST's figures for other speeds; measure in test 3.22).
+- **No wake loop.** The sensor's line is active-high after power-on, which would wake the device again and again. The firmware sets it
+  active-low, reads the settings back, and uses the line only if it is really released. Without a working sensor there is simply no tap wake.
+- **Our own motor** can look like a double tap. After a buzz the firmware waits 0.6 s, then forgets what the sensor saw, then sleeps.
+- **A fault never silences it.** If the sensor does not answer, LOT-01 counts as face-up and buzzes.
+- Face-down means flat, within about 25 degrees. Upright in a pocket is not face-down.
+- The chip sits on the underside of the board, so on its Z axis face-down is +1 g. Test 3.19 confirms the sign.
+- After the Copy key was held for a long time, double tap is off until the next wake (at most one poll).
+- The machine-learning core of the chip is not used. The built-in tap detector does this job. "Picked up" detection is left out on purpose:
+  it would use a Wi-Fi connection every time the device is moved.
+
+**Sources:** addresses and bits from ST's own driver, published as the package
+[lis2dux12-rs 2.1.0](https://crates.io/crates/lis2dux12-rs); tap values from ST application notes
+[AN5909](https://www.st.com/resource/en/application_note/an5909-lis2dux12-ultralowpower-3axis-smart-accelerometer-with-antialiasing-filter-artificial-intelligence-and-advanced-digital-features-stmicroelectronics.pdf)
+and, for three registers, AN5812 (the twin chip), through search extracts. They were chosen for ST's test board, not for a steel body: expect to adjust them (test 3.20).
+
 ## 6. Backlog
 
 | ID | Item | Version |
@@ -250,9 +279,9 @@ with a restart. The RV-3028 was on the board only to run the screen.
 | FW-07 | ✅ **Done in code (Session 16)**: §5f, 20 simulated-camera checks and 11 camera checks. To prove on hardware: tests 3.14 to 3.17 | 0.1.8 |
 | FW-22 | (S16) New Wi-Fi without a cable: today a paired device needs `lotctl provision` when the router or password changes (Q19) | 0.2 |
 | FW-08 | Long-press COPY → 320×320 mono snapshot → Log | 0.4 |
-| FW-09 | LIS2DUX12 ML core: pick-up and tap wake, face-down to "Do not disturb" | 0.4 |
+| FW-09 | ✅ **Done in code (Session 18)**: §5i, 21 host tests. To prove on the dev kit: tests 3.19 to 3.22 | 0.1.10 |
 | FW-12 | Check the BQ25120A VBMON register layout (reg 0x0A) and the /CD timing on the dev kit; compare with a multimeter | 0.2 |
-| FW-13 | Turn on `LOT_TAP_WAKE` once FW-09 sets LIS2DUX12 INT1 to active-low (its default would wake the chip in a loop) | 0.4 |
+| FW-13 | ✅ **Done (Session 18)**: `LOT_TAP_WAKE` is on, INT1 is active-low | 0.1.10 |
 | FW-14 | ✅ **Done (Session 05)**: `partitions_lot01.csv`, 2 × 3 MB OTA + 1.88 MB LittleFS, `check_partitions.py` in CI | 0.1.1 |
 | FW-15 | Check the RV-3028 register addresses (0x0E/0x0F/0x27/0x35) and the 1 Hz on TP-EXTCOMIN with a scope on the EVK | 0.2 |
 | FW-16 | Dev kit: confirm DISP held in deep sleep, the current with six held pins, and `LCD_ROTATION` 1 or 3 on the real panel | 0.2 |
