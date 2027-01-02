@@ -168,7 +168,12 @@ export const Enroll: React.FC<{
             <span>SHIP TO</span>
             <span className="uppercase">
               {basic.roster &&
-                `${basic.roster.shipping.name}, ${basic.roster.shipping.line1}, ${basic.roster.shipping.city} ${basic.roster.shipping.region} ${basic.roster.shipping.postal}`}
+                [
+                  basic.roster.shipping.name,
+                  basic.roster.shipping.line1,
+                  basic.roster.shipping.line2,
+                  `${basic.roster.shipping.city} ${basic.roster.shipping.region} ${basic.roster.shipping.postal}`,
+                ].filter(Boolean).join(', ')}
             </span>
           </div>
           {amending ? (

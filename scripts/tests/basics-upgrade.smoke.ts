@@ -212,6 +212,7 @@ srv.listen(0, async () => {
     // 4. valid roster
     await page.getByLabel('NAME', { exact: true }).fill('Smoke Operator')
     await page.getByLabel('ADDRESS 1', { exact: true }).fill('1 Main St')
+    await page.getByLabel('ADDRESS 2', { exact: true }).fill('Apt 4')
     await page.getByLabel('CITY', { exact: true }).fill('Austin')
     await page.getByLabel('STATE (US)', { exact: true }).fill('TX')
     await page.getByLabel('ZIP', { exact: true }).fill('78701')
@@ -221,6 +222,8 @@ srv.listen(0, async () => {
     await btn(page, 'CONFIRM — ON STRENGTH').click()
     await expectText(page, 'ON STRENGTH — FIRST ISSUE PENDING', '4 roster -> ON STRENGTH')
     const t4 = await body(page)
+    if (!/1 main st, apt 4, austin tx 78701/i.test(t4)) fail('4 SHIP TO omits part of the address')
+    else step('4 SHIP TO shows the whole address')
     if (!t4.includes('USD 100.00 / MO — LEDGERED')) fail('4 billing line not LEDGERED USD 100.00')
     if (!t4.includes('2 PR XL') || !t4.includes('1 EA M')) fail('4 sizes missing from the manifest card')
     else step('4 sizes on roster and card')
